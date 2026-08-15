@@ -473,6 +473,17 @@ export default async function AdminPage() {
     verticalAlign: "middle" as const,
   };
 
+  const tableHeaderStyle = {
+    ...centeredCellStyle,
+    color: "#f4d35e",
+    fontWeight: 800,
+    fontSize: "14px",
+    padding: "12px 8px",
+    borderBottom: "1px solid #7a6425",
+    background: "rgba(216, 170, 25, 0.08)",
+    whiteSpace: "nowrap" as const,
+  };
+
   return (
     <AppShell
       name={
@@ -771,6 +782,10 @@ export default async function AdminPage() {
                     مضاربة لحظية
                   </option>
 
+                  <option value="weekly">
+                    مضاربة أسبوعية
+                  </option>
+
                   <option value="swing">
                     مضاربة شهرية
                   </option>
@@ -976,47 +991,47 @@ export default async function AdminPage() {
               >
                 <thead>
                   <tr>
-                    <th style={centeredCellStyle}>
+                    <th style={tableHeaderStyle}>
                       الرمز
                     </th>
 
-                    <th style={centeredCellStyle}>
+                    <th style={tableHeaderStyle}>
                       الأداة
                     </th>
 
-                    <th style={centeredCellStyle}>
+                    <th style={tableHeaderStyle}>
                       النوع
                     </th>
 
-                    <th style={centeredCellStyle}>
+                    <th style={tableHeaderStyle}>
                       الدخول
                     </th>
 
-                    <th style={centeredCellStyle}>
+                    <th style={tableHeaderStyle}>
                       هدف 1
                     </th>
 
-                    <th style={centeredCellStyle}>
+                    <th style={tableHeaderStyle}>
                       هدف 2
                     </th>
 
-                    <th style={centeredCellStyle}>
+                    <th style={tableHeaderStyle}>
                       هدف 3
                     </th>
 
-                    <th style={centeredCellStyle}>
+                    <th style={tableHeaderStyle}>
                       الوقف
                     </th>
 
-                    <th style={centeredCellStyle}>
+                    <th style={tableHeaderStyle}>
                       الحالة
                     </th>
 
-                    <th style={centeredCellStyle}>
+                    <th style={tableHeaderStyle}>
                       ملاحظات
                     </th>
 
-                    <th style={centeredCellStyle}>
+                    <th style={tableHeaderStyle}>
                       إجراء
                     </th>
                   </tr>
