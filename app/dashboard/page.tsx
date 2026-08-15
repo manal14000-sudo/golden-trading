@@ -19,7 +19,7 @@ export default async function DashboardPage() {
     error: profileError,
   } = await supabase
     .from("profiles")
-    .select("full_name, role, subscription_status")
+    .select("full_name, role, subscription_status, membership_status")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -40,11 +40,28 @@ export default async function DashboardPage() {
     redirect("/admin");
   }
 
+  const membershipStatus =
+    profile.membership_status || "pending";
+
+  const subscriptionStatus =
+    profile.subscription_status || "inactive";
+
   if (
-    profile.subscription_status &&
-    profile.subscription_status !== "active"
+    membershipStatus !== "approved" ||
+    subscriptionStatus !== "active"
   ) {
-    redirect("/login");
+    await supabase.auth.signOut();
+
+    const reason =
+      membershipStatus === "pending"
+        ? "pending"
+        : membershipStatus === "rejected"
+        ? "rejected"
+        : membershipStatus === "suspended"
+        ? "suspended"
+        : "inactive";
+
+    redirect(`/login?membership=${reason}`);
   }
 
   const {
@@ -122,6 +139,9 @@ export default async function DashboardPage() {
     switch (style) {
       case "scalp":
         return "مضاربة لحظية";
+
+      case "weekly":
+        return "مضاربة أسبوعية";
 
       case "swing":
         return "مضاربة شهرية";
