@@ -1,0 +1,1 @@
+"use client";import {createClient} from "@/lib/supabase/client";export function LogoutButton(){async function logout(){const s=createClient();await s.auth.signOut();window.location.href="/login"}return <button className="logout" onClick={logout}>تسجيل الخروج</button>}
