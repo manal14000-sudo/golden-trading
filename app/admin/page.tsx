@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import { SubmitTradeButton } from "@/components/submit-trade-button";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -26,15 +27,12 @@ export default async function AdminPage() {
 
   if (profileError) {
     throw new Error(
-      "خطأ قراءة ملف الإدارة: " +
-        profileError.message
+      "خطأ قراءة ملف الإدارة: " + profileError.message
     );
   }
 
   if (!profile) {
-    throw new Error(
-      "لم يتم العثور على ملف الإدارة."
-    );
+    throw new Error("لم يتم العثور على ملف الإدارة.");
   }
 
   if (profile.role !== "admin") {
@@ -48,10 +46,28 @@ export default async function AdminPage() {
 
     const {
       data: { user },
+      error: userError,
     } = await supabase.auth.getUser();
 
-    if (!user) {
+    if (userError || !user) {
       redirect("/login");
+    }
+
+    const {
+      data: adminProfile,
+      error: adminProfileError,
+    } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (
+      adminProfileError ||
+      !adminProfile ||
+      adminProfile.role !== "admin"
+    ) {
+      throw new Error("ليس لديك صلاحية لإضافة الصفقات.");
     }
 
     const assetType = String(
@@ -60,31 +76,35 @@ export default async function AdminPage() {
 
     const optionType =
       assetType === "option"
-        ? String(
-            formData.get("option_type") || "call"
-          )
+        ? String(formData.get("option_type") || "call")
         : null;
 
-    function numberOrNull(value: FormDataEntryValue | null) {
+    function numberOrNull(
+      value: FormDataEntryValue | null
+    ) {
       if (!value || String(value).trim() === "") {
         return null;
       }
 
       const number = Number(value);
 
-      return Number.isNaN(number)
-        ? null
-        : number;
+      return Number.isNaN(number) ? null : number;
+    }
+
+    const symbol = String(
+      formData.get("symbol") || ""
+    )
+      .trim()
+      .toUpperCase();
+
+    if (!symbol) {
+      throw new Error("رمز الشركة مطلوب.");
     }
 
     const { error } = await supabase
       .from("trades")
       .insert({
-        symbol: String(
-          formData.get("symbol") || ""
-        )
-          .trim()
-          .toUpperCase(),
+        symbol,
 
         company_name:
           String(
@@ -94,8 +114,7 @@ export default async function AdminPage() {
         asset_type: assetType,
 
         trading_style: String(
-          formData.get("trading_style") ||
-            "scalp"
+          formData.get("trading_style") || "scalp"
         ),
 
         option_type: optionType,
@@ -106,8 +125,7 @@ export default async function AdminPage() {
 
         expiration_date:
           String(
-            formData.get("expiration_date") ||
-              ""
+            formData.get("expiration_date") || ""
           ) || null,
 
         entry_price: numberOrNull(
@@ -149,8 +167,60 @@ export default async function AdminPage() {
 
     if (error) {
       throw new Error(
-        "تعذر حفظ الصفقة: " +
-          error.message
+        "تعذر حفظ الصفقة: " + error.message
+      );
+    }
+
+    revalidatePath("/admin");
+  }
+
+  async function deleteTrade(formData: FormData) {
+    "use server";
+
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      redirect("/login");
+    }
+
+    const {
+      data: adminProfile,
+      error: adminProfileError,
+    } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (
+      adminProfileError ||
+      !adminProfile ||
+      adminProfile.role !== "admin"
+    ) {
+      throw new Error("ليس لديك صلاحية لحذف الصفقات.");
+    }
+
+    const tradeId = String(
+      formData.get("trade_id") || ""
+    );
+
+    if (!tradeId) {
+      throw new Error("معرّف الصفقة غير موجود.");
+    }
+
+    const { error } = await supabase
+      .from("trades")
+      .delete()
+      .eq("id", tradeId);
+
+    if (error) {
+      throw new Error(
+        "تعذر حذف الصفقة: " + error.message
       );
     }
 
@@ -164,10 +234,14 @@ export default async function AdminPage() {
         `
           id,
           symbol,
+          company_name,
           asset_type,
           trading_style,
           option_type,
+          strike_price,
+          expiration_date,
           entry_price,
+          entry_zone,
           target_1,
           target_2,
           target_3,
@@ -180,13 +254,35 @@ export default async function AdminPage() {
       .order("created_at", {
         ascending: false,
       })
-      .limit(10);
+      .limit(20);
 
   if (tradesError) {
     throw new Error(
-      "تعذر قراءة الصفقات: " +
-        tradesError.message
+      "تعذر قراءة الصفقات: " + tradesError.message
     );
+  }
+
+  function statusLabel(status: string | null) {
+    switch (status) {
+      case "waiting":
+        return "قائمة المراقبة";
+      case "entered":
+        return "تم الدخول";
+      case "open":
+        return "مفتوحة";
+      case "target1":
+        return "تحقق الهدف الأول";
+      case "target2":
+        return "تحقق الهدف الثاني";
+      case "target3":
+        return "تحقق الهدف الثالث";
+      case "stopped":
+        return "وقف خسارة";
+      case "closed":
+        return "مغلقة";
+      default:
+        return status || "-";
+    }
   }
 
   const inputStyle = {
@@ -294,6 +390,7 @@ export default async function AdminPage() {
                   <option value="option">
                     أوبشن
                   </option>
+
                   <option value="stock">
                     سهم
                   </option>
@@ -310,9 +407,11 @@ export default async function AdminPage() {
                   <option value="scalp">
                     مضاربة لحظية
                   </option>
+
                   <option value="swing">
                     مضاربة شهرية
                   </option>
+
                   <option value="investment">
                     استثمار
                   </option>
@@ -329,6 +428,7 @@ export default async function AdminPage() {
                   <option value="call">
                     Call
                   </option>
+
                   <option value="put">
                     Put
                   </option>
@@ -429,24 +529,31 @@ export default async function AdminPage() {
                   <option value="waiting">
                     قائمة المراقبة
                   </option>
+
                   <option value="entered">
                     تم الدخول
                   </option>
+
                   <option value="open">
                     مفتوحة
                   </option>
+
                   <option value="target1">
                     تحقق الهدف الأول
                   </option>
+
                   <option value="target2">
                     تحقق الهدف الثاني
                   </option>
+
                   <option value="target3">
                     تحقق الهدف الثالث
                   </option>
+
                   <option value="stopped">
                     وقف خسارة
                   </option>
+
                   <option value="closed">
                     مغلقة
                   </option>
@@ -461,6 +568,7 @@ export default async function AdminPage() {
               }}
             >
               الملاحظات
+
               <textarea
                 name="notes"
                 placeholder="مثال: انتباه، الشركة عند مقاومة..."
@@ -472,16 +580,7 @@ export default async function AdminPage() {
               />
             </label>
 
-            <button
-              type="submit"
-              className="btn"
-              style={{
-                marginTop: 14,
-                maxWidth: 260,
-              }}
-            >
-              🚀 حفظ الصفقة
-            </button>
+            <SubmitTradeButton />
           </form>
         </div>
 
@@ -496,7 +595,8 @@ export default async function AdminPage() {
           {!trades || trades.length === 0 ? (
             <p className="muted">
               لا توجد صفقات حتى الآن.
-              أضيفي أول صفقة من النموذج أعلاه.
+              يمكن إضافة أول صفقة من النموذج
+              أعلاه.
             </p>
           ) : (
             <div
@@ -508,7 +608,7 @@ export default async function AdminPage() {
                 style={{
                   width: "100%",
                   borderCollapse: "collapse",
-                  minWidth: 900,
+                  minWidth: 1100,
                 }}
               >
                 <thead>
@@ -523,6 +623,7 @@ export default async function AdminPage() {
                     <th>الوقف</th>
                     <th>الحالة</th>
                     <th>ملاحظات</th>
+                    <th>إجراء</th>
                   </tr>
                 </thead>
 
@@ -566,8 +667,7 @@ export default async function AdminPage() {
                       </td>
 
                       <td>
-                        {trade.entry_price ??
-                          "-"}
+                        {trade.entry_price ?? "-"}
                       </td>
 
                       <td>
@@ -587,11 +687,44 @@ export default async function AdminPage() {
                       </td>
 
                       <td>
-                        {trade.status}
+                        {statusLabel(
+                          trade.status
+                        )}
                       </td>
 
                       <td>
                         {trade.notes || "-"}
+                      </td>
+
+                      <td>
+                        <form
+                          action={deleteTrade}
+                        >
+                          <input
+                            type="hidden"
+                            name="trade_id"
+                            value={trade.id}
+                          />
+
+                          <button
+                            type="submit"
+                            style={{
+                              background:
+                                "#351515",
+                              color: "#ff8a8a",
+                              border:
+                                "1px solid #733",
+                              borderRadius: 8,
+                              padding:
+                                "7px 11px",
+                              cursor: "pointer",
+                              whiteSpace:
+                                "nowrap",
+                            }}
+                          >
+                            🗑 حذف
+                          </button>
+                        </form>
                       </td>
                     </tr>
                   ))}
