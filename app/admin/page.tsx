@@ -253,6 +253,59 @@ export default async function AdminPage() {
     revalidatePath("/admin");
   }
 
+  async function updateMembership(formData: FormData) {
+    "use server";
+
+    const { supabase } = await checkAdmin();
+
+    const memberId = String(
+      formData.get("member_id") || ""
+    );
+
+    const action = String(
+      formData.get("membership_action") || ""
+    );
+
+    if (!memberId) {
+      throw new Error("معرّف العضو غير موجود.");
+    }
+
+    let membershipStatus = "pending";
+    let subscriptionStatus = "inactive";
+
+    if (action === "approve" || action === "reactivate") {
+      membershipStatus = "approved";
+      subscriptionStatus = "active";
+    } else if (action === "reject") {
+      membershipStatus = "rejected";
+      subscriptionStatus = "inactive";
+    } else if (action === "suspend") {
+      membershipStatus = "suspended";
+      subscriptionStatus = "inactive";
+    } else {
+      throw new Error("إجراء العضوية غير صالح.");
+    }
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        membership_status: membershipStatus,
+        subscription_status: subscriptionStatus,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", memberId)
+      .eq("role", "trainee");
+
+    if (error) {
+      throw new Error(
+        "تعذر تحديث العضوية: " + error.message
+      );
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/dashboard");
+  }
+
   async function deleteTrade(formData: FormData) {
     "use server";
 
@@ -311,6 +364,56 @@ export default async function AdminPage() {
     throw new Error(
       "تعذر قراءة الصفقات: " + tradesError.message
     );
+  }
+
+  const { data: members, error: membersError } =
+    await supabase
+      .from("profiles")
+      .select(`
+        id,
+        full_name,
+        role,
+        membership_status,
+        subscription_status,
+        updated_at
+      `)
+      .eq("role", "trainee")
+      .order("updated_at", {
+        ascending: false,
+      });
+
+  if (membersError) {
+    throw new Error(
+      "تعذر قراءة العضويات: " + membersError.message
+    );
+  }
+
+  function membershipLabel(status: string | null) {
+    switch (status) {
+      case "pending":
+        return "بانتظار الموافقة";
+      case "approved":
+        return "مقبولة";
+      case "rejected":
+        return "مرفوضة";
+      case "suspended":
+        return "موقوفة";
+      default:
+        return status || "-";
+    }
+  }
+
+  function membershipColor(status: string | null) {
+    switch (status) {
+      case "approved":
+        return "#69e58c";
+      case "rejected":
+        return "#ff8a8a";
+      case "suspended":
+        return "#ffb86b";
+      default:
+        return "#ffd84d";
+    }
   }
 
   function statusLabel(status: string | null) {
@@ -416,6 +519,192 @@ export default async function AdminPage() {
               {trades?.length || 0}
             </strong>
           </div>
+        </div>
+
+        <div
+          className="card"
+          style={{ marginTop: 14 }}
+        >
+          <h3 className="gold">
+            👥 إدارة العضويات
+          </h3>
+
+          <p className="muted">
+            الحسابات الجديدة تبدأ بانتظار الموافقة.
+            من هنا يمكنك قبول العضوية أو رفضها أو إيقافها وإعادة تفعيلها.
+          </p>
+
+          {!members || members.length === 0 ? (
+            <p className="muted">
+              لا توجد حسابات متدربين حتى الآن.
+            </p>
+          ) : (
+            <div style={{ overflowX: "auto" }}>
+              <table
+                style={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  minWidth: 760,
+                  textAlign: "center",
+                }}
+              >
+                <thead>
+                  <tr>
+                    <th style={centeredCellStyle}>المتدرب</th>
+                    <th style={centeredCellStyle}>حالة العضوية</th>
+                    <th style={centeredCellStyle}>الاشتراك</th>
+                    <th style={centeredCellStyle}>الإجراء</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {members.map((member) => (
+                    <tr key={member.id}>
+                      <td style={centeredCellStyle}>
+                        <strong>
+                          {member.full_name || "متدرب"}
+                        </strong>
+                      </td>
+
+                      <td style={centeredCellStyle}>
+                        <strong
+                          style={{
+                            color: membershipColor(
+                              member.membership_status
+                            ),
+                          }}
+                        >
+                          {membershipLabel(
+                            member.membership_status
+                          )}
+                        </strong>
+                      </td>
+
+                      <td style={centeredCellStyle}>
+                        <span
+                          style={{
+                            color:
+                              member.subscription_status === "active"
+                                ? "#69e58c"
+                                : "#c8c8c8",
+                          }}
+                        >
+                          {member.subscription_status === "active"
+                            ? "نشط"
+                            : "غير نشط"}
+                        </span>
+                      </td>
+
+                      <td style={centeredCellStyle}>
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            gap: 7,
+                            justifyContent: "center",
+                            alignItems: "center",
+                          }}
+                        >
+                          {member.membership_status !== "approved" && (
+                            <form action={updateMembership}>
+                              <input
+                                type="hidden"
+                                name="member_id"
+                                value={member.id}
+                              />
+                              <input
+                                type="hidden"
+                                name="membership_action"
+                                value={
+                                  member.membership_status === "suspended"
+                                    ? "reactivate"
+                                    : "approve"
+                                }
+                              />
+                              <button
+                                type="submit"
+                                style={{
+                                  background: "#15351f",
+                                  color: "#7ff29c",
+                                  border: "1px solid #2c7440",
+                                  borderRadius: 8,
+                                  padding: "7px 11px",
+                                  cursor: "pointer",
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {member.membership_status === "suspended"
+                                  ? "▶️ إعادة تفعيل"
+                                  : "✅ قبول"}
+                              </button>
+                            </form>
+                          )}
+
+                          {member.membership_status === "pending" && (
+                            <form action={updateMembership}>
+                              <input
+                                type="hidden"
+                                name="member_id"
+                                value={member.id}
+                              />
+                              <input
+                                type="hidden"
+                                name="membership_action"
+                                value="reject"
+                              />
+                              <button
+                                type="submit"
+                                style={{
+                                  background: "#351515",
+                                  color: "#ff8a8a",
+                                  border: "1px solid #733",
+                                  borderRadius: 8,
+                                  padding: "7px 11px",
+                                  cursor: "pointer",
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                ❌ رفض
+                              </button>
+                            </form>
+                          )}
+
+                          {member.membership_status === "approved" && (
+                            <form action={updateMembership}>
+                              <input
+                                type="hidden"
+                                name="member_id"
+                                value={member.id}
+                              />
+                              <input
+                                type="hidden"
+                                name="membership_action"
+                                value="suspend"
+                              />
+                              <button
+                                type="submit"
+                                style={{
+                                  background: "#3b3012",
+                                  color: "#ffd84d",
+                                  border: "1px solid #75601f",
+                                  borderRadius: 8,
+                                  padding: "7px 11px",
+                                  cursor: "pointer",
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                ⏸ إيقاف
+                              </button>
+                            </form>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         <div
