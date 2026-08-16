@@ -1,7 +1,23 @@
 import Image from "next/image";
 import Link from "next/link";
 
-export default function SignupPage() {
+import { signup } from "./actions";
+import SignupSubmitButton from "./submit-button";
+
+type SearchParams = {
+  error?: string;
+  success?: string;
+};
+
+export default async function SignupPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const p = await searchParams;
+
+  const isSuccess = p.success === "1";
+
   return (
     <main className="auth-page">
       <style>{`
@@ -49,6 +65,30 @@ export default function SignupPage() {
           line-height: 1.8;
         }
 
+        .success-message {
+          margin: 14px 0;
+          padding: 13px 14px;
+          border-radius: 10px;
+          border: 1px solid rgba(70, 190, 110, 0.45);
+          background: rgba(70, 190, 110, 0.10);
+          color: #9ee2b5;
+          font-size: 14px;
+          line-height: 1.8;
+          text-align: center;
+        }
+
+        .error-message {
+          margin: 14px 0;
+          padding: 13px 14px;
+          border-radius: 10px;
+          border: 1px solid rgba(255, 90, 90, 0.40);
+          background: rgba(180, 30, 30, 0.10);
+          color: #ffaaaa;
+          font-size: 14px;
+          line-height: 1.8;
+          text-align: center;
+        }
+
         .signup-button {
           width: 100%;
           cursor: pointer;
@@ -58,15 +98,21 @@ export default function SignupPage() {
             box-shadow 0.18s ease;
         }
 
-        .signup-button:hover {
+        .signup-button:hover:not(:disabled) {
           filter: brightness(1.12);
           transform: translateY(-1px);
           box-shadow: 0 8px 22px rgba(212, 175, 55, 0.18);
         }
 
-        .signup-button:active {
+        .signup-button:active:not(:disabled) {
           transform: translateY(1px) scale(0.98);
           filter: brightness(0.9);
+        }
+
+        .signup-button:disabled {
+          opacity: 0.65;
+          cursor: not-allowed;
+          transform: none;
         }
 
         .back-login {
@@ -76,10 +122,20 @@ export default function SignupPage() {
           color: #d4af37;
           text-decoration: none;
           font-size: 14px;
+          transition:
+            color 0.18s ease,
+            transform 0.12s ease;
         }
 
         .back-login:hover {
+          color: #f3d56b;
           text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+          .signup-card {
+            width: calc(100% - 28px);
+          }
         }
       `}</style>
 
@@ -95,7 +151,10 @@ export default function SignupPage() {
           />
 
           <div>
-            <h1 className="gold" style={{ marginBottom: 4 }}>
+            <h1
+              className="gold"
+              style={{ marginBottom: 4 }}
+            >
               التداول الذهبي
             </h1>
 
@@ -113,83 +172,94 @@ export default function SignupPage() {
           أنشئ حسابك لإرسال طلب الانضمام إلى البرنامج التدريبي.
         </p>
 
-        <form
-          className="signup-form"
-          action="/signup"
-          method="post"
-        >
-          <div className="field">
-            <label htmlFor="full_name">
-              الاسم الكامل
-            </label>
-
-            <input
-              id="full_name"
-              name="full_name"
-              type="text"
-              autoComplete="name"
-              required
-              minLength={2}
-            />
+        {isSuccess ? (
+          <div className="success-message">
+            ✅ تم استلام طلب العضوية بنجاح.
+            <br />
+            يرجى مراجعة بريدك الإلكتروني لتأكيد الحساب،
+            وبعد ذلك تبقى العضوية بانتظار موافقة الإدارة.
           </div>
+        ) : null}
 
-          <div className="field">
-            <label htmlFor="email">
-              البريد الإلكتروني
-            </label>
-
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-            />
+        {p.error ? (
+          <div className="error-message">
+            {p.error}
           </div>
+        ) : null}
 
-          <div className="field">
-            <label htmlFor="password">
-              كلمة المرور
-            </label>
-
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="confirm_password">
-              تأكيد كلمة المرور
-            </label>
-
-            <input
-              id="confirm_password"
-              name="confirm_password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-            />
-          </div>
-
-          <div className="membership-note">
-            بعد إنشاء الحساب سيتم إرسال رسالة لتأكيد البريد الإلكتروني،
-            وتبقى العضوية بانتظار موافقة الإدارة قبل السماح بالدخول إلى
-            المحتوى التدريبي.
-          </div>
-
-          <button
-            className="btn signup-button"
-            type="submit"
+        {!isSuccess ? (
+          <form
+            className="signup-form"
+            action={signup}
           >
-            إرسال طلب العضوية
-          </button>
-        </form>
+            <div className="field">
+              <label htmlFor="full_name">
+                الاسم الكامل
+              </label>
+
+              <input
+                id="full_name"
+                name="full_name"
+                type="text"
+                autoComplete="name"
+                required
+                minLength={2}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="email">
+                البريد الإلكتروني
+              </label>
+
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="password">
+                كلمة المرور
+              </label>
+
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="confirm_password">
+                تأكيد كلمة المرور
+              </label>
+
+              <input
+                id="confirm_password"
+                name="confirm_password"
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+              />
+            </div>
+
+            <div className="membership-note">
+              بعد إنشاء الحساب سيتم إرسال رسالة لتأكيد البريد الإلكتروني.
+              وبعد التأكيد تبقى العضوية بانتظار موافقة الإدارة قبل السماح
+              بالدخول إلى المحتوى التدريبي.
+            </div>
+
+            <SignupSubmitButton />
+          </form>
+        ) : null}
 
         <Link
           href="/login"
