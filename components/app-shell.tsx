@@ -1,5 +1,13 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  useEffect,
+  useState,
+} from "react";
+
 import { LogoutButton } from "./logout-button";
 
 type Props = {
@@ -8,70 +16,860 @@ type Props = {
   children: React.ReactNode;
 };
 
-export function AppShell({ name, role, children }: Props) {
+type NavItem = {
+  key: string;
+  href: string;
+  icon: string;
+  label: string;
+};
+
+const adminItems: NavItem[] = [
+  {
+    key: "admin-home",
+    href: "/admin",
+    icon: "⌂",
+    label: "لوحة المدربة",
+  },
+  {
+    key: "admin-trades",
+    href: "/admin#trades",
+    icon: "🚀",
+    label: "إدارة الصفقات",
+  },
+  {
+    key: "admin-watchlist",
+    href: "/admin#watchlist",
+    icon: "◉",
+    label: "إدارة المراقبة",
+  },
+  {
+    key: "admin-zones",
+    href: "/admin#zones",
+    icon: "📍",
+    label: "إدارة المناطق",
+  },
+  {
+    key: "admin-alerts",
+    href: "/admin#alerts",
+    icon: "🔔",
+    label: "إرسال التنبيهات",
+  },
+  {
+    key: "admin-insights",
+    href: "/admin#insights",
+    icon: "✨",
+    label: "إدارة الإضاءات",
+  },
+  {
+    key: "admin-academy",
+    href: "/admin#academy",
+    icon: "▣",
+    label: "إدارة الأكاديمية",
+  },
+  {
+    key: "admin-magazine",
+    href: "/admin#magazine",
+    icon: "📰",
+    label: "إدارة المجلة",
+  },
+  {
+    key: "admin-members",
+    href: "/admin#members",
+    icon: "👥",
+    label: "الأعضاء",
+  },
+  {
+    key: "admin-reports",
+    href: "/admin#reports",
+    icon: "▰",
+    label: "التقارير",
+  },
+  {
+    key: "admin-settings",
+    href: "/admin#settings",
+    icon: "⚙️",
+    label: "الإعدادات",
+  },
+];
+
+const traineeItems: NavItem[] = [
+  {
+    key: "trainee-home",
+    href: "/dashboard",
+    icon: "⌂",
+    label: "الرئيسية",
+  },
+  {
+    key: "trainee-trading",
+    href: "/dashboard#trading",
+    icon: "📈",
+    label: "التداول",
+  },
+  {
+    key: "trainee-watchlist",
+    href: "/dashboard#watchlist",
+    icon: "◉",
+    label: "قائمة المراقبة",
+  },
+  {
+    key: "trainee-zones",
+    href: "/dashboard#zones",
+    icon: "📍",
+    label: "المناطق",
+  },
+  {
+    key: "trainee-alerts",
+    href: "/dashboard#alerts",
+    icon: "🔔",
+    label: "التنبيهات",
+  },
+  {
+    key: "trainee-insights",
+    href: "/dashboard#insights",
+    icon: "✨",
+    label: "الإضاءات",
+  },
+  {
+    key: "trainee-academy",
+    href: "/dashboard#academy",
+    icon: "🎓",
+    label: "الأكاديمية",
+  },
+  {
+    key: "trainee-magazine",
+    href: "/dashboard#magazine",
+    icon: "📰",
+    label: "المجلة",
+  },
+  {
+    key: "trainee-favorites",
+    href: "/dashboard#favorites",
+    icon: "⭐",
+    label: "المفضلة",
+  },
+  {
+    key: "trainee-attachments",
+    href: "/dashboard#attachments",
+    icon: "📎",
+    label: "الملحقات",
+  },
+];
+
+export function AppShell({
+  name,
+  role,
+  children,
+}: Props) {
+  const pathname = usePathname();
+
   const isAdmin = role === "admin";
 
+  const items = isAdmin
+    ? adminItems
+    : traineeItems;
+
+  const [menuOpen, setMenuOpen] =
+    useState(false);
+
+  const [activeItem, setActiveItem] =
+    useState(
+      isAdmin
+        ? "admin-home"
+        : "trainee-home"
+    );
+
+  useEffect(() => {
+    setMenuOpen(false);
+
+    if (pathname === "/admin") {
+      setActiveItem("admin-home");
+    }
+
+    if (pathname === "/dashboard") {
+      setActiveItem("trainee-home");
+    }
+  }, [pathname]);
+
+  function selectItem(key: string) {
+    setActiveItem(key);
+
+    if (
+      typeof window !== "undefined" &&
+      window.innerWidth <= 900
+    ) {
+      setMenuOpen(false);
+    }
+  }
+
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <div className="sidebar-brand">
+    <div className="gt-shell">
+      <style>{`
+        .gt-shell {
+          min-height: 100vh;
+          background:
+            radial-gradient(
+              circle at 85% 10%,
+              rgba(216,170,25,.08),
+              transparent 28%
+            ),
+            #090b0f;
+          color: #fff;
+          direction: rtl;
+        }
+
+        .gt-sidebar {
+          position: fixed;
+          top: 0;
+          right: 0;
+          bottom: 0;
+          width: 285px;
+          z-index: 60;
+          overflow-y: auto;
+          padding: 18px 14px;
+          box-sizing: border-box;
+
+          background:
+            linear-gradient(
+              180deg,
+              rgba(18,19,22,.98),
+              rgba(9,10,13,.98)
+            );
+
+          border-left:
+            1px solid rgba(216,170,25,.22);
+
+          box-shadow:
+            -8px 0 30px rgba(0,0,0,.28);
+
+          transition:
+            transform .25s ease,
+            box-shadow .25s ease;
+        }
+
+        .gt-brand {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 5px 5px 18px;
+          margin-bottom: 10px;
+
+          border-bottom:
+            1px solid rgba(216,170,25,.16);
+        }
+
+        .gt-brand-logo {
+          width: 64px;
+          height: 64px;
+          object-fit: contain;
+          flex-shrink: 0;
+
+          border-radius: 50%;
+          border:
+            1px solid rgba(216,170,25,.45);
+
+          box-shadow:
+            0 0 18px rgba(216,170,25,.14);
+        }
+
+        .gt-brand h1 {
+          margin: 0;
+          color: #f4d35e;
+          font-size: 21px;
+          line-height: 1.3;
+        }
+
+        .gt-brand small {
+          display: block;
+          margin-top: 5px;
+          color: #c7c8cc;
+          font-size: 12px;
+        }
+
+        .gt-role-switch {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+          margin: 12px 0 18px;
+        }
+
+        .gt-role-link {
+          min-height: 42px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 8px 10px;
+          box-sizing: border-box;
+
+          color: #d7d7d7;
+          text-decoration: none;
+          text-align: center;
+          font-size: 13px;
+          font-weight: 800;
+
+          border-radius: 10px;
+          border:
+            1px solid rgba(216,170,25,.35);
+
+          background:
+            rgba(216,170,25,.035);
+
+          transition:
+            transform .14s ease,
+            color .18s ease,
+            background .18s ease,
+            border-color .18s ease,
+            box-shadow .18s ease;
+        }
+
+        .gt-role-link:hover {
+          color: #ffe56c;
+          background:
+            rgba(216,170,25,.10);
+          border-color:
+            rgba(244,211,94,.75);
+          transform: translateY(-1px);
+        }
+
+        .gt-role-link:active {
+          transform: scale(.97);
+        }
+
+        .gt-role-link.gt-role-active {
+          color: #15120a;
+          background:
+            linear-gradient(
+              135deg,
+              #c99508,
+              #f4d35e
+            );
+
+          border-color: #f4d35e;
+
+          box-shadow:
+            0 0 20px
+            rgba(216,170,25,.20);
+        }
+
+        .gt-nav-title {
+          margin: 7px 10px 9px;
+          color: #777b84;
+          font-size: 11px;
+          font-weight: 800;
+        }
+
+        .gt-nav {
+          display: grid;
+          gap: 5px;
+        }
+
+        .gt-nav-link {
+          position: relative;
+
+          display: flex;
+          align-items: center;
+          gap: 11px;
+
+          width: 100%;
+          min-height: 46px;
+          padding: 9px 12px;
+          box-sizing: border-box;
+
+          color: #e8e8e8;
+          text-decoration: none;
+
+          border-radius: 10px;
+          border:
+            1px solid transparent;
+
+          background: transparent;
+
+          cursor: pointer;
+
+          transition:
+            color .18s ease,
+            background .18s ease,
+            border-color .18s ease,
+            transform .12s ease,
+            box-shadow .18s ease;
+        }
+
+        .gt-nav-link::before {
+          content: "";
+          position: absolute;
+          right: 0;
+          top: 25%;
+          bottom: 25%;
+          width: 3px;
+
+          border-radius: 5px;
+
+          background: transparent;
+
+          transition:
+            background .18s ease,
+            box-shadow .18s ease;
+        }
+
+        .gt-nav-link:hover {
+          color: #f4d35e;
+
+          background:
+            rgba(216,170,25,.075);
+
+          border-color:
+            rgba(216,170,25,.20);
+
+          transform:
+            translateX(-2px);
+
+          box-shadow:
+            0 5px 18px
+            rgba(0,0,0,.12);
+        }
+
+        .gt-nav-link:hover::before {
+          background:
+            rgba(244,211,94,.58);
+        }
+
+        .gt-nav-link:active {
+          transform:
+            translateX(-1px)
+            scale(.98);
+        }
+
+        .gt-nav-link.gt-active {
+          color: #f4d35e;
+
+          background:
+            linear-gradient(
+              90deg,
+              rgba(216,170,25,.04),
+              rgba(216,170,25,.14)
+            );
+
+          border-color:
+            rgba(244,211,94,.40);
+
+          box-shadow:
+            inset 0 0 16px
+            rgba(216,170,25,.035);
+        }
+
+        .gt-nav-link.gt-active::before {
+          background: #f4d35e;
+
+          box-shadow:
+            0 0 10px
+            rgba(244,211,94,.55);
+        }
+
+        .gt-nav-icon {
+          width: 25px;
+          flex: 0 0 25px;
+          display: inline-flex;
+          justify-content: center;
+          align-items: center;
+
+          font-size: 18px;
+
+          transition:
+            transform .18s ease,
+            filter .18s ease;
+        }
+
+        .gt-nav-link:hover
+        .gt-nav-icon {
+          transform: scale(1.11);
+          filter: brightness(1.18);
+        }
+
+        .gt-nav-text {
+          font-size: 14px;
+          font-weight: 800;
+        }
+
+        .gt-side-card {
+          margin-top: 20px;
+          padding: 14px;
+
+          border-radius: 12px;
+
+          border:
+            1px solid rgba(216,170,25,.20);
+
+          background:
+            rgba(255,255,255,.025);
+        }
+
+        .gt-side-card strong {
+          color: #f4d35e;
+        }
+
+        .gt-side-card p {
+          margin: 7px 0 0;
+          color: #94979f;
+          line-height: 1.7;
+          font-size: 12px;
+        }
+
+        .gt-content {
+          min-height: 100vh;
+          margin-right: 285px;
+
+          transition:
+            margin-right .25s ease;
+        }
+
+        .gt-topbar {
+          position: sticky;
+          top: 0;
+          z-index: 40;
+
+          min-height: 72px;
+          padding: 12px 22px;
+
+          display: flex;
+          align-items: center;
+          gap: 15px;
+
+          box-sizing: border-box;
+
+          background:
+            rgba(10,11,14,.88);
+
+          backdrop-filter: blur(14px);
+
+          border-bottom:
+            1px solid rgba(216,170,25,.16);
+        }
+
+        .gt-mobile-menu {
+          display: none;
+
+          width: 44px;
+          height: 44px;
+
+          align-items: center;
+          justify-content: center;
+
+          border-radius: 10px;
+
+          border:
+            1px solid rgba(216,170,25,.42);
+
+          background:
+            rgba(216,170,25,.07);
+
+          color: #f4d35e;
+
+          font-size: 23px;
+          cursor: pointer;
+
+          transition:
+            transform .13s ease,
+            background .18s ease,
+            border-color .18s ease;
+        }
+
+        .gt-mobile-menu:hover {
+          background:
+            rgba(216,170,25,.15);
+
+          border-color: #f4d35e;
+        }
+
+        .gt-mobile-menu:active {
+          transform: scale(.94);
+        }
+
+        .gt-user {
+          min-width: 0;
+        }
+
+        .gt-user strong {
+          display: block;
+          color: #fff;
+          font-size: 15px;
+
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .gt-user-role {
+          margin-top: 3px;
+          font-size: 12px;
+          font-weight: 800;
+        }
+
+        .gt-user-role.admin {
+          color: #f4d35e;
+        }
+
+        .gt-user-role.trainee {
+          color: #69e58c;
+        }
+
+        .gt-logout {
+          margin-right: auto;
+          flex-shrink: 0;
+        }
+
+        .gt-page-content {
+          width: 100%;
+          min-width: 0;
+        }
+
+        .gt-overlay {
+          display: none;
+        }
+
+        @media (max-width: 1100px) {
+          .gt-sidebar {
+            width: 260px;
+          }
+
+          .gt-content {
+            margin-right: 260px;
+          }
+
+          .gt-brand h1 {
+            font-size: 18px;
+          }
+        }
+
+        @media (max-width: 900px) {
+          .gt-sidebar {
+            width: min(86vw, 310px);
+
+            transform:
+              translateX(105%);
+
+            box-shadow:
+              -12px 0 35px
+              rgba(0,0,0,.5);
+          }
+
+          .gt-sidebar.gt-open {
+            transform:
+              translateX(0);
+          }
+
+          .gt-content {
+            margin-right: 0;
+          }
+
+          .gt-mobile-menu {
+            display: inline-flex;
+          }
+
+          .gt-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+
+            background:
+              rgba(0,0,0,.58);
+
+            backdrop-filter:
+              blur(2px);
+
+            cursor: pointer;
+          }
+
+          .gt-overlay.gt-show {
+            display: block;
+          }
+
+          .gt-topbar {
+            padding:
+              10px 14px;
+          }
+        }
+
+        @media (max-width: 600px) {
+          .gt-topbar {
+            min-height: 66px;
+            gap: 10px;
+          }
+
+          .gt-user strong {
+            max-width: 155px;
+            font-size: 13px;
+          }
+
+          .gt-user-role {
+            font-size: 11px;
+          }
+
+          .gt-mobile-menu {
+            width: 40px;
+            height: 40px;
+          }
+
+          .gt-brand-logo {
+            width: 58px;
+            height: 58px;
+          }
+
+          .gt-role-switch {
+            grid-template-columns:
+              1fr;
+          }
+        }
+      `}</style>
+
+      <div
+        className={
+          menuOpen
+            ? "gt-overlay gt-show"
+            : "gt-overlay"
+        }
+        onClick={() =>
+          setMenuOpen(false)
+        }
+        aria-hidden="true"
+      />
+
+      <aside
+        className={
+          menuOpen
+            ? "gt-sidebar gt-open"
+            : "gt-sidebar"
+        }
+      >
+        <div className="gt-brand">
           <Image
             src="/tiger-logo.png"
-            width={62}
-            height={62}
+            width={64}
+            height={64}
             alt="شعار التداول الذهبي"
-            className="brand-logo"
+            className="gt-brand-logo"
+            priority
           />
 
           <div>
-            <h1>التداول الذهبي</h1>
-            <small>تعلّم • تداول • احتراف</small>
+            <h1>
+              التداول الذهبي
+            </h1>
+
+            <small>
+              تعلّم • تداول • احتراف
+            </small>
           </div>
         </div>
 
-        <nav className="nav">
-          {isAdmin ? (
-            <>
-              <Link href="/admin">⌂ لوحة المدربة</Link>
-              <Link href="/dashboard">👁 معاينة واجهة المتدربة</Link>
-            </>
-          ) : (
-            <>
-              <Link href="/dashboard">⌂ الرئيسية</Link>
-              <span
-                className="muted"
-                style={{ padding: "8px 12px" }}
+        {isAdmin ? (
+          <div className="gt-role-switch">
+            <Link
+              href="/dashboard"
+              className="gt-role-link"
+              onClick={() =>
+                setMenuOpen(false)
+              }
+            >
+              واجهة المتدربة
+            </Link>
+
+            <Link
+              href="/admin"
+              className="gt-role-link gt-role-active"
+              onClick={() =>
+                setMenuOpen(false)
+              }
+            >
+              لوحة المدربة
+            </Link>
+          </div>
+        ) : null}
+
+        <div className="gt-nav-title">
+          القائمة الرئيسية
+        </div>
+
+        <nav className="gt-nav">
+          {items.map((item) => {
+            const active =
+              activeItem === item.key;
+
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                className={
+                  active
+                    ? "gt-nav-link gt-active"
+                    : "gt-nav-link"
+                }
+                aria-current={
+                  active
+                    ? "page"
+                    : undefined
+                }
+                onClick={() =>
+                  selectItem(item.key)
+                }
               >
-                بقية الأقسام سنضيفها في المراحل التالية
-              </span>
-            </>
-          )}
+                <span className="gt-nav-icon">
+                  {item.icon}
+                </span>
+
+                <span className="gt-nav-text">
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="side-card">
-          <strong className="gold">
-            {isAdmin ? "🐯 حساب المدربة" : "💎 العضوية الذهبية"}
+        <div className="gt-side-card">
+          <strong>
+            {isAdmin
+              ? "🐯 حساب المدربة"
+              : "💎 العضوية الذهبية"}
           </strong>
 
-          <p
-            className="muted"
-            style={{ marginBottom: 0 }}
-          >
+          <p>
             {isAdmin
-              ? "لديك صلاحيات إدارة المنصة."
-              : "حساب متدربة نشط."}
+              ? "لديك صلاحيات إدارة المنصة والمحتوى والعضويات."
+              : "حساب متدربة نشط في التداول الذهبي."}
           </p>
         </div>
       </aside>
 
-      <main className="main">
-        <header className="topbar">
-          <div>
-            <strong>مرحبًا، {name}</strong>
+      <main className="gt-content">
+        <header className="gt-topbar">
+          <button
+            type="button"
+            className="gt-mobile-menu"
+            onClick={() =>
+              setMenuOpen(
+                (current) =>
+                  !current
+              )
+            }
+            aria-label={
+              menuOpen
+                ? "إغلاق القائمة"
+                : "فتح القائمة"
+            }
+            aria-expanded={menuOpen}
+          >
+            {menuOpen ? "✕" : "☰"}
+          </button>
+
+          <div className="gt-user">
+            <strong>
+              مرحبًا، {name}
+            </strong>
 
             <div
-              className={isAdmin ? "gold" : "green"}
-              style={{ fontSize: 12 }}
+              className={
+                isAdmin
+                  ? "gt-user-role admin"
+                  : "gt-user-role trainee"
+              }
             >
               {isAdmin
                 ? "المدربة / الإدارة"
@@ -79,12 +877,14 @@ export function AppShell({ name, role, children }: Props) {
             </div>
           </div>
 
-          <div style={{ marginRight: "auto" }}>
+          <div className="gt-logout">
             <LogoutButton />
           </div>
         </header>
 
-        {children}
+        <div className="gt-page-content">
+          {children}
+        </div>
       </main>
     </div>
   );
