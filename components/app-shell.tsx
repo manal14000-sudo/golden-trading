@@ -32,7 +32,7 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-trades",
-    href: "/admin#trades",
+    href: "/admin/manage-trades",
     icon: "🚀",
     label: "إدارة الصفقات",
   },
@@ -183,6 +183,15 @@ export function AppShell({
 
     if (pathname === "/admin") {
       setActiveItem("admin-home");
+      return;
+    }
+
+    if (
+      pathname === "/admin/manage-trades" ||
+      pathname.startsWith("/admin/manage-trades/")
+    ) {
+      setActiveItem("admin-trades");
+      return;
     }
 
     if (pathname === "/dashboard") {
