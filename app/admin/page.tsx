@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { SubmitTradeButton } from "@/components/submit-trade-button";
+import { AdminActionButton } from "@/components/admin-action-button";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -494,6 +495,49 @@ export default async function AdminPage() {
       role="admin"
     >
       <section className="page">
+        <style>{`
+          .admin-action-button,
+          .admin-action-summary {
+            transition:
+              transform 0.12s ease,
+              filter 0.18s ease,
+              box-shadow 0.18s ease,
+              opacity 0.18s ease;
+          }
+
+          .admin-action-button:hover:not(:disabled),
+          .admin-action-summary:hover {
+            filter: brightness(1.14);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(216, 170, 25, 0.18);
+          }
+
+          .admin-action-button:active:not(:disabled),
+          .admin-action-summary:active {
+            transform: translateY(1px) scale(0.96);
+            filter: brightness(0.88);
+          }
+
+          .admin-action-button:disabled {
+            opacity: 0.62;
+            cursor: not-allowed !important;
+            transform: none;
+            box-shadow: none;
+          }
+
+          .admin-action-button.is-pending {
+            animation: adminButtonPulse 0.9s ease-in-out infinite alternate;
+          }
+
+          @keyframes adminButtonPulse {
+            from {
+              opacity: 0.62;
+            }
+            to {
+              opacity: 0.9;
+            }
+          }
+        `}</style>
         <h2 className="gold">
           🐯 لوحة إدارة التداول الذهبي
         </h2>
@@ -632,22 +676,18 @@ export default async function AdminPage() {
                                     : "approve"
                                 }
                               />
-                              <button
-                                type="submit"
-                                style={{
-                                  background: "#15351f",
-                                  color: "#7ff29c",
-                                  border: "1px solid #2c7440",
-                                  borderRadius: 8,
-                                  padding: "7px 11px",
-                                  cursor: "pointer",
-                                  whiteSpace: "nowrap",
-                                }}
+                              <AdminActionButton
+                                variant="success"
+                                pendingText={
+                                  member.membership_status === "suspended"
+                                    ? "جاري إعادة التفعيل..."
+                                    : "جاري القبول..."
+                                }
                               >
                                 {member.membership_status === "suspended"
                                   ? "▶️ إعادة تفعيل"
                                   : "✅ قبول"}
-                              </button>
+                              </AdminActionButton>
                             </form>
                           )}
 
@@ -663,20 +703,12 @@ export default async function AdminPage() {
                                 name="membership_action"
                                 value="reject"
                               />
-                              <button
-                                type="submit"
-                                style={{
-                                  background: "#351515",
-                                  color: "#ff8a8a",
-                                  border: "1px solid #733",
-                                  borderRadius: 8,
-                                  padding: "7px 11px",
-                                  cursor: "pointer",
-                                  whiteSpace: "nowrap",
-                                }}
+                              <AdminActionButton
+                                variant="danger"
+                                pendingText="جاري الرفض..."
                               >
                                 ❌ رفض
-                              </button>
+                              </AdminActionButton>
                             </form>
                           )}
 
@@ -692,20 +724,12 @@ export default async function AdminPage() {
                                 name="membership_action"
                                 value="suspend"
                               />
-                              <button
-                                type="submit"
-                                style={{
-                                  background: "#3b3012",
-                                  color: "#ffd84d",
-                                  border: "1px solid #75601f",
-                                  borderRadius: 8,
-                                  padding: "7px 11px",
-                                  cursor: "pointer",
-                                  whiteSpace: "nowrap",
-                                }}
+                              <AdminActionButton
+                                variant="warning"
+                                pendingText="جاري الإيقاف..."
                               >
                                 ⏸ إيقاف
-                              </button>
+                              </AdminActionButton>
                             </form>
                           )}
                         </div>
@@ -1123,6 +1147,7 @@ export default async function AdminPage() {
                         >
                           <details>
                             <summary
+                              className="admin-action-summary"
                               style={{
                                 cursor: "pointer",
                                 background: "#3b3012",
@@ -1311,23 +1336,14 @@ export default async function AdminPage() {
                                   />
                                 </label>
 
-                                <button
-                                  type="submit"
-                                  style={{
-                                    width: "100%",
-                                    marginTop: 10,
-                                    background:
-                                      "#d8aa19",
-                                    color: "#111",
-                                    border: "none",
-                                    borderRadius: 8,
-                                    padding: 9,
-                                    fontWeight: 700,
-                                    cursor: "pointer",
-                                  }}
+                                <AdminActionButton
+                                  variant="gold"
+                                  pendingText="جاري حفظ التعديل..."
+                                  fullWidth
+                                  style={{ marginTop: 10 }}
                                 >
                                   💾 حفظ التعديل
-                                </button>
+                                </AdminActionButton>
                               </form>
                             </div>
                           </details>
@@ -1341,24 +1357,12 @@ export default async function AdminPage() {
                               value={trade.id}
                             />
 
-                            <button
-                              type="submit"
-                              style={{
-                                background:
-                                  "#351515",
-                                color: "#ff8a8a",
-                                border:
-                                  "1px solid #733",
-                                borderRadius: 8,
-                                padding:
-                                  "7px 10px",
-                                cursor: "pointer",
-                                whiteSpace:
-                                  "nowrap",
-                              }}
+                            <AdminActionButton
+                              variant="danger"
+                              pendingText="جاري الحذف..."
                             >
                               🗑 حذف
-                            </button>
+                            </AdminActionButton>
                           </form>
                         </div>
                       </td>
