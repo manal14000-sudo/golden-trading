@@ -70,7 +70,9 @@ export async function signup(formData: FormData) {
       data: {
         full_name: fullName,
       },
-      emailRedirectTo: `${origin}/auth/confirm?next=/login?signup=confirmed`,
+
+      // بعد تأكيد البريد يرجع المستخدم لصفحة الدخول
+      emailRedirectTo: `${origin}/login?signup=confirmed`,
     },
   });
 
