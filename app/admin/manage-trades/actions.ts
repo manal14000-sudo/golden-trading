@@ -71,6 +71,391 @@ function checked(
   );
 }
 
+function escapeHtml(
+  value: string | number | null | undefined
+) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function displayValue(
+  value: string | number | null | undefined
+) {
+  if (
+    value === null ||
+    value === undefined ||
+    value === ""
+  ) {
+    return "—";
+  }
+
+  return escapeHtml(value);
+}
+
+function formatExpirationDate(
+  value: string | null | undefined
+) {
+  if (!value) return "—";
+
+  const parts = value.split("-");
+
+  if (parts.length === 3) {
+    const [year, month, day] = parts;
+    return `${day}-${month}-${year}`;
+  }
+
+  return escapeHtml(value);
+}
+
+function riyadhTime() {
+  return new Intl.DateTimeFormat(
+    "en-GB",
+    {
+      timeZone: "Asia/Riyadh",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }
+  ).format(new Date());
+}
+
+function optionTypeLine(
+  assetType: string | null | undefined,
+  optionType: string | null | undefined
+) {
+  if (assetType !== "option") {
+    return "📈 النوع: سهم";
+  }
+
+  if (optionType === "put") {
+    return "⬇️ النوع: PUT";
+  }
+
+  return "⬆️ النوع: CALL";
+}
+
+function tradingStyleLine(
+  tradingStyle: string | null | undefined
+) {
+  if (tradingStyle === "investment") {
+    return "💎 الأسلوب: استثمار";
+  }
+
+  if (tradingStyle === "weekly") {
+    return "📅 الأسلوب: مضاربة أسبوعية";
+  }
+
+  if (tradingStyle === "swing") {
+    return "📆 الأسلوب: مضاربة شهرية";
+  }
+
+  return "⚡ الأسلوب: مضاربة لحظية";
+}
+
+type TelegramTrade = {
+  symbol: string;
+  asset_type?: string | null;
+  trading_style?: string | null;
+  option_type?: string | null;
+  strike_price?: number | null;
+  expiration_date?: string | null;
+  entry_price?: number | null;
+  entry_zone?: string | null;
+  target_1?: number | null;
+  target_2?: number | null;
+  target_3?: number | null;
+  stop_loss?: number | null;
+  status?: string | null;
+  notes?: string | null;
+  chart_image_path?: string | null;
+};
+
+async function telegramRequest(
+  method: "sendMessage" | "sendPhoto",
+  body: Record<string, unknown>
+) {
+  const token =
+    process.env.TELEGRAM_BOT_TOKEN;
+
+  const chatId =
+    process.env.TELEGRAM_CHAT_ID;
+
+  if (!token || !chatId) {
+    console.error(
+      "TELEGRAM ENV ERROR: Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID"
+    );
+    return false;
+  }
+
+  const response = await fetch(
+    `https://api.telegram.org/bot${token}/${method}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+      body: JSON.stringify({
+        chat_id: chatId,
+        ...body,
+      }),
+      cache: "no-store",
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result?.ok) {
+    console.error(
+      "TELEGRAM SEND ERROR:",
+      result
+    );
+    return false;
+  }
+
+  return true;
+}
+
+async function sendNewTradeTelegram(
+  supabase: Awaited<
+    ReturnType<typeof createClient>
+  >,
+  trade: TelegramTrade
+) {
+  const lines = [
+    "📣 <b>فتح صفقة تدريبية جديدة</b>",
+    "",
+    `📊 الرمز: <b>${displayValue(
+      trade.symbol
+    )}</b>`,
+    optionTypeLine(
+      trade.asset_type,
+      trade.option_type
+    ),
+    tradingStyleLine(
+      trade.trading_style
+    ),
+  ];
+
+  if (
+    trade.asset_type === "option" &&
+    trade.strike_price !== null &&
+    trade.strike_price !== undefined
+  ) {
+    lines.push(
+      `🎟️ سعر التنفيذ: ${displayValue(
+        trade.strike_price
+      )}`
+    );
+  }
+
+  lines.push(
+    `🟢 الدخول: ${displayValue(
+      trade.entry_price
+    )}`
+  );
+
+  if (trade.entry_zone) {
+    lines.push(
+      `📍 منطقة الدخول: ${displayValue(
+        trade.entry_zone
+      )}`
+    );
+  }
+
+  lines.push(
+    `🛑 وقف الخسارة: ${displayValue(
+      trade.stop_loss
+    )}`,
+    `🎯 هدف 1: ${displayValue(
+      trade.target_1
+    )}`,
+    `🎯 هدف 2: ${displayValue(
+      trade.target_2
+    )}`,
+    `🎯 هدف 3: ${displayValue(
+      trade.target_3
+    )}`
+  );
+
+  if (
+    trade.asset_type === "option"
+  ) {
+    lines.push(
+      `📅 انتهاء العقد: ${formatExpirationDate(
+        trade.expiration_date
+      )}`
+    );
+  }
+
+  if (trade.notes) {
+    lines.push(
+      "",
+      `📝 ${displayValue(
+        trade.notes
+      )}`
+    );
+  }
+
+  lines.push(
+    "",
+    `⏱️ الوقت: ${riyadhTime()}`,
+    "",
+    "📚 المحتوى والصفقات المعروضة ضمن البرنامج التدريبي ولأغراض تعليمية."
+  );
+
+  const caption = lines.join("\n");
+
+  if (trade.chart_image_path) {
+    const {
+      data,
+      error,
+    } = await supabase.storage
+      .from("trade-charts")
+      .createSignedUrl(
+        trade.chart_image_path,
+        60 * 10
+      );
+
+    if (
+      !error &&
+      data?.signedUrl
+    ) {
+      const sent =
+        await telegramRequest(
+          "sendPhoto",
+          {
+            photo: data.signedUrl,
+            caption,
+            parse_mode: "HTML",
+          }
+        );
+
+      if (sent) return true;
+    }
+  }
+
+  return telegramRequest(
+    "sendMessage",
+    {
+      text: caption,
+      parse_mode: "HTML",
+    }
+  );
+}
+
+function nextTargetLine(
+  trade: TelegramTrade,
+  status: string
+) {
+  if (status === "target1") {
+    return `➡️ الهدف التالي: ${displayValue(
+      trade.target_2
+    )}`;
+  }
+
+  if (status === "target2") {
+    return `➡️ الهدف التالي: ${displayValue(
+      trade.target_3
+    )}`;
+  }
+
+  return null;
+}
+
+async function sendStatusTelegram(
+  trade: TelegramTrade,
+  status: string
+) {
+  const symbol =
+    displayValue(trade.symbol);
+
+  let title = "";
+  let detail = "";
+
+  switch (status) {
+    case "entered":
+      title = `🟢 <b>تم الدخول — ${symbol}</b>`;
+      detail = `الدخول: ${displayValue(
+        trade.entry_price
+      )}`;
+      break;
+
+    case "open":
+      title = `🚀 <b>الصفقة مفتوحة — ${symbol}</b>`;
+      detail =
+        "تم تحديث حالة الصفقة التدريبية إلى مفتوحة.";
+      break;
+
+    case "target1":
+      title = `✅ <b>تحقق الهدف الأول — ${symbol}</b>`;
+      detail = `🎯 الهدف 1: ${displayValue(
+        trade.target_1
+      )}`;
+      break;
+
+    case "target2":
+      title = `✅✅ <b>تحقق الهدف الثاني — ${symbol}</b>`;
+      detail = `🎯 الهدف 2: ${displayValue(
+        trade.target_2
+      )}`;
+      break;
+
+    case "target3":
+      title = `🏆 <b>تحقق الهدف الثالث — ${symbol}</b>`;
+      detail = `🎯 الهدف 3: ${displayValue(
+        trade.target_3
+      )}`;
+      break;
+
+    case "stopped":
+      title = `🛑 <b>وقف خسارة — ${symbol}</b>`;
+      detail =
+        "تم إغلاق الصفقة التدريبية على وقف الخسارة.";
+      break;
+
+    case "closed":
+      title = `🔒 <b>تم إغلاق الصفقة — ${symbol}</b>`;
+      detail =
+        "تم إنهاء تحديثات هذه الصفقة التدريبية.";
+      break;
+
+    default:
+      return false;
+  }
+
+  const lines = [
+    title,
+    "",
+    detail,
+  ];
+
+  const nextLine =
+    nextTargetLine(
+      trade,
+      status
+    );
+
+  if (nextLine) {
+    lines.push(nextLine);
+  }
+
+  lines.push(
+    "",
+    `⏱️ الوقت: ${riyadhTime()}`
+  );
+
+  return telegramRequest(
+    "sendMessage",
+    {
+      text: lines.join("\n"),
+      parse_mode: "HTML",
+    }
+  );
+}
+
 export async function createTrade(
   formData: FormData
 ) {
@@ -132,101 +517,103 @@ export async function createTrade(
     "send_to_telegram"
   );
 
+  const tradePayload = {
+    symbol,
+
+    company_name:
+      String(
+        formData.get(
+          "company_name"
+        ) || ""
+      ).trim() || null,
+
+    asset_type: assetType,
+
+    trading_style: String(
+      formData.get(
+        "trading_style"
+      ) || "scalp"
+    ),
+
+    option_type: optionType,
+
+    strike_price: numberOrNull(
+      formData.get(
+        "strike_price"
+      )
+    ),
+
+    expiration_date:
+      String(
+        formData.get(
+          "expiration_date"
+        ) || ""
+      ) || null,
+
+    entry_price: numberOrNull(
+      formData.get(
+        "entry_price"
+      )
+    ),
+
+    entry_zone:
+      String(
+        formData.get(
+          "entry_zone"
+        ) || ""
+      ).trim() || null,
+
+    target_1: numberOrNull(
+      formData.get(
+        "target_1"
+      )
+    ),
+
+    target_2: numberOrNull(
+      formData.get(
+        "target_2"
+      )
+    ),
+
+    target_3: numberOrNull(
+      formData.get(
+        "target_3"
+      )
+    ),
+
+    stop_loss: numberOrNull(
+      formData.get(
+        "stop_loss"
+      )
+    ),
+
+    status: String(
+      formData.get("status") ||
+        "waiting"
+    ),
+
+    notes:
+      String(
+        formData.get(
+          "notes"
+        ) || ""
+      ).trim() || null,
+
+    chart_image_path:
+      chartImagePath,
+
+    send_to_site:
+      sendToSite,
+
+    send_to_telegram:
+      sendToTelegram,
+
+    created_by: user.id,
+  };
+
   const { error } = await supabase
     .from("trades")
-    .insert({
-      symbol,
-
-      company_name:
-        String(
-          formData.get(
-            "company_name"
-          ) || ""
-        ).trim() || null,
-
-      asset_type: assetType,
-
-      trading_style: String(
-        formData.get(
-          "trading_style"
-        ) || "scalp"
-      ),
-
-      option_type: optionType,
-
-      strike_price: numberOrNull(
-        formData.get(
-          "strike_price"
-        )
-      ),
-
-      expiration_date:
-        String(
-          formData.get(
-            "expiration_date"
-          ) || ""
-        ) || null,
-
-      entry_price: numberOrNull(
-        formData.get(
-          "entry_price"
-        )
-      ),
-
-      entry_zone:
-        String(
-          formData.get(
-            "entry_zone"
-          ) || ""
-        ).trim() || null,
-
-      target_1: numberOrNull(
-        formData.get(
-          "target_1"
-        )
-      ),
-
-      target_2: numberOrNull(
-        formData.get(
-          "target_2"
-        )
-      ),
-
-      target_3: numberOrNull(
-        formData.get(
-          "target_3"
-        )
-      ),
-
-      stop_loss: numberOrNull(
-        formData.get(
-          "stop_loss"
-        )
-      ),
-
-      status: String(
-        formData.get("status") ||
-          "waiting"
-      ),
-
-      notes:
-        String(
-          formData.get(
-            "notes"
-          ) || ""
-        ).trim() || null,
-
-      chart_image_path:
-        chartImagePath,
-
-      send_to_site:
-        sendToSite,
-
-      send_to_telegram:
-        sendToTelegram,
-
-      created_by: user.id,
-    });
+    .insert(tradePayload);
 
   if (error) {
     if (chartImagePath) {
@@ -240,6 +627,13 @@ export async function createTrade(
     throw new Error(
       "تعذر حفظ الصفقة: " +
         error.message
+    );
+  }
+
+  if (sendToTelegram) {
+    await sendNewTradeTelegram(
+      supabase,
+      tradePayload
     );
   }
 
@@ -275,21 +669,42 @@ export async function updateTrade(
     error: existingTradeError,
   } = await supabase
     .from("trades")
-    .select(
-      "chart_image_path"
-    )
+    .select(`
+      symbol,
+      asset_type,
+      trading_style,
+      option_type,
+      strike_price,
+      expiration_date,
+      entry_price,
+      entry_zone,
+      target_1,
+      target_2,
+      target_3,
+      stop_loss,
+      status,
+      notes,
+      chart_image_path,
+      send_to_telegram
+    `)
     .eq("id", tradeId)
     .maybeSingle();
 
-  if (existingTradeError) {
+  if (
+    existingTradeError ||
+    !existingTrade
+  ) {
     throw new Error(
-      "تعذر قراءة صورة الصفقة الحالية: " +
-        existingTradeError.message
+      "تعذر قراءة الصفقة الحالية: " +
+        (
+          existingTradeError?.message ||
+          "الصفقة غير موجودة."
+        )
     );
   }
 
   const oldChartPath =
-    existingTrade?.chart_image_path ||
+    existingTrade.chart_image_path ||
     null;
 
   const newChartPath =
@@ -315,66 +730,73 @@ export async function updateTrade(
     );
   }
 
+  const newStatus = String(
+    formData.get("status") ||
+      "waiting"
+  );
+
+  const sendToTelegram =
+    checked(
+      formData,
+      "send_to_telegram"
+    );
+
+  const updatePayload = {
+    entry_price: numberOrNull(
+      formData.get(
+        "entry_price"
+      )
+    ),
+
+    target_1: numberOrNull(
+      formData.get(
+        "target_1"
+      )
+    ),
+
+    target_2: numberOrNull(
+      formData.get(
+        "target_2"
+      )
+    ),
+
+    target_3: numberOrNull(
+      formData.get(
+        "target_3"
+      )
+    ),
+
+    stop_loss: numberOrNull(
+      formData.get(
+        "stop_loss"
+      )
+    ),
+
+    status: newStatus,
+
+    notes:
+      String(
+        formData.get(
+          "notes"
+        ) || ""
+      ).trim() || null,
+
+    chart_image_path:
+      newChartPath,
+
+    send_to_site:
+      checked(
+        formData,
+        "send_to_site"
+      ),
+
+    send_to_telegram:
+      sendToTelegram,
+  };
+
   const { error } = await supabase
     .from("trades")
-    .update({
-      entry_price: numberOrNull(
-        formData.get(
-          "entry_price"
-        )
-      ),
-
-      target_1: numberOrNull(
-        formData.get(
-          "target_1"
-        )
-      ),
-
-      target_2: numberOrNull(
-        formData.get(
-          "target_2"
-        )
-      ),
-
-      target_3: numberOrNull(
-        formData.get(
-          "target_3"
-        )
-      ),
-
-      stop_loss: numberOrNull(
-        formData.get(
-          "stop_loss"
-        )
-      ),
-
-      status: String(
-        formData.get("status") ||
-          "waiting"
-      ),
-
-      notes:
-        String(
-          formData.get(
-            "notes"
-          ) || ""
-        ).trim() || null,
-
-      chart_image_path:
-        newChartPath,
-
-      send_to_site:
-        checked(
-          formData,
-          "send_to_site"
-        ),
-
-      send_to_telegram:
-        checked(
-          formData,
-          "send_to_telegram"
-        ),
-    })
+    .update(updatePayload)
     .eq("id", tradeId);
 
   if (error) {
@@ -404,6 +826,20 @@ export async function updateTrade(
       .remove([
         oldChartPath,
       ]);
+  }
+
+  if (
+    sendToTelegram &&
+    newStatus !==
+      existingTrade.status
+  ) {
+    await sendStatusTelegram(
+      {
+        ...existingTrade,
+        ...updatePayload,
+      },
+      newStatus
+    );
   }
 
   revalidatePath(
@@ -457,6 +893,52 @@ export async function updateTradeStatus(
     );
   }
 
+  const {
+    data: trade,
+    error: tradeError,
+  } = await supabase
+    .from("trades")
+    .select(`
+      symbol,
+      asset_type,
+      trading_style,
+      option_type,
+      strike_price,
+      expiration_date,
+      entry_price,
+      entry_zone,
+      target_1,
+      target_2,
+      target_3,
+      stop_loss,
+      status,
+      notes,
+      chart_image_path,
+      send_to_telegram
+    `)
+    .eq("id", tradeId)
+    .maybeSingle();
+
+  if (
+    tradeError ||
+    !trade
+  ) {
+    throw new Error(
+      "تعذر قراءة الصفقة: " +
+        (
+          tradeError?.message ||
+          "الصفقة غير موجودة."
+        )
+    );
+  }
+
+  if (trade.status === status) {
+    revalidatePath(
+      "/admin/manage-trades"
+    );
+    return;
+  }
+
   const { error } =
     await supabase
       .from("trades")
@@ -469,6 +951,18 @@ export async function updateTradeStatus(
     throw new Error(
       "تعذر تحديث حالة الصفقة: " +
         error.message
+    );
+  }
+
+  if (
+    trade.send_to_telegram
+  ) {
+    await sendStatusTelegram(
+      {
+        ...trade,
+        status,
+      },
+      status
     );
   }
 
