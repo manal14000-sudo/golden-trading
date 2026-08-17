@@ -44,7 +44,7 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-zones",
-    href: "/admin#zones",
+    href: "/admin/manage-zones",
     icon: "📍",
     label: "إدارة المناطق",
   },
@@ -199,6 +199,14 @@ export function AppShell({
       pathname.startsWith("/admin/members/")
     ) {
       setActiveItem("admin-members");
+      return;
+    }
+
+    if (
+      pathname === "/admin/manage-zones" ||
+      pathname.startsWith("/admin/manage-zones/")
+    ) {
+      setActiveItem("admin-zones");
       return;
     }
 
