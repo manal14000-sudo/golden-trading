@@ -72,6 +72,9 @@ export default async function ManageTradesPage() {
       status,
       notes,
       chart_image_path,
+      contract_image_path,
+      expected_success_rate,
+      expected_profit,
       send_to_site,
       send_to_telegram,
       created_at
@@ -91,10 +94,10 @@ export default async function ManageTradesPage() {
   const chartPaths = Array.from(
     new Set(
       (trades || [])
-        .map(
-          (trade) =>
-            trade.chart_image_path
-        )
+        .flatMap((trade) => [
+          trade.chart_image_path,
+          trade.contract_image_path,
+        ])
         .filter(
           (path): path is string =>
             Boolean(path)
@@ -401,10 +404,12 @@ export default async function ManageTradesPage() {
           .trade-media-grid {
             display: grid;
             grid-template-columns:
-              minmax(0, 1.5fr)
-              minmax(
-                240px,
-                .8fr
+              repeat(
+                3,
+                minmax(
+                  220px,
+                  1fr
+                )
               );
             gap: 14px;
             align-items: stretch;
@@ -609,7 +614,7 @@ export default async function ManageTradesPage() {
             width: 100%;
             border-collapse:
               collapse;
-            min-width: 1370px;
+            min-width: 1680px;
             text-align: center;
           }
 
@@ -1095,6 +1100,58 @@ export default async function ManageTradesPage() {
               </label>
 
               <label>
+                🎯 نسبة النجاح المتوقعة
+                <input
+                  name="expected_success_rate"
+                  type="number"
+                  min="20"
+                  max="100"
+                  step="1"
+                  list="success-rate-options"
+                  placeholder="مثال: 70"
+                  style={
+                    inputStyle
+                  }
+                />
+                <datalist id="success-rate-options">
+                  <option value="20" />
+                  <option value="30" />
+                  <option value="40" />
+                  <option value="50" />
+                  <option value="60" />
+                  <option value="70" />
+                  <option value="80" />
+                  <option value="90" />
+                  <option value="100" />
+                </datalist>
+              </label>
+
+              <label>
+                📈 الربح المتوقع
+                <input
+                  name="expected_profit"
+                  list="expected-profit-options"
+                  placeholder="مثال: 10% أو 100%+"
+                  style={
+                    inputStyle
+                  }
+                />
+                <datalist id="expected-profit-options">
+                  <option value="5%" />
+                  <option value="10%" />
+                  <option value="15%" />
+                  <option value="20%" />
+                  <option value="25%" />
+                  <option value="50%" />
+                  <option value="75%" />
+                  <option value="100%" />
+                  <option value="100%+" />
+                  <option value="200%" />
+                  <option value="300%" />
+                </datalist>
+              </label>
+
+              <label>
                 حالة الصفقة
                 <select
                   name="status"
@@ -1141,6 +1198,18 @@ export default async function ManageTradesPage() {
             <div className="trade-media-grid">
               <TradeChartUpload
                 userId={user.id}
+                label="📊 صورة الشارت"
+                fieldName="chart_image_path"
+                folder="charts"
+                itemName="صورة الشارت"
+              />
+
+              <TradeChartUpload
+                userId={user.id}
+                label="🧾 صورة عقد الأوبشن"
+                fieldName="contract_image_path"
+                folder="contracts"
+                itemName="صورة العقد"
               />
 
               <div className="publish-box">
@@ -1562,6 +1631,30 @@ export default async function ManageTradesPage() {
                         tableHeaderStyle
                       }
                     >
+                      العقد
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      النجاح
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      الربح المتوقع
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
                       النشر
                     </th>
 
@@ -1590,6 +1683,13 @@ export default async function ManageTradesPage() {
                         trade.chart_image_path
                           ? signedUrlMap.get(
                               trade.chart_image_path
+                            )
+                          : undefined;
+
+                      const contractUrl =
+                        trade.contract_image_path
+                          ? signedUrlMap.get(
+                              trade.contract_image_path
                             )
                           : undefined;
 
@@ -1750,6 +1850,66 @@ export default async function ManageTradesPage() {
                                 —
                               </span>
                             )}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {contractUrl ? (
+                              <a
+                                href={
+                                  contractUrl
+                                }
+                                target="_blank"
+                                rel="noreferrer"
+                                title="فتح صورة العقد"
+                              >
+                                <img
+                                  src={
+                                    contractUrl
+                                  }
+                                  alt={`عقد ${trade.symbol}`}
+                                  className="chart-thumb"
+                                />
+                              </a>
+                            ) : (
+                              <span
+                                style={{
+                                  color:
+                                    "#8e929b",
+                                }}
+                              >
+                                —
+                              </span>
+                            )}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.expected_success_rate !==
+                              null &&
+                            trade.expected_success_rate !==
+                              undefined
+                              ? `${trade.expected_success_rate}%`
+                              : "—"}
+                          </td>
+
+                          <td
+                            style={{
+                              ...centeredCellStyle,
+                              color:
+                                "#69e58c",
+                              fontWeight:
+                                800,
+                            }}
+                          >
+                            {trade.expected_profit ||
+                              "—"}
                           </td>
 
                           <td
@@ -1954,6 +2114,42 @@ export default async function ManageTradesPage() {
                                     </label>
 
                                     <label>
+                                      🎯 نسبة النجاح المتوقعة
+
+                                      <input
+                                        type="number"
+                                        min="20"
+                                        max="100"
+                                        step="1"
+                                        name="expected_success_rate"
+                                        defaultValue={
+                                          trade.expected_success_rate ??
+                                          ""
+                                        }
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      />
+                                    </label>
+
+                                    <label>
+                                      📈 الربح المتوقع
+
+                                      <input
+                                        name="expected_profit"
+                                        list="expected-profit-options"
+                                        defaultValue={
+                                          trade.expected_profit ||
+                                          ""
+                                        }
+                                        placeholder="مثال: 10% أو 100%+"
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      />
+                                    </label>
+
+                                    <label>
                                       حالة الصفقة
 
                                       <select
@@ -2013,8 +2209,31 @@ export default async function ManageTradesPage() {
                                         initialPath={
                                           trade.chart_image_path
                                         }
-                                        label="استبدال صورة الشارت"
+                                        label="📊 استبدال صورة الشارت"
+                                        fieldName="chart_image_path"
+                                        folder="charts"
+                                        itemName="صورة الشارت"
                                       />
+
+                                      <div
+                                        style={{
+                                          marginTop:
+                                            10,
+                                        }}
+                                      >
+                                        <TradeChartUpload
+                                          userId={
+                                            user.id
+                                          }
+                                          initialPath={
+                                            trade.contract_image_path
+                                          }
+                                          label="🧾 استبدال صورة العقد"
+                                          fieldName="contract_image_path"
+                                          folder="contracts"
+                                          itemName="صورة العقد"
+                                        />
+                                      </div>
                                     </div>
 
                                     <div
