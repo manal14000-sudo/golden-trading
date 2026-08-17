@@ -1,0 +1,1286 @@
+import Image from "next/image";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
+import { AdminActionButton } from "@/components/admin-action-button";
+import { TradeChartUpload } from "@/components/trade-chart-upload";
+import {
+  createZone,
+  updateZone,
+  updateZoneStatus,
+  deleteZone,
+} from "./actions";
+
+type Zone = {
+  id: string;
+  symbol: string;
+  company_name: string | null;
+  zone_type: "support" | "resistance";
+  price_from: number | null;
+  price_to: number | null;
+  timeframe: string | null;
+  importance: "low" | "medium" | "high";
+  status: "active" | "inactive";
+  notes: string | null;
+  chart_image_path: string | null;
+  created_at: string | null;
+};
+
+function zoneTypeLabel(
+  type: string | null
+) {
+  return type === "resistance"
+    ? "مقاومة"
+    : "دعم";
+}
+
+function timeframeLabel(
+  timeframe: string | null
+) {
+  switch (timeframe) {
+    case "1m":
+      return "1 دقيقة";
+    case "5m":
+      return "5 دقائق";
+    case "15m":
+      return "15 دقيقة";
+    case "30m":
+      return "30 دقيقة";
+    case "1h":
+      return "ساعة";
+    case "4h":
+      return "4 ساعات";
+    case "weekly":
+      return "أسبوعي";
+    case "monthly":
+      return "شهري";
+    default:
+      return "يومي";
+  }
+}
+
+function importanceLabel(
+  value: string | null
+) {
+  switch (value) {
+    case "high":
+      return "عالية";
+    case "low":
+      return "منخفضة";
+    default:
+      return "متوسطة";
+  }
+}
+
+function priceText(
+  from: number | null,
+  to: number | null
+) {
+  if (
+    from === null ||
+    from === undefined
+  ) {
+    return "—";
+  }
+
+  if (
+    to === null ||
+    to === undefined ||
+    Number(to) === Number(from)
+  ) {
+    return String(from);
+  }
+
+  return `${from} - ${to}`;
+}
+
+export default async function ManageZonesPage() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    redirect("/login");
+  }
+
+  const {
+    data: profile,
+    error: profileError,
+  } = await supabase
+    .from("profiles")
+    .select("full_name, role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError) {
+    throw new Error(
+      "خطأ قراءة ملف الإدارة: " +
+        profileError.message
+    );
+  }
+
+  if (!profile) {
+    throw new Error(
+      "لم يتم العثور على ملف الإدارة."
+    );
+  }
+
+  if (profile.role !== "admin") {
+    redirect("/dashboard");
+  }
+
+  const {
+    data: zonesData,
+    error: zonesError,
+  } = await supabase
+    .from("market_zones")
+    .select(`
+      id,
+      symbol,
+      company_name,
+      zone_type,
+      price_from,
+      price_to,
+      timeframe,
+      importance,
+      status,
+      notes,
+      chart_image_path,
+      created_at
+    `)
+    .order("created_at", {
+      ascending: false,
+    });
+
+  if (zonesError) {
+    throw new Error(
+      "تعذر قراءة مناطق الدعم والمقاومة: " +
+        zonesError.message
+    );
+  }
+
+  const zones =
+    (zonesData || []) as Zone[];
+
+  const chartPaths = Array.from(
+    new Set(
+      zones
+        .map(
+          (zone) =>
+            zone.chart_image_path
+        )
+        .filter(
+          (path): path is string =>
+            Boolean(path)
+        )
+    )
+  );
+
+  const signedUrlMap =
+    new Map<string, string>();
+
+  if (chartPaths.length > 0) {
+    const {
+      data: signedData,
+      error: signedError,
+    } = await supabase.storage
+      .from("trade-charts")
+      .createSignedUrls(
+        chartPaths,
+        60 * 60
+      );
+
+    if (
+      !signedError &&
+      signedData
+    ) {
+      signedData.forEach(
+        (item, index) => {
+          const originalPath =
+            chartPaths[index];
+
+          if (
+            originalPath &&
+            item?.signedUrl
+          ) {
+            signedUrlMap.set(
+              originalPath,
+              item.signedUrl
+            );
+          }
+        }
+      );
+    }
+  }
+
+  const totalZones = zones.length;
+
+  const supportZones =
+    zones.filter(
+      (zone) =>
+        zone.zone_type === "support"
+    ).length;
+
+  const resistanceZones =
+    zones.filter(
+      (zone) =>
+        zone.zone_type ===
+        "resistance"
+    ).length;
+
+  const activeZones =
+    zones.filter(
+      (zone) =>
+        zone.status === "active"
+    ).length;
+
+  const inputStyle = {
+    width: "100%",
+    boxSizing:
+      "border-box" as const,
+    padding: "11px 12px",
+    borderRadius: "10px",
+    border:
+      "1px solid #4a3b20",
+    background: "#0d0f13",
+    color: "#ffffff",
+    outline: "none",
+  };
+
+  return (
+    <AppShell
+      name={
+        profile.full_name ||
+        user.email ||
+        "الإدارة"
+      }
+      role="admin"
+    >
+      <section className="zones-page">
+        <style>{`
+          .zones-page {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 26px;
+          }
+
+          .zones-hero {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 18px;
+          }
+
+          .zones-hero h2 {
+            margin: 0;
+            color: #f4d35e;
+            font-size: clamp(27px, 3vw, 38px);
+          }
+
+          .zones-hero p {
+            margin: 8px 0 0;
+            color: #aeb1b8;
+            line-height: 1.8;
+          }
+
+          .zones-kpis {
+            display: grid;
+            grid-template-columns:
+              repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+          }
+
+          .zone-kpi {
+            padding: 16px;
+            border-radius: 14px;
+            border:
+              1px solid rgba(216,170,25,.19);
+            background:
+              rgba(255,255,255,.02);
+          }
+
+          .zone-kpi span {
+            display: block;
+            color: #9ea2aa;
+            font-size: 12px;
+            margin-bottom: 7px;
+          }
+
+          .zone-kpi strong {
+            font-size: 27px;
+          }
+
+          .zone-kpi.total strong {
+            color: #f4d35e;
+          }
+
+          .zone-kpi.support strong {
+            color: #69e58c;
+          }
+
+          .zone-kpi.resistance strong {
+            color: #ff8a8a;
+          }
+
+          .zone-kpi.active strong {
+            color: #78b7ff;
+          }
+
+          .zone-card {
+            border:
+              1px solid rgba(216,170,25,.22);
+            background:
+              rgba(255,255,255,.018);
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 18px;
+          }
+
+          .zone-card-title {
+            margin: 0 0 14px;
+            color: #f4d35e;
+            font-size: 20px;
+          }
+
+          .zone-form-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(4, minmax(0, 1fr));
+            gap: 12px;
+          }
+
+          .zone-form-grid label,
+          .edit-zone-grid label {
+            color: #d8d9dd;
+            font-size: 13px;
+            font-weight: 800;
+          }
+
+          .zone-form-grid label span,
+          .edit-zone-grid label span {
+            display: block;
+            margin-bottom: 6px;
+          }
+
+          .zone-form-wide {
+            grid-column: span 2;
+          }
+
+          .zone-form-full {
+            grid-column: 1 / -1;
+          }
+
+          .zone-textarea {
+            min-height: 92px;
+            resize: vertical;
+          }
+
+          .zone-submit-row {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+          }
+
+          .zone-primary-button {
+            min-height: 44px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            border:
+              1px solid #f4d35e;
+            background:
+              linear-gradient(
+                135deg,
+                #c99508,
+                #f4d35e
+              );
+            color: #18130a;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow:
+              0 6px 18px
+              rgba(216,170,25,.15);
+            transition:
+              transform .13s ease,
+              filter .18s ease,
+              box-shadow .18s ease;
+          }
+
+          .zone-primary-button:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            box-shadow:
+              0 9px 22px
+              rgba(216,170,25,.20);
+          }
+
+          .zone-primary-button:active {
+            transform: scale(.97);
+          }
+
+          .zone-list {
+            display: grid;
+            gap: 14px;
+          }
+
+          .zone-item {
+            border:
+              1px solid rgba(255,255,255,.07);
+            background:
+              rgba(255,255,255,.015);
+            border-radius: 15px;
+            overflow: hidden;
+          }
+
+          .zone-item-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 16px;
+            border-bottom:
+              1px solid rgba(255,255,255,.06);
+            background:
+              rgba(255,255,255,.018);
+          }
+
+          .zone-symbol-block {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+          }
+
+          .zone-symbol {
+            color: #fff;
+            font-size: 20px;
+            font-weight: 900;
+          }
+
+          .zone-company {
+            color: #9ea2aa;
+            font-size: 12px;
+          }
+
+          .zone-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 900;
+          }
+
+          .zone-badge.support {
+            color: #69e58c;
+            border:
+              1px solid rgba(105,229,140,.30);
+            background:
+              rgba(105,229,140,.08);
+          }
+
+          .zone-badge.resistance {
+            color: #ff8a8a;
+            border:
+              1px solid rgba(255,138,138,.30);
+            background:
+              rgba(255,138,138,.08);
+          }
+
+          .zone-badge.active {
+            color: #78b7ff;
+            border:
+              1px solid rgba(120,183,255,.30);
+            background:
+              rgba(120,183,255,.08);
+          }
+
+          .zone-badge.inactive {
+            color: #aaaeb5;
+            border:
+              1px solid rgba(170,174,181,.25);
+            background:
+              rgba(170,174,181,.06);
+          }
+
+          .zone-item-body {
+            display: grid;
+            grid-template-columns:
+              minmax(0, 1fr)
+              minmax(250px, 360px);
+            gap: 16px;
+            padding: 16px;
+          }
+
+          .zone-summary-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+          }
+
+          .zone-summary-box {
+            padding: 11px;
+            border-radius: 10px;
+            border:
+              1px solid rgba(216,170,25,.14);
+            background:
+              rgba(216,170,25,.025);
+          }
+
+          .zone-summary-box span {
+            display: block;
+            color: #8e929a;
+            font-size: 11px;
+            margin-bottom: 5px;
+          }
+
+          .zone-summary-box strong {
+            color: #f1f1f1;
+            font-size: 14px;
+          }
+
+          .zone-note {
+            margin: 0 0 14px;
+            padding: 11px 12px;
+            border-radius: 10px;
+            color: #d6d8dd;
+            background:
+              rgba(255,255,255,.025);
+            border:
+              1px solid rgba(255,255,255,.055);
+            line-height: 1.8;
+            min-height: 22px;
+          }
+
+          .zone-image-wrap {
+            min-height: 190px;
+            border-radius: 12px;
+            overflow: hidden;
+            border:
+              1px solid rgba(216,170,25,.18);
+            background: #080a0e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+
+          .zone-chart-image {
+            width: 100%;
+            height: auto;
+            max-height: 320px;
+            object-fit: contain;
+            display: block;
+          }
+
+          .zone-no-image {
+            color: #777c85;
+            font-size: 12px;
+            padding: 20px;
+            text-align: center;
+          }
+
+          .edit-zone-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(4, minmax(0, 1fr));
+            gap: 10px;
+          }
+
+          .zone-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+          }
+
+          .empty-zones {
+            padding: 34px;
+            text-align: center;
+            color: #aeb1b8;
+          }
+
+          @media (max-width: 1150px) {
+            .zones-kpis {
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+            }
+
+            .zone-form-grid,
+            .edit-zone-grid {
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+            }
+
+            .zone-item-body {
+              grid-template-columns: 1fr;
+            }
+
+            .zone-summary-grid {
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+            }
+          }
+
+          @media (max-width: 760px) {
+            .zones-page {
+              padding: 14px;
+            }
+
+            .zones-hero {
+              align-items: stretch;
+              flex-direction: column;
+            }
+
+            .zone-form-grid,
+            .edit-zone-grid {
+              grid-template-columns: 1fr;
+            }
+
+            .zone-form-wide,
+            .zone-form-full {
+              grid-column: auto;
+            }
+
+            .zone-item-header {
+              align-items: flex-start;
+              flex-direction: column;
+            }
+
+            .zone-summary-grid {
+              grid-template-columns: 1fr 1fr;
+            }
+
+            .zone-actions {
+              align-items: stretch;
+              flex-direction: column;
+            }
+
+            .zone-actions form {
+              width: 100%;
+            }
+
+            .zone-actions button {
+              width: 100%;
+            }
+          }
+
+          @media (max-width: 460px) {
+            .zones-kpis,
+            .zone-summary-grid {
+              grid-template-columns: 1fr;
+            }
+          }
+        `}</style>
+
+        <div className="zones-hero">
+          <div>
+            <h2>
+              📍 إدارة مناطق الدعم والمقاومة
+            </h2>
+
+            <p>
+              إضافة ومتابعة مناطق الدعم
+              والمقاومة للشركات مع الفريم
+              ودرجة الأهمية وصورة الشارت.
+            </p>
+          </div>
+        </div>
+
+        <div className="zones-kpis">
+          <div className="zone-kpi total">
+            <span>
+              إجمالي المناطق
+            </span>
+            <strong>
+              {totalZones}
+            </strong>
+          </div>
+
+          <div className="zone-kpi support">
+            <span>
+              مناطق الدعم
+            </span>
+            <strong>
+              {supportZones}
+            </strong>
+          </div>
+
+          <div className="zone-kpi resistance">
+            <span>
+              مناطق المقاومة
+            </span>
+            <strong>
+              {resistanceZones}
+            </strong>
+          </div>
+
+          <div className="zone-kpi active">
+            <span>
+              المناطق النشطة
+            </span>
+            <strong>
+              {activeZones}
+            </strong>
+          </div>
+        </div>
+
+        <div className="zone-card">
+          <h3 className="zone-card-title">
+            ➕ إضافة منطقة جديدة
+          </h3>
+
+          <form action={createZone}>
+            <div className="zone-form-grid">
+              <label>
+                <span>
+                  رمز الشركة *
+                </span>
+                <input
+                  name="symbol"
+                  placeholder="NVDA"
+                  required
+                  style={inputStyle}
+                />
+              </label>
+
+              <label>
+                <span>
+                  اسم الشركة
+                </span>
+                <input
+                  name="company_name"
+                  placeholder="NVIDIA"
+                  style={inputStyle}
+                />
+              </label>
+
+              <label>
+                <span>
+                  نوع المنطقة *
+                </span>
+                <select
+                  name="zone_type"
+                  defaultValue="support"
+                  style={inputStyle}
+                >
+                  <option value="support">
+                    🟢 دعم
+                  </option>
+                  <option value="resistance">
+                    🔴 مقاومة
+                  </option>
+                </select>
+              </label>
+
+              <label>
+                <span>
+                  الفريم
+                </span>
+                <select
+                  name="timeframe"
+                  defaultValue="daily"
+                  style={inputStyle}
+                >
+                  <option value="1m">
+                    1 دقيقة
+                  </option>
+                  <option value="5m">
+                    5 دقائق
+                  </option>
+                  <option value="15m">
+                    15 دقيقة
+                  </option>
+                  <option value="30m">
+                    30 دقيقة
+                  </option>
+                  <option value="1h">
+                    ساعة
+                  </option>
+                  <option value="4h">
+                    4 ساعات
+                  </option>
+                  <option value="daily">
+                    يومي
+                  </option>
+                  <option value="weekly">
+                    أسبوعي
+                  </option>
+                  <option value="monthly">
+                    شهري
+                  </option>
+                </select>
+              </label>
+
+              <label>
+                <span>
+                  بداية المنطقة *
+                </span>
+                <input
+                  name="price_from"
+                  type="number"
+                  step="0.0001"
+                  placeholder="165"
+                  required
+                  style={inputStyle}
+                />
+              </label>
+
+              <label>
+                <span>
+                  نهاية المنطقة
+                </span>
+                <input
+                  name="price_to"
+                  type="number"
+                  step="0.0001"
+                  placeholder="163"
+                  style={inputStyle}
+                />
+              </label>
+
+              <label>
+                <span>
+                  درجة الأهمية
+                </span>
+                <select
+                  name="importance"
+                  defaultValue="medium"
+                  style={inputStyle}
+                >
+                  <option value="low">
+                    منخفضة
+                  </option>
+                  <option value="medium">
+                    متوسطة
+                  </option>
+                  <option value="high">
+                    عالية
+                  </option>
+                </select>
+              </label>
+
+              <label>
+                <span>
+                  الحالة
+                </span>
+                <select
+                  name="status"
+                  defaultValue="active"
+                  style={inputStyle}
+                >
+                  <option value="active">
+                    نشطة
+                  </option>
+                  <option value="inactive">
+                    موقوفة
+                  </option>
+                </select>
+              </label>
+
+              <label className="zone-form-full">
+                <span>
+                  الملاحظات
+                </span>
+                <textarea
+                  name="notes"
+                  placeholder="مثال: دعم يومي قوي، ننتبه عند إعادة الاختبار..."
+                  className="zone-textarea"
+                  style={inputStyle}
+                />
+              </label>
+
+              <div className="zone-form-full">
+                <TradeChartUpload
+                  userId={user.id}
+                  label="📊 صورة الشارت"
+                />
+              </div>
+            </div>
+
+            <div className="zone-submit-row">
+              <button
+                type="submit"
+                className="zone-primary-button"
+              >
+                ➕ إضافة المنطقة
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div className="zone-card">
+          <h3 className="zone-card-title">
+            📋 المناطق المحفوظة
+          </h3>
+
+          {zones.length === 0 ? (
+            <div className="empty-zones">
+              لا توجد مناطق دعم أو مقاومة محفوظة حتى الآن.
+            </div>
+          ) : (
+            <div className="zone-list">
+              {zones.map((zone) => {
+                const signedUrl =
+                  zone.chart_image_path
+                    ? signedUrlMap.get(
+                        zone.chart_image_path
+                      )
+                    : undefined;
+
+                return (
+                  <article
+                    key={zone.id}
+                    className="zone-item"
+                  >
+                    <div className="zone-item-header">
+                      <div className="zone-symbol-block">
+                        <span className="zone-symbol">
+                          {zone.symbol}
+                        </span>
+
+                        {zone.company_name ? (
+                          <span className="zone-company">
+                            {zone.company_name}
+                          </span>
+                        ) : null}
+
+                        <span
+                          className={`zone-badge ${zone.zone_type}`}
+                        >
+                          {zone.zone_type ===
+                          "resistance"
+                            ? "🔴 مقاومة"
+                            : "🟢 دعم"}
+                        </span>
+
+                        <span
+                          className={`zone-badge ${zone.status}`}
+                        >
+                          {zone.status ===
+                          "active"
+                            ? "نشطة"
+                            : "موقوفة"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="zone-item-body">
+                      <div>
+                        <div className="zone-summary-grid">
+                          <div className="zone-summary-box">
+                            <span>
+                              المنطقة السعرية
+                            </span>
+                            <strong>
+                              {priceText(
+                                zone.price_from,
+                                zone.price_to
+                              )}
+                            </strong>
+                          </div>
+
+                          <div className="zone-summary-box">
+                            <span>
+                              الفريم
+                            </span>
+                            <strong>
+                              {timeframeLabel(
+                                zone.timeframe
+                              )}
+                            </strong>
+                          </div>
+
+                          <div className="zone-summary-box">
+                            <span>
+                              الأهمية
+                            </span>
+                            <strong>
+                              {importanceLabel(
+                                zone.importance
+                              )}
+                            </strong>
+                          </div>
+
+                          <div className="zone-summary-box">
+                            <span>
+                              النوع
+                            </span>
+                            <strong>
+                              {zoneTypeLabel(
+                                zone.zone_type
+                              )}
+                            </strong>
+                          </div>
+                        </div>
+
+                        <p className="zone-note">
+                          {zone.notes ||
+                            "لا توجد ملاحظات."}
+                        </p>
+
+                        <form action={updateZone}>
+                          <input
+                            type="hidden"
+                            name="zone_id"
+                            value={zone.id}
+                          />
+
+                          <input
+                            type="hidden"
+                            name="chart_image_path"
+                            value={
+                              zone.chart_image_path ||
+                              ""
+                            }
+                          />
+
+                          <div className="edit-zone-grid">
+                            <label>
+                              <span>
+                                اسم الشركة
+                              </span>
+                              <input
+                                name="company_name"
+                                defaultValue={
+                                  zone.company_name ||
+                                  ""
+                                }
+                                style={inputStyle}
+                              />
+                            </label>
+
+                            <label>
+                              <span>
+                                النوع
+                              </span>
+                              <select
+                                name="zone_type"
+                                defaultValue={
+                                  zone.zone_type
+                                }
+                                style={inputStyle}
+                              >
+                                <option value="support">
+                                  دعم
+                                </option>
+                                <option value="resistance">
+                                  مقاومة
+                                </option>
+                              </select>
+                            </label>
+
+                            <label>
+                              <span>
+                                بداية المنطقة
+                              </span>
+                              <input
+                                name="price_from"
+                                type="number"
+                                step="0.0001"
+                                required
+                                defaultValue={
+                                  zone.price_from ??
+                                  ""
+                                }
+                                style={inputStyle}
+                              />
+                            </label>
+
+                            <label>
+                              <span>
+                                نهاية المنطقة
+                              </span>
+                              <input
+                                name="price_to"
+                                type="number"
+                                step="0.0001"
+                                defaultValue={
+                                  zone.price_to ??
+                                  ""
+                                }
+                                style={inputStyle}
+                              />
+                            </label>
+
+                            <label>
+                              <span>
+                                الفريم
+                              </span>
+                              <select
+                                name="timeframe"
+                                defaultValue={
+                                  zone.timeframe ||
+                                  "daily"
+                                }
+                                style={inputStyle}
+                              >
+                                <option value="1m">
+                                  1 دقيقة
+                                </option>
+                                <option value="5m">
+                                  5 دقائق
+                                </option>
+                                <option value="15m">
+                                  15 دقيقة
+                                </option>
+                                <option value="30m">
+                                  30 دقيقة
+                                </option>
+                                <option value="1h">
+                                  ساعة
+                                </option>
+                                <option value="4h">
+                                  4 ساعات
+                                </option>
+                                <option value="daily">
+                                  يومي
+                                </option>
+                                <option value="weekly">
+                                  أسبوعي
+                                </option>
+                                <option value="monthly">
+                                  شهري
+                                </option>
+                              </select>
+                            </label>
+
+                            <label>
+                              <span>
+                                الأهمية
+                              </span>
+                              <select
+                                name="importance"
+                                defaultValue={
+                                  zone.importance
+                                }
+                                style={inputStyle}
+                              >
+                                <option value="low">
+                                  منخفضة
+                                </option>
+                                <option value="medium">
+                                  متوسطة
+                                </option>
+                                <option value="high">
+                                  عالية
+                                </option>
+                              </select>
+                            </label>
+
+                            <label className="zone-form-wide">
+                              <span>
+                                الملاحظات
+                              </span>
+                              <input
+                                name="notes"
+                                defaultValue={
+                                  zone.notes ||
+                                  ""
+                                }
+                                style={inputStyle}
+                              />
+                            </label>
+                          </div>
+
+                          <div className="zone-actions">
+                            <AdminActionButton
+                              variant="success"
+                              pendingText="جاري حفظ التعديلات..."
+                            >
+                              💾 حفظ التعديل
+                            </AdminActionButton>
+                          </div>
+                        </form>
+
+                        <div className="zone-actions">
+                          <form action={updateZoneStatus}>
+                            <input
+                              type="hidden"
+                              name="zone_id"
+                              value={zone.id}
+                            />
+                            <input
+                              type="hidden"
+                              name="status"
+                              value={
+                                zone.status ===
+                                "active"
+                                  ? "inactive"
+                                  : "active"
+                              }
+                            />
+
+                            <AdminActionButton
+                              variant={
+                                zone.status ===
+                                "active"
+                                  ? "warning"
+                                  : "success"
+                              }
+                              pendingText={
+                                zone.status ===
+                                "active"
+                                  ? "جاري الإيقاف..."
+                                  : "جاري التفعيل..."
+                              }
+                            >
+                              {zone.status ===
+                              "active"
+                                ? "⏸ إيقاف المنطقة"
+                                : "▶️ تفعيل المنطقة"}
+                            </AdminActionButton>
+                          </form>
+
+                          <form action={deleteZone}>
+                            <input
+                              type="hidden"
+                              name="zone_id"
+                              value={zone.id}
+                            />
+
+                            <AdminActionButton
+                              variant="danger"
+                              pendingText="جاري الحذف..."
+                            >
+                              🗑️ حذف المنطقة
+                            </AdminActionButton>
+                          </form>
+                        </div>
+                      </div>
+
+                      <div className="zone-image-wrap">
+                        {signedUrl ? (
+                          <Image
+                            src={signedUrl}
+                            alt={`شارت ${zone.symbol}`}
+                            width={900}
+                            height={560}
+                            className="zone-chart-image"
+                          />
+                        ) : (
+                          <div className="zone-no-image">
+                            لا توجد صورة شارت لهذه المنطقة.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    </AppShell>
+  );
+}
