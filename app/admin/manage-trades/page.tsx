@@ -815,6 +815,18 @@ export default async function ManageTradesPage() {
             }
           }
 
+          .contract-expiry-input {
+            color-scheme: dark;
+          }
+
+          .contract-expiry-input::-webkit-calendar-picker-indicator {
+            filter:
+              invert(72%)
+              grayscale(100%);
+            opacity: 1;
+            cursor: pointer;
+          }
+
           @media (
             max-width: 900px
           ) {
@@ -1017,6 +1029,7 @@ export default async function ManageTradesPage() {
                 <input
                   name="expiration_date"
                   type="date"
+                  className="contract-expiry-input"
                   style={
                     inputStyle
                   }
