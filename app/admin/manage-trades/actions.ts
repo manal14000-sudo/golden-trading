@@ -170,6 +170,9 @@ type TelegramTrade = {
   status?: string | null;
   notes?: string | null;
   chart_image_path?: string | null;
+  contract_image_path?: string | null;
+  expected_success_rate?: number | null;
+  expected_profit?: string | null;
 };
 
 async function telegramRequest(
@@ -261,6 +264,25 @@ async function sendNewTradeTelegram(
     lines.push(
       `📍 منطقة الدخول: ${displayValue(
         trade.entry_zone
+      )}`
+    );
+  }
+
+  if (
+    trade.expected_success_rate !== null &&
+    trade.expected_success_rate !== undefined
+  ) {
+    lines.push(
+      `🎯 نسبة النجاح المتوقعة: ${displayValue(
+        trade.expected_success_rate
+      )}%`
+    );
+  }
+
+  if (trade.expected_profit) {
+    lines.push(
+      `📈 الربح المتوقع: ${displayValue(
+        trade.expected_profit
       )}`
     );
   }
@@ -507,6 +529,50 @@ export async function createTrade(
     );
   }
 
+  const contractImagePath =
+    String(
+      formData.get(
+        "contract_image_path"
+      ) || ""
+    ).trim() || null;
+
+  if (
+    contractImagePath &&
+    !contractImagePath.startsWith(
+      `${user.id}/`
+    )
+  ) {
+    throw new Error(
+      "مسار صورة العقد غير صالح."
+    );
+  }
+
+  const expectedSuccessRate =
+    numberOrNull(
+      formData.get(
+        "expected_success_rate"
+      )
+    );
+
+  if (
+    expectedSuccessRate !== null &&
+    (
+      expectedSuccessRate < 20 ||
+      expectedSuccessRate > 100
+    )
+  ) {
+    throw new Error(
+      "نسبة النجاح المتوقعة يجب أن تكون بين 20% و100%."
+    );
+  }
+
+  const expectedProfit =
+    String(
+      formData.get(
+        "expected_profit"
+      ) || ""
+    ).trim() || null;
+
   const sendToSite = checked(
     formData,
     "send_to_site"
@@ -602,6 +668,15 @@ export async function createTrade(
     chart_image_path:
       chartImagePath,
 
+    contract_image_path:
+      contractImagePath,
+
+    expected_success_rate:
+      expectedSuccessRate,
+
+    expected_profit:
+      expectedProfit,
+
     send_to_site:
       sendToSite,
 
@@ -616,12 +691,18 @@ export async function createTrade(
     .insert(tradePayload);
 
   if (error) {
-    if (chartImagePath) {
+    const filesToRemove = [
+      chartImagePath,
+      contractImagePath,
+    ].filter(
+      (path): path is string =>
+        Boolean(path)
+    );
+
+    if (filesToRemove.length > 0) {
       await supabase.storage
         .from("trade-charts")
-        .remove([
-          chartImagePath,
-        ]);
+        .remove(filesToRemove);
     }
 
     throw new Error(
@@ -685,6 +766,9 @@ export async function updateTrade(
       status,
       notes,
       chart_image_path,
+      contract_image_path,
+      expected_success_rate,
+      expected_profit,
       send_to_telegram
     `)
     .eq("id", tradeId)
@@ -729,6 +813,59 @@ export async function updateTrade(
       "مسار صورة الشارت الجديدة غير صالح."
     );
   }
+
+  const oldContractPath =
+    existingTrade.contract_image_path ||
+    null;
+
+  const newContractPath =
+    String(
+      formData.get(
+        "contract_image_path"
+      ) || ""
+    ).trim() || null;
+
+  const contractWasReplaced =
+    newContractPath &&
+    newContractPath !==
+      oldContractPath;
+
+  if (
+    contractWasReplaced &&
+    !newContractPath.startsWith(
+      `${user.id}/`
+    )
+  ) {
+    throw new Error(
+      "مسار صورة العقد الجديدة غير صالح."
+    );
+  }
+
+  const expectedSuccessRate =
+    numberOrNull(
+      formData.get(
+        "expected_success_rate"
+      )
+    );
+
+  if (
+    expectedSuccessRate !== null &&
+    (
+      expectedSuccessRate < 20 ||
+      expectedSuccessRate > 100
+    )
+  ) {
+    throw new Error(
+      "نسبة النجاح المتوقعة يجب أن تكون بين 20% و100%."
+    );
+  }
+
+  const expectedProfit =
+    String(
+      formData.get(
+        "expected_profit"
+      ) || ""
+    ).trim() || null;
 
   const newStatus = String(
     formData.get("status") ||
@@ -784,6 +921,15 @@ export async function updateTrade(
     chart_image_path:
       newChartPath,
 
+    contract_image_path:
+      newContractPath,
+
+    expected_success_rate:
+      expectedSuccessRate,
+
+    expected_profit:
+      expectedProfit,
+
     send_to_site:
       checked(
         formData,
@@ -800,15 +946,27 @@ export async function updateTrade(
     .eq("id", tradeId);
 
   if (error) {
+    const uploadedReplacementFiles = [
+      chartWasReplaced
+        ? newChartPath
+        : null,
+      contractWasReplaced
+        ? newContractPath
+        : null,
+    ].filter(
+      (path): path is string =>
+        Boolean(path)
+    );
+
     if (
-      chartWasReplaced &&
-      newChartPath
+      uploadedReplacementFiles.length >
+      0
     ) {
       await supabase.storage
         .from("trade-charts")
-        .remove([
-          newChartPath,
-        ]);
+        .remove(
+          uploadedReplacementFiles
+        );
     }
 
     throw new Error(
@@ -825,6 +983,17 @@ export async function updateTrade(
       .from("trade-charts")
       .remove([
         oldChartPath,
+      ]);
+  }
+
+  if (
+    contractWasReplaced &&
+    oldContractPath
+  ) {
+    await supabase.storage
+      .from("trade-charts")
+      .remove([
+        oldContractPath,
       ]);
   }
 
@@ -914,6 +1083,9 @@ export async function updateTradeStatus(
       status,
       notes,
       chart_image_path,
+      contract_image_path,
+      expected_success_rate,
+      expected_profit,
       send_to_telegram
     `)
     .eq("id", tradeId)
@@ -997,7 +1169,7 @@ export async function deleteTrade(
   } = await supabase
     .from("trades")
     .select(
-      "chart_image_path"
+      "chart_image_path, contract_image_path"
     )
     .eq("id", tradeId)
     .maybeSingle();
@@ -1015,16 +1187,18 @@ export async function deleteTrade(
     );
   }
 
-  if (
-    tradeToDelete
-      ?.chart_image_path
-  ) {
+  const filesToDelete = [
+    tradeToDelete?.chart_image_path,
+    tradeToDelete?.contract_image_path,
+  ].filter(
+    (path): path is string =>
+      Boolean(path)
+  );
+
+  if (filesToDelete.length > 0) {
     await supabase.storage
       .from("trade-charts")
-      .remove([
-        tradeToDelete
-          .chart_image_path,
-      ]);
+      .remove(filesToDelete);
   }
 
   revalidatePath(
