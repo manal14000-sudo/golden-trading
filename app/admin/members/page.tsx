@@ -1,0 +1,787 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
+import { AdminActionButton } from "@/components/admin-action-button";
+import {
+  updateMembership,
+  updateMemberExpiry,
+} from "./actions";
+
+type Member = {
+  id: string;
+  full_name: string | null;
+  phone: string | null;
+  email: string | null;
+  telegram_username: string | null;
+  membership_status: string | null;
+  subscription_status: string | null;
+  subscription_end_date: string | null;
+};
+
+type PageProps = {
+  searchParams?: Promise<{
+    q?: string;
+    status?: string;
+  }>;
+};
+
+function dateOnly(value: string | null | undefined) {
+  return value ? String(value).slice(0, 10) : "";
+}
+
+function displayDate(value: string | null | undefined) {
+  if (!value) return "—";
+
+  const raw = dateOnly(value);
+  const parsed = new Date(`${raw}T12:00:00`);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory",
+    {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }
+  ).format(parsed);
+}
+
+function todayRiyadh() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Riyadh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function isExpired(value: string | null | undefined) {
+  const end = dateOnly(value);
+  return Boolean(end && end < todayRiyadh());
+}
+
+function membershipLabel(status: string | null) {
+  switch (status) {
+    case "pending":
+      return "بانتظار الموافقة";
+    case "approved":
+      return "مقبولة";
+    case "rejected":
+      return "مرفوضة";
+    case "suspended":
+      return "موقوفة";
+    default:
+      return status || "—";
+  }
+}
+
+function membershipClass(status: string | null) {
+  switch (status) {
+    case "approved":
+      return "member-status approved";
+    case "rejected":
+      return "member-status rejected";
+    case "suspended":
+      return "member-status suspended";
+    default:
+      return "member-status pending";
+  }
+}
+
+export default async function MembersPage({
+  searchParams,
+}: PageProps) {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    redirect("/login");
+  }
+
+  const { data: profile, error: profileError } =
+    await supabase
+      .from("profiles")
+      .select("full_name, role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+  if (profileError) {
+    throw new Error(
+      "خطأ قراءة ملف الإدارة: " +
+        profileError.message
+    );
+  }
+
+  if (!profile) {
+    throw new Error(
+      "لم يتم العثور على ملف الإدارة."
+    );
+  }
+
+  if (profile.role !== "admin") {
+    redirect("/dashboard");
+  }
+
+  const {
+    data: rawMembers,
+    error: membersError,
+  } = await supabase.rpc("admin_members");
+
+  if (membersError) {
+    throw new Error(
+      "تعذر قراءة بيانات الأعضاء: " +
+        membersError.message
+    );
+  }
+
+  const members = (rawMembers || []) as Member[];
+
+  const params = (await searchParams) || {};
+  const query = String(params.q || "")
+    .trim()
+    .toLowerCase();
+  const statusFilter = String(
+    params.status || "all"
+  );
+
+  const filteredMembers = members.filter(
+    (member) => {
+      const matchesSearch =
+        !query ||
+        [
+          member.full_name,
+          member.phone,
+          member.email,
+          member.telegram_username,
+        ].some((value) =>
+          String(value || "")
+            .toLowerCase()
+            .includes(query)
+        );
+
+      const expired = isExpired(
+        member.subscription_end_date
+      );
+
+      let matchesStatus = true;
+
+      if (statusFilter === "active") {
+        matchesStatus =
+          member.membership_status === "approved" &&
+          member.subscription_status === "active" &&
+          !expired;
+      } else if (statusFilter === "pending") {
+        matchesStatus =
+          member.membership_status === "pending";
+      } else if (statusFilter === "expired") {
+        matchesStatus = expired;
+      } else if (statusFilter === "suspended") {
+        matchesStatus =
+          member.membership_status === "suspended";
+      } else if (statusFilter === "rejected") {
+        matchesStatus =
+          member.membership_status === "rejected";
+      }
+
+      return matchesSearch && matchesStatus;
+    }
+  );
+
+  const totalMembers = members.length;
+
+  const activeMembers = members.filter(
+    (member) =>
+      member.membership_status === "approved" &&
+      member.subscription_status === "active" &&
+      !isExpired(member.subscription_end_date)
+  ).length;
+
+  const pendingMembers = members.filter(
+    (member) =>
+      member.membership_status === "pending"
+  ).length;
+
+  const expiredMembers = members.filter(
+    (member) =>
+      isExpired(member.subscription_end_date)
+  ).length;
+
+  return (
+    <AppShell
+      name={
+        profile.full_name ||
+        user.email ||
+        "الإدارة"
+      }
+      role="admin"
+    >
+      <section className="members-page">
+        <style>{`
+          .members-page {
+            padding: 26px;
+            width: 100%;
+            box-sizing: border-box;
+          }
+
+          .members-hero h2 {
+            margin: 0;
+            color: #f4d35e;
+            font-size: clamp(27px, 3vw, 38px);
+          }
+
+          .members-hero p {
+            margin: 8px 0 18px;
+            color: #aeb1b8;
+            line-height: 1.8;
+          }
+
+          .members-kpis {
+            display: grid;
+            grid-template-columns:
+              repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+          }
+
+          .member-kpi {
+            padding: 16px;
+            border-radius: 14px;
+            border:
+              1px solid rgba(216,170,25,.19);
+            background:
+              rgba(255,255,255,.02);
+          }
+
+          .member-kpi span {
+            display: block;
+            color: #9ea2aa;
+            font-size: 12px;
+            margin-bottom: 7px;
+          }
+
+          .member-kpi strong {
+            font-size: 27px;
+          }
+
+          .member-kpi.gold strong {
+            color: #f4d35e;
+          }
+
+          .member-kpi.green strong {
+            color: #69e58c;
+          }
+
+          .member-kpi.orange strong {
+            color: #ffbd6b;
+          }
+
+          .member-kpi.red strong {
+            color: #ff8a8a;
+          }
+
+          .members-card {
+            border:
+              1px solid rgba(216,170,25,.22);
+            background:
+              rgba(255,255,255,.018);
+            border-radius: 16px;
+            padding: 18px;
+          }
+
+          .members-tools {
+            display: grid;
+            grid-template-columns:
+              minmax(240px, 1fr)
+              220px
+              auto;
+            gap: 10px;
+            align-items: end;
+            margin-bottom: 16px;
+          }
+
+          .members-tools label {
+            color: #d5d7dc;
+            font-size: 12px;
+            font-weight: 800;
+          }
+
+          .members-input,
+          .members-select,
+          .expiry-input {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 6px;
+            padding: 10px 11px;
+            color: #fff;
+            background: #0d0f13;
+            border: 1px solid #4a3b20;
+            border-radius: 9px;
+          }
+
+          .members-search-button {
+            min-height: 42px;
+            padding: 9px 18px;
+            border-radius: 9px;
+            border: 1px solid #806821;
+            background: #3b3012;
+            color: #ffd84d;
+            font-weight: 800;
+            cursor: pointer;
+          }
+
+          .members-search-button:hover {
+            filter: brightness(1.15);
+          }
+
+          .members-table-wrap {
+            overflow-x: auto;
+            border-radius: 12px;
+          }
+
+          .members-table {
+            width: 100%;
+            min-width: 1280px;
+            border-collapse: collapse;
+            text-align: center;
+          }
+
+          .members-table th {
+            padding: 12px 9px;
+            color: #f4d35e;
+            font-size: 13px;
+            white-space: nowrap;
+            background:
+              rgba(216,170,25,.075);
+            border-bottom:
+              1px solid #6c5820;
+          }
+
+          .members-table td {
+            padding: 13px 9px;
+            vertical-align: middle;
+            border-bottom:
+              1px solid rgba(255,255,255,.06);
+            color: #e7e8eb;
+            font-size: 13px;
+          }
+
+          .members-table tbody tr:hover {
+            background:
+              rgba(216,170,25,.035);
+          }
+
+          .member-name {
+            color: #fff;
+            font-weight: 800;
+          }
+
+          .member-contact {
+            direction: ltr;
+            unicode-bidi: plaintext;
+            color: #c9cbd1;
+          }
+
+          .member-status {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 110px;
+            padding: 6px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+          }
+
+          .member-status.approved {
+            color: #69e58c;
+            background: rgba(50,180,90,.10);
+            border: 1px solid rgba(80,210,115,.24);
+          }
+
+          .member-status.pending {
+            color: #f4d35e;
+            background: rgba(216,170,25,.08);
+            border: 1px solid rgba(244,211,94,.24);
+          }
+
+          .member-status.rejected {
+            color: #ff8a8a;
+            background: rgba(190,50,50,.10);
+            border: 1px solid rgba(255,100,100,.24);
+          }
+
+          .member-status.suspended {
+            color: #ffbd6b;
+            background: rgba(190,120,40,.10);
+            border: 1px solid rgba(255,185,100,.24);
+          }
+
+          .member-sub-active {
+            color: #69e58c;
+            font-weight: 800;
+          }
+
+          .member-sub-inactive {
+            color: #a3a6ad;
+          }
+
+          .member-expired {
+            color: #ff8a8a;
+            font-weight: 800;
+          }
+
+          .member-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            align-items: center;
+          }
+
+          .expiry-form {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+          }
+
+          .expiry-input {
+            min-width: 145px;
+            margin-top: 0;
+            color-scheme: dark;
+          }
+
+          .expiry-save {
+            padding: 7px 9px;
+            border-radius: 8px;
+            border: 1px solid #6d5b26;
+            background: #28210f;
+            color: #f4d35e;
+            cursor: pointer;
+            font-weight: 800;
+          }
+
+          .empty-members {
+            padding: 35px;
+            text-align: center;
+            color: #aeb1b8;
+          }
+
+          @media (max-width: 1100px) {
+            .members-kpis {
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+            }
+
+            .members-tools {
+              grid-template-columns: 1fr 1fr;
+            }
+
+            .members-search-button {
+              grid-column: 1 / -1;
+            }
+          }
+
+          @media (max-width: 700px) {
+            .members-page {
+              padding: 14px;
+            }
+
+            .members-kpis,
+            .members-tools {
+              grid-template-columns: 1fr;
+            }
+
+            .members-search-button {
+              grid-column: auto;
+            }
+          }
+        `}</style>
+
+        <div className="members-hero">
+          <h2>👥 الأعضاء</h2>
+          <p>
+            إدارة عضويات المتدربين وحالة
+            الاشتراك وتاريخ الانتهاء من مكان واحد.
+          </p>
+        </div>
+
+        <div className="members-kpis">
+          <div className="member-kpi gold">
+            <span>إجمالي الأعضاء</span>
+            <strong>{totalMembers}</strong>
+          </div>
+
+          <div className="member-kpi green">
+            <span>الأعضاء النشطون</span>
+            <strong>{activeMembers}</strong>
+          </div>
+
+          <div className="member-kpi orange">
+            <span>بانتظار الموافقة</span>
+            <strong>{pendingMembers}</strong>
+          </div>
+
+          <div className="member-kpi red">
+            <span>الاشتراكات المنتهية</span>
+            <strong>{expiredMembers}</strong>
+          </div>
+        </div>
+
+        <div className="members-card">
+          <form method="get" className="members-tools">
+            <label>
+              البحث عن عضو
+              <input
+                name="q"
+                defaultValue={params.q || ""}
+                className="members-input"
+                placeholder="الاسم أو الجوال أو الإيميل أو Telegram"
+              />
+            </label>
+
+            <label>
+              فلترة الحالة
+              <select
+                name="status"
+                defaultValue={statusFilter}
+                className="members-select"
+              >
+                <option value="all">جميع الأعضاء</option>
+                <option value="active">النشطون</option>
+                <option value="pending">بانتظار الموافقة</option>
+                <option value="expired">المنتهية</option>
+                <option value="suspended">الموقوفة</option>
+                <option value="rejected">المرفوضة</option>
+              </select>
+            </label>
+
+            <button
+              type="submit"
+              className="members-search-button"
+            >
+              🔎 بحث / فلترة
+            </button>
+          </form>
+
+          {filteredMembers.length === 0 ? (
+            <div className="empty-members">
+              لا توجد نتائج مطابقة.
+            </div>
+          ) : (
+            <div className="members-table-wrap">
+              <table className="members-table">
+                <thead>
+                  <tr>
+                    <th>الاسم</th>
+                    <th>الجوال</th>
+                    <th>الإيميل</th>
+                    <th>Telegram</th>
+                    <th>حالة العضوية</th>
+                    <th>الاشتراك</th>
+                    <th>تاريخ الانتهاء</th>
+                    <th>تعديل الانتهاء</th>
+                    <th>الإجراء</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {filteredMembers.map((member) => {
+                    const expired = isExpired(
+                      member.subscription_end_date
+                    );
+
+                    return (
+                      <tr key={member.id}>
+                        <td>
+                          <span className="member-name">
+                            {member.full_name || "متدرب"}
+                          </span>
+                        </td>
+
+                        <td>
+                          <span className="member-contact">
+                            {member.phone || "—"}
+                          </span>
+                        </td>
+
+                        <td>
+                          <span className="member-contact">
+                            {member.email || "—"}
+                          </span>
+                        </td>
+
+                        <td>
+                          <span className="member-contact">
+                            {member.telegram_username || "—"}
+                          </span>
+                        </td>
+
+                        <td>
+                          <span
+                            className={membershipClass(
+                              member.membership_status
+                            )}
+                          >
+                            {membershipLabel(
+                              member.membership_status
+                            )}
+                          </span>
+                        </td>
+
+                        <td>
+                          <span
+                            className={
+                              member.subscription_status === "active"
+                                ? "member-sub-active"
+                                : "member-sub-inactive"
+                            }
+                          >
+                            {member.subscription_status === "active"
+                              ? "نشط"
+                              : "غير نشط"}
+                          </span>
+                        </td>
+
+                        <td>
+                          <span
+                            className={
+                              expired
+                                ? "member-expired"
+                                : ""
+                            }
+                          >
+                            {displayDate(
+                              member.subscription_end_date
+                            )}
+                          </span>
+                        </td>
+
+                        <td>
+                          <form
+                            action={updateMemberExpiry}
+                            className="expiry-form"
+                          >
+                            <input
+                              type="hidden"
+                              name="member_id"
+                              value={member.id}
+                            />
+
+                            <input
+                              type="date"
+                              name="subscription_end_date"
+                              defaultValue={dateOnly(
+                                member.subscription_end_date
+                              )}
+                              className="expiry-input"
+                            />
+
+                            <button
+                              type="submit"
+                              className="expiry-save"
+                              title="حفظ تاريخ الانتهاء"
+                            >
+                              💾
+                            </button>
+                          </form>
+                        </td>
+
+                        <td>
+                          <div className="member-actions">
+                            {member.membership_status !== "approved" && (
+                              <form action={updateMembership}>
+                                <input
+                                  type="hidden"
+                                  name="member_id"
+                                  value={member.id}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="membership_action"
+                                  value={
+                                    member.membership_status === "suspended"
+                                      ? "reactivate"
+                                      : "approve"
+                                  }
+                                />
+
+                                <AdminActionButton
+                                  variant="success"
+                                  pendingText={
+                                    member.membership_status === "suspended"
+                                      ? "جاري إعادة التفعيل..."
+                                      : "جاري القبول..."
+                                  }
+                                >
+                                  {member.membership_status === "suspended"
+                                    ? "▶️ إعادة تفعيل"
+                                    : "✅ قبول"}
+                                </AdminActionButton>
+                              </form>
+                            )}
+
+                            {member.membership_status === "pending" && (
+                              <form action={updateMembership}>
+                                <input
+                                  type="hidden"
+                                  name="member_id"
+                                  value={member.id}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="membership_action"
+                                  value="reject"
+                                />
+
+                                <AdminActionButton
+                                  variant="danger"
+                                  pendingText="جاري الرفض..."
+                                >
+                                  ❌ رفض
+                                </AdminActionButton>
+                              </form>
+                            )}
+
+                            {member.membership_status === "approved" && (
+                              <form action={updateMembership}>
+                                <input
+                                  type="hidden"
+                                  name="member_id"
+                                  value={member.id}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="membership_action"
+                                  value="suspend"
+                                />
+
+                                <AdminActionButton
+                                  variant="warning"
+                                  pendingText="جاري الإيقاف..."
+                                >
+                                  ⏸ إيقاف
+                                </AdminActionButton>
+                              </form>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+    </AppShell>
+  );
+}
