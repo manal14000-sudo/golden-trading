@@ -1,0 +1,145 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+async function checkAdmin() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    redirect("/login");
+  }
+
+  const { data: profile, error } =
+    await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+  if (
+    error ||
+    !profile ||
+    profile.role !== "admin"
+  ) {
+    throw new Error(
+      "ليس لديك صلاحية إدارة العضويات."
+    );
+  }
+
+  return supabase;
+}
+
+export async function updateMembership(
+  formData: FormData
+) {
+  const supabase = await checkAdmin();
+
+  const memberId = String(
+    formData.get("member_id") || ""
+  );
+
+  const action = String(
+    formData.get("membership_action") || ""
+  );
+
+  if (!memberId) {
+    throw new Error(
+      "معرّف العضو غير موجود."
+    );
+  }
+
+  let membershipStatus = "pending";
+  let subscriptionStatus = "inactive";
+
+  if (
+    action === "approve" ||
+    action === "reactivate"
+  ) {
+    membershipStatus = "approved";
+    subscriptionStatus = "active";
+  } else if (action === "reject") {
+    membershipStatus = "rejected";
+  } else if (action === "suspend") {
+    membershipStatus = "suspended";
+  } else {
+    throw new Error(
+      "إجراء العضوية غير صالح."
+    );
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      membership_status:
+        membershipStatus,
+      subscription_status:
+        subscriptionStatus,
+      updated_at:
+        new Date().toISOString(),
+    })
+    .eq("id", memberId)
+    .eq("role", "trainee");
+
+  if (error) {
+    throw new Error(
+      "تعذر تحديث العضوية: " +
+        error.message
+    );
+  }
+
+  revalidatePath("/admin/members");
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+}
+
+export async function updateMemberExpiry(
+  formData: FormData
+) {
+  const supabase = await checkAdmin();
+
+  const memberId = String(
+    formData.get("member_id") || ""
+  );
+
+  const expiryDate =
+    String(
+      formData.get(
+        "subscription_end_date"
+      ) || ""
+    ).trim() || null;
+
+  if (!memberId) {
+    throw new Error(
+      "معرّف العضو غير موجود."
+    );
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      subscription_end_date:
+        expiryDate,
+      updated_at:
+        new Date().toISOString(),
+    })
+    .eq("id", memberId)
+    .eq("role", "trainee");
+
+  if (error) {
+    throw new Error(
+      "تعذر تحديث تاريخ الانتهاء: " +
+        error.message
+    );
+  }
+
+  revalidatePath("/admin/members");
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+}
