@@ -330,6 +330,8 @@ async function sendNewTradeTelegram(
 
   const caption = lines.join("\n");
 
+  let mainMessageSent = false;
+
   if (trade.chart_image_path) {
     const {
       data,
@@ -345,7 +347,7 @@ async function sendNewTradeTelegram(
       !error &&
       data?.signedUrl
     ) {
-      const sent =
+      mainMessageSent =
         await telegramRequest(
           "sendPhoto",
           {
@@ -354,18 +356,60 @@ async function sendNewTradeTelegram(
             parse_mode: "HTML",
           }
         );
-
-      if (sent) return true;
     }
   }
 
-  return telegramRequest(
-    "sendMessage",
-    {
-      text: caption,
-      parse_mode: "HTML",
+  if (!mainMessageSent) {
+    mainMessageSent =
+      await telegramRequest(
+        "sendMessage",
+        {
+          text: caption,
+          parse_mode: "HTML",
+        }
+      );
+  }
+
+  if (
+    mainMessageSent &&
+    trade.asset_type === "option" &&
+    trade.contract_image_path
+  ) {
+    const {
+      data: contractData,
+      error: contractError,
+    } = await supabase.storage
+      .from("trade-charts")
+      .createSignedUrl(
+        trade.contract_image_path,
+        60 * 10
+      );
+
+    if (
+      !contractError &&
+      contractData?.signedUrl
+    ) {
+      await telegramRequest(
+        "sendPhoto",
+        {
+          photo: contractData.signedUrl,
+          caption:
+            `🧾 <b>صورة عقد الأوبشن — ${displayValue(
+              trade.symbol
+            )}</b>\n` +
+            "للتأكد من بيانات العقد وسعر التنفيذ وتاريخ الانتهاء.",
+          parse_mode: "HTML",
+        }
+      );
+    } else {
+      console.error(
+        "CONTRACT IMAGE SIGNED URL ERROR:",
+        contractError
+      );
     }
-  );
+  }
+
+  return mainMessageSent;
 }
 
 function nextTargetLine(
