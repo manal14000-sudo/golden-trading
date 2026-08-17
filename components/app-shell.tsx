@@ -74,7 +74,7 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-members",
-    href: "/admin#members",
+    href: "/admin/members",
     icon: "👥",
     label: "الأعضاء",
   },
@@ -191,6 +191,14 @@ export function AppShell({
       pathname.startsWith("/admin/manage-trades/")
     ) {
       setActiveItem("admin-trades");
+      return;
+    }
+
+    if (
+      pathname === "/admin/members" ||
+      pathname.startsWith("/admin/members/")
+    ) {
+      setActiveItem("admin-members");
       return;
     }
 
