@@ -429,8 +429,8 @@ export default async function ManageZonesPage() {
 
           .zone-kpi span {
             display: block;
-            color: #9ea2aa;
-            font-size: 12px;
+            color: #b8bbc2;
+            font-size: 10px;
             margin-bottom: 7px;
           }
 
@@ -467,7 +467,7 @@ export default async function ManageZonesPage() {
           .zone-card-title {
             margin: 0 0 14px;
             color: #f4d35e;
-            font-size: 20px;
+            font-size: 21px;
           }
 
           .zone-form-grid {
@@ -550,16 +550,23 @@ export default async function ManageZonesPage() {
 
           .zone-list {
             display: grid;
-            gap: 14px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
           }
 
           .zone-item {
+            min-width: 0;
             border:
-              1px solid rgba(255,255,255,.07);
+              1px solid rgba(216,170,25,.22);
             background:
-              rgba(255,255,255,.015);
-            border-radius: 15px;
+              linear-gradient(
+                180deg,
+                rgba(20,22,26,.98),
+                rgba(10,12,16,.98)
+              );
+            border-radius: 14px;
             overflow: hidden;
+            box-shadow: 0 10px 24px rgba(0,0,0,.16);
           }
 
           .zone-item-header {
@@ -567,7 +574,7 @@ export default async function ManageZonesPage() {
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding: 14px 16px;
+            padding: 11px 12px;
             border-bottom:
               1px solid rgba(255,255,255,.06);
             background:
@@ -582,23 +589,23 @@ export default async function ManageZonesPage() {
           }
 
           .zone-symbol {
-            color: #fff;
-            font-size: 20px;
+            color: #f4d35e;
+            font-size: 21px;
             font-weight: 900;
           }
 
           .zone-company {
-            color: #9ea2aa;
-            font-size: 12px;
+            color: #b8bbc2;
+            font-size: 10px;
           }
 
           .zone-badge {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 5px 9px;
+            padding: 4px 7px;
             border-radius: 999px;
-            font-size: 11px;
+            font-size: 9px;
             font-weight: 900;
           }
 
@@ -637,7 +644,7 @@ export default async function ManageZonesPage() {
           .entry-signal-panel {
             display: grid;
             gap: 10px;
-            padding: 14px 16px;
+            padding: 11px 12px;
             border-bottom:
               1px solid rgba(255,255,255,.06);
             background:
@@ -657,14 +664,14 @@ export default async function ManageZonesPage() {
             align-items: center;
             gap: 8px;
             font-weight: 900;
-            font-size: 14px;
+            font-size: 11px;
           }
 
           .entry-signal-dot {
-            width: 12px;
-            height: 12px;
+            width: 9px;
+            height: 9px;
             border-radius: 50%;
-            flex: 0 0 12px;
+            flex: 0 0 9px;
             box-shadow:
               0 0 10px
               currentColor;
@@ -692,26 +699,23 @@ export default async function ManageZonesPage() {
 
           .entry-signal-meta {
             display: flex;
-            gap: 10px;
+            gap: 6px;
             flex-wrap: wrap;
             color: #92969f;
-            font-size: 11px;
+            font-size: 9px;
           }
 
           .entry-signal-note {
             margin: 0;
             color: #d8dadd;
-            font-size: 12px;
-            line-height: 1.7;
+            font-size: 10px;
+            line-height: 1.55;
           }
 
           .entry-signal-controls {
             display: grid;
-            grid-template-columns:
-              minmax(180px, 1fr)
-              minmax(220px, 1.5fr)
-              auto;
-            gap: 8px;
+            grid-template-columns: 1fr;
+            gap: 7px;
             align-items: end;
           }
 
@@ -727,24 +731,22 @@ export default async function ManageZonesPage() {
 
           .zone-item-body {
             display: grid;
-            grid-template-columns:
-              minmax(0, 1fr)
-              minmax(250px, 360px);
-            gap: 16px;
-            padding: 16px;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            padding: 11px 12px 12px;
           }
 
           .zone-summary-grid {
             display: grid;
             grid-template-columns:
-              repeat(4, minmax(0, 1fr));
-            gap: 10px;
-            margin-bottom: 14px;
+              repeat(2, minmax(0, 1fr));
+            gap: 7px;
+            margin-bottom: 9px;
           }
 
           .zone-summary-box {
-            padding: 11px;
-            border-radius: 10px;
+            padding: 8px;
+            border-radius: 9px;
             border:
               1px solid rgba(216,170,25,.14);
             background:
@@ -754,30 +756,32 @@ export default async function ManageZonesPage() {
           .zone-summary-box span {
             display: block;
             color: #8e929a;
-            font-size: 11px;
-            margin-bottom: 5px;
+            font-size: 9px;
+            margin-bottom: 4px;
           }
 
           .zone-summary-box strong {
             color: #f1f1f1;
-            font-size: 14px;
+            font-size: 11px;
           }
 
           .zone-note {
-            margin: 0 0 14px;
-            padding: 11px 12px;
+            margin: 0 0 9px;
+            padding: 8px 9px;
             border-radius: 10px;
             color: #d6d8dd;
             background:
               rgba(255,255,255,.025);
             border:
               1px solid rgba(255,255,255,.055);
-            line-height: 1.8;
-            min-height: 22px;
+            line-height: 1.55;
+            min-height: 18px;
+            font-size: 10px;
           }
 
           .zone-image-wrap {
-            min-height: 190px;
+            min-height: 110px;
+            max-height: 150px;
             border-radius: 12px;
             overflow: hidden;
             border:
@@ -790,9 +794,9 @@ export default async function ManageZonesPage() {
 
           .zone-chart-image {
             width: 100%;
-            height: auto;
-            max-height: 320px;
-            object-fit: contain;
+            height: 100%;
+            max-height: 150px;
+            object-fit: cover;
             display: block;
           }
 
@@ -806,15 +810,30 @@ export default async function ManageZonesPage() {
           .edit-zone-grid {
             display: grid;
             grid-template-columns:
-              repeat(4, minmax(0, 1fr));
-            gap: 10px;
+              repeat(2, minmax(0, 1fr));
+            gap: 7px;
           }
 
           .zone-actions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 12px;
+            display: grid;
+            grid-template-columns:
+              repeat(2, minmax(0, 1fr));
+            gap: 6px;
+            margin-top: 8px;
+          }
+
+          .zone-actions form,
+          .zone-actions button,
+          .entry-signal-save button {
+            width: 100%;
+          }
+
+          .zone-actions button,
+          .entry-signal-save button {
+            min-height: 34px !important;
+            padding: 6px 8px !important;
+            font-size: 10px !important;
+            border-radius: 8px !important;
           }
 
           .empty-zones {
@@ -823,8 +842,20 @@ export default async function ManageZonesPage() {
             color: #aeb1b8;
           }
 
+          @media (max-width: 1400px) {
+            .zone-list {
+              grid-template-columns:
+                repeat(3, minmax(0, 1fr));
+            }
+          }
+
           @media (max-width: 1150px) {
             .zones-kpis {
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+            }
+
+            .zone-list {
               grid-template-columns:
                 repeat(2, minmax(0, 1fr));
             }
@@ -860,7 +891,8 @@ export default async function ManageZonesPage() {
             }
 
             .zone-form-grid,
-            .edit-zone-grid {
+            .edit-zone-grid,
+            .zone-list {
               grid-template-columns: 1fr;
             }
 
