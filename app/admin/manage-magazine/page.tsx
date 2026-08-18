@@ -1,9 +1,9 @@
-
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { AdminActionButton } from "@/components/admin-action-button";
+import { MagazineFileUpload } from "@/components/magazine-file-upload";
 import {
   createMagazineIssue,
   updateMagazineIssue,
@@ -358,25 +358,6 @@ export default async function ManageMagazinePage() {
           .magazine-textarea {
             min-height: 92px;
             resize: vertical;
-          }
-
-          .magazine-file-note {
-            margin-top: 6px;
-            color: #93979f;
-            font-size: 11px;
-            line-height: 1.7;
-          }
-
-          .magazine-file-input {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 10px;
-            border-radius: 10px;
-            border:
-              1px solid #4a3b20;
-            background: #0d0f13;
-            color: #fff;
-            cursor: pointer;
           }
 
           .magazine-submit-row,
@@ -753,7 +734,6 @@ export default async function ManageMagazinePage() {
 
           <form
             action={createMagazineIssue}
-            encType="multipart/form-data"
           >
             <div className="magazine-form-grid">
               <label>
@@ -828,47 +808,23 @@ export default async function ManageMagazinePage() {
                 />
               </label>
 
-              <label>
-                <span>
-                  غلاف المجلة
-                </span>
-                <input
-                  type="file"
-                  name="cover_file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="magazine-file-input"
+              <div>
+                <MagazineFileUpload
+                  userId={user.id}
+                  kind="cover"
+                  name="cover_image_path"
+                  label="🖼️ غلاف المجلة"
                 />
-                <div className="magazine-file-note">
-                  PNG / JPG / WEBP
-                </div>
-              </label>
+              </div>
 
-              <label className="magazine-wide">
-                <span>
-                  ملف PDF
-                </span>
-                <input
-                  type="file"
-                  name="pdf_file"
-                  accept="application/pdf"
-                  className="magazine-file-input"
+              <div className="magazine-wide">
+                <MagazineFileUpload
+                  userId={user.id}
+                  kind="pdf"
+                  name="pdf_file_path"
+                  label="📄 ملف PDF"
                 />
-                <div className="magazine-file-note">
-                  PDF — الحد الأقصى 50 MB
-                </div>
-              </label>
-
-              <input
-                type="hidden"
-                name="cover_image_path"
-                value=""
-              />
-
-              <input
-                type="hidden"
-                name="pdf_file_path"
-                value=""
-              />
+              </div>
             </div>
 
             <div className="magazine-submit-row">
