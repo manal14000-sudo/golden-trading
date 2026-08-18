@@ -31,7 +31,7 @@ async function checkAdmin() {
     profile.role !== "admin"
   ) {
     throw new Error(
-      "ليس لديك صلاحية إدارة المجلة."
+      "ليس لديك صلاحية إدارة إضاءات التداول."
     );
   }
 
@@ -50,7 +50,44 @@ function textOrNull(
   return text || null;
 }
 
-export async function createMagazineIssue(
+function validateLightContent({
+  lightType,
+  body,
+  imagePath,
+}: {
+  lightType: string;
+  body: string | null;
+  imagePath: string | null;
+}) {
+  if (
+    lightType !== "text" &&
+    lightType !== "image"
+  ) {
+    throw new Error(
+      "نوع الإضاءة غير صالح."
+    );
+  }
+
+  if (
+    lightType === "text" &&
+    !body
+  ) {
+    throw new Error(
+      "نص الإضاءة مطلوب."
+    );
+  }
+
+  if (
+    lightType === "image" &&
+    !imagePath
+  ) {
+    throw new Error(
+      "صورة الإضاءة مطلوبة."
+    );
+  }
+}
+
+export async function createTradingLight(
   formData: FormData
 ) {
   const {
@@ -58,28 +95,25 @@ export async function createMagazineIssue(
     user,
   } = await checkAdmin();
 
-  const issueNumber = Number(
-    formData.get("issue_number")
+  const lightType = String(
+    formData.get("light_type") ||
+      "text"
   );
 
-  const title = String(
-    formData.get("title") || ""
-  ).trim();
-
-  if (
-    !Number.isInteger(issueNumber) ||
-    issueNumber < 1
-  ) {
-    throw new Error(
-      "رقم الإصدار غير صالح."
+  const title =
+    textOrNull(
+      formData.get("title")
     );
-  }
 
-  if (!title) {
-    throw new Error(
-      "عنوان الإصدار مطلوب."
+  const body =
+    textOrNull(
+      formData.get("body")
     );
-  }
+
+  const imagePath =
+    textOrNull(
+      formData.get("image_path")
+    );
 
   const status = String(
     formData.get("status") ||
@@ -94,23 +128,15 @@ export async function createMagazineIssue(
     ].includes(status)
   ) {
     throw new Error(
-      "حالة الإصدار غير صالحة."
+      "حالة الإضاءة غير صالحة."
     );
   }
 
-  const coverPath =
-    textOrNull(
-      formData.get(
-        "cover_image_path"
-      )
-    );
-
-  const pdfPath =
-    textOrNull(
-      formData.get(
-        "pdf_file_path"
-      )
-    );
+  validateLightContent({
+    lightType,
+    body,
+    imagePath,
+  });
 
   const publishedAt =
     status === "published"
@@ -120,126 +146,132 @@ export async function createMagazineIssue(
   const {
     error,
   } = await supabase
-    .from("magazine_issues")
+    .from("trading_lights")
     .insert({
-      issue_number:
-        issueNumber,
+      light_type:
+        lightType,
       title,
-      subtitle: textOrNull(
-        formData.get("subtitle")
-      ),
-      description:
-        textOrNull(
-          formData.get(
-            "description"
-          )
-        ),
-      cover_image_path:
-        coverPath,
-      pdf_file_path:
-        pdfPath,
+      body:
+        lightType === "text"
+          ? body
+          : null,
+      image_path:
+        lightType === "image"
+          ? imagePath
+          : null,
       status,
       published_at:
         publishedAt,
-      created_by: user.id,
+      created_by:
+        user.id,
     });
 
   if (error) {
     throw new Error(
-      "تعذر إنشاء الإصدار: " +
+      "تعذر إنشاء الإضاءة: " +
         error.message
     );
   }
 
   revalidatePath(
-    "/admin/manage-magazine"
+    "/admin/manage-lights"
   );
   revalidatePath("/dashboard");
 }
 
-export async function updateMagazineIssue(
+export async function updateTradingLight(
   formData: FormData
 ) {
   const {
     supabase,
   } = await checkAdmin();
 
-  const issueId = String(
-    formData.get("issue_id") || ""
+  const lightId = String(
+    formData.get("light_id") || ""
   );
 
-  if (!issueId) {
+  if (!lightId) {
     throw new Error(
-      "معرّف الإصدار غير موجود."
+      "معرّف الإضاءة غير موجود."
     );
   }
 
-  const title = String(
-    formData.get("title") || ""
-  ).trim();
+  const lightType = String(
+    formData.get("light_type") ||
+      "text"
+  );
 
-  if (!title) {
-    throw new Error(
-      "عنوان الإصدار مطلوب."
+  const title =
+    textOrNull(
+      formData.get("title")
     );
-  }
+
+  const body =
+    textOrNull(
+      formData.get("body")
+    );
+
+  const imagePath =
+    textOrNull(
+      formData.get("image_path")
+    );
+
+  validateLightContent({
+    lightType,
+    body,
+    imagePath,
+  });
 
   const {
     error,
   } = await supabase
-    .from("magazine_issues")
+    .from("trading_lights")
     .update({
+      light_type:
+        lightType,
       title,
-      subtitle: textOrNull(
-        formData.get("subtitle")
-      ),
-      description: textOrNull(
-        formData.get("description")
-      ),
-      cover_image_path: textOrNull(
-        formData.get(
-          "cover_image_path"
-        )
-      ),
-      pdf_file_path: textOrNull(
-        formData.get(
-          "pdf_file_path"
-        )
-      ),
+      body:
+        lightType === "text"
+          ? body
+          : null,
+      image_path:
+        lightType === "image"
+          ? imagePath
+          : null,
     })
-    .eq("id", issueId);
+    .eq("id", lightId);
 
   if (error) {
     throw new Error(
-      "تعذر تعديل الإصدار: " +
+      "تعذر تعديل الإضاءة: " +
         error.message
     );
   }
 
   revalidatePath(
-    "/admin/manage-magazine"
+    "/admin/manage-lights"
   );
   revalidatePath("/dashboard");
 }
 
-export async function updateMagazineIssueStatus(
+export async function updateTradingLightStatus(
   formData: FormData
 ) {
   const {
     supabase,
   } = await checkAdmin();
 
-  const issueId = String(
-    formData.get("issue_id") || ""
+  const lightId = String(
+    formData.get("light_id") || ""
   );
 
   const status = String(
     formData.get("status") || ""
   );
 
-  if (!issueId) {
+  if (!lightId) {
     throw new Error(
-      "معرّف الإصدار غير موجود."
+      "معرّف الإضاءة غير موجود."
     );
   }
 
@@ -251,7 +283,7 @@ export async function updateMagazineIssueStatus(
     ].includes(status)
   ) {
     throw new Error(
-      "حالة الإصدار غير صالحة."
+      "حالة الإضاءة غير صالحة."
     );
   }
 
@@ -275,54 +307,52 @@ export async function updateMagazineIssueStatus(
   const {
     error,
   } = await supabase
-    .from("magazine_issues")
+    .from("trading_lights")
     .update(updateData)
-    .eq("id", issueId);
+    .eq("id", lightId);
 
   if (error) {
     throw new Error(
-      "تعذر تحديث حالة الإصدار: " +
+      "تعذر تحديث حالة الإضاءة: " +
         error.message
     );
   }
 
   revalidatePath(
-    "/admin/manage-magazine"
+    "/admin/manage-lights"
   );
   revalidatePath("/dashboard");
 }
 
-export async function deleteMagazineIssue(
+export async function deleteTradingLight(
   formData: FormData
 ) {
   const {
     supabase,
   } = await checkAdmin();
 
-  const issueId = String(
-    formData.get("issue_id") || ""
+  const lightId = String(
+    formData.get("light_id") || ""
   );
 
-  if (!issueId) {
+  if (!lightId) {
     throw new Error(
-      "معرّف الإصدار غير موجود."
+      "معرّف الإضاءة غير موجود."
     );
   }
 
   const {
-    data: issue,
+    data: light,
     error: readError,
   } = await supabase
-    .from("magazine_issues")
-    .select(
-      "cover_image_path, pdf_file_path"
-    )
-    .eq("id", issueId)
+    .from("trading_lights")
+    .select("image_path")
+    .eq("id", lightId)
     .maybeSingle();
 
   if (readError) {
     throw new Error(
-      "تعذر قراءة بيانات الإصدار: " +
+      "تعذر قراءة بيانات الإضاءة: " +
         readError.message
     );
   }
@@ -330,35 +360,27 @@ export async function deleteMagazineIssue(
   const {
     error,
   } = await supabase
-    .from("magazine_issues")
+    .from("trading_lights")
     .delete()
-    .eq("id", issueId);
+    .eq("id", lightId);
 
   if (error) {
     throw new Error(
-      "تعذر حذف الإصدار: " +
+      "تعذر حذف الإضاءة: " +
         error.message
     );
   }
 
-  const filesToRemove = [
-    issue?.cover_image_path,
-    issue?.pdf_file_path,
-  ].filter(
-    (value): value is string =>
-      Boolean(value)
-  );
-
-  if (
-    filesToRemove.length > 0
-  ) {
+  if (light?.image_path) {
     await supabase.storage
-      .from("magazine-files")
-      .remove(filesToRemove);
+      .from("trading-lights")
+      .remove([
+        light.image_path,
+      ]);
   }
 
   revalidatePath(
-    "/admin/manage-magazine"
+    "/admin/manage-lights"
   );
   revalidatePath("/dashboard");
 }
