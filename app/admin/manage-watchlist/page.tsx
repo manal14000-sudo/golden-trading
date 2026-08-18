@@ -33,17 +33,36 @@ function statusLabel(
 ) {
   switch (status) {
     case "near_support":
-      return "🟢 قرب الدعم";
+      return "قرب الدعم";
     case "near_resistance":
-      return "🔴 قرب المقاومة";
+      return "قرب المقاومة";
     case "waiting_confirmation":
-      return "🟡 انتظار تأكيد";
+      return "انتظار تأكيد";
     case "ready_entry":
-      return "✅ جاهزة للدخول";
+      return "جاهزة للدخول";
     case "paused":
-      return "⏸ إيقاف المراقبة";
+      return "موقوفة";
     default:
-      return "◉ تحت المراقبة";
+      return "تحت المراقبة";
+  }
+}
+
+function statusEmoji(
+  status: WatchlistItem["watch_status"]
+) {
+  switch (status) {
+    case "near_support":
+      return "🟢";
+    case "near_resistance":
+      return "🔴";
+    case "waiting_confirmation":
+      return "🟡";
+    case "ready_entry":
+      return "✅";
+    case "paused":
+      return "⏸";
+    default:
+      return "◉";
   }
 }
 
@@ -202,11 +221,7 @@ export default async function ManageWatchlistPage() {
           .watchlist-hero h2 {
             margin: 0;
             color: #f4d35e;
-            font-size: clamp(
-              28px,
-              3vw,
-              40px
-            );
+            font-size: clamp(28px, 3vw, 40px);
           }
 
           .watchlist-hero p {
@@ -217,11 +232,7 @@ export default async function ManageWatchlistPage() {
 
           .watchlist-kpis {
             display: grid;
-            grid-template-columns:
-              repeat(
-                4,
-                minmax(0, 1fr)
-              );
+            grid-template-columns: repeat(4,minmax(0,1fr));
             gap: 12px;
             margin-bottom: 18px;
           }
@@ -229,21 +240,8 @@ export default async function ManageWatchlistPage() {
           .watch-kpi {
             padding: 16px;
             border-radius: 14px;
-            border:
-              1px solid
-              rgba(
-                216,
-                170,
-                25,
-                .18
-              );
-            background:
-              rgba(
-                255,
-                255,
-                255,
-                .02
-              );
+            border: 1px solid rgba(216,170,25,.18);
+            background: rgba(255,255,255,.02);
           }
 
           .watch-kpi span {
@@ -257,38 +255,14 @@ export default async function ManageWatchlistPage() {
             font-size: 27px;
           }
 
-          .watch-kpi.total strong {
-            color: #f4d35e;
-          }
-
-          .watch-kpi.visible strong {
-            color: #69e58c;
-          }
-
-          .watch-kpi.ready strong {
-            color: #78b7ff;
-          }
-
-          .watch-kpi.paused strong {
-            color: #aeb1b8;
-          }
+          .watch-kpi.total strong { color: #f4d35e; }
+          .watch-kpi.visible strong { color: #69e58c; }
+          .watch-kpi.ready strong { color: #78b7ff; }
+          .watch-kpi.paused strong { color: #aeb1b8; }
 
           .watch-card {
-            border:
-              1px solid
-              rgba(
-                216,
-                170,
-                25,
-                .22
-              );
-            background:
-              rgba(
-                255,
-                255,
-                255,
-                .018
-              );
+            border: 1px solid rgba(216,170,25,.22);
+            background: rgba(255,255,255,.018);
             border-radius: 16px;
             padding: 18px;
             margin-bottom: 18px;
@@ -302,11 +276,7 @@ export default async function ManageWatchlistPage() {
 
           .watch-form-grid {
             display: grid;
-            grid-template-columns:
-              repeat(
-                3,
-                minmax(0, 1fr)
-              );
+            grid-template-columns: repeat(3,minmax(0,1fr));
             gap: 12px;
           }
 
@@ -323,10 +293,6 @@ export default async function ManageWatchlistPage() {
             margin-bottom: 6px;
           }
 
-          .watch-wide {
-            grid-column: span 2;
-          }
-
           .watch-full {
             grid-column: 1 / -1;
           }
@@ -334,13 +300,6 @@ export default async function ManageWatchlistPage() {
           .watch-textarea {
             min-height: 110px;
             resize: vertical;
-          }
-
-          .watch-hint {
-            margin-top: 6px;
-            color: #91969f;
-            font-size: 11px;
-            line-height: 1.7;
           }
 
           .watch-submit-row,
@@ -356,273 +315,227 @@ export default async function ManageWatchlistPage() {
             min-height: 44px;
             padding: 10px 18px;
             border-radius: 10px;
-            border:
-              1px solid #f4d35e;
-            background:
-              linear-gradient(
-                135deg,
-                #c99508,
-                #f4d35e
-              );
+            border: 1px solid #f4d35e;
+            background: linear-gradient(135deg,#c99508,#f4d35e);
             color: #18130a;
             font-weight: 900;
             cursor: pointer;
-            transition:
-              transform .13s ease,
-              filter .18s ease,
-              box-shadow .18s ease;
+            transition: transform .13s ease,filter .18s ease,box-shadow .18s ease;
           }
 
           .watch-primary:hover {
             filter: brightness(1.08);
             transform: translateY(-1px);
-            box-shadow:
-              0 8px 20px
-              rgba(
-                216,
-                170,
-                25,
-                .18
-              );
+            box-shadow: 0 8px 20px rgba(216,170,25,.18);
           }
 
           .watch-primary:active {
             transform: scale(.97);
           }
 
-          .watch-list {
+          .watch-grid {
             display: grid;
+            grid-template-columns: repeat(3,minmax(0,1fr));
             gap: 14px;
           }
 
-          .watch-item {
-            border:
-              1px solid
-              rgba(
-                255,
-                255,
-                255,
-                .07
-              );
-            background:
-              rgba(
-                255,
-                255,
-                255,
-                .015
-              );
-            border-radius: 15px;
+          .watch-mini-card {
+            position: relative;
+            min-height: 230px;
+            display: flex;
+            flex-direction: column;
             overflow: hidden;
+            border-radius: 16px;
+            border: 1px solid rgba(216,170,25,.24);
+            background:
+              radial-gradient(circle at 85% 10%,rgba(216,170,25,.10),transparent 30%),
+              linear-gradient(180deg,rgba(20,22,26,.98),rgba(10,12,16,.98));
+            box-shadow: 0 12px 28px rgba(0,0,0,.18);
+            transition: transform .16s ease,border-color .18s ease,box-shadow .18s ease;
           }
 
-          .watch-item-header {
+          .watch-mini-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(244,211,94,.48);
+            box-shadow: 0 14px 30px rgba(0,0,0,.24);
+          }
+
+          .watch-mini-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 16px 10px;
+          }
+
+          .watch-mini-symbol {
+            color: #f4d35e;
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: .4px;
+          }
+
+          .watch-mini-company {
+            margin-top: 4px;
+            color: #d7d9de;
+            font-size: 12px;
+            font-weight: 800;
+          }
+
+          .watch-mini-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 900;
+            border: 1px solid rgba(255,255,255,.10);
+            white-space: nowrap;
+          }
+
+          .watch-mini-status.support,
+          .watch-mini-status.ready {
+            color: #69e58c;
+            background: rgba(105,229,140,.07);
+            border-color: rgba(105,229,140,.25);
+          }
+
+          .watch-mini-status.resistance {
+            color: #ff8a8a;
+            background: rgba(255,107,107,.07);
+            border-color: rgba(255,107,107,.25);
+          }
+
+          .watch-mini-status.waiting,
+          .watch-mini-status.watching {
+            color: #f4d35e;
+            background: rgba(244,211,94,.06);
+            border-color: rgba(244,211,94,.22);
+          }
+
+          .watch-mini-status.paused {
+            color: #aeb1b8;
+            background: rgba(174,177,184,.05);
+            border-color: rgba(174,177,184,.20);
+          }
+
+          .watch-mini-content {
+            padding: 0 16px 14px;
+            flex: 1;
+          }
+
+          .watch-mini-level {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            flex-wrap: wrap;
-            padding: 14px 16px;
-            border-bottom:
-              1px solid
-              rgba(
-                255,
-                255,
-                255,
-                .06
-              );
-          }
-
-          .watch-company {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-          }
-
-          .watch-symbol {
-            color: #f4d35e;
-            font-size: 22px;
-            font-weight: 900;
-            letter-spacing: .5px;
-          }
-
-          .watch-company-name {
-            color: #ffffff;
-            font-size: 14px;
-            font-weight: 800;
-          }
-
-          .watch-status {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 6px 10px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 900;
-            border:
-              1px solid
-              rgba(
-                255,
-                255,
-                255,
-                .12
-              );
-          }
-
-          .watch-status.support,
-          .watch-status.ready {
-            color: #69e58c;
-            background:
-              rgba(
-                105,
-                229,
-                140,
-                .07
-              );
-            border-color:
-              rgba(
-                105,
-                229,
-                140,
-                .25
-              );
-          }
-
-          .watch-status.resistance {
-            color: #ff8a8a;
-            background:
-              rgba(
-                255,
-                107,
-                107,
-                .07
-              );
-            border-color:
-              rgba(
-                255,
-                107,
-                107,
-                .25
-              );
-          }
-
-          .watch-status.waiting,
-          .watch-status.watching {
-            color: #f4d35e;
-            background:
-              rgba(
-                244,
-                211,
-                94,
-                .06
-              );
-            border-color:
-              rgba(
-                244,
-                211,
-                94,
-                .22
-              );
-          }
-
-          .watch-status.paused {
-            color: #aeb1b8;
-            background:
-              rgba(
-                174,
-                177,
-                184,
-                .05
-              );
-            border-color:
-              rgba(
-                174,
-                177,
-                184,
-                .20
-              );
-          }
-
-          .watch-item-body {
-            padding: 16px;
-          }
-
-          .watch-summary {
-            display: grid;
-            grid-template-columns:
-              repeat(
-                3,
-                minmax(0, 1fr)
-              );
-            gap: 10px;
-            margin-bottom: 14px;
-          }
-
-          .watch-summary-box {
-            padding: 12px;
+            padding: 11px 12px;
+            margin-bottom: 10px;
             border-radius: 11px;
-            border:
-              1px solid
-              rgba(
-                216,
-                170,
-                25,
-                .12
-              );
-            background:
-              rgba(
-                216,
-                170,
-                25,
-                .025
-              );
+            border: 1px solid rgba(216,170,25,.12);
+            background: rgba(216,170,25,.025);
           }
 
-          .watch-summary-box span {
-            display: block;
+          .watch-mini-level span {
             color: #8f939c;
             font-size: 11px;
-            margin-bottom: 6px;
           }
 
-          .watch-summary-box strong {
+          .watch-mini-level strong {
             color: #fff;
             font-size: 14px;
           }
 
-          .watch-note {
-            padding: 13px;
-            border-radius: 11px;
-            border:
-              1px solid
-              rgba(
-                255,
-                255,
-                255,
-                .06
-              );
-            background:
-              rgba(
-                255,
-                255,
-                255,
-                .015
-              );
-            color: #d7d9de;
-            line-height: 1.9;
+          .watch-mini-note {
+            min-height: 52px;
+            color: #d9dbe0;
+            font-size: 13px;
+            line-height: 1.85;
             white-space: pre-wrap;
-            margin-bottom: 14px;
+          }
+
+          .watch-mini-meta {
+            margin-top: 10px;
+            color: #7f848d;
+            font-size: 10px;
+          }
+
+          .watch-mini-footer {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 12px 16px 15px;
+            border-top: 1px solid rgba(255,255,255,.055);
+            background: rgba(255,255,255,.012);
+          }
+
+          .watch-edit-details {
+            width: 100%;
+            margin-top: 8px;
+          }
+
+          .watch-edit-details summary {
+            list-style: none;
+            cursor: pointer;
+            user-select: none;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 11px;
+            border-radius: 9px;
+            border: 1px solid rgba(120,183,255,.28);
+            background: rgba(120,183,255,.06);
+            color: #9ec8ff;
+            font-size: 12px;
+            font-weight: 900;
+            transition: transform .12s ease,background .18s ease,border-color .18s ease;
+          }
+
+          .watch-edit-details summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .watch-edit-details summary:hover {
+            background: rgba(120,183,255,.11);
+            border-color: rgba(120,183,255,.5);
+            transform: translateY(-1px);
+          }
+
+          .watch-edit-panel {
+            margin-top: 12px;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,.07);
+            background: rgba(0,0,0,.14);
           }
 
           .watch-edit-grid {
             display: grid;
-            grid-template-columns:
-              repeat(
-                3,
-                minmax(0, 1fr)
-              );
+            grid-template-columns: repeat(2,minmax(0,1fr));
             gap: 10px;
+          }
+
+          .watch-visibility {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            box-shadow: 0 0 10px currentColor;
+          }
+
+          .watch-visibility.visible {
+            color: #69e58c;
+            background: #69e58c;
+          }
+
+          .watch-visibility.hidden {
+            color: #7d828c;
+            background: #7d828c;
           }
 
           .empty-watch {
@@ -631,49 +544,31 @@ export default async function ManageWatchlistPage() {
             color: #aeb1b8;
           }
 
-          @media (
-            max-width: 1100px
-          ) {
+          @media (max-width: 1180px) {
+            .watch-grid {
+              grid-template-columns: repeat(2,minmax(0,1fr));
+            }
+
+            .watch-form-grid {
+              grid-template-columns: repeat(2,minmax(0,1fr));
+            }
+
             .watchlist-kpis {
-              grid-template-columns:
-                repeat(
-                  2,
-                  minmax(0, 1fr)
-                );
-            }
-
-            .watch-form-grid,
-            .watch-edit-grid {
-              grid-template-columns:
-                repeat(
-                  2,
-                  minmax(0, 1fr)
-                );
-            }
-
-            .watch-summary {
-              grid-template-columns:
-                repeat(
-                  2,
-                  minmax(0, 1fr)
-                );
+              grid-template-columns: repeat(2,minmax(0,1fr));
             }
           }
 
-          @media (
-            max-width: 760px
-          ) {
+          @media (max-width: 760px) {
             .watchlist-page {
               padding: 14px;
             }
 
+            .watch-grid,
             .watch-form-grid,
-            .watch-edit-grid,
-            .watch-summary {
+            .watch-edit-grid {
               grid-template-columns: 1fr;
             }
 
-            .watch-wide,
             .watch-full {
               grid-column: auto;
             }
@@ -687,11 +582,25 @@ export default async function ManageWatchlistPage() {
             .watch-actions button {
               width: 100%;
             }
+
+            .watch-mini-footer {
+              align-items: stretch;
+              flex-direction: column;
+            }
+
+            .watch-mini-footer form,
+            .watch-mini-footer button {
+              width: 100%;
+            }
+
+            .watch-edit-details summary {
+              width: 100%;
+              box-sizing: border-box;
+              justify-content: center;
+            }
           }
 
-          @media (
-            max-width: 460px
-          ) {
+          @media (max-width: 460px) {
             .watchlist-kpis {
               grid-template-columns: 1fr;
             }
@@ -699,10 +608,7 @@ export default async function ManageWatchlistPage() {
         `}</style>
 
         <div className="watchlist-hero">
-          <h2>
-            ◉ إدارة المراقبة
-          </h2>
-
+          <h2>◉ إدارة المراقبة</h2>
           <p>
             أضيفي الشركات التي تحتاج متابعة قبل الدخول،
             وحددي الحالة والمستوى المهم والملاحظة التي ستظهر للمتدربات.
@@ -739,9 +645,7 @@ export default async function ManageWatchlistPage() {
           <form action={createWatchlistItem}>
             <div className="watch-form-grid">
               <label>
-                <span>
-                  رمز الشركة *
-                </span>
+                <span>رمز الشركة *</span>
                 <input
                   name="symbol"
                   placeholder="مثال: NVDA"
@@ -751,9 +655,7 @@ export default async function ManageWatchlistPage() {
               </label>
 
               <label>
-                <span>
-                  اسم الشركة
-                </span>
+                <span>اسم الشركة</span>
                 <input
                   name="company_name"
                   placeholder="مثال: NVIDIA"
@@ -762,9 +664,7 @@ export default async function ManageWatchlistPage() {
               </label>
 
               <label>
-                <span>
-                  حالة المراقبة
-                </span>
+                <span>حالة المراقبة</span>
                 <select
                   name="watch_status"
                   defaultValue="watching"
@@ -792,9 +692,7 @@ export default async function ManageWatchlistPage() {
               </label>
 
               <label>
-                <span>
-                  المستوى المهم
-                </span>
+                <span>المستوى المهم</span>
                 <input
                   name="important_level"
                   placeholder="مثال: 355 أو دعم 165"
@@ -803,9 +701,7 @@ export default async function ManageWatchlistPage() {
               </label>
 
               <label>
-                <span>
-                  ترتيب العرض
-                </span>
+                <span>ترتيب العرض</span>
                 <input
                   name="display_order"
                   type="number"
@@ -815,9 +711,7 @@ export default async function ManageWatchlistPage() {
               </label>
 
               <label>
-                <span>
-                  الظهور للمتدربات
-                </span>
+                <span>الظهور للمتدربات</span>
                 <select
                   name="is_visible"
                   defaultValue="true"
@@ -833,9 +727,7 @@ export default async function ManageWatchlistPage() {
               </label>
 
               <label className="watch-full">
-                <span>
-                  الملاحظة
-                </span>
+                <span>الملاحظة</span>
                 <textarea
                   name="note"
                   placeholder="مثال: ننتظر اختراق المقاومة ثم تأكيد الحركة قبل الدخول."
@@ -866,315 +758,286 @@ export default async function ManageWatchlistPage() {
               لا توجد شركات في قائمة المراقبة حتى الآن.
             </div>
           ) : (
-            <div className="watch-list">
+            <div className="watch-grid">
               {items.map((item) => (
                 <article
                   key={item.id}
-                  className="watch-item"
+                  className="watch-mini-card"
                 >
-                  <div className="watch-item-header">
-                    <div className="watch-company">
-                      <span className="watch-symbol">
+                  <span
+                    className={`watch-visibility ${
+                      item.is_visible
+                        ? "visible"
+                        : "hidden"
+                    }`}
+                    title={
+                      item.is_visible
+                        ? "ظاهرة للمتدربات"
+                        : "مخفية عن المتدربات"
+                    }
+                  />
+
+                  <div className="watch-mini-top">
+                    <div>
+                      <div className="watch-mini-symbol">
                         {item.symbol}
-                      </span>
-
-                      <span className="watch-company-name">
-                        {item.company_name ||
-                          "بدون اسم"}
-                      </span>
-
-                      <span
-                        className={`watch-status ${statusClass(
-                          item.watch_status
-                        )}`}
-                      >
-                        {statusLabel(
-                          item.watch_status
-                        )}
-                      </span>
+                      </div>
+                      <div className="watch-mini-company">
+                        {item.company_name || "بدون اسم"}
+                      </div>
                     </div>
 
                     <span
-                      className={`watch-status ${
-                        item.is_visible
-                          ? "support"
-                          : "paused"
-                      }`}
+                      className={`watch-mini-status ${statusClass(
+                        item.watch_status
+                      )}`}
                     >
-                      {item.is_visible
-                        ? "👁 ظاهرة"
-                        : "🙈 مخفية"}
+                      <span>
+                        {statusEmoji(
+                          item.watch_status
+                        )}
+                      </span>
+                      {statusLabel(
+                        item.watch_status
+                      )}
                     </span>
                   </div>
 
-                  <div className="watch-item-body">
-                    <div className="watch-summary">
-                      <div className="watch-summary-box">
-                        <span>المستوى المهم</span>
-                        <strong>
-                          {item.important_level ||
-                            "—"}
-                        </strong>
-                      </div>
-
-                      <div className="watch-summary-box">
-                        <span>ترتيب العرض</span>
-                        <strong>
-                          {item.display_order}
-                        </strong>
-                      </div>
-
-                      <div className="watch-summary-box">
-                        <span>تاريخ الإضافة</span>
-                        <strong>
-                          {formatDate(
-                            item.created_at
-                          )}
-                        </strong>
-                      </div>
+                  <div className="watch-mini-content">
+                    <div className="watch-mini-level">
+                      <span>المستوى المهم</span>
+                      <strong>
+                        {item.important_level || "—"}
+                      </strong>
                     </div>
 
-                    <div className="watch-note">
-                      {item.note ||
-                        "لا توجد ملاحظة."}
+                    <div className="watch-mini-note">
+                      {item.note || "لا توجد ملاحظة."}
                     </div>
 
-                    <form
-                      action={updateWatchlistItem}
-                      className="watch-edit-grid"
-                    >
+                    <div className="watch-mini-meta">
+                      أضيفت: {formatDate(item.created_at)}
+                    </div>
+                  </div>
+
+                  <div className="watch-mini-footer">
+                    {item.watch_status !== "ready_entry" ? (
+                      <form action={updateWatchlistStatus}>
+                        <input
+                          type="hidden"
+                          name="item_id"
+                          value={item.id}
+                        />
+                        <input
+                          type="hidden"
+                          name="watch_status"
+                          value="ready_entry"
+                        />
+                        <AdminActionButton
+                          variant="success"
+                          pendingText="جاري التحديث..."
+                        >
+                          ✅ جاهزة للدخول
+                        </AdminActionButton>
+                      </form>
+                    ) : null}
+
+                    {item.watch_status !== "paused" ? (
+                      <form action={updateWatchlistStatus}>
+                        <input
+                          type="hidden"
+                          name="item_id"
+                          value={item.id}
+                        />
+                        <input
+                          type="hidden"
+                          name="watch_status"
+                          value="paused"
+                        />
+                        <AdminActionButton
+                          variant="warning"
+                          pendingText="جاري الإيقاف..."
+                        >
+                          ⏸ إيقاف
+                        </AdminActionButton>
+                      </form>
+                    ) : null}
+
+                    <form action={updateWatchlistVisibility}>
                       <input
                         type="hidden"
                         name="item_id"
                         value={item.id}
                       />
-
-                      <label>
-                        <span>
-                          الرمز
-                        </span>
-                        <input
-                          name="symbol"
-                          defaultValue={
-                            item.symbol
-                          }
-                          style={inputStyle}
-                        />
-                      </label>
-
-                      <label>
-                        <span>
-                          اسم الشركة
-                        </span>
-                        <input
-                          name="company_name"
-                          defaultValue={
-                            item.company_name ||
-                            ""
-                          }
-                          style={inputStyle}
-                        />
-                      </label>
-
-                      <label>
-                        <span>
-                          الحالة
-                        </span>
-                        <select
-                          name="watch_status"
-                          defaultValue={
-                            item.watch_status
-                          }
-                          style={inputStyle}
-                        >
-                          <option value="watching">
-                            تحت المراقبة
-                          </option>
-                          <option value="near_support">
-                            قرب الدعم
-                          </option>
-                          <option value="near_resistance">
-                            قرب المقاومة
-                          </option>
-                          <option value="waiting_confirmation">
-                            انتظار تأكيد
-                          </option>
-                          <option value="ready_entry">
-                            جاهزة للدخول
-                          </option>
-                          <option value="paused">
-                            إيقاف المراقبة
-                          </option>
-                        </select>
-                      </label>
-
-                      <label>
-                        <span>
-                          المستوى المهم
-                        </span>
-                        <input
-                          name="important_level"
-                          defaultValue={
-                            item.important_level ||
-                            ""
-                          }
-                          style={inputStyle}
-                        />
-                      </label>
-
-                      <label>
-                        <span>
-                          ترتيب العرض
-                        </span>
-                        <input
-                          name="display_order"
-                          type="number"
-                          defaultValue={
-                            item.display_order
-                          }
-                          style={inputStyle}
-                        />
-                      </label>
-
-                      <label>
-                        <span>
-                          الظهور
-                        </span>
-                        <select
-                          name="is_visible"
-                          defaultValue={
-                            item.is_visible
-                              ? "true"
-                              : "false"
-                          }
-                          style={inputStyle}
-                        >
-                          <option value="true">
-                            ظاهرة
-                          </option>
-                          <option value="false">
-                            مخفية
-                          </option>
-                        </select>
-                      </label>
-
-                      <label className="watch-full">
-                        <span>
-                          الملاحظة
-                        </span>
-                        <textarea
-                          name="note"
-                          defaultValue={
-                            item.note ||
-                            ""
-                          }
-                          className="watch-textarea"
-                          style={inputStyle}
-                        />
-                      </label>
-
-                      <div className="watch-full watch-actions">
-                        <AdminActionButton
-                          variant="success"
-                          pendingText="جاري حفظ التعديل..."
-                        >
-                          💾 حفظ التعديل
-                        </AdminActionButton>
-                      </div>
+                      <input
+                        type="hidden"
+                        name="is_visible"
+                        value={
+                          item.is_visible
+                            ? "false"
+                            : "true"
+                        }
+                      />
+                      <AdminActionButton
+                        variant={
+                          item.is_visible
+                            ? "warning"
+                            : "success"
+                        }
+                        pendingText="جاري التحديث..."
+                      >
+                        {item.is_visible
+                          ? "🙈 إخفاء"
+                          : "👁 إظهار"}
+                      </AdminActionButton>
                     </form>
 
-                    <div className="watch-actions">
-                      {item.watch_status !==
-                      "ready_entry" ? (
-                        <form action={updateWatchlistStatus}>
+                    <details className="watch-edit-details">
+                      <summary>
+                        ✏️ تعديل
+                      </summary>
+
+                      <div className="watch-edit-panel">
+                        <form
+                          action={updateWatchlistItem}
+                          className="watch-edit-grid"
+                        >
                           <input
                             type="hidden"
                             name="item_id"
                             value={item.id}
                           />
-                          <input
-                            type="hidden"
-                            name="watch_status"
-                            value="ready_entry"
-                          />
 
-                          <AdminActionButton
-                            variant="success"
-                            pendingText="جاري التحديث..."
-                          >
-                            ✅ جاهزة للدخول
-                          </AdminActionButton>
+                          <label>
+                            <span>الرمز</span>
+                            <input
+                              name="symbol"
+                              defaultValue={item.symbol}
+                              style={inputStyle}
+                            />
+                          </label>
+
+                          <label>
+                            <span>اسم الشركة</span>
+                            <input
+                              name="company_name"
+                              defaultValue={
+                                item.company_name || ""
+                              }
+                              style={inputStyle}
+                            />
+                          </label>
+
+                          <label>
+                            <span>الحالة</span>
+                            <select
+                              name="watch_status"
+                              defaultValue={
+                                item.watch_status
+                              }
+                              style={inputStyle}
+                            >
+                              <option value="watching">
+                                تحت المراقبة
+                              </option>
+                              <option value="near_support">
+                                قرب الدعم
+                              </option>
+                              <option value="near_resistance">
+                                قرب المقاومة
+                              </option>
+                              <option value="waiting_confirmation">
+                                انتظار تأكيد
+                              </option>
+                              <option value="ready_entry">
+                                جاهزة للدخول
+                              </option>
+                              <option value="paused">
+                                إيقاف المراقبة
+                              </option>
+                            </select>
+                          </label>
+
+                          <label>
+                            <span>المستوى المهم</span>
+                            <input
+                              name="important_level"
+                              defaultValue={
+                                item.important_level || ""
+                              }
+                              style={inputStyle}
+                            />
+                          </label>
+
+                          <label>
+                            <span>ترتيب العرض</span>
+                            <input
+                              name="display_order"
+                              type="number"
+                              defaultValue={
+                                item.display_order
+                              }
+                              style={inputStyle}
+                            />
+                          </label>
+
+                          <label>
+                            <span>الظهور</span>
+                            <select
+                              name="is_visible"
+                              defaultValue={
+                                item.is_visible
+                                  ? "true"
+                                  : "false"
+                              }
+                              style={inputStyle}
+                            >
+                              <option value="true">
+                                ظاهرة
+                              </option>
+                              <option value="false">
+                                مخفية
+                              </option>
+                            </select>
+                          </label>
+
+                          <label className="watch-full">
+                            <span>الملاحظة</span>
+                            <textarea
+                              name="note"
+                              defaultValue={
+                                item.note || ""
+                              }
+                              className="watch-textarea"
+                              style={inputStyle}
+                            />
+                          </label>
+
+                          <div className="watch-full watch-actions">
+                            <AdminActionButton
+                              variant="success"
+                              pendingText="جاري حفظ التعديل..."
+                            >
+                              💾 حفظ التعديل
+                            </AdminActionButton>
+                          </div>
                         </form>
-                      ) : null}
+                      </div>
+                    </details>
 
-                      {item.watch_status !==
-                      "paused" ? (
-                        <form action={updateWatchlistStatus}>
-                          <input
-                            type="hidden"
-                            name="item_id"
-                            value={item.id}
-                          />
-                          <input
-                            type="hidden"
-                            name="watch_status"
-                            value="paused"
-                          />
-
-                          <AdminActionButton
-                            variant="warning"
-                            pendingText="جاري الإيقاف..."
-                          >
-                            ⏸ إيقاف المراقبة
-                          </AdminActionButton>
-                        </form>
-                      ) : null}
-
-                      <form action={updateWatchlistVisibility}>
-                        <input
-                          type="hidden"
-                          name="item_id"
-                          value={item.id}
-                        />
-                        <input
-                          type="hidden"
-                          name="is_visible"
-                          value={
-                            item.is_visible
-                              ? "false"
-                              : "true"
-                          }
-                        />
-
-                        <AdminActionButton
-                          variant={
-                            item.is_visible
-                              ? "warning"
-                              : "success"
-                          }
-                          pendingText="جاري التحديث..."
-                        >
-                          {item.is_visible
-                            ? "🙈 إخفاء"
-                            : "👁 إظهار"}
-                        </AdminActionButton>
-                      </form>
-
-                      <form action={deleteWatchlistItem}>
-                        <input
-                          type="hidden"
-                          name="item_id"
-                          value={item.id}
-                        />
-
-                        <AdminActionButton
-                          variant="danger"
-                          pendingText="جاري الحذف..."
-                        >
-                          🗑 حذف
-                        </AdminActionButton>
-                      </form>
-                    </div>
+                    <form action={deleteWatchlistItem}>
+                      <input
+                        type="hidden"
+                        name="item_id"
+                        value={item.id}
+                      />
+                      <AdminActionButton
+                        variant="danger"
+                        pendingText="جاري الحذف..."
+                      >
+                        🗑 حذف
+                      </AdminActionButton>
+                    </form>
                   </div>
                 </article>
               ))}
