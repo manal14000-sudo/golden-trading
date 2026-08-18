@@ -44,75 +44,37 @@ async function checkAdmin() {
 function textOrNull(
   value: FormDataEntryValue | null
 ) {
-  const text =
-    String(value || "").trim();
-
+  const text = String(value || "").trim();
   return text || null;
 }
 
-function numberOrNull(
+function integerOrZero(
   value: FormDataEntryValue | null
 ) {
-  if (
-    value === null ||
-    String(value).trim() === ""
-  ) {
-    return null;
-  }
-
   const parsed = Number(value);
 
-  return Number.isFinite(parsed)
-    ? parsed
-    : null;
-}
-
-function validateLevelType(
-  value: string
-) {
-  const allowed = [
-    "watch",
-    "support",
-    "resistance",
-    "breakout",
-  ];
-
-  if (!allowed.includes(value)) {
-    throw new Error(
-      "نوع المستوى غير صالح."
-    );
+  if (!Number.isInteger(parsed)) {
+    return 0;
   }
+
+  return parsed;
 }
 
-function validateMonitorStatus(
+function validateWatchStatus(
   value: string
 ) {
   const allowed = [
     "watching",
-    "near_level",
-    "ready",
-    "avoid",
+    "near_support",
+    "near_resistance",
+    "waiting_confirmation",
+    "ready_entry",
+    "paused",
   ];
 
   if (!allowed.includes(value)) {
     throw new Error(
       "حالة المراقبة غير صالحة."
-    );
-  }
-}
-
-function validateVisibilityStatus(
-  value: string
-) {
-  const allowed = [
-    "draft",
-    "published",
-    "archived",
-  ];
-
-  if (!allowed.includes(value)) {
-    throw new Error(
-      "حالة الظهور غير صالحة."
     );
   }
 }
@@ -136,30 +98,31 @@ export async function createWatchlistItem(
       formData.get("company_name")
     );
 
+  const watchStatus = String(
+    formData.get("watch_status") ||
+      "watching"
+  );
+
+  const importantLevel =
+    textOrNull(
+      formData.get("important_level")
+    );
+
   const note =
     textOrNull(
       formData.get("note")
     );
 
-  const keyLevel =
-    numberOrNull(
-      formData.get("key_level")
+  const isVisible =
+    String(
+      formData.get("is_visible") ||
+        "true"
+    ) === "true";
+
+  const displayOrder =
+    integerOrZero(
+      formData.get("display_order")
     );
-
-  const levelType = String(
-    formData.get("level_type") ||
-      "watch"
-  );
-
-  const monitorStatus = String(
-    formData.get("monitor_status") ||
-      "watching"
-  );
-
-  const visibilityStatus = String(
-    formData.get("visibility_status") ||
-      "draft"
-  );
 
   if (!symbol) {
     throw new Error(
@@ -167,16 +130,8 @@ export async function createWatchlistItem(
     );
   }
 
-  validateLevelType(
-    levelType
-  );
-
-  validateMonitorStatus(
-    monitorStatus
-  );
-
-  validateVisibilityStatus(
-    visibilityStatus
+  validateWatchStatus(
+    watchStatus
   );
 
   const {
@@ -187,15 +142,15 @@ export async function createWatchlistItem(
       symbol,
       company_name:
         companyName,
+      watch_status:
+        watchStatus,
+      important_level:
+        importantLevel,
       note,
-      key_level:
-        keyLevel,
-      level_type:
-        levelType,
-      monitor_status:
-        monitorStatus,
-      visibility_status:
-        visibilityStatus,
+      is_visible:
+        isVisible,
+      display_order:
+        displayOrder,
       created_by:
         user.id,
     });
@@ -210,9 +165,7 @@ export async function createWatchlistItem(
   revalidatePath(
     "/admin/manage-watchlist"
   );
-  revalidatePath(
-    "/dashboard"
-  );
+  revalidatePath("/dashboard");
 }
 
 export async function updateWatchlistItem(
@@ -243,30 +196,31 @@ export async function updateWatchlistItem(
       formData.get("company_name")
     );
 
+  const watchStatus = String(
+    formData.get("watch_status") ||
+      "watching"
+  );
+
+  const importantLevel =
+    textOrNull(
+      formData.get("important_level")
+    );
+
   const note =
     textOrNull(
       formData.get("note")
     );
 
-  const keyLevel =
-    numberOrNull(
-      formData.get("key_level")
+  const isVisible =
+    String(
+      formData.get("is_visible") ||
+        "true"
+    ) === "true";
+
+  const displayOrder =
+    integerOrZero(
+      formData.get("display_order")
     );
-
-  const levelType = String(
-    formData.get("level_type") ||
-      "watch"
-  );
-
-  const monitorStatus = String(
-    formData.get("monitor_status") ||
-      "watching"
-  );
-
-  const visibilityStatus = String(
-    formData.get("visibility_status") ||
-      "draft"
-  );
 
   if (!symbol) {
     throw new Error(
@@ -274,16 +228,8 @@ export async function updateWatchlistItem(
     );
   }
 
-  validateLevelType(
-    levelType
-  );
-
-  validateMonitorStatus(
-    monitorStatus
-  );
-
-  validateVisibilityStatus(
-    visibilityStatus
+  validateWatchStatus(
+    watchStatus
   );
 
   const {
@@ -294,15 +240,15 @@ export async function updateWatchlistItem(
       symbol,
       company_name:
         companyName,
+      watch_status:
+        watchStatus,
+      important_level:
+        importantLevel,
       note,
-      key_level:
-        keyLevel,
-      level_type:
-        levelType,
-      monitor_status:
-        monitorStatus,
-      visibility_status:
-        visibilityStatus,
+      is_visible:
+        isVisible,
+      display_order:
+        displayOrder,
     })
     .eq("id", itemId);
 
@@ -316,9 +262,7 @@ export async function updateWatchlistItem(
   revalidatePath(
     "/admin/manage-watchlist"
   );
-  revalidatePath(
-    "/dashboard"
-  );
+  revalidatePath("/dashboard");
 }
 
 export async function updateWatchlistStatus(
@@ -332,8 +276,8 @@ export async function updateWatchlistStatus(
     formData.get("item_id") || ""
   );
 
-  const monitorStatus = String(
-    formData.get("monitor_status") || ""
+  const watchStatus = String(
+    formData.get("watch_status") || ""
   );
 
   if (!itemId) {
@@ -342,8 +286,8 @@ export async function updateWatchlistStatus(
     );
   }
 
-  validateMonitorStatus(
-    monitorStatus
+  validateWatchStatus(
+    watchStatus
   );
 
   const {
@@ -351,8 +295,8 @@ export async function updateWatchlistStatus(
   } = await supabase
     .from("watchlist_items")
     .update({
-      monitor_status:
-        monitorStatus,
+      watch_status:
+        watchStatus,
     })
     .eq("id", itemId);
 
@@ -366,9 +310,7 @@ export async function updateWatchlistStatus(
   revalidatePath(
     "/admin/manage-watchlist"
   );
-  revalidatePath(
-    "/dashboard"
-  );
+  revalidatePath("/dashboard");
 }
 
 export async function updateWatchlistVisibility(
@@ -382,9 +324,11 @@ export async function updateWatchlistVisibility(
     formData.get("item_id") || ""
   );
 
-  const visibilityStatus = String(
-    formData.get("visibility_status") || ""
-  );
+  const isVisible =
+    String(
+      formData.get("is_visible") ||
+        "false"
+    ) === "true";
 
   if (!itemId) {
     throw new Error(
@@ -392,23 +336,19 @@ export async function updateWatchlistVisibility(
     );
   }
 
-  validateVisibilityStatus(
-    visibilityStatus
-  );
-
   const {
     error,
   } = await supabase
     .from("watchlist_items")
     .update({
-      visibility_status:
-        visibilityStatus,
+      is_visible:
+        isVisible,
     })
     .eq("id", itemId);
 
   if (error) {
     throw new Error(
-      "تعذر تحديث حالة الظهور: " +
+      "تعذر تحديث ظهور عنصر المراقبة: " +
         error.message
     );
   }
@@ -416,9 +356,7 @@ export async function updateWatchlistVisibility(
   revalidatePath(
     "/admin/manage-watchlist"
   );
-  revalidatePath(
-    "/dashboard"
-  );
+  revalidatePath("/dashboard");
 }
 
 export async function deleteWatchlistItem(
@@ -455,7 +393,5 @@ export async function deleteWatchlistItem(
   revalidatePath(
     "/admin/manage-watchlist"
   );
-  revalidatePath(
-    "/dashboard"
-  );
+  revalidatePath("/dashboard");
 }
