@@ -38,7 +38,7 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-watchlist",
-    href: "/admin#watchlist",
+    href: "/admin/manage-watchlist",
     icon: "◉",
     label: "إدارة المراقبة",
   },
@@ -207,6 +207,14 @@ export function AppShell({
       pathname.startsWith("/admin/manage-zones/")
     ) {
       setActiveItem("admin-zones");
+      return;
+    }
+
+    if (
+      pathname === "/admin/manage-watchlist" ||
+      pathname.startsWith("/admin/manage-watchlist/")
+    ) {
+      setActiveItem("admin-watchlist");
       return;
     }
 
