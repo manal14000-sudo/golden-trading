@@ -31,7 +31,7 @@ async function checkAdmin() {
     profile.role !== "admin"
   ) {
     throw new Error(
-      "ليس لديك صلاحية إدارة مناطق الدعم والمقاومة."
+      "ليس لديك صلاحية إدارة المجلة."
     );
   }
 
@@ -39,23 +39,6 @@ async function checkAdmin() {
     supabase,
     user,
   };
-}
-
-function numberOrNull(
-  value: FormDataEntryValue | null
-) {
-  if (
-    !value ||
-    String(value).trim() === ""
-  ) {
-    return null;
-  }
-
-  const number = Number(value);
-
-  return Number.isNaN(number)
-    ? null
-    : number;
 }
 
 function textOrNull(
@@ -67,7 +50,7 @@ function textOrNull(
   return text || null;
 }
 
-export async function createZone(
+export async function createMagazineIssue(
   formData: FormData
 ) {
   const {
@@ -75,338 +58,257 @@ export async function createZone(
     user,
   } = await checkAdmin();
 
-  const symbol = String(
-    formData.get("symbol") || ""
-  )
-    .trim()
-    .toUpperCase();
-
-  const zoneType = String(
-    formData.get("zone_type") ||
-      "support"
+  const issueNumber = Number(
+    formData.get("issue_number")
   );
 
-  const priceFrom = numberOrNull(
-    formData.get("price_from")
-  );
-
-  const priceTo = numberOrNull(
-    formData.get("price_to")
-  );
-
-  if (!symbol) {
-    throw new Error(
-      "رمز الشركة مطلوب."
-    );
-  }
+  const title = String(
+    formData.get("title") || ""
+  ).trim();
 
   if (
-    zoneType !== "support" &&
-    zoneType !== "resistance"
+    !Number.isInteger(issueNumber) ||
+    issueNumber < 1
   ) {
     throw new Error(
-      "نوع المنطقة غير صالح."
+      "رقم الإصدار غير صالح."
     );
   }
 
-  if (priceFrom === null) {
+  if (!title) {
     throw new Error(
-      "السعر الأساسي للمنطقة مطلوب."
+      "عنوان الإصدار مطلوب."
     );
   }
+
+  const status = String(
+    formData.get("status") ||
+      "draft"
+  );
+
+  if (
+    ![
+      "draft",
+      "published",
+      "archived",
+    ].includes(status)
+  ) {
+    throw new Error(
+      "حالة الإصدار غير صالحة."
+    );
+  }
+
+  const publishedAt =
+    status === "published"
+      ? new Date().toISOString()
+      : null;
 
   const {
     error,
   } = await supabase
-    .from("market_zones")
+    .from("magazine_issues")
     .insert({
-      symbol,
-      company_name: textOrNull(
-        formData.get("company_name")
+      issue_number: issueNumber,
+      title,
+      subtitle: textOrNull(
+        formData.get("subtitle")
       ),
-      zone_type: zoneType,
-      price_from: priceFrom,
-      price_to: priceTo,
-      timeframe:
-        textOrNull(
-          formData.get("timeframe")
-        ) || "daily",
-      importance:
-        textOrNull(
-          formData.get("importance")
-        ) || "medium",
-      status:
-        textOrNull(
-          formData.get("status")
-        ) || "active",
-      notes: textOrNull(
-        formData.get("notes")
+      description: textOrNull(
+        formData.get("description")
       ),
-      chart_image_path:
-        textOrNull(
-          formData.get(
-            "chart_image_path"
-          )
-        ),
+      cover_image_path: textOrNull(
+        formData.get(
+          "cover_image_path"
+        )
+      ),
+      pdf_file_path: textOrNull(
+        formData.get(
+          "pdf_file_path"
+        )
+      ),
+      status,
+      published_at: publishedAt,
       created_by: user.id,
     });
 
   if (error) {
     throw new Error(
-      "تعذر حفظ المنطقة: " +
+      "تعذر إنشاء الإصدار: " +
         error.message
     );
   }
 
   revalidatePath(
-    "/admin/manage-zones"
+    "/admin/manage-magazine"
   );
   revalidatePath("/dashboard");
 }
 
-export async function updateZone(
+export async function updateMagazineIssue(
   formData: FormData
 ) {
   const {
     supabase,
   } = await checkAdmin();
 
-  const zoneId = String(
-    formData.get("zone_id") || ""
+  const issueId = String(
+    formData.get("issue_id") || ""
   );
 
-  if (!zoneId) {
+  if (!issueId) {
     throw new Error(
-      "معرّف المنطقة غير موجود."
+      "معرّف الإصدار غير موجود."
     );
   }
 
-  const zoneType = String(
-    formData.get("zone_type") ||
-      "support"
-  );
+  const title = String(
+    formData.get("title") || ""
+  ).trim();
 
-  const priceFrom = numberOrNull(
-    formData.get("price_from")
-  );
-
-  const priceTo = numberOrNull(
-    formData.get("price_to")
-  );
-
-  if (priceFrom === null) {
+  if (!title) {
     throw new Error(
-      "السعر الأساسي للمنطقة مطلوب."
+      "عنوان الإصدار مطلوب."
     );
   }
 
   const {
     error,
   } = await supabase
-    .from("market_zones")
+    .from("magazine_issues")
     .update({
-      company_name: textOrNull(
-        formData.get("company_name")
+      title,
+      subtitle: textOrNull(
+        formData.get("subtitle")
       ),
-      zone_type: zoneType,
-      price_from: priceFrom,
-      price_to: priceTo,
-      timeframe:
-        textOrNull(
-          formData.get("timeframe")
-        ) || "daily",
-      importance:
-        textOrNull(
-          formData.get("importance")
-        ) || "medium",
-      notes: textOrNull(
-        formData.get("notes")
+      description: textOrNull(
+        formData.get("description")
       ),
-      chart_image_path:
-        textOrNull(
-          formData.get(
-            "chart_image_path"
-          )
-        ),
-      updated_at:
-        new Date().toISOString(),
+      cover_image_path: textOrNull(
+        formData.get(
+          "cover_image_path"
+        )
+      ),
+      pdf_file_path: textOrNull(
+        formData.get(
+          "pdf_file_path"
+        )
+      ),
     })
-    .eq("id", zoneId);
+    .eq("id", issueId);
 
   if (error) {
     throw new Error(
-      "تعذر تعديل المنطقة: " +
+      "تعذر تعديل الإصدار: " +
         error.message
     );
   }
 
   revalidatePath(
-    "/admin/manage-zones"
+    "/admin/manage-magazine"
   );
   revalidatePath("/dashboard");
 }
 
-export async function updateZoneEntrySignal(
+export async function updateMagazineIssueStatus(
   formData: FormData
 ) {
   const {
     supabase,
   } = await checkAdmin();
 
-  const zoneId = String(
-    formData.get("zone_id") || ""
-  );
-
-  const entrySignalStatus = String(
-    formData.get(
-      "entry_signal_status"
-    ) || "waiting"
-  );
-
-  const entrySignalNote =
-    textOrNull(
-      formData.get(
-        "entry_signal_note"
-      )
-    );
-
-  if (!zoneId) {
-    throw new Error(
-      "معرّف المنطقة غير موجود."
-    );
-  }
-
-  const allowedStatuses = new Set([
-    "waiting",
-    "ready",
-    "entered",
-    "blocked",
-    "archived",
-  ]);
-
-  if (
-    !allowedStatuses.has(
-      entrySignalStatus
-    )
-  ) {
-    throw new Error(
-      "حالة قرار الدخول غير صالحة."
-    );
-  }
-
-  const {
-    error,
-  } = await supabase
-    .from("market_zones")
-    .update({
-      entry_signal_status:
-        entrySignalStatus,
-      entry_signal_note:
-        entrySignalNote,
-      entry_signal_updated_at:
-        new Date().toISOString(),
-      updated_at:
-        new Date().toISOString(),
-    })
-    .eq("id", zoneId);
-
-  if (error) {
-    throw new Error(
-      "تعذر تحديث حالة الدخول: " +
-        error.message
-    );
-  }
-
-  revalidatePath(
-    "/admin/manage-zones"
-  );
-  revalidatePath("/dashboard");
-}
-
-export async function updateZoneStatus(
-  formData: FormData
-) {
-  const {
-    supabase,
-  } = await checkAdmin();
-
-  const zoneId = String(
-    formData.get("zone_id") || ""
+  const issueId = String(
+    formData.get("issue_id") || ""
   );
 
   const status = String(
-    formData.get("status") ||
-      "active"
+    formData.get("status") || ""
   );
 
-  if (!zoneId) {
+  if (!issueId) {
     throw new Error(
-      "معرّف المنطقة غير موجود."
+      "معرّف الإصدار غير موجود."
     );
   }
 
   if (
-    status !== "active" &&
-    status !== "inactive"
+    ![
+      "draft",
+      "published",
+      "archived",
+    ].includes(status)
   ) {
     throw new Error(
-      "حالة المنطقة غير صالحة."
+      "حالة الإصدار غير صالحة."
     );
+  }
+
+  const updateData: {
+    status: string;
+    published_at?: string | null;
+  } = {
+    status,
+  };
+
+  if (status === "published") {
+    updateData.published_at =
+      new Date().toISOString();
+  }
+
+  if (status === "draft") {
+    updateData.published_at = null;
   }
 
   const {
     error,
   } = await supabase
-    .from("market_zones")
-    .update({
-      status,
-      updated_at:
-        new Date().toISOString(),
-    })
-    .eq("id", zoneId);
+    .from("magazine_issues")
+    .update(updateData)
+    .eq("id", issueId);
 
   if (error) {
     throw new Error(
-      "تعذر تحديث حالة المنطقة: " +
+      "تعذر تحديث حالة الإصدار: " +
         error.message
     );
   }
 
   revalidatePath(
-    "/admin/manage-zones"
+    "/admin/manage-magazine"
   );
   revalidatePath("/dashboard");
 }
 
-export async function deleteZone(
+export async function deleteMagazineIssue(
   formData: FormData
 ) {
   const {
     supabase,
   } = await checkAdmin();
 
-  const zoneId = String(
-    formData.get("zone_id") || ""
+  const issueId = String(
+    formData.get("issue_id") || ""
   );
 
-  if (!zoneId) {
+  if (!issueId) {
     throw new Error(
-      "معرّف المنطقة غير موجود."
+      "معرّف الإصدار غير موجود."
     );
   }
 
   const {
-    data: existingZone,
+    data: issue,
     error: readError,
   } = await supabase
-    .from("market_zones")
-    .select("chart_image_path")
-    .eq("id", zoneId)
+    .from("magazine_issues")
+    .select(
+      "cover_image_path, pdf_file_path"
+    )
+    .eq("id", issueId)
     .maybeSingle();
 
   if (readError) {
     throw new Error(
-      "تعذر قراءة بيانات المنطقة: " +
+      "تعذر قراءة بيانات الإصدار: " +
         readError.message
     );
   }
@@ -414,29 +316,33 @@ export async function deleteZone(
   const {
     error,
   } = await supabase
-    .from("market_zones")
+    .from("magazine_issues")
     .delete()
-    .eq("id", zoneId);
+    .eq("id", issueId);
 
   if (error) {
     throw new Error(
-      "تعذر حذف المنطقة: " +
+      "تعذر حذف الإصدار: " +
         error.message
     );
   }
 
-  if (
-    existingZone?.chart_image_path
-  ) {
+  const filesToRemove = [
+    issue?.cover_image_path,
+    issue?.pdf_file_path,
+  ].filter(
+    (value): value is string =>
+      Boolean(value)
+  );
+
+  if (filesToRemove.length > 0) {
     await supabase.storage
-      .from("trade-charts")
-      .remove([
-        existingZone.chart_image_path,
-      ]);
+      .from("magazine-files")
+      .remove(filesToRemove);
   }
 
   revalidatePath(
-    "/admin/manage-zones"
+    "/admin/manage-magazine"
   );
   revalidatePath("/dashboard");
 }
