@@ -8,6 +8,7 @@ import {
   createZone,
   updateZone,
   updateZoneStatus,
+  updateZoneEntrySignal,
   deleteZone,
 } from "./actions";
 
@@ -21,6 +22,14 @@ type Zone = {
   timeframe: string | null;
   importance: "low" | "medium" | "high";
   status: "active" | "inactive";
+  entry_signal_status:
+    | "waiting"
+    | "ready"
+    | "entered"
+    | "blocked"
+    | "archived";
+  entry_signal_note: string | null;
+  entry_signal_updated_at: string | null;
   notes: string | null;
   chart_image_path: string | null;
   created_at: string | null;
@@ -70,6 +79,117 @@ function importanceLabel(
     default:
       return "متوسطة";
   }
+}
+
+function entrySignalLabel(
+  value: string | null
+) {
+  switch (value) {
+    case "ready":
+      return "صالحة للدخول";
+    case "entered":
+      return "تم الدخول";
+    case "blocked":
+      return "ممنوع الدخول";
+    case "archived":
+      return "منتهية / مؤرشفة";
+    default:
+      return "انتظار / مراقبة";
+  }
+}
+
+function entrySignalClass(
+  value: string | null
+) {
+  switch (value) {
+    case "ready":
+      return "ready";
+    case "entered":
+      return "entered";
+    case "blocked":
+      return "blocked";
+    case "archived":
+      return "archived";
+    default:
+      return "waiting";
+  }
+}
+
+function formatDateTime(
+  value: string | null
+) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory",
+    {
+      timeZone: "Asia/Riyadh",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }
+  ).format(date);
+}
+
+function relativeTime(
+  value: string | null
+) {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  const diffMs =
+    Date.now() - date.getTime();
+
+  const minutes =
+    Math.max(
+      0,
+      Math.floor(
+        diffMs / 60000
+      )
+    );
+
+  if (minutes < 1) {
+    return "الآن";
+  }
+
+  if (minutes < 60) {
+    return `منذ ${minutes} دقيقة`;
+  }
+
+  const hours =
+    Math.floor(
+      minutes / 60
+    );
+
+  if (hours < 24) {
+    return `منذ ${hours} ساعة`;
+  }
+
+  const days =
+    Math.floor(
+      hours / 24
+    );
+
+  if (days < 30) {
+    return `منذ ${days} يوم`;
+  }
+
+  return `منذ ${Math.floor(
+    days / 30
+  )} شهر`;
 }
 
 function priceText(
@@ -147,6 +267,9 @@ export default async function ManageZonesPage() {
       timeframe,
       importance,
       status,
+      entry_signal_status,
+      entry_signal_note,
+      entry_signal_updated_at,
       notes,
       chart_image_path,
       created_at
@@ -511,6 +634,97 @@ export default async function ManageZonesPage() {
               rgba(170,174,181,.06);
           }
 
+          .entry-signal-panel {
+            display: grid;
+            gap: 10px;
+            padding: 14px 16px;
+            border-bottom:
+              1px solid rgba(255,255,255,.06);
+            background:
+              rgba(255,255,255,.012);
+          }
+
+          .entry-signal-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+          }
+
+          .entry-signal-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 900;
+            font-size: 14px;
+          }
+
+          .entry-signal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex: 0 0 12px;
+            box-shadow:
+              0 0 10px
+              currentColor;
+          }
+
+          .entry-signal-status.waiting {
+            color: #f4d35e;
+          }
+
+          .entry-signal-status.ready {
+            color: #69e58c;
+          }
+
+          .entry-signal-status.entered {
+            color: #78b7ff;
+          }
+
+          .entry-signal-status.blocked {
+            color: #ff6f6f;
+          }
+
+          .entry-signal-status.archived {
+            color: #aeb1b8;
+          }
+
+          .entry-signal-meta {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            color: #92969f;
+            font-size: 11px;
+          }
+
+          .entry-signal-note {
+            margin: 0;
+            color: #d8dadd;
+            font-size: 12px;
+            line-height: 1.7;
+          }
+
+          .entry-signal-controls {
+            display: grid;
+            grid-template-columns:
+              minmax(180px, 1fr)
+              minmax(220px, 1.5fr)
+              auto;
+            gap: 8px;
+            align-items: end;
+          }
+
+          .entry-signal-controls label {
+            color: #d8d9dd;
+            font-size: 12px;
+            font-weight: 800;
+          }
+
+          .entry-signal-save {
+            min-height: 42px;
+          }
+
           .zone-item-body {
             display: grid;
             grid-template-columns:
@@ -632,6 +846,10 @@ export default async function ManageZonesPage() {
           }
 
           @media (max-width: 760px) {
+            .entry-signal-controls {
+              grid-template-columns: 1fr;
+            }
+
             .zones-page {
               padding: 14px;
             }
@@ -972,6 +1190,124 @@ export default async function ManageZonesPage() {
                             : "موقوفة"}
                         </span>
                       </div>
+                    </div>
+
+                    <div className="entry-signal-panel">
+                      <div className="entry-signal-row">
+                        <div
+                          className={`entry-signal-status ${entrySignalClass(
+                            zone.entry_signal_status
+                          )}`}
+                        >
+                          <span className="entry-signal-dot" />
+                          <span>
+                            {entrySignalLabel(
+                              zone.entry_signal_status
+                            )}
+                          </span>
+                        </div>
+
+                        <div className="entry-signal-meta">
+                          <span>
+                            📅 طُرحت:
+                            {" "}
+                            {formatDateTime(
+                              zone.created_at
+                            )}
+                          </span>
+
+                          <span>
+                            🕒
+                            {" "}
+                            {relativeTime(
+                              zone.created_at
+                            )}
+                          </span>
+
+                          {zone.entry_signal_updated_at ? (
+                            <span>
+                              آخر تحديث:
+                              {" "}
+                              {formatDateTime(
+                                zone.entry_signal_updated_at
+                              )}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {zone.entry_signal_note ? (
+                        <p className="entry-signal-note">
+                          📝 {zone.entry_signal_note}
+                        </p>
+                      ) : null}
+
+                      <form
+                        action={
+                          updateZoneEntrySignal
+                        }
+                        className="entry-signal-controls"
+                      >
+                        <input
+                          type="hidden"
+                          name="zone_id"
+                          value={zone.id}
+                        />
+
+                        <label>
+                          <span>
+                            قرار الدخول
+                          </span>
+                          <select
+                            name="entry_signal_status"
+                            defaultValue={
+                              zone.entry_signal_status ||
+                              "waiting"
+                            }
+                            style={inputStyle}
+                          >
+                            <option value="waiting">
+                              🟡 انتظار / مراقبة
+                            </option>
+                            <option value="ready">
+                              🟢 صالحة للدخول
+                            </option>
+                            <option value="entered">
+                              🔵 تم الدخول
+                            </option>
+                            <option value="blocked">
+                              🔴 ممنوع الدخول
+                            </option>
+                            <option value="archived">
+                              ⚪ منتهية / مؤرشفة
+                            </option>
+                          </select>
+                        </label>
+
+                        <label>
+                          <span>
+                            سبب / ملاحظة الحالة
+                          </span>
+                          <input
+                            name="entry_signal_note"
+                            defaultValue={
+                              zone.entry_signal_note ||
+                              ""
+                            }
+                            placeholder="مثال: ننتظر تأكيد الارتداد أو كسر الدعم..."
+                            style={inputStyle}
+                          />
+                        </label>
+
+                        <div className="entry-signal-save">
+                          <AdminActionButton
+                            variant="success"
+                            pendingText="جاري تحديث الحالة..."
+                          >
+                            💾 تحديث الحالة
+                          </AdminActionButton>
+                        </div>
+                      </form>
                     </div>
 
                     <div className="zone-item-body">
