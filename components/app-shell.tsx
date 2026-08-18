@@ -56,7 +56,7 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-insights",
-    href: "/admin#insights",
+    href: "/admin/manage-lights",
     icon: "✨",
     label: "إدارة الإضاءات",
   },
@@ -215,6 +215,14 @@ export function AppShell({
       pathname.startsWith("/admin/manage-magazine/")
     ) {
       setActiveItem("admin-magazine");
+      return;
+    }
+
+    if (
+      pathname === "/admin/manage-lights" ||
+      pathname.startsWith("/admin/manage-lights/")
+    ) {
+      setActiveItem("admin-insights");
       return;
     }
 
