@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -455,10 +454,11 @@ export default async function ManageMagazinePage() {
 
           .issue-cover img {
             width: 100%;
-            height: 100%;
-            max-height: 360px;
-            object-fit: cover;
+            height: auto;
+            max-height: 520px;
+            object-fit: contain;
             display: block;
+            background: #080a0e;
           }
 
           .issue-cover-empty {
@@ -871,13 +871,10 @@ export default async function ManageMagazinePage() {
                   >
                     <div className="issue-cover">
                       {coverUrl ? (
-                        <Image
+                        <img
                           src={coverUrl}
-                          alt={
-                            issue.title
-                          }
-                          width={900}
-                          height={1200}
+                          alt={issue.title}
+                          loading="lazy"
                         />
                       ) : (
                         <div className="issue-cover-empty">
