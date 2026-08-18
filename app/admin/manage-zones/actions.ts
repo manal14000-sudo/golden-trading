@@ -246,6 +246,83 @@ export async function updateZone(
   revalidatePath("/dashboard");
 }
 
+export async function updateZoneEntrySignal(
+  formData: FormData
+) {
+  const {
+    supabase,
+  } = await checkAdmin();
+
+  const zoneId = String(
+    formData.get("zone_id") || ""
+  );
+
+  const entrySignalStatus = String(
+    formData.get(
+      "entry_signal_status"
+    ) || "waiting"
+  );
+
+  const entrySignalNote =
+    textOrNull(
+      formData.get(
+        "entry_signal_note"
+      )
+    );
+
+  if (!zoneId) {
+    throw new Error(
+      "معرّف المنطقة غير موجود."
+    );
+  }
+
+  const allowedStatuses = new Set([
+    "waiting",
+    "ready",
+    "entered",
+    "blocked",
+    "archived",
+  ]);
+
+  if (
+    !allowedStatuses.has(
+      entrySignalStatus
+    )
+  ) {
+    throw new Error(
+      "حالة قرار الدخول غير صالحة."
+    );
+  }
+
+  const {
+    error,
+  } = await supabase
+    .from("market_zones")
+    .update({
+      entry_signal_status:
+        entrySignalStatus,
+      entry_signal_note:
+        entrySignalNote,
+      entry_signal_updated_at:
+        new Date().toISOString(),
+      updated_at:
+        new Date().toISOString(),
+    })
+    .eq("id", zoneId);
+
+  if (error) {
+    throw new Error(
+      "تعذر تحديث حالة الدخول: " +
+        error.message
+    );
+  }
+
+  revalidatePath(
+    "/admin/manage-zones"
+  );
+  revalidatePath("/dashboard");
+}
+
 export async function updateZoneStatus(
   formData: FormData
 ) {
