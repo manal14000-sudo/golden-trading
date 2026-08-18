@@ -340,13 +340,13 @@ export default async function ManageWatchlistPage() {
 
           .watch-grid {
             display: grid;
-            grid-template-columns: repeat(2,minmax(0,1fr));
-            gap: 18px;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 12px;
           }
 
           .watch-mini-card {
             position: relative;
-            min-height: 300px;
+            min-height: 215px;
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -370,31 +370,31 @@ export default async function ManageWatchlistPage() {
             align-items: flex-start;
             justify-content: space-between;
             gap: 14px;
-            padding: 20px 20px 12px;
+            padding: 14px 14px 9px;
           }
 
           .watch-mini-symbol {
             color: #f4d35e;
-            font-size: 31px;
+            font-size: 24px;
             font-weight: 900;
             letter-spacing: .5px;
             line-height: 1;
           }
 
           .watch-mini-company {
-            margin-top: 7px;
+            margin-top: 5px;
             color: #f0f1f4;
-            font-size: 16px;
+            font-size: 13px;
             font-weight: 900;
           }
 
           .watch-mini-status {
             display: inline-flex;
             align-items: center;
-            gap: 7px;
-            padding: 8px 11px;
+            gap: 5px;
+            padding: 5px 8px;
             border-radius: 999px;
-            font-size: 13px;
+            font-size: 10px;
             font-weight: 900;
             border: 1px solid rgba(255,255,255,.10);
             white-space: nowrap;
@@ -427,7 +427,7 @@ export default async function ManageWatchlistPage() {
           }
 
           .watch-mini-content {
-            padding: 0 20px 17px;
+            padding: 0 14px 10px;
             flex: 1;
           }
 
@@ -435,9 +435,9 @@ export default async function ManageWatchlistPage() {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            padding: 14px 15px;
-            margin-bottom: 13px;
+            gap: 8px;
+            padding: 9px 10px;
+            margin-bottom: 8px;
             border-radius: 12px;
             border: 1px solid rgba(216,170,25,.14);
             background: rgba(216,170,25,.03);
@@ -445,35 +445,35 @@ export default async function ManageWatchlistPage() {
 
           .watch-mini-level span {
             color: #a7abb3;
-            font-size: 13px;
+            font-size: 10px;
             font-weight: 800;
           }
 
           .watch-mini-level strong {
             color: #fff;
-            font-size: 18px;
+            font-size: 14px;
           }
 
           .watch-mini-note {
-            min-height: 76px;
+            min-height: 48px;
             color: #eceef2;
-            font-size: 16px;
-            line-height: 1.95;
+            font-size: 12px;
+            line-height: 1.7;
             white-space: pre-wrap;
           }
 
           .watch-mini-meta {
-            margin-top: 12px;
+            margin-top: 8px;
             color: #979ca5;
-            font-size: 12px;
+            font-size: 9px;
             font-weight: 700;
           }
 
           .watch-mini-footer {
             display: grid;
             grid-template-columns: repeat(2,minmax(0,1fr));
-            gap: 9px;
-            padding: 14px 20px 17px;
+            gap: 6px;
+            padding: 9px 12px 11px;
             border-top: 1px solid rgba(255,255,255,.055);
             background: rgba(255,255,255,.012);
           }
@@ -481,6 +481,13 @@ export default async function ManageWatchlistPage() {
           .watch-mini-footer form,
           .watch-mini-footer button {
             width: 100%;
+          }
+
+          .watch-mini-footer button {
+            min-height: 34px !important;
+            padding: 6px 8px !important;
+            font-size: 11px !important;
+            border-radius: 8px !important;
           }
 
           .watch-edit-details {
@@ -493,17 +500,17 @@ export default async function ManageWatchlistPage() {
             list-style: none;
             cursor: pointer;
             user-select: none;
-            min-height: 44px;
+            min-height: 34px;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 7px;
-            padding: 9px 12px;
+            gap: 5px;
+            padding: 6px 8px;
             border-radius: 10px;
             border: 1px solid rgba(120,183,255,.30);
             background: rgba(120,183,255,.07);
             color: #a9d0ff;
-            font-size: 14px;
+            font-size: 11px;
             font-weight: 900;
             transition: transform .12s ease,background .18s ease,border-color .18s ease;
           }
@@ -559,6 +566,12 @@ export default async function ManageWatchlistPage() {
             font-size: 15px;
           }
 
+          @media (max-width: 1350px) {
+            .watch-grid {
+              grid-template-columns: repeat(3,minmax(0,1fr));
+            }
+          }
+
           @media (max-width: 1180px) {
             .watch-form-grid {
               grid-template-columns: repeat(2,minmax(0,1fr));
@@ -567,9 +580,13 @@ export default async function ManageWatchlistPage() {
             .watchlist-kpis {
               grid-template-columns: repeat(2,minmax(0,1fr));
             }
+
+            .watch-grid {
+              grid-template-columns: repeat(2,minmax(0,1fr));
+            }
           }
 
-          @media (max-width: 900px) {
+          @media (max-width: 760px) {
             .watch-grid {
               grid-template-columns: 1fr;
             }
