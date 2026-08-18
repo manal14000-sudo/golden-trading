@@ -68,7 +68,7 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-magazine",
-    href: "/admin#magazine",
+    href: "/admin/manage-magazine",
     icon: "📰",
     label: "إدارة المجلة",
   },
@@ -207,6 +207,14 @@ export function AppShell({
       pathname.startsWith("/admin/manage-zones/")
     ) {
       setActiveItem("admin-zones");
+      return;
+    }
+
+    if (
+      pathname === "/admin/manage-magazine" ||
+      pathname.startsWith("/admin/manage-magazine/")
+    ) {
+      setActiveItem("admin-magazine");
       return;
     }
 
