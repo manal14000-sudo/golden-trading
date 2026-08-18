@@ -1,1 +1,424 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
 
+type WatchlistItem = {
+  id: string;
+  symbol: string;
+  company_name: string | null;
+  watch_status:
+    | "watching"
+    | "near_support"
+    | "near_resistance"
+    | "waiting_confirmation"
+    | "ready_entry"
+    | "paused";
+  important_level: string | null;
+  note: string | null;
+  display_order: number;
+  created_at: string | null;
+};
+
+function statusLabel(
+  status: WatchlistItem["watch_status"]
+) {
+  switch (status) {
+    case "near_support":
+      return "قرب الدعم";
+    case "near_resistance":
+      return "قرب المقاومة";
+    case "waiting_confirmation":
+      return "انتظار تأكيد";
+    case "ready_entry":
+      return "جاهزة للدخول";
+    case "paused":
+      return "موقوفة";
+    default:
+      return "تحت المراقبة";
+  }
+}
+
+function statusEmoji(
+  status: WatchlistItem["watch_status"]
+) {
+  switch (status) {
+    case "near_support":
+      return "🟢";
+    case "near_resistance":
+      return "🔴";
+    case "waiting_confirmation":
+      return "🟡";
+    case "ready_entry":
+      return "✅";
+    case "paused":
+      return "⏸";
+    default:
+      return "◉";
+  }
+}
+
+function statusClass(
+  status: WatchlistItem["watch_status"]
+) {
+  switch (status) {
+    case "near_support":
+      return "support";
+    case "near_resistance":
+      return "resistance";
+    case "waiting_confirmation":
+      return "waiting";
+    case "ready_entry":
+      return "ready";
+    case "paused":
+      return "paused";
+    default:
+      return "watching";
+  }
+}
+
+export default async function TraineeWatchlistPage() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    redirect("/login");
+  }
+
+  const {
+    data: profile,
+    error: profileError,
+  } = await supabase
+    .from("profiles")
+    .select("full_name, role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    throw new Error(
+      "تعذر قراءة بيانات الحساب."
+    );
+  }
+
+  if (profile.role !== "trainee") {
+    redirect("/admin");
+  }
+
+  const {
+    data: itemsData,
+    error: itemsError,
+  } = await supabase
+    .from("watchlist_items")
+    .select(`
+      id,
+      symbol,
+      company_name,
+      watch_status,
+      important_level,
+      note,
+      display_order,
+      created_at
+    `)
+    .eq("is_visible", true)
+    .order("display_order", {
+      ascending: true,
+    })
+    .order("created_at", {
+      ascending: false,
+    });
+
+  if (itemsError) {
+    throw new Error(
+      "تعذر تحميل قائمة المراقبة: " +
+        itemsError.message
+    );
+  }
+
+  const items =
+    (itemsData || []) as WatchlistItem[];
+
+  return (
+    <AppShell
+      name={
+        profile.full_name ||
+        user.email ||
+        "المتدربة"
+      }
+      role="trainee"
+    >
+      <section className="trainee-watchlist-page">
+        <style>{`
+          .trainee-watchlist-page {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 28px;
+          }
+
+          .trainee-watchlist-hero {
+            margin-bottom: 22px;
+          }
+
+          .trainee-watchlist-hero h2 {
+            margin: 0;
+            color: #f4d35e;
+            font-size: clamp(30px,3vw,42px);
+          }
+
+          .trainee-watchlist-hero p {
+            margin: 9px 0 0;
+            color: #b8bbc2;
+            font-size: 15px;
+            line-height: 1.9;
+          }
+
+          .trainee-watchlist-grid {
+            display: grid;
+            grid-template-columns: repeat(3,minmax(0,1fr));
+            gap: 16px;
+          }
+
+          .trainee-watch-card {
+            min-height: 190px;
+            display: flex;
+            flex-direction: column;
+            padding: 18px;
+            border-radius: 16px;
+            border: 1px solid rgba(216,170,25,.28);
+            background:
+              radial-gradient(
+                circle at 85% 10%,
+                rgba(216,170,25,.09),
+                transparent 34%
+              ),
+              linear-gradient(
+                180deg,
+                rgba(20,22,26,.98),
+                rgba(10,12,16,.98)
+              );
+            box-shadow: 0 12px 26px rgba(0,0,0,.18);
+            transition:
+              transform .16s ease,
+              border-color .18s ease,
+              box-shadow .18s ease;
+          }
+
+          .trainee-watch-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(244,211,94,.52);
+            box-shadow: 0 15px 30px rgba(0,0,0,.24);
+          }
+
+          .trainee-watch-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+          }
+
+          .trainee-watch-symbol {
+            color: #f4d35e;
+            font-size: 25px;
+            font-weight: 900;
+            letter-spacing: .4px;
+            line-height: 1;
+          }
+
+          .trainee-watch-company {
+            margin-top: 6px;
+            color: #d7d9de;
+            font-size: 13px;
+            font-weight: 800;
+          }
+
+          .trainee-watch-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 900;
+            border: 1px solid rgba(255,255,255,.10);
+            white-space: nowrap;
+          }
+
+          .trainee-watch-status.support,
+          .trainee-watch-status.ready {
+            color: #69e58c;
+            background: rgba(105,229,140,.07);
+            border-color: rgba(105,229,140,.25);
+          }
+
+          .trainee-watch-status.resistance {
+            color: #ff8a8a;
+            background: rgba(255,107,107,.07);
+            border-color: rgba(255,107,107,.25);
+          }
+
+          .trainee-watch-status.waiting,
+          .trainee-watch-status.watching {
+            color: #f4d35e;
+            background: rgba(244,211,94,.06);
+            border-color: rgba(244,211,94,.22);
+          }
+
+          .trainee-watch-status.paused {
+            color: #aeb1b8;
+            background: rgba(174,177,184,.05);
+            border-color: rgba(174,177,184,.20);
+          }
+
+          .trainee-watch-level {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 12px;
+            margin-bottom: 12px;
+            border-radius: 11px;
+            border: 1px solid rgba(216,170,25,.12);
+            background: rgba(216,170,25,.025);
+          }
+
+          .trainee-watch-level span {
+            color: #8f939c;
+            font-size: 11px;
+          }
+
+          .trainee-watch-level strong {
+            color: #fff;
+            font-size: 15px;
+          }
+
+          .trainee-watch-note {
+            flex: 1;
+            color: #eceef2;
+            font-size: 14px;
+            line-height: 1.9;
+            white-space: pre-wrap;
+          }
+
+          .trainee-watch-footer {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255,255,255,.055);
+            color: #8d929b;
+            font-size: 11px;
+          }
+
+          .trainee-watch-empty {
+            padding: 40px 20px;
+            border-radius: 15px;
+            border: 1px solid rgba(216,170,25,.16);
+            background: rgba(255,255,255,.018);
+            color: #b7bac1;
+            text-align: center;
+            line-height: 1.9;
+          }
+
+          @media (max-width: 1150px) {
+            .trainee-watchlist-grid {
+              grid-template-columns: repeat(2,minmax(0,1fr));
+            }
+          }
+
+          @media (max-width: 760px) {
+            .trainee-watchlist-page {
+              padding: 14px;
+            }
+
+            .trainee-watchlist-grid {
+              grid-template-columns: 1fr;
+            }
+
+            .trainee-watch-card {
+              min-height: 0;
+            }
+          }
+
+          @media (max-width: 460px) {
+            .trainee-watch-top {
+              flex-direction: column;
+              align-items: stretch;
+            }
+
+            .trainee-watch-status {
+              align-self: flex-start;
+            }
+          }
+        `}</style>
+
+        <div className="trainee-watchlist-hero">
+          <h2>◉ قائمة المراقبة</h2>
+          <p>
+            شركات من اختيار التداول الذهبي نتابعها قبل الدخول.
+          </p>
+        </div>
+
+        {items.length === 0 ? (
+          <div className="trainee-watch-empty">
+            لا توجد شركات ظاهرة في قائمة المراقبة حاليًا.
+          </div>
+        ) : (
+          <div className="trainee-watchlist-grid">
+            {items.map((item) => (
+              <article
+                key={item.id}
+                className="trainee-watch-card"
+              >
+                <div className="trainee-watch-top">
+                  <div>
+                    <div className="trainee-watch-symbol">
+                      {item.symbol}
+                    </div>
+
+                    <div className="trainee-watch-company">
+                      {item.company_name || ""}
+                    </div>
+                  </div>
+
+                  <span
+                    className={`trainee-watch-status ${statusClass(
+                      item.watch_status
+                    )}`}
+                  >
+                    <span>
+                      {statusEmoji(
+                        item.watch_status
+                      )}
+                    </span>
+                    {statusLabel(
+                      item.watch_status
+                    )}
+                  </span>
+                </div>
+
+                {item.important_level ? (
+                  <div className="trainee-watch-level">
+                    <span>المستوى المهم</span>
+                    <strong>
+                      {item.important_level}
+                    </strong>
+                  </div>
+                ) : null}
+
+                <div className="trainee-watch-note">
+                  {item.note ||
+                    "تحت المراقبة حاليًا."}
+                </div>
+
+                <div className="trainee-watch-footer">
+                  يتم تحديث الحالة من لوحة المدربة.
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </AppShell>
+  );
+}
