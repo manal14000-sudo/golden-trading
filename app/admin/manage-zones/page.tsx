@@ -702,14 +702,16 @@ export default async function ManageZonesPage() {
             gap: 6px;
             flex-wrap: wrap;
             color: #92969f;
-            font-size: 11px;
+            font-size: 9px;
+            line-height: 1.45;
           }
 
           .entry-signal-note {
             margin: 0;
-            color: #d8dadd;
-            font-size: 12px;
-            line-height: 1.6;
+            color: #f2f3f5;
+            font-size: 14px;
+            line-height: 1.65;
+            font-weight: 800;
           }
 
           .entry-signal-controls {
@@ -769,14 +771,15 @@ export default async function ManageZonesPage() {
             margin: 0 0 9px;
             padding: 8px 9px;
             border-radius: 10px;
-            color: #d6d8dd;
+            color: #f3f4f6;
             background:
               rgba(255,255,255,.025);
             border:
               1px solid rgba(255,255,255,.055);
-            line-height: 1.55;
+            line-height: 1.6;
             min-height: 18px;
-            font-size: 10px;
+            font-size: 14px;
+            font-weight: 800;
           }
 
           .zone-image-wrap {
