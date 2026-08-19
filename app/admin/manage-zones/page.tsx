@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -429,8 +428,8 @@ export default async function ManageZonesPage() {
 
           .zone-kpi span {
             display: block;
-            color: #b8bbc2;
-            font-size: 10px;
+            color: #9ea2aa;
+            font-size: 12px;
             margin-bottom: 7px;
           }
 
@@ -589,8 +588,8 @@ export default async function ManageZonesPage() {
           }
 
           .zone-symbol {
-            color: #f4d35e;
-            font-size: 21px;
+            color: #fff;
+            font-size: 20px;
             font-weight: 900;
           }
 
@@ -643,8 +642,8 @@ export default async function ManageZonesPage() {
 
           .entry-signal-panel {
             display: grid;
-            gap: 10px;
-            padding: 11px 12px;
+            gap: 8px;
+            padding: 10px 12px;
             border-bottom:
               1px solid rgba(255,255,255,.06);
             background:
@@ -762,7 +761,7 @@ export default async function ManageZonesPage() {
 
           .zone-summary-box strong {
             color: #f1f1f1;
-            font-size: 11px;
+            font-size: 12px;
           }
 
           .zone-note {
@@ -780,8 +779,8 @@ export default async function ManageZonesPage() {
           }
 
           .zone-image-wrap {
-            min-height: 110px;
-            max-height: 150px;
+            min-height: 120px;
+            max-height: 170px;
             border-radius: 12px;
             overflow: hidden;
             border:
@@ -795,8 +794,8 @@ export default async function ManageZonesPage() {
           .zone-chart-image {
             width: 100%;
             height: 100%;
-            max-height: 150px;
-            object-fit: cover;
+            max-height: 170px;
+            object-fit: contain;
             display: block;
           }
 
@@ -834,6 +833,35 @@ export default async function ManageZonesPage() {
             padding: 6px 8px !important;
             font-size: 10px !important;
             border-radius: 8px !important;
+          }
+
+          .zone-edit-details {
+            margin-top: 9px;
+            border-top: 1px solid rgba(255,255,255,.06);
+            padding-top: 9px;
+          }
+
+          .zone-edit-details summary {
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 36px;
+            border-radius: 8px;
+            border: 1px solid rgba(120,183,255,.28);
+            background: rgba(120,183,255,.06);
+            color: #a9d0ff;
+            font-size: 11px;
+            font-weight: 900;
+          }
+
+          .zone-edit-details summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .zone-edit-panel {
+            margin-top: 9px;
           }
 
           .empty-zones {
@@ -1396,7 +1424,10 @@ export default async function ManageZonesPage() {
                             "لا توجد ملاحظات."}
                         </p>
 
-                        <form action={updateZone}>
+                        <details className="zone-edit-details">
+                          <summary>✏️ تعديل المنطقة</summary>
+                          <div className="zone-edit-panel">
+                            <form action={updateZone}>
                           <input
                             type="hidden"
                             name="zone_id"
@@ -1568,9 +1599,9 @@ export default async function ManageZonesPage() {
                               💾 حفظ التعديل
                             </AdminActionButton>
                           </div>
-                        </form>
+                            </form>
 
-                        <div className="zone-actions">
+                            <div className="zone-actions">
                           <form action={updateZoneStatus}>
                             <input
                               type="hidden"
@@ -1623,16 +1654,16 @@ export default async function ManageZonesPage() {
                               🗑️ حذف المنطقة
                             </AdminActionButton>
                           </form>
-                        </div>
+                            </div>
+                          </div>
+                        </details>
                       </div>
 
                       <div className="zone-image-wrap">
                         {signedUrl ? (
-                          <Image
+                          <img
                             src={signedUrl}
                             alt={`شارت ${zone.symbol}`}
-                            width={900}
-                            height={560}
                             className="zone-chart-image"
                           />
                         ) : (
