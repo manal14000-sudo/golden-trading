@@ -589,14 +589,14 @@ export default async function ManageZonesPage() {
 
           .zone-symbol {
             color: #fff;
-            font-size: 20px;
+            font-size: 23px;
             font-weight: 900;
           }
 
           .zone-company {
-            color: #b8bbc2;
-            font-size: 12px;
-            font-weight: 700;
+            color: #f0f1f4;
+            font-size: 14px;
+            font-weight: 800;
           }
 
           .zone-badge {
@@ -605,7 +605,7 @@ export default async function ManageZonesPage() {
             justify-content: center;
             padding: 4px 7px;
             border-radius: 999px;
-            font-size: 9px;
+            font-size: 10px;
             font-weight: 900;
           }
 
@@ -664,7 +664,7 @@ export default async function ManageZonesPage() {
             align-items: center;
             gap: 8px;
             font-weight: 900;
-            font-size: 11px;
+            font-size: 14px;
           }
 
           .entry-signal-dot {
@@ -701,17 +701,18 @@ export default async function ManageZonesPage() {
             display: flex;
             gap: 6px;
             flex-wrap: wrap;
-            color: #92969f;
+            color: #aeb2ba;
             font-size: 9px;
-            line-height: 1.45;
+            line-height: 1.4;
+            font-weight: 700;
           }
 
           .entry-signal-note {
             margin: 0;
-            color: #f2f3f5;
-            font-size: 14px;
-            line-height: 1.65;
-            font-weight: 800;
+            color: #ffffff;
+            font-size: 16px;
+            line-height: 1.5;
+            font-weight: 900;
           }
 
           .entry-signal-controls {
@@ -722,9 +723,9 @@ export default async function ManageZonesPage() {
           }
 
           .entry-signal-controls label {
-            color: #d8d9dd;
-            font-size: 12px;
-            font-weight: 800;
+            color: #f0f1f4;
+            font-size: 14px;
+            font-weight: 900;
           }
 
           .entry-signal-save {
@@ -757,29 +758,31 @@ export default async function ManageZonesPage() {
 
           .zone-summary-box span {
             display: block;
-            color: #8e929a;
-            font-size: 11px;
-            margin-bottom: 4px;
+            color: #c3c6cc;
+            font-size: 13px;
+            margin-bottom: 3px;
+            font-weight: 800;
           }
 
           .zone-summary-box strong {
-            color: #f1f1f1;
-            font-size: 14px;
+            color: #ffffff;
+            font-size: 17px;
+            font-weight: 900;
           }
 
           .zone-note {
             margin: 0 0 9px;
             padding: 8px 9px;
             border-radius: 10px;
-            color: #f3f4f6;
+            color: #ffffff;
             background:
               rgba(255,255,255,.025);
             border:
               1px solid rgba(255,255,255,.055);
-            line-height: 1.6;
+            line-height: 1.5;
             min-height: 18px;
-            font-size: 14px;
-            font-weight: 800;
+            font-size: 16px;
+            font-weight: 900;
           }
 
           .zone-image-wrap {
@@ -834,8 +837,9 @@ export default async function ManageZonesPage() {
           .zone-actions button,
           .entry-signal-save button {
             min-height: 34px !important;
-            padding: 6px 8px !important;
-            font-size: 12px !important;
+            padding: 5px 8px !important;
+            font-size: 14px !important;
+            line-height: 1.15 !important;
             border-radius: 8px !important;
           }
 
@@ -855,8 +859,8 @@ export default async function ManageZonesPage() {
             border-radius: 8px;
             border: 1px solid rgba(120,183,255,.28);
             background: rgba(120,183,255,.06);
-            color: #a9d0ff;
-            font-size: 13px;
+            color: #c5e0ff;
+            font-size: 15px;
             font-weight: 900;
           }
 
