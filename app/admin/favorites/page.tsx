@@ -1,0 +1,1019 @@
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
+
+type FavoriteRow = {
+  id: string;
+  item_type: "zone" | "watchlist" | "trade";
+  item_id: string;
+  created_at: string;
+};
+
+type Zone = {
+  id: string;
+  symbol: string;
+  company_name: string | null;
+  zone_type: "support" | "resistance";
+  price_from: number | null;
+  price_to: number | null;
+  timeframe: string | null;
+  importance: "low" | "medium" | "high";
+  status: "active" | "inactive";
+  entry_signal_status:
+    | "waiting"
+    | "ready"
+    | "entered"
+    | "blocked"
+    | "archived";
+  entry_signal_note: string | null;
+  notes: string | null;
+  chart_image_path: string | null;
+};
+
+function zoneTypeLabel(
+  type: Zone["zone_type"]
+) {
+  return type === "resistance"
+    ? "مقاومة"
+    : "دعم";
+}
+
+function timeframeLabel(
+  timeframe: string | null
+) {
+  switch (timeframe) {
+    case "1m":
+      return "1 دقيقة";
+    case "5m":
+      return "5 دقائق";
+    case "15m":
+      return "15 دقيقة";
+    case "30m":
+      return "30 دقيقة";
+    case "1h":
+      return "ساعة";
+    case "4h":
+      return "4 ساعات";
+    case "weekly":
+      return "أسبوعي";
+    case "monthly":
+      return "شهري";
+    default:
+      return "يومي";
+  }
+}
+
+function importanceLabel(
+  value: Zone["importance"]
+) {
+  switch (value) {
+    case "high":
+      return "عالية";
+    case "low":
+      return "منخفضة";
+    default:
+      return "متوسطة";
+  }
+}
+
+function entrySignalLabel(
+  value: Zone["entry_signal_status"]
+) {
+  switch (value) {
+    case "ready":
+      return "صالحة للدخول";
+    case "entered":
+      return "تم الدخول";
+    case "blocked":
+      return "ممنوع الدخول";
+    case "archived":
+      return "منتهية / مؤرشفة";
+    default:
+      return "انتظار / مراقبة";
+  }
+}
+
+function priceText(
+  from: number | null,
+  to: number | null
+) {
+  if (
+    from === null ||
+    from === undefined
+  ) {
+    return "—";
+  }
+
+  if (
+    to === null ||
+    to === undefined ||
+    Number(to) === Number(from)
+  ) {
+    return String(from);
+  }
+
+  return `${from} - ${to}`;
+}
+
+export default async function AdminFavoritesPage() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    redirect("/login");
+  }
+
+  const {
+    data: profile,
+    error: profileError,
+  } = await supabase
+    .from("profiles")
+    .select("full_name, role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    throw new Error(
+      "تعذر قراءة بيانات الإدارة."
+    );
+  }
+
+  if (profile.role !== "admin") {
+    redirect("/dashboard");
+  }
+
+  const {
+    data: favoriteRowsData,
+    error: favoritesError,
+  } = await supabase
+    .from("favorites")
+    .select(`
+      id,
+      item_type,
+      item_id,
+      created_at
+    `)
+    .eq("user_id", user.id)
+    .order("created_at", {
+      ascending: false,
+    });
+
+  if (favoritesError) {
+    throw new Error(
+      "تعذر قراءة المفضلة: " +
+        favoritesError.message
+    );
+  }
+
+  const favoriteRows =
+    (favoriteRowsData || []) as FavoriteRow[];
+
+  const zoneFavoriteIds =
+    favoriteRows
+      .filter(
+        (row) =>
+          row.item_type === "zone"
+      )
+      .map((row) => row.item_id);
+
+  let zones: Zone[] = [];
+
+  if (zoneFavoriteIds.length > 0) {
+    const {
+      data: zonesData,
+      error: zonesError,
+    } = await supabase
+      .from("market_zones")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        zone_type,
+        price_from,
+        price_to,
+        timeframe,
+        importance,
+        status,
+        entry_signal_status,
+        entry_signal_note,
+        notes,
+        chart_image_path
+      `)
+      .in("id", zoneFavoriteIds);
+
+    if (zonesError) {
+      throw new Error(
+        "تعذر قراءة المناطق المفضلة: " +
+          zonesError.message
+      );
+    }
+
+    zones =
+      (zonesData || []) as Zone[];
+
+    const orderMap = new Map(
+      zoneFavoriteIds.map(
+        (id, index) => [id, index]
+      )
+    );
+
+    zones.sort(
+      (a, b) =>
+        (orderMap.get(a.id) ?? 9999) -
+        (orderMap.get(b.id) ?? 9999)
+    );
+  }
+
+  const chartPaths = Array.from(
+    new Set(
+      zones
+        .map(
+          (zone) =>
+            zone.chart_image_path
+        )
+        .filter(
+          (path): path is string =>
+            Boolean(path)
+        )
+    )
+  );
+
+  const signedUrlMap =
+    new Map<string, string>();
+
+  if (chartPaths.length > 0) {
+    const {
+      data: signedData,
+      error: signedError,
+    } = await supabase.storage
+      .from("trade-charts")
+      .createSignedUrls(
+        chartPaths,
+        60 * 60
+      );
+
+    if (
+      !signedError &&
+      signedData
+    ) {
+      signedData.forEach(
+        (item, index) => {
+          const originalPath =
+            chartPaths[index];
+
+          if (
+            originalPath &&
+            item?.signedUrl
+          ) {
+            signedUrlMap.set(
+              originalPath,
+              item.signedUrl
+            );
+          }
+        }
+      );
+    }
+  }
+
+  async function removeFavorite(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } = await actionSupabase.auth.getUser();
+
+    if (
+      actionUserError ||
+      !actionUser
+    ) {
+      redirect("/login");
+    }
+
+    const itemType = String(
+      formData.get("item_type") || ""
+    );
+
+    const itemId = String(
+      formData.get("item_id") || ""
+    );
+
+    if (
+      !["zone", "watchlist", "trade"].includes(
+        itemType
+      ) ||
+      !itemId
+    ) {
+      throw new Error(
+        "بيانات المفضلة غير صالحة."
+      );
+    }
+
+    const {
+      error,
+    } = await actionSupabase
+      .from("favorites")
+      .delete()
+      .eq("user_id", actionUser.id)
+      .eq("item_type", itemType)
+      .eq("item_id", itemId);
+
+    if (error) {
+      throw new Error(
+        "تعذر إزالة العنصر من المفضلة: " +
+          error.message
+      );
+    }
+
+    revalidatePath(
+      "/admin/favorites"
+    );
+    revalidatePath(
+      "/admin/manage-zones"
+    );
+  }
+
+  const zoneCount =
+    favoriteRows.filter(
+      (row) =>
+        row.item_type === "zone"
+    ).length;
+
+  const watchlistCount =
+    favoriteRows.filter(
+      (row) =>
+        row.item_type === "watchlist"
+    ).length;
+
+  const tradeCount =
+    favoriteRows.filter(
+      (row) =>
+        row.item_type === "trade"
+    ).length;
+
+  return (
+    <AppShell
+      name={
+        profile.full_name ||
+        user.email ||
+        "الإدارة"
+      }
+      role="admin"
+    >
+      <section className="favorites-page">
+        <style>{`
+          .favorites-page {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 26px;
+          }
+
+          .favorites-hero {
+            margin-bottom: 18px;
+          }
+
+          .favorites-hero h2 {
+            margin: 0;
+            color: #f4d35e;
+            font-size: clamp(
+              28px,
+              3vw,
+              40px
+            );
+          }
+
+          .favorites-hero p {
+            margin: 8px 0 0;
+            color: #aeb1b8;
+            line-height: 1.8;
+          }
+
+          .favorites-kpis {
+            display: grid;
+            grid-template-columns:
+              repeat(
+                3,
+                minmax(0, 1fr)
+              );
+            gap: 12px;
+            margin-bottom: 18px;
+          }
+
+          .favorite-kpi {
+            padding: 16px;
+            border-radius: 14px;
+            border:
+              1px solid
+              rgba(
+                216,
+                170,
+                25,
+                .18
+              );
+            background:
+              rgba(
+                255,
+                255,
+                255,
+                .02
+              );
+          }
+
+          .favorite-kpi span {
+            display: block;
+            color: #9ea2aa;
+            font-size: 12px;
+            margin-bottom: 7px;
+          }
+
+          .favorite-kpi strong {
+            color: #fff;
+            font-size: 27px;
+          }
+
+          .favorite-kpi.zones strong {
+            color: #f4d35e;
+          }
+
+          .favorite-kpi.watchlist strong {
+            color: #69e58c;
+          }
+
+          .favorite-kpi.trades strong {
+            color: #78b7ff;
+          }
+
+          .favorite-section {
+            border:
+              1px solid
+              rgba(
+                216,
+                170,
+                25,
+                .22
+              );
+            background:
+              rgba(
+                255,
+                255,
+                255,
+                .018
+              );
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 18px;
+          }
+
+          .favorite-section-title {
+            margin: 0 0 14px;
+            color: #f4d35e;
+            font-size: 20px;
+          }
+
+          .favorite-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(
+                4,
+                minmax(0, 1fr)
+              );
+            gap: 12px;
+          }
+
+          .favorite-card {
+            min-width: 0;
+            overflow: hidden;
+            border-radius: 14px;
+            border:
+              1px solid
+              rgba(
+                216,
+                170,
+                25,
+                .22
+              );
+            background:
+              linear-gradient(
+                180deg,
+                rgba(
+                  20,
+                  22,
+                  26,
+                  .98
+                ),
+                rgba(
+                  10,
+                  12,
+                  16,
+                  .98
+                )
+              );
+            box-shadow:
+              0 10px 24px
+              rgba(
+                0,
+                0,
+                0,
+                .16
+              );
+          }
+
+          .favorite-card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px;
+            border-bottom:
+              1px solid
+              rgba(
+                255,
+                255,
+                255,
+                .06
+              );
+          }
+
+          .favorite-symbol {
+            color: #fff;
+            font-size: 23px;
+            font-weight: 900;
+          }
+
+          .favorite-company {
+            margin-top: 4px;
+            color: #f0f1f4;
+            font-size: 13px;
+            font-weight: 800;
+          }
+
+          .favorite-remove {
+            width: 38px;
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 38px;
+            border-radius: 10px;
+            border:
+              1px solid
+              rgba(
+                244,
+                211,
+                94,
+                .34
+              );
+            background:
+              rgba(
+                244,
+                211,
+                94,
+                .10
+              );
+            color: #f4d35e;
+            font-size: 24px;
+            cursor: pointer;
+          }
+
+          .favorite-badges {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            padding: 0 12px 10px;
+          }
+
+          .favorite-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px 8px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 900;
+          }
+
+          .favorite-badge.support {
+            color: #69e58c;
+            border:
+              1px solid
+              rgba(
+                105,
+                229,
+                140,
+                .30
+              );
+            background:
+              rgba(
+                105,
+                229,
+                140,
+                .08
+              );
+          }
+
+          .favorite-badge.resistance {
+            color: #ff8a8a;
+            border:
+              1px solid
+              rgba(
+                255,
+                138,
+                138,
+                .30
+              );
+            background:
+              rgba(
+                255,
+                138,
+                138,
+                .08
+              );
+          }
+
+          .favorite-badge.status {
+            color: #78b7ff;
+            border:
+              1px solid
+              rgba(
+                120,
+                183,
+                255,
+                .30
+              );
+            background:
+              rgba(
+                120,
+                183,
+                255,
+                .08
+              );
+          }
+
+          .favorite-body {
+            padding: 0 12px 12px;
+          }
+
+          .favorite-summary {
+            display: grid;
+            grid-template-columns:
+              repeat(
+                2,
+                minmax(0, 1fr)
+              );
+            gap: 7px;
+            margin-bottom: 9px;
+          }
+
+          .favorite-summary-box {
+            padding: 8px;
+            border-radius: 9px;
+            border:
+              1px solid
+              rgba(
+                216,
+                170,
+                25,
+                .14
+              );
+            background:
+              rgba(
+                216,
+                170,
+                25,
+                .025
+              );
+          }
+
+          .favorite-summary-box span {
+            display: block;
+            color: #c3c6cc;
+            font-size: 12px;
+            margin-bottom: 3px;
+            font-weight: 800;
+          }
+
+          .favorite-summary-box strong {
+            color: #fff;
+            font-size: 16px;
+            font-weight: 900;
+          }
+
+          .favorite-note {
+            margin: 0 0 9px;
+            padding: 8px 9px;
+            border-radius: 10px;
+            color: #fff;
+            background:
+              rgba(
+                255,
+                255,
+                255,
+                .025
+              );
+            border:
+              1px solid
+              rgba(
+                255,
+                255,
+                255,
+                .055
+              );
+            line-height: 1.5;
+            font-size: 14px;
+            font-weight: 800;
+          }
+
+          .favorite-chart {
+            min-height: 100px;
+            max-height: 150px;
+            border-radius: 10px;
+            overflow: hidden;
+            border:
+              1px solid
+              rgba(
+                216,
+                170,
+                25,
+                .18
+              );
+            background: #080a0e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+
+          .favorite-chart img {
+            width: 100%;
+            height: 100%;
+            max-height: 150px;
+            object-fit: contain;
+            display: block;
+          }
+
+          .favorite-no-image {
+            color: #777c85;
+            font-size: 11px;
+            padding: 18px;
+            text-align: center;
+          }
+
+          .favorite-empty {
+            padding: 30px 16px;
+            text-align: center;
+            color: #aeb1b8;
+            line-height: 1.8;
+          }
+
+          .favorite-coming {
+            padding: 22px;
+            border-radius: 12px;
+            border:
+              1px dashed
+              rgba(
+                216,
+                170,
+                25,
+                .20
+              );
+            color: #8f939c;
+            text-align: center;
+          }
+
+          @media (
+            max-width: 1400px
+          ) {
+            .favorite-grid {
+              grid-template-columns:
+                repeat(
+                  3,
+                  minmax(0, 1fr)
+                );
+            }
+          }
+
+          @media (
+            max-width: 1150px
+          ) {
+            .favorite-grid,
+            .favorites-kpis {
+              grid-template-columns:
+                repeat(
+                  2,
+                  minmax(0, 1fr)
+                );
+            }
+          }
+
+          @media (
+            max-width: 760px
+          ) {
+            .favorites-page {
+              padding: 14px;
+            }
+
+            .favorite-grid,
+            .favorites-kpis {
+              grid-template-columns: 1fr;
+            }
+          }
+        `}</style>
+
+        <div className="favorites-hero">
+          <h2>⭐ المفضلة</h2>
+
+          <p>
+            كل العناصر التي اخترتِها للرجوع إليها بسرعة في مكان واحد.
+          </p>
+        </div>
+
+        <div className="favorites-kpis">
+          <div className="favorite-kpi zones">
+            <span>المناطق المفضلة</span>
+            <strong>{zoneCount}</strong>
+          </div>
+
+          <div className="favorite-kpi watchlist">
+            <span>المراقبة المفضلة</span>
+            <strong>{watchlistCount}</strong>
+          </div>
+
+          <div className="favorite-kpi trades">
+            <span>الصفقات المفضلة</span>
+            <strong>{tradeCount}</strong>
+          </div>
+        </div>
+
+        <div className="favorite-section">
+          <h3 className="favorite-section-title">
+            📍 المناطق المفضلة
+          </h3>
+
+          {zones.length === 0 ? (
+            <div className="favorite-empty">
+              لا توجد مناطق في المفضلة حتى الآن.
+            </div>
+          ) : (
+            <div className="favorite-grid">
+              {zones.map((zone) => {
+                const signedUrl =
+                  zone.chart_image_path
+                    ? signedUrlMap.get(
+                        zone.chart_image_path
+                      )
+                    : undefined;
+
+                return (
+                  <article
+                    key={zone.id}
+                    className="favorite-card"
+                  >
+                    <div className="favorite-card-head">
+                      <div>
+                        <div className="favorite-symbol">
+                          {zone.symbol}
+                        </div>
+
+                        {zone.company_name ? (
+                          <div className="favorite-company">
+                            {zone.company_name}
+                          </div>
+                        ) : null}
+                      </div>
+
+                      <form action={removeFavorite}>
+                        <input
+                          type="hidden"
+                          name="item_type"
+                          value="zone"
+                        />
+                        <input
+                          type="hidden"
+                          name="item_id"
+                          value={zone.id}
+                        />
+                        <button
+                          type="submit"
+                          className="favorite-remove"
+                          title="إزالة من المفضلة"
+                          aria-label="إزالة من المفضلة"
+                        >
+                          ★
+                        </button>
+                      </form>
+                    </div>
+
+                    <div className="favorite-badges">
+                      <span
+                        className={`favorite-badge ${zone.zone_type}`}
+                      >
+                        {zone.zone_type === "resistance"
+                          ? "🔴 مقاومة"
+                          : "🟢 دعم"}
+                      </span>
+
+                      <span className="favorite-badge status">
+                        {entrySignalLabel(
+                          zone.entry_signal_status
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="favorite-body">
+                      <div className="favorite-summary">
+                        <div className="favorite-summary-box">
+                          <span>المنطقة السعرية</span>
+                          <strong>
+                            {priceText(
+                              zone.price_from,
+                              zone.price_to
+                            )}
+                          </strong>
+                        </div>
+
+                        <div className="favorite-summary-box">
+                          <span>الفريم</span>
+                          <strong>
+                            {timeframeLabel(
+                              zone.timeframe
+                            )}
+                          </strong>
+                        </div>
+
+                        <div className="favorite-summary-box">
+                          <span>الأهمية</span>
+                          <strong>
+                            {importanceLabel(
+                              zone.importance
+                            )}
+                          </strong>
+                        </div>
+
+                        <div className="favorite-summary-box">
+                          <span>النوع</span>
+                          <strong>
+                            {zoneTypeLabel(
+                              zone.zone_type
+                            )}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <p className="favorite-note">
+                        {zone.entry_signal_note ||
+                          zone.notes ||
+                          "لا توجد ملاحظات."}
+                      </p>
+
+                      <div className="favorite-chart">
+                        {signedUrl ? (
+                          <img
+                            src={signedUrl}
+                            alt={`شارت ${zone.symbol}`}
+                          />
+                        ) : (
+                          <div className="favorite-no-image">
+                            لا توجد صورة شارت لهذه المنطقة.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="favorite-section">
+          <h3 className="favorite-section-title">
+            ◉ المراقبة المفضلة
+          </h3>
+
+          <div className="favorite-coming">
+            سيتم ربط بطاقات إدارة المراقبة في الخطوة التالية.
+          </div>
+        </div>
+
+        <div className="favorite-section">
+          <h3 className="favorite-section-title">
+            🚀 الصفقات المفضلة
+          </h3>
+
+          <div className="favorite-coming">
+            سيتم ربط بطاقات إدارة الصفقات بعد المراقبة.
+          </div>
+        </div>
+      </section>
+    </AppShell>
+  );
+}
