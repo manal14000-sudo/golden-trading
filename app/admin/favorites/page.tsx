@@ -31,6 +31,23 @@ type Zone = {
   chart_image_path: string | null;
 };
 
+type WatchlistItem = {
+  id: string;
+  symbol: string;
+  company_name: string | null;
+  watch_status:
+    | "watching"
+    | "near_support"
+    | "near_resistance"
+    | "waiting_confirmation"
+    | "ready_entry"
+    | "paused";
+  important_level: string | null;
+  note: string | null;
+  is_visible: boolean;
+  created_at: string | null;
+};
+
 function zoneTypeLabel(
   type: Zone["zone_type"]
 ) {
@@ -92,6 +109,66 @@ function entrySignalLabel(
     default:
       return "انتظار / مراقبة";
   }
+}
+
+function watchStatusLabel(
+  status: WatchlistItem["watch_status"]
+) {
+  switch (status) {
+    case "near_support":
+      return "قرب الدعم";
+    case "near_resistance":
+      return "قرب المقاومة";
+    case "waiting_confirmation":
+      return "انتظار تأكيد";
+    case "ready_entry":
+      return "جاهزة للدخول";
+    case "paused":
+      return "موقوفة";
+    default:
+      return "تحت المراقبة";
+  }
+}
+
+function watchStatusEmoji(
+  status: WatchlistItem["watch_status"]
+) {
+  switch (status) {
+    case "near_support":
+      return "🟢";
+    case "near_resistance":
+      return "🔴";
+    case "waiting_confirmation":
+      return "🟡";
+    case "ready_entry":
+      return "✅";
+    case "paused":
+      return "⏸";
+    default:
+      return "◉";
+  }
+}
+
+function formatDate(
+  value: string | null
+) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory",
+    {
+      timeZone: "Asia/Riyadh",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    }
+  ).format(date);
 }
 
 function priceText(
@@ -229,6 +306,57 @@ export default async function AdminFavoritesPage() {
     );
   }
 
+  const watchlistFavoriteIds =
+    favoriteRows
+      .filter(
+        (row) =>
+          row.item_type === "watchlist"
+      )
+      .map((row) => row.item_id);
+
+  let watchlistItems: WatchlistItem[] = [];
+
+  if (watchlistFavoriteIds.length > 0) {
+    const {
+      data: watchlistData,
+      error: watchlistError,
+    } = await supabase
+      .from("watchlist_items")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        watch_status,
+        important_level,
+        note,
+        is_visible,
+        created_at
+      `)
+      .in("id", watchlistFavoriteIds);
+
+    if (watchlistError) {
+      throw new Error(
+        "تعذر قراءة المراقبة المفضلة: " +
+          watchlistError.message
+      );
+    }
+
+    watchlistItems =
+      (watchlistData || []) as WatchlistItem[];
+
+    const watchOrderMap = new Map(
+      watchlistFavoriteIds.map(
+        (id, index) => [id, index]
+      )
+    );
+
+    watchlistItems.sort(
+      (a, b) =>
+        (watchOrderMap.get(a.id) ?? 9999) -
+        (watchOrderMap.get(b.id) ?? 9999)
+    );
+  }
+
   const chartPaths = Array.from(
     new Set(
       zones
@@ -340,6 +468,9 @@ export default async function AdminFavoritesPage() {
     );
     revalidatePath(
       "/admin/manage-zones"
+    );
+    revalidatePath(
+      "/admin/manage-watchlist"
     );
   }
 
@@ -733,6 +864,50 @@ export default async function AdminFavoritesPage() {
             font-weight: 800;
           }
 
+          .favorite-watch-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(244,211,94,.24);
+            background: rgba(244,211,94,.06);
+            color: #f4d35e;
+            font-size: 11px;
+            font-weight: 900;
+          }
+
+          .favorite-watch-level {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 10px;
+            margin-bottom: 9px;
+            border-radius: 9px;
+            border: 1px solid rgba(216,170,25,.14);
+            background: rgba(216,170,25,.025);
+          }
+
+          .favorite-watch-level span {
+            color: #c3c6cc;
+            font-size: 12px;
+            font-weight: 800;
+          }
+
+          .favorite-watch-level strong {
+            color: #fff;
+            font-size: 16px;
+            font-weight: 900;
+          }
+
+          .favorite-meta {
+            margin-top: 8px;
+            color: #8f939c;
+            font-size: 10px;
+            font-weight: 700;
+          }
+
           .favorite-chart {
             min-height: 100px;
             max-height: 150px;
@@ -999,9 +1174,90 @@ export default async function AdminFavoritesPage() {
             ◉ المراقبة المفضلة
           </h3>
 
-          <div className="favorite-coming">
-            سيتم ربط بطاقات إدارة المراقبة في الخطوة التالية.
-          </div>
+          {watchlistItems.length === 0 ? (
+            <div className="favorite-empty">
+              لا توجد شركات من قائمة المراقبة في المفضلة حتى الآن.
+            </div>
+          ) : (
+            <div className="favorite-grid">
+              {watchlistItems.map((item) => (
+                <article
+                  key={item.id}
+                  className="favorite-card"
+                >
+                  <div className="favorite-card-head">
+                    <div>
+                      <div className="favorite-symbol">
+                        {item.symbol}
+                      </div>
+
+                      <div className="favorite-company">
+                        {item.company_name || "بدون اسم"}
+                      </div>
+                    </div>
+
+                    <form action={removeFavorite}>
+                      <input
+                        type="hidden"
+                        name="item_type"
+                        value="watchlist"
+                      />
+                      <input
+                        type="hidden"
+                        name="item_id"
+                        value={item.id}
+                      />
+                      <button
+                        type="submit"
+                        className="favorite-remove"
+                        title="إزالة من المفضلة"
+                        aria-label="إزالة من المفضلة"
+                      >
+                        ★
+                      </button>
+                    </form>
+                  </div>
+
+                  <div className="favorite-badges">
+                    <span className="favorite-watch-status">
+                      <span>
+                        {watchStatusEmoji(
+                          item.watch_status
+                        )}
+                      </span>
+                      {watchStatusLabel(
+                        item.watch_status
+                      )}
+                    </span>
+
+                    <span className="favorite-badge status">
+                      {item.is_visible
+                        ? "👁 ظاهرة"
+                        : "🙈 مخفية"}
+                    </span>
+                  </div>
+
+                  <div className="favorite-body">
+                    <div className="favorite-watch-level">
+                      <span>المستوى المهم</span>
+                      <strong>
+                        {item.important_level || "—"}
+                      </strong>
+                    </div>
+
+                    <p className="favorite-note">
+                      {item.note ||
+                        "لا توجد ملاحظات."}
+                    </p>
+
+                    <div className="favorite-meta">
+                      أضيفت: {formatDate(item.created_at)}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="favorite-section">
