@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -88,6 +89,130 @@ export default async function ManageTradesPage() {
     throw new Error(
       "تعذر قراءة الصفقات: " +
         tradesError.message
+    );
+  }
+
+  const {
+    data: favoriteRows,
+    error: favoritesError,
+  } = await supabase
+    .from("favorites")
+    .select("item_id")
+    .eq("user_id", user.id)
+    .eq("item_type", "trade");
+
+  if (favoritesError) {
+    throw new Error(
+      "تعذر قراءة المفضلة: " +
+        favoritesError.message
+    );
+  }
+
+  const favoriteTradeIds = new Set(
+    (favoriteRows || []).map(
+      (row) => String(row.item_id)
+    )
+  );
+
+  async function toggleTradeFavorite(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } =
+      await actionSupabase.auth.getUser();
+
+    if (
+      actionUserError ||
+      !actionUser
+    ) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+      error: actionProfileError,
+    } = await actionSupabase
+      .from("profiles")
+      .select("role")
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (
+      actionProfileError ||
+      !actionProfile ||
+      actionProfile.role !== "admin"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية تعديل المفضلة."
+      );
+    }
+
+    const tradeId = String(
+      formData.get("trade_id") || ""
+    ).trim();
+
+    const favoriteAction = String(
+      formData.get("favorite_action") || ""
+    ).trim();
+
+    if (!tradeId) {
+      throw new Error(
+        "معرّف الصفقة غير موجود."
+      );
+    }
+
+    if (favoriteAction === "remove") {
+      const { error } =
+        await actionSupabase
+          .from("favorites")
+          .delete()
+          .eq("user_id", actionUser.id)
+          .eq("item_type", "trade")
+          .eq("item_id", tradeId);
+
+      if (error) {
+        throw new Error(
+          "تعذر حذف الصفقة من المفضلة: " +
+            error.message
+        );
+      }
+    } else {
+      const { error } =
+        await actionSupabase
+          .from("favorites")
+          .upsert(
+            {
+              user_id: actionUser.id,
+              item_type: "trade",
+              item_id: tradeId,
+            },
+            {
+              onConflict:
+                "user_id,item_type,item_id",
+              ignoreDuplicates: true,
+            }
+          );
+
+      if (error) {
+        throw new Error(
+          "تعذر إضافة الصفقة إلى المفضلة: " +
+            error.message
+        );
+      }
+    }
+
+    revalidatePath(
+      "/admin/manage-trades"
+    );
+    revalidatePath(
+      "/admin/favorites"
     );
   }
 
@@ -602,6 +727,70 @@ export default async function ManageTradesPage() {
                 170,
                 25,
                 .23
+              );
+          }
+
+          .trade-favorite-button {
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border-radius: 9px;
+            border:
+              1px solid
+              rgba(
+                244,
+                211,
+                94,
+                .30
+              );
+            background:
+              rgba(
+                244,
+                211,
+                94,
+                .055
+              );
+            color: #8d9199;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+            transition:
+              transform .14s ease,
+              background .18s ease,
+              color .18s ease,
+              box-shadow .18s ease;
+          }
+
+          .trade-favorite-button:hover {
+            transform: translateY(-1px);
+            background:
+              rgba(
+                244,
+                211,
+                94,
+                .11
+              );
+          }
+
+          .trade-favorite-button.active {
+            color: #f4d35e;
+            background:
+              rgba(
+                244,
+                211,
+                94,
+                .10
+              );
+            box-shadow:
+              0 0 14px
+              rgba(
+                244,
+                211,
+                94,
+                .12
               );
           }
 
@@ -1684,6 +1873,14 @@ export default async function ManageTradesPage() {
                         tableHeaderStyle
                       }
                     >
+                      المفضلة
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
                       إجراء
                     </th>
                   </tr>
@@ -1705,6 +1902,11 @@ export default async function ManageTradesPage() {
                               trade.contract_image_path
                             )
                           : undefined;
+
+                      const isFavorite =
+                        favoriteTradeIds.has(
+                          trade.id
+                        );
 
                       return (
                         <tr
@@ -1959,6 +2161,57 @@ export default async function ManageTradesPage() {
                           >
                             {trade.notes ||
                               "-"}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            <form
+                              action={
+                                toggleTradeFavorite
+                              }
+                            >
+                              <input
+                                type="hidden"
+                                name="trade_id"
+                                value={
+                                  trade.id
+                                }
+                              />
+                              <input
+                                type="hidden"
+                                name="favorite_action"
+                                value={
+                                  isFavorite
+                                    ? "remove"
+                                    : "add"
+                                }
+                              />
+                              <button
+                                type="submit"
+                                className={`trade-favorite-button ${
+                                  isFavorite
+                                    ? "active"
+                                    : ""
+                                }`}
+                                title={
+                                  isFavorite
+                                    ? "إزالة من المفضلة"
+                                    : "إضافة إلى المفضلة"
+                                }
+                                aria-label={
+                                  isFavorite
+                                    ? "إزالة من المفضلة"
+                                    : "إضافة إلى المفضلة"
+                                }
+                              >
+                                {isFavorite
+                                  ? "★"
+                                  : "☆"}
+                              </button>
+                            </form>
                           </td>
 
                           <td
