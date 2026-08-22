@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -172,6 +173,131 @@ export default async function ManageWatchlistPage() {
 
   const items =
     (itemsData || []) as WatchlistItem[];
+
+  const {
+    data: favoriteRows,
+    error: favoritesError,
+  } = await supabase
+    .from("favorites")
+    .select("item_id")
+    .eq("user_id", user.id)
+    .eq("item_type", "watchlist");
+
+  if (favoritesError) {
+    throw new Error(
+      "تعذر قراءة المفضلة: " +
+        favoritesError.message
+    );
+  }
+
+  const favoriteWatchlistIds =
+    new Set(
+      (favoriteRows || []).map(
+        (row) => String(row.item_id)
+      )
+    );
+
+  async function toggleWatchlistFavorite(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } =
+      await actionSupabase.auth.getUser();
+
+    if (
+      actionUserError ||
+      !actionUser
+    ) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+      error: actionProfileError,
+    } = await actionSupabase
+      .from("profiles")
+      .select("role")
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (
+      actionProfileError ||
+      !actionProfile ||
+      actionProfile.role !== "admin"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية تعديل المفضلة."
+      );
+    }
+
+    const itemId = String(
+      formData.get("item_id") || ""
+    ).trim();
+
+    const favoriteAction = String(
+      formData.get("favorite_action") || ""
+    ).trim();
+
+    if (!itemId) {
+      throw new Error(
+        "معرّف عنصر المراقبة غير موجود."
+      );
+    }
+
+    if (favoriteAction === "remove") {
+      const { error } =
+        await actionSupabase
+          .from("favorites")
+          .delete()
+          .eq("user_id", actionUser.id)
+          .eq("item_type", "watchlist")
+          .eq("item_id", itemId);
+
+      if (error) {
+        throw new Error(
+          "تعذر حذف الشركة من المفضلة: " +
+            error.message
+        );
+      }
+    } else {
+      const { error } =
+        await actionSupabase
+          .from("favorites")
+          .upsert(
+            {
+              user_id: actionUser.id,
+              item_type: "watchlist",
+              item_id: itemId,
+            },
+            {
+              onConflict:
+                "user_id,item_type,item_id",
+              ignoreDuplicates: true,
+            }
+          );
+
+      if (error) {
+        throw new Error(
+          "تعذر إضافة الشركة إلى المفضلة: " +
+            error.message
+        );
+      }
+    }
+
+    revalidatePath(
+      "/admin/manage-watchlist"
+    );
+    revalidatePath(
+      "/admin/favorites"
+    );
+  }
 
   const total = items.length;
   const visible = items.filter(
@@ -386,6 +512,46 @@ export default async function ManageWatchlistPage() {
             color: #f0f1f4;
             font-size: 13px;
             font-weight: 900;
+          }
+
+          .watch-mini-favorite-form {
+            position: absolute;
+            top: 48px;
+            left: 13px;
+            z-index: 2;
+          }
+
+          .watch-mini-favorite {
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border-radius: 9px;
+            border: 1px solid rgba(244,211,94,.30);
+            background: rgba(244,211,94,.055);
+            color: #8d9199;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+            transition:
+              transform .14s ease,
+              background .18s ease,
+              color .18s ease,
+              box-shadow .18s ease;
+          }
+
+          .watch-mini-favorite:hover {
+            transform: translateY(-1px);
+            background: rgba(244,211,94,.11);
+          }
+
+          .watch-mini-favorite.active {
+            color: #f4d35e;
+            background: rgba(244,211,94,.10);
+            box-shadow:
+              0 0 14px rgba(244,211,94,.12);
           }
 
           .watch-mini-status {
@@ -805,7 +971,13 @@ export default async function ManageWatchlistPage() {
             </div>
           ) : (
             <div className="watch-grid">
-              {items.map((item) => (
+              {items.map((item) => {
+                const isFavorite =
+                  favoriteWatchlistIds.has(
+                    item.id
+                  );
+
+                return (
                 <article
                   key={item.id}
                   className="watch-mini-card"
@@ -822,6 +994,46 @@ export default async function ManageWatchlistPage() {
                         : "مخفية عن المتدربات"
                     }
                   />
+
+                  <form
+                    action={toggleWatchlistFavorite}
+                    className="watch-mini-favorite-form"
+                  >
+                    <input
+                      type="hidden"
+                      name="item_id"
+                      value={item.id}
+                    />
+                    <input
+                      type="hidden"
+                      name="favorite_action"
+                      value={
+                        isFavorite
+                          ? "remove"
+                          : "add"
+                      }
+                    />
+                    <button
+                      type="submit"
+                      className={`watch-mini-favorite ${
+                        isFavorite
+                          ? "active"
+                          : ""
+                      }`}
+                      title={
+                        isFavorite
+                          ? "إزالة من المفضلة"
+                          : "إضافة إلى المفضلة"
+                      }
+                      aria-label={
+                        isFavorite
+                          ? "إزالة من المفضلة"
+                          : "إضافة إلى المفضلة"
+                      }
+                    >
+                      {isFavorite ? "★" : "☆"}
+                    </button>
+                  </form>
 
                   <div className="watch-mini-top">
                     <div>
@@ -1086,7 +1298,8 @@ export default async function ManageWatchlistPage() {
                     </details>
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
