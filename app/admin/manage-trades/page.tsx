@@ -1803,7 +1803,7 @@ export default async function ManageTradesPage() {
 
                       const isFavorite =
                         favoriteTradeIds.has(
-                          trade.id
+                          String(trade.id)
                         );
 
                       return (
