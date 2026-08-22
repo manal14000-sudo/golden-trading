@@ -38,13 +38,13 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-watchlist",
-    href: "/admin#watchlist",
+    href: "/admin/manage-watchlist",
     icon: "◉",
     label: "إدارة المراقبة",
   },
   {
     key: "admin-zones",
-    href: "/admin#zones",
+    href: "/admin/manage-zones",
     icon: "📍",
     label: "إدارة المناطق",
   },
@@ -56,7 +56,7 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-insights",
-    href: "/admin#insights",
+    href: "/admin/manage-lights",
     icon: "✨",
     label: "إدارة الإضاءات",
   },
@@ -68,15 +68,45 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-magazine",
-    href: "/admin#magazine",
+    href: "/admin/manage-magazine",
     icon: "📰",
     label: "إدارة المجلة",
   },
   {
+    key: "admin-attachments",
+    href: "/dashboard#attachments",
+    icon: "📎",
+    label: "الملحقات",
+  },
+  {
     key: "admin-members",
-    href: "/admin#members",
+    href: "/admin/members",
     icon: "👥",
     label: "الأعضاء",
+  },
+  {
+    key: "admin-favorites",
+    href: "/admin/favorites",
+    icon: "⭐",
+    label: "المفضلة",
+  },
+  {
+    key: "admin-elite",
+    href: "/admin/elite-companies",
+    icon: "🏆",
+    label: "قائمة النخبة",
+  },
+  {
+    key: "admin-sharia",
+    href: "/admin/sharia-filter",
+    icon: "☪️",
+    label: "فلتر شرعية الأسهم",
+  },
+  {
+    key: "admin-archive",
+    href: "/admin/archive",
+    icon: "🗂️",
+    label: "الأرشيف",
   },
   {
     key: "admin-reports",
@@ -143,9 +173,27 @@ const traineeItems: NavItem[] = [
   },
   {
     key: "trainee-favorites",
-    href: "/dashboard#favorites",
+    href: "/dashboard/favorites",
     icon: "⭐",
     label: "المفضلة",
+  },
+  {
+    key: "trainee-elite",
+    href: "/dashboard/elite-companies",
+    icon: "🏆",
+    label: "قائمة النخبة",
+  },
+  {
+    key: "trainee-sharia",
+    href: "/dashboard/sharia-filter",
+    icon: "☪️",
+    label: "فلتر شرعية الأسهم",
+  },
+  {
+    key: "trainee-archive",
+    href: "/dashboard/archive",
+    icon: "🗂️",
+    label: "الأرشيف",
   },
   {
     key: "trainee-attachments",
@@ -194,8 +242,112 @@ export function AppShell({
       return;
     }
 
+    if (
+      pathname === "/admin/members" ||
+      pathname.startsWith("/admin/members/")
+    ) {
+      setActiveItem("admin-members");
+      return;
+    }
+
+    if (
+      pathname === "/admin/manage-zones" ||
+      pathname.startsWith("/admin/manage-zones/")
+    ) {
+      setActiveItem("admin-zones");
+      return;
+    }
+
+    if (
+      pathname === "/admin/manage-watchlist" ||
+      pathname.startsWith("/admin/manage-watchlist/")
+    ) {
+      setActiveItem("admin-watchlist");
+      return;
+    }
+
+    if (
+      pathname === "/admin/manage-magazine" ||
+      pathname.startsWith("/admin/manage-magazine/")
+    ) {
+      setActiveItem("admin-magazine");
+      return;
+    }
+
+    if (
+      pathname === "/admin/manage-lights" ||
+      pathname.startsWith("/admin/manage-lights/")
+    ) {
+      setActiveItem("admin-insights");
+      return;
+    }
+
+    if (
+      pathname === "/admin/favorites" ||
+      pathname.startsWith("/admin/favorites/")
+    ) {
+      setActiveItem("admin-favorites");
+      return;
+    }
+
+    if (
+      pathname === "/admin/elite-companies" ||
+      pathname.startsWith("/admin/elite-companies/")
+    ) {
+      setActiveItem("admin-elite");
+      return;
+    }
+
+    if (
+      pathname === "/admin/sharia-filter" ||
+      pathname.startsWith("/admin/sharia-filter/")
+    ) {
+      setActiveItem("admin-sharia");
+      return;
+    }
+
+    if (
+      pathname === "/admin/archive" ||
+      pathname.startsWith("/admin/archive/")
+    ) {
+      setActiveItem("admin-archive");
+      return;
+    }
+
     if (pathname === "/dashboard") {
       setActiveItem("trainee-home");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/favorites" ||
+      pathname.startsWith("/dashboard/favorites/")
+    ) {
+      setActiveItem("trainee-favorites");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/elite-companies" ||
+      pathname.startsWith("/dashboard/elite-companies/")
+    ) {
+      setActiveItem("trainee-elite");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/sharia-filter" ||
+      pathname.startsWith("/dashboard/sharia-filter/")
+    ) {
+      setActiveItem("trainee-sharia");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/archive" ||
+      pathname.startsWith("/dashboard/archive/")
+    ) {
+      setActiveItem("trainee-archive");
     }
   }, [pathname]);
 
