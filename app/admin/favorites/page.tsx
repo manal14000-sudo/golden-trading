@@ -31,6 +31,30 @@ type Zone = {
   chart_image_path: string | null;
 };
 
+type Trade = {
+  id: number;
+  symbol: string;
+  company_name: string | null;
+  asset_type: string | null;
+  trading_style: string | null;
+  option_type: string | null;
+  strike_price: number | null;
+  expiration_date: string | null;
+  entry_price: number | null;
+  entry_zone: string | null;
+  target_1: number | null;
+  target_2: number | null;
+  target_3: number | null;
+  stop_loss: number | null;
+  status: string | null;
+  notes: string | null;
+  chart_image_path: string | null;
+  contract_image_path: string | null;
+  expected_success_rate: number | null;
+  expected_profit: string | null;
+  created_at: string | null;
+};
+
 type WatchlistItem = {
   id: string;
   symbol: string;
@@ -357,17 +381,82 @@ export default async function AdminFavoritesPage() {
     );
   }
 
+  const tradeFavoriteIds =
+    favoriteRows
+      .filter(
+        (row) => row.item_type === "trade"
+      )
+      .map((row) => row.item_id);
+
+  let trades: Trade[] = [];
+
+  if (tradeFavoriteIds.length > 0) {
+    const {
+      data: tradesData,
+      error: tradesError,
+    } = await supabase
+      .from("trades")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        asset_type,
+        trading_style,
+        option_type,
+        strike_price,
+        expiration_date,
+        entry_price,
+        entry_zone,
+        target_1,
+        target_2,
+        target_3,
+        stop_loss,
+        status,
+        notes,
+        chart_image_path,
+        contract_image_path,
+        expected_success_rate,
+        expected_profit,
+        created_at
+      `)
+      .in("id", tradeFavoriteIds);
+
+    if (tradesError) {
+      throw new Error(
+        "تعذر قراءة الصفقات المفضلة: " +
+          tradesError.message
+      );
+    }
+
+    trades = (tradesData || []) as Trade[];
+
+    const tradeOrderMap = new Map(
+      tradeFavoriteIds.map(
+        (id, index) => [String(id), index]
+      )
+    );
+
+    trades.sort(
+      (a, b) =>
+        (tradeOrderMap.get(String(a.id)) ?? 9999) -
+        (tradeOrderMap.get(String(b.id)) ?? 9999)
+    );
+  }
+
   const chartPaths = Array.from(
     new Set(
-      zones
-        .map(
-          (zone) =>
-            zone.chart_image_path
-        )
-        .filter(
-          (path): path is string =>
-            Boolean(path)
-        )
+      [
+        ...zones.map(
+          (zone) => zone.chart_image_path
+        ),
+        ...trades.flatMap((trade) => [
+          trade.chart_image_path,
+          trade.contract_image_path,
+        ]),
+      ].filter(
+        (path): path is string =>
+          Boolean(path)
+      )
     )
   );
 
@@ -471,6 +560,9 @@ export default async function AdminFavoritesPage() {
     );
     revalidatePath(
       "/admin/manage-watchlist"
+    );
+    revalidatePath(
+      "/admin/manage-trades"
     );
   }
 
@@ -1265,9 +1357,132 @@ export default async function AdminFavoritesPage() {
             🚀 الصفقات المفضلة
           </h3>
 
-          <div className="favorite-coming">
-            سيتم ربط بطاقات إدارة الصفقات بعد المراقبة.
-          </div>
+          {trades.length === 0 ? (
+            <div className="favorite-empty">
+              لا توجد صفقات في المفضلة حتى الآن.
+            </div>
+          ) : (
+            <div className="favorite-grid">
+              {trades.map((trade) => {
+                const chartUrl = trade.chart_image_path
+                  ? signedUrlMap.get(trade.chart_image_path)
+                  : undefined;
+
+                return (
+                  <article
+                    key={trade.id}
+                    className="favorite-card"
+                  >
+                    <div className="favorite-card-head">
+                      <div>
+                        <div className="favorite-symbol">
+                          {trade.symbol}
+                        </div>
+                        <div className="favorite-company">
+                          {trade.company_name || "بدون اسم"}
+                        </div>
+                      </div>
+
+                      <form action={removeFavorite}>
+                        <input
+                          type="hidden"
+                          name="item_type"
+                          value="trade"
+                        />
+                        <input
+                          type="hidden"
+                          name="item_id"
+                          value={String(trade.id)}
+                        />
+                        <button
+                          type="submit"
+                          className="favorite-remove"
+                          title="إزالة من المفضلة"
+                          aria-label="إزالة من المفضلة"
+                        >
+                          ★
+                        </button>
+                      </form>
+                    </div>
+
+                    <div className="favorite-badges">
+                      <span className="favorite-badge status">
+                        {trade.asset_type === "option"
+                          ? "عقد أوبشن"
+                          : "سهم"}
+                      </span>
+                      {trade.option_type ? (
+                        <span className="favorite-badge status">
+                          {trade.option_type.toUpperCase()}
+                        </span>
+                      ) : null}
+                      {trade.status ? (
+                        <span className="favorite-badge status">
+                          {trade.status}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="favorite-body">
+                      <div className="favorite-summary">
+                        <div className="favorite-summary-box">
+                          <span>سعر الدخول</span>
+                          <strong>{trade.entry_price ?? "—"}</strong>
+                        </div>
+                        <div className="favorite-summary-box">
+                          <span>منطقة الدخول</span>
+                          <strong>{trade.entry_zone || "—"}</strong>
+                        </div>
+                        <div className="favorite-summary-box">
+                          <span>الهدف الأول</span>
+                          <strong>{trade.target_1 ?? "—"}</strong>
+                        </div>
+                        <div className="favorite-summary-box">
+                          <span>وقف الخسارة</span>
+                          <strong>{trade.stop_loss ?? "—"}</strong>
+                        </div>
+                      </div>
+
+                      {trade.option_type || trade.strike_price ? (
+                        <div className="favorite-watch-level">
+                          <span>العقد</span>
+                          <strong>
+                            {trade.option_type
+                              ? trade.option_type.toUpperCase()
+                              : "—"}
+                            {trade.strike_price !== null
+                              ? ` • ${trade.strike_price}`
+                              : ""}
+                          </strong>
+                        </div>
+                      ) : null}
+
+                      <p className="favorite-note">
+                        {trade.notes || "لا توجد ملاحظات."}
+                      </p>
+
+                      <div className="favorite-meta">
+                        أضيفت: {formatDate(trade.created_at)}
+                      </div>
+
+                      <div className="favorite-chart">
+                        {chartUrl ? (
+                          <img
+                            src={chartUrl}
+                            alt={`شارت ${trade.symbol}`}
+                          />
+                        ) : (
+                          <div className="favorite-no-image">
+                            لا توجد صورة شارت لهذه الصفقة.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
     </AppShell>
