@@ -79,6 +79,30 @@ const adminItems: NavItem[] = [
     label: "الأعضاء",
   },
   {
+    key: "admin-favorites",
+    href: "/admin/favorites",
+    icon: "⭐",
+    label: "المفضلة",
+  },
+  {
+    key: "admin-elite",
+    href: "/admin/elite-companies",
+    icon: "🏆",
+    label: "قائمة النخبة",
+  },
+  {
+    key: "admin-sharia",
+    href: "/admin/sharia-filter",
+    icon: "☪️",
+    label: "فلتر شرعية الأسهم",
+  },
+  {
+    key: "admin-archive",
+    href: "/admin/archive",
+    icon: "🗂️",
+    label: "الأرشيف",
+  },
+  {
     key: "admin-reports",
     href: "/admin#reports",
     icon: "▰",
@@ -143,9 +167,27 @@ const traineeItems: NavItem[] = [
   },
   {
     key: "trainee-favorites",
-    href: "/dashboard#favorites",
+    href: "/dashboard/favorites",
     icon: "⭐",
     label: "المفضلة",
+  },
+  {
+    key: "trainee-elite",
+    href: "/dashboard/elite-companies",
+    icon: "🏆",
+    label: "قائمة النخبة",
+  },
+  {
+    key: "trainee-sharia",
+    href: "/dashboard/sharia-filter",
+    icon: "☪️",
+    label: "فلتر شرعية الأسهم",
+  },
+  {
+    key: "trainee-archive",
+    href: "/dashboard/archive",
+    icon: "🗂️",
+    label: "الأرشيف",
   },
   {
     key: "trainee-attachments",
@@ -234,8 +276,72 @@ export function AppShell({
       return;
     }
 
+    if (
+      pathname === "/admin/favorites" ||
+      pathname.startsWith("/admin/favorites/")
+    ) {
+      setActiveItem("admin-favorites");
+      return;
+    }
+
+    if (
+      pathname === "/admin/elite-companies" ||
+      pathname.startsWith("/admin/elite-companies/")
+    ) {
+      setActiveItem("admin-elite");
+      return;
+    }
+
+    if (
+      pathname === "/admin/sharia-filter" ||
+      pathname.startsWith("/admin/sharia-filter/")
+    ) {
+      setActiveItem("admin-sharia");
+      return;
+    }
+
+    if (
+      pathname === "/admin/archive" ||
+      pathname.startsWith("/admin/archive/")
+    ) {
+      setActiveItem("admin-archive");
+      return;
+    }
+
     if (pathname === "/dashboard") {
       setActiveItem("trainee-home");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/favorites" ||
+      pathname.startsWith("/dashboard/favorites/")
+    ) {
+      setActiveItem("trainee-favorites");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/elite-companies" ||
+      pathname.startsWith("/dashboard/elite-companies/")
+    ) {
+      setActiveItem("trainee-elite");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/sharia-filter" ||
+      pathname.startsWith("/dashboard/sharia-filter/")
+    ) {
+      setActiveItem("trainee-sharia");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/archive" ||
+      pathname.startsWith("/dashboard/archive/")
+    ) {
+      setActiveItem("trainee-archive");
     }
   }, [pathname]);
 
