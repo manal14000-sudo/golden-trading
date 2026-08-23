@@ -17,6 +17,7 @@ type Zone = {
   symbol: string;
   company_name: string | null;
   zone_type: "support" | "resistance";
+  option_bias: "call" | "put" | "both" | null;
   price_from: number | null;
   price_to: number | null;
   timeframe: string | null;
@@ -41,6 +42,32 @@ function zoneTypeLabel(
   return type === "resistance"
     ? "مقاومة"
     : "دعم";
+}
+
+function optionBiasLabel(
+  value: string | null
+) {
+  switch (value) {
+    case "call":
+      return "CALL";
+    case "put":
+      return "PUT";
+    default:
+      return "CALL + PUT";
+  }
+}
+
+function optionBiasClass(
+  value: string | null
+) {
+  switch (value) {
+    case "call":
+      return "call";
+    case "put":
+      return "put";
+    default:
+      return "both";
+  }
 }
 
 function timeframeLabel(
@@ -262,6 +289,7 @@ export default async function ManageZonesPage() {
       symbol,
       company_name,
       zone_type,
+      option_bias,
       price_from,
       price_to,
       timeframe,
@@ -692,6 +720,20 @@ export default async function ManageZonesPage() {
             box-shadow: 0 10px 24px rgba(0,0,0,.16);
           }
 
+          .zone-item.zone-support {
+            border-color: rgba(105,229,140,.34);
+            box-shadow:
+              0 10px 24px rgba(0,0,0,.16),
+              0 0 0 1px rgba(105,229,140,.045);
+          }
+
+          .zone-item.zone-resistance {
+            border-color: rgba(255,138,138,.36);
+            box-shadow:
+              0 10px 24px rgba(0,0,0,.16),
+              0 0 0 1px rgba(255,138,138,.05);
+          }
+
           .zone-item-header {
             display: flex;
             align-items: center;
@@ -747,6 +789,78 @@ export default async function ManageZonesPage() {
             background: rgba(244,211,94,.10);
             box-shadow:
               0 0 16px rgba(244,211,94,.12);
+          }
+
+          .zone-type-banner {
+            margin: 0 12px 10px;
+            padding: 13px 14px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 1000;
+            letter-spacing: .2px;
+            border: 1px solid transparent;
+            box-shadow: inset 0 0 24px rgba(0,0,0,.12);
+          }
+
+          .zone-type-banner.support {
+            color: #b7ffd0;
+            background:
+              linear-gradient(
+                135deg,
+                rgba(24,116,60,.78),
+                rgba(34,92,54,.46)
+              );
+            border-color: rgba(105,229,140,.48);
+          }
+
+          .zone-type-banner.resistance {
+            color: #ffd0d0;
+            background:
+              linear-gradient(
+                135deg,
+                rgba(132,36,43,.82),
+                rgba(86,28,33,.52)
+              );
+            border-color: rgba(255,138,138,.52);
+          }
+
+          .zone-type-banner strong {
+            font-size: 20px;
+            font-weight: 1000;
+          }
+
+          .option-bias-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 86px;
+            padding: 7px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 1000;
+            border: 1px solid transparent;
+          }
+
+          .option-bias-badge.call {
+            color: #a8ffd0;
+            background: rgba(42,175,100,.13);
+            border-color: rgba(86,229,151,.42);
+          }
+
+          .option-bias-badge.put {
+            color: #ffc0c5;
+            background: rgba(205,67,80,.13);
+            border-color: rgba(255,112,126,.42);
+          }
+
+          .option-bias-badge.both {
+            color: #ffe996;
+            background: rgba(216,170,25,.12);
+            border-color: rgba(244,211,94,.38);
           }
 
           .zone-symbol {
@@ -1232,6 +1346,27 @@ export default async function ManageZonesPage() {
 
               <label>
                 <span>
+                  مناسب للعقد
+                </span>
+                <select
+                  name="option_bias"
+                  defaultValue="both"
+                  style={inputStyle}
+                >
+                  <option value="call">
+                    🟢 CALL
+                  </option>
+                  <option value="put">
+                    🔴 PUT
+                  </option>
+                  <option value="both">
+                    🟡 CALL + PUT
+                  </option>
+                </select>
+              </label>
+
+              <label>
+                <span>
                   الفريم
                 </span>
                 <select
@@ -1391,7 +1526,7 @@ export default async function ManageZonesPage() {
                 return (
                   <article
                     key={zone.id}
-                    className="zone-item"
+                    className={`zone-item zone-${zone.zone_type}`}
                   >
                     <div className="zone-item-header">
                       <div className="zone-symbol-block">
@@ -1463,6 +1598,24 @@ export default async function ManageZonesPage() {
                           {isFavorite ? "★" : "☆"}
                         </button>
                       </form>
+                    </div>
+
+                    <div
+                      className={`zone-type-banner ${zone.zone_type}`}
+                    >
+                      <strong>
+                        {zone.zone_type === "resistance"
+                          ? "🔴 منطقة مقاومة"
+                          : "🟢 منطقة دعم"}
+                      </strong>
+
+                      <span
+                        className={`option-bias-badge ${optionBiasClass(
+                          zone.option_bias
+                        )}`}
+                      >
+                        مناسب {optionBiasLabel(zone.option_bias)}
+                      </span>
                     </div>
 
                     <div className="entry-signal-panel">
@@ -1630,6 +1783,17 @@ export default async function ManageZonesPage() {
                               )}
                             </strong>
                           </div>
+
+                          <div className="zone-summary-box">
+                            <span>
+                              مناسب للعقد
+                            </span>
+                            <strong>
+                              {optionBiasLabel(
+                                zone.option_bias
+                              )}
+                            </strong>
+                          </div>
                         </div>
 
                         <p className="zone-note">
@@ -1687,6 +1851,30 @@ export default async function ManageZonesPage() {
                                 </option>
                                 <option value="resistance">
                                   مقاومة
+                                </option>
+                              </select>
+                            </label>
+
+                            <label>
+                              <span>
+                                مناسب للعقد
+                              </span>
+                              <select
+                                name="option_bias"
+                                defaultValue={
+                                  zone.option_bias ||
+                                  "both"
+                                }
+                                style={inputStyle}
+                              >
+                                <option value="call">
+                                  🟢 CALL
+                                </option>
+                                <option value="put">
+                                  🔴 PUT
+                                </option>
+                                <option value="both">
+                                  🟡 CALL + PUT
                                 </option>
                               </select>
                             </label>
