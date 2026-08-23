@@ -245,15 +245,6 @@ export default async function AdminSettingsPage() {
       },
       {
         setting_key:
-          "platform_logo_path",
-        setting_value: String(
-          formData.get(
-            "platform_logo_path"
-          ) || "/tiger-logo.png"
-        ).trim(),
-      },
-      {
-        setting_key:
           "brand_primary_color",
         setting_value: String(
           formData.get(
@@ -397,6 +388,211 @@ export default async function AdminSettingsPage() {
     revalidatePath(
       "/admin/settings"
     );
+    revalidatePath("/dashboard");
+  }
+
+  async function uploadBrandLogo(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+    } =
+      await actionSupabase.auth.getUser();
+
+    if (!actionUser) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+    } = await actionSupabase
+      .from("profiles")
+      .select("role")
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (
+      !actionProfile ||
+      actionProfile.role !== "admin"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية تغيير الشعار."
+      );
+    }
+
+    const file = formData.get(
+      "brand_logo"
+    );
+
+    if (
+      !(file instanceof File) ||
+      file.size === 0
+    ) {
+      throw new Error(
+        "اختاري صورة للشعار أولًا."
+      );
+    }
+
+    const allowedTypes = [
+      "image/png",
+      "image/jpeg",
+      "image/webp",
+    ];
+
+    if (
+      !allowedTypes.includes(
+        file.type
+      )
+    ) {
+      throw new Error(
+        "صيغة الشعار غير مدعومة. استخدمي PNG أو JPG أو WEBP."
+      );
+    }
+
+    const maxSize =
+      5 * 1024 * 1024;
+
+    if (file.size > maxSize) {
+      throw new Error(
+        "حجم الشعار يجب ألا يتجاوز 5 MB."
+      );
+    }
+
+    const extension =
+      file.type === "image/png"
+        ? "png"
+        : file.type === "image/webp"
+        ? "webp"
+        : "jpg";
+
+    const storagePath =
+      `logos/platform-${Date.now()}.${extension}`;
+
+    const { error: uploadError } =
+      await actionSupabase.storage
+        .from("brand-assets")
+        .upload(
+          storagePath,
+          file,
+          {
+            contentType: file.type,
+            cacheControl: "3600",
+            upsert: false,
+          }
+        );
+
+    if (uploadError) {
+      throw new Error(
+        "تعذر رفع الشعار: " +
+          uploadError.message
+      );
+    }
+
+    const {
+      data: publicUrlData,
+    } = actionSupabase.storage
+      .from("brand-assets")
+      .getPublicUrl(
+        storagePath
+      );
+
+    const publicUrl =
+      publicUrlData.publicUrl;
+
+    const { error: saveError } =
+      await actionSupabase
+        .from("app_settings")
+        .upsert(
+          {
+            setting_key:
+              "platform_logo_path",
+            setting_value:
+              publicUrl,
+          },
+          {
+            onConflict:
+              "setting_key",
+          }
+        );
+
+    if (saveError) {
+      throw new Error(
+        "تم رفع الشعار لكن تعذر حفظ رابطه: " +
+          saveError.message
+      );
+    }
+
+    revalidatePath(
+      "/admin/settings"
+    );
+    revalidatePath("/admin");
+    revalidatePath("/dashboard");
+  }
+
+  async function restoreDefaultLogo() {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+    } =
+      await actionSupabase.auth.getUser();
+
+    if (!actionUser) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+    } = await actionSupabase
+      .from("profiles")
+      .select("role")
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (
+      !actionProfile ||
+      actionProfile.role !== "admin"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية تغيير الشعار."
+      );
+    }
+
+    const { error } =
+      await actionSupabase
+        .from("app_settings")
+        .upsert(
+          {
+            setting_key:
+              "platform_logo_path",
+            setting_value:
+              "/tiger-logo.png",
+          },
+          {
+            onConflict:
+              "setting_key",
+          }
+        );
+
+    if (error) {
+      throw new Error(
+        "تعذر استعادة الشعار الافتراضي: " +
+          error.message
+      );
+    }
+
+    revalidatePath(
+      "/admin/settings"
+    );
+    revalidatePath("/admin");
     revalidatePath("/dashboard");
   }
 
@@ -590,6 +786,75 @@ export default async function AdminSettingsPage() {
             margin-bottom: 10px;
           }
 
+          .settings-logo-actions {
+            display: grid;
+            gap: 10px;
+          }
+
+          .settings-logo-upload {
+            display: grid;
+            gap: 4px;
+          }
+
+          .settings-file-input {
+            width: 100%;
+            box-sizing: border-box;
+            border-radius: 10px;
+            border:
+              1px solid #44391f;
+            background: #0d0f13;
+            color: #d9dce2;
+            padding: 10px;
+          }
+
+          .settings-file-input::file-selector-button {
+            margin-left: 10px;
+            border: 1px solid #80691f;
+            border-radius: 8px;
+            background: #443613;
+            color: #ffe16a;
+            padding: 8px 12px;
+            font-weight: 900;
+            cursor: pointer;
+          }
+
+          .settings-secondary {
+            min-height: 42px;
+            width: 100%;
+            border-radius: 10px;
+            border:
+              1px solid #3e4148;
+            background: #17191e;
+            color: #d1d4da;
+            font-weight: 900;
+            cursor: pointer;
+          }
+
+          .settings-current-logo {
+            margin-top: 10px;
+            padding: 10px 11px;
+            border-radius: 10px;
+            border:
+              1px solid
+              rgba(216,170,25,.12);
+            background:
+              rgba(216,170,25,.025);
+          }
+
+          .settings-current-logo span {
+            display: block;
+            color: #8e939d;
+            font-size: 10px;
+            margin-bottom: 5px;
+          }
+
+          .settings-current-logo strong {
+            display: block;
+            color: #dfe2e7;
+            font-size: 11px;
+            word-break: break-all;
+          }
+
           .settings-note {
             margin-top: 14px;
             padding: 12px;
@@ -643,18 +908,59 @@ export default async function AdminSettingsPage() {
                 className="settings-logo-preview"
               />
 
-              <div style={{ flex: 1, minWidth: 260 }}>
-                <label className="settings-field">
-                  مسار / رابط الشعار
-                  <input
-                    name="platform_logo_path"
-                    defaultValue={
-                      platformLogoPath
-                    }
-                    placeholder="/tiger-logo.png"
-                    className="settings-input"
-                  />
-                </label>
+              <div
+                style={{
+                  flex: 1,
+                  minWidth: 260,
+                }}
+              >
+                <div className="settings-logo-actions">
+                  <form
+                    action={uploadBrandLogo}
+                    className="settings-logo-upload"
+                  >
+                    <label className="settings-field">
+                      رفع شعار جديد
+                      <input
+                        name="brand_logo"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        required
+                        className="settings-file-input"
+                      />
+                    </label>
+
+                    <button
+                      type="submit"
+                      className="settings-save"
+                      style={{
+                        marginTop: 10,
+                      }}
+                    >
+                      ⬆️ رفع الشعار
+                    </button>
+                  </form>
+
+                  <form
+                    action={restoreDefaultLogo}
+                  >
+                    <button
+                      type="submit"
+                      className="settings-secondary"
+                    >
+                      🐯 استعادة شعار النمر
+                    </button>
+                  </form>
+                </div>
+
+                <div className="settings-current-logo">
+                  <span>
+                    الشعار الحالي
+                  </span>
+                  <strong>
+                    {platformLogoPath}
+                  </strong>
+                </div>
               </div>
             </div>
 
@@ -736,10 +1042,10 @@ export default async function AdminSettingsPage() {
             </div>
 
             <div className="settings-note">
-              ملاحظة: تغيير مسار الشعار
-              يحفظ الإعداد الآن. ربط رفع
-              ملف صورة مباشر من الجهاز
-              يمكن إضافته لاحقًا إذا أردتِ.
+              يمكنك رفع شعار جديد بصيغة
+              PNG أو JPG أو WEBP وبحجم
+              أقصى 5 MB. زر الاستعادة
+              يعيد شعار النمر الافتراضي.
             </div>
           </div>
 
