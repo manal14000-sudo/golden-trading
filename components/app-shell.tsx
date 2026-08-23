@@ -55,6 +55,12 @@ const adminItems: NavItem[] = [
     label: "إرسال التنبيهات",
   },
   {
+    key: "admin-tradingview",
+    href: "/admin/tradingview-tools",
+    icon: "🧩",
+    label: "TradingView",
+  },
+  {
     key: "admin-insights",
     href: "/admin/manage-lights",
     icon: "✨",
@@ -359,6 +365,14 @@ export function AppShell({
       pathname.startsWith("/admin/manage-alerts/")
     ) {
       setActiveItem("admin-alerts");
+      return;
+    }
+
+    if (
+      pathname === "/admin/tradingview-tools" ||
+      pathname.startsWith("/admin/tradingview-tools/")
+    ) {
+      setActiveItem("admin-tradingview");
       return;
     }
 
