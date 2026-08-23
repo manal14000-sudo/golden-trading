@@ -74,7 +74,7 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-attachments",
-    href: "/dashboard#attachments",
+    href: "/admin/attachments",
     icon: "📎",
     label: "الملحقات",
   },
@@ -311,6 +311,14 @@ export function AppShell({
       pathname.startsWith("/admin/archive/")
     ) {
       setActiveItem("admin-archive");
+      return;
+    }
+
+    if (
+      pathname === "/admin/attachments" ||
+      pathname.startsWith("/admin/attachments/")
+    ) {
+      setActiveItem("admin-attachments");
       return;
     }
 
