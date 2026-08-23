@@ -71,13 +71,16 @@ function optionBiasValue(
   value: FormDataEntryValue | null
 ) {
   const bias = String(
-    value || "both"
+    value || ""
   ).trim();
+
+  if (!bias) {
+    return null;
+  }
 
   if (
     bias !== "call" &&
-    bias !== "put" &&
-    bias !== "both"
+    bias !== "put"
   ) {
     throw new Error(
       "اختيار CALL / PUT غير صالح."
