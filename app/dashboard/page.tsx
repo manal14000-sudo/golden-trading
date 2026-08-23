@@ -153,6 +153,98 @@ export default async function DashboardPage() {
     );
   }
 
+  const {
+    data: marketSettingsRows,
+    error: marketSettingsError,
+  } = await supabase
+    .from("app_settings")
+    .select("setting_key, setting_value")
+    .in("setting_key", [
+      "market_direction",
+      "market_momentum_type",
+      "market_momentum_strength",
+      "market_direction_visible",
+      "market_direction_updated_at",
+    ]);
+
+  if (marketSettingsError) {
+    throw new Error(
+      "تعذر قراءة اتجاه السوق: " +
+        marketSettingsError.message
+    );
+  }
+
+  const marketSettingsMap =
+    new Map(
+      (marketSettingsRows || []).map(
+        (item) => [
+          item.setting_key,
+          item.setting_value,
+        ]
+      )
+    );
+
+  const marketDirection =
+    marketSettingsMap.get(
+      "market_direction"
+    ) || "positive";
+
+  const marketMomentumType =
+    marketSettingsMap.get(
+      "market_momentum_type"
+    ) || "buy";
+
+  const marketMomentumStrength =
+    marketSettingsMap.get(
+      "market_momentum_strength"
+    ) || "medium";
+
+  const marketDirectionVisible =
+    marketSettingsMap.get(
+      "market_direction_visible"
+    ) !== "false";
+
+  const marketDirectionUpdatedAt =
+    marketSettingsMap.get(
+      "market_direction_updated_at"
+    ) || "";
+
+  const marketDirectionLabel =
+    marketDirection === "negative"
+      ? "سلبي"
+      : marketDirection === "neutral"
+        ? "محايد"
+        : "إيجابي";
+
+  const marketMomentumTypeLabel =
+    marketMomentumType === "sell"
+      ? "زخم بيعي"
+      : "زخم شرائي";
+
+  const marketMomentumStrengthLabel =
+    marketMomentumStrength === "strong"
+      ? "قوي"
+      : marketMomentumStrength === "weak"
+        ? "ضعيف"
+        : "متوسط";
+
+  const marketDirectionUpdatedLabel =
+    marketDirectionUpdatedAt
+      ? new Intl.DateTimeFormat(
+          "ar-SA",
+          {
+            dateStyle: "medium",
+            timeStyle: "short",
+            timeZone:
+              "Asia/Riyadh",
+          }
+        ).format(
+          new Date(
+            marketDirectionUpdatedAt
+          )
+        )
+      : "لم يتم التحديث بعد";
+
   function statusLabel(
     status: string | null
   ) {
@@ -464,7 +556,8 @@ export default async function DashboardPage() {
 
         .stats-grid {
           display: grid;
-          grid-template-columns: repeat(5,minmax(0,1fr));
+          grid-template-columns:
+            repeat(auto-fit,minmax(170px,1fr));
           gap: 10px;
         }
 
@@ -507,6 +600,21 @@ export default async function DashboardPage() {
         .stat-card.market strong,
         .stat-card.green strong {
           color: #69e58c;
+        }
+
+        .stat-card.market.negative strong {
+          color: #ff6f7b;
+        }
+
+        .stat-card.market.neutral strong {
+          color: #f4d35e;
+        }
+
+        .market-updated {
+          margin-top: 8px;
+          color: #8e949e;
+          font-size: 9px;
+          line-height: 1.5;
         }
 
         .stat-card.red strong {
@@ -755,11 +863,33 @@ export default async function DashboardPage() {
         />
 
         <div className="stats-grid">
-          <div className="stat-card market">
-            <span>اتجاه السوق</span>
-            <strong>إيجابي</strong>
-            <small>زخم شرائي متوسط</small>
-          </div>
+          {marketDirectionVisible && (
+            <div
+              className={`stat-card market ${
+                marketDirection === "negative"
+                  ? "negative"
+                  : marketDirection === "neutral"
+                    ? "neutral"
+                    : ""
+              }`}
+            >
+              <span>اتجاه السوق</span>
+
+              <strong>
+                {marketDirectionLabel}
+              </strong>
+
+              <small>
+                {marketMomentumTypeLabel}{" "}
+                {marketMomentumStrengthLabel}
+              </small>
+
+              <div className="market-updated">
+                آخر تحديث:{" "}
+                {marketDirectionUpdatedLabel}
+              </div>
+            </div>
+          )}
 
           <div className="stat-card green">
             <span>صفقات رابحة</span>
