@@ -8,6 +8,16 @@ type SettingRow = {
   setting_value: string;
 };
 
+type MembershipPlan = {
+  id: string;
+  plan_key: string;
+  plan_name: string;
+  price: number;
+  duration_days: number;
+  is_active: boolean;
+  display_order: number;
+};
+
 export default async function AdminSettingsPage() {
   const supabase = await createClient();
 
@@ -51,8 +61,36 @@ export default async function AdminSettingsPage() {
     );
   }
 
+  const {
+    data: plansData,
+    error: plansError,
+  } = await supabase
+    .from("membership_plans")
+    .select(`
+      id,
+      plan_key,
+      plan_name,
+      price,
+      duration_days,
+      is_active,
+      display_order
+    `)
+    .order("display_order", {
+      ascending: true,
+    });
+
+  if (plansError) {
+    throw new Error(
+      "تعذر قراءة باقات العضوية: " +
+        plansError.message
+    );
+  }
+
   const settings =
     (settingsData || []) as SettingRow[];
+
+  const plans =
+    (plansData || []) as MembershipPlan[];
 
   const settingsMap = new Map(
     settings.map((item) => [
@@ -75,7 +113,14 @@ export default async function AdminSettingsPage() {
     ) || "open";
 
   const telegramUrl =
-    settingsMap.get("telegram_url") || "";
+    settingsMap.get(
+      "telegram_channel_url"
+    ) || "";
+
+  const telegramVisible =
+    settingsMap.get(
+      "telegram_channel_visible"
+    ) !== "false";
 
   const shariaFilterUrl =
     settingsMap.get(
@@ -88,7 +133,22 @@ export default async function AdminSettingsPage() {
     ) ||
     "المحتوى المعروض داخل المنصة لأغراض تعليمية وتدريبية.";
 
-  async function saveSettings(
+  const platformLogoPath =
+    settingsMap.get(
+      "platform_logo_path"
+    ) || "/tiger-logo.png";
+
+  const primaryColor =
+    settingsMap.get(
+      "brand_primary_color"
+    ) || "#D8AA19";
+
+  const backgroundColor =
+    settingsMap.get(
+      "brand_background_color"
+    ) || "#090B0F";
+
+  async function saveGeneralSettings(
     formData: FormData
   ) {
     "use server";
@@ -147,11 +207,23 @@ export default async function AdminSettingsPage() {
         ),
       },
       {
-        setting_key: "telegram_url",
+        setting_key:
+          "telegram_channel_url",
         setting_value: String(
-          formData.get("telegram_url") ||
-            ""
+          formData.get(
+            "telegram_channel_url"
+          ) || ""
         ).trim(),
+      },
+      {
+        setting_key:
+          "telegram_channel_visible",
+        setting_value:
+          formData.get(
+            "telegram_channel_visible"
+          ) === "on"
+            ? "true"
+            : "false",
       },
       {
         setting_key:
@@ -169,6 +241,33 @@ export default async function AdminSettingsPage() {
           formData.get(
             "educational_notice"
           ) || ""
+        ).trim(),
+      },
+      {
+        setting_key:
+          "platform_logo_path",
+        setting_value: String(
+          formData.get(
+            "platform_logo_path"
+          ) || "/tiger-logo.png"
+        ).trim(),
+      },
+      {
+        setting_key:
+          "brand_primary_color",
+        setting_value: String(
+          formData.get(
+            "brand_primary_color"
+          ) || "#D8AA19"
+        ).trim(),
+      },
+      {
+        setting_key:
+          "brand_background_color",
+        setting_value: String(
+          formData.get(
+            "brand_background_color"
+          ) || "#090B0F"
         ).trim(),
       },
     ];
@@ -191,6 +290,113 @@ export default async function AdminSettingsPage() {
       "/admin/settings"
     );
     revalidatePath("/admin");
+    revalidatePath("/dashboard");
+  }
+
+  async function saveMembershipPlan(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+    } =
+      await actionSupabase.auth.getUser();
+
+    if (!actionUser) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+    } = await actionSupabase
+      .from("profiles")
+      .select("role")
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (
+      !actionProfile ||
+      actionProfile.role !== "admin"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية تعديل العضويات."
+      );
+    }
+
+    const planId = String(
+      formData.get("plan_id") || ""
+    ).trim();
+
+    const planName = String(
+      formData.get("plan_name") || ""
+    ).trim();
+
+    const price = Number(
+      formData.get("price")
+    );
+
+    const durationDays = Number(
+      formData.get("duration_days")
+    );
+
+    const isActive =
+      formData.get("is_active") ===
+      "on";
+
+    if (!planId || !planName) {
+      throw new Error(
+        "بيانات العضوية غير مكتملة."
+      );
+    }
+
+    if (
+      Number.isNaN(price) ||
+      price < 0
+    ) {
+      throw new Error(
+        "سعر العضوية غير صالح."
+      );
+    }
+
+    if (
+      !Number.isInteger(
+        durationDays
+      ) ||
+      durationDays < 1
+    ) {
+      throw new Error(
+        "مدة العضوية غير صالحة."
+      );
+    }
+
+    const { error } =
+      await actionSupabase
+        .from("membership_plans")
+        .update({
+          plan_name: planName,
+          price,
+          duration_days:
+            durationDays,
+          is_active: isActive,
+          updated_at:
+            new Date().toISOString(),
+        })
+        .eq("id", planId);
+
+    if (error) {
+      throw new Error(
+        "تعذر حفظ بيانات العضوية: " +
+          error.message
+      );
+    }
+
+    revalidatePath(
+      "/admin/settings"
+    );
     revalidatePath("/dashboard");
   }
 
@@ -226,15 +432,21 @@ export default async function AdminSettingsPage() {
             line-height: 1.8;
           }
 
-          .settings-card {
-            max-width: 850px;
-            padding: 20px;
+          .settings-section {
+            margin-bottom: 18px;
             border-radius: 16px;
             border:
               1px solid
               rgba(216,170,25,.20);
             background:
               rgba(255,255,255,.02);
+            padding: 20px;
+          }
+
+          .settings-section h3 {
+            margin: 0 0 14px;
+            color: #f4d35e;
+            font-size: 20px;
           }
 
           .settings-grid {
@@ -293,6 +505,91 @@ export default async function AdminSettingsPage() {
             cursor: pointer;
           }
 
+          .settings-check {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #e4e6eb;
+            font-size: 13px;
+            font-weight: 800;
+          }
+
+          .settings-check input {
+            width: 17px;
+            height: 17px;
+          }
+
+          .settings-logo-preview {
+            width: 88px;
+            height: 88px;
+            object-fit: contain;
+            border-radius: 50%;
+            border:
+              1px solid
+              rgba(216,170,25,.42);
+            background: #0c0e12;
+            padding: 6px;
+          }
+
+          .settings-brand-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+          }
+
+          .settings-color-row {
+            display: grid;
+            grid-template-columns:
+              repeat(2,minmax(0,1fr));
+            gap: 12px;
+          }
+
+          .settings-color-box {
+            display: grid;
+            gap: 7px;
+          }
+
+          .settings-color-box input[type="color"] {
+            width: 100%;
+            height: 44px;
+            border: 0;
+            background: transparent;
+            padding: 0;
+            cursor: pointer;
+          }
+
+          .plans-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(3,minmax(0,1fr));
+            gap: 14px;
+          }
+
+          .plan-card {
+            border-radius: 14px;
+            border:
+              1px solid
+              rgba(216,170,25,.16);
+            background:
+              linear-gradient(
+                180deg,
+                rgba(255,255,255,.025),
+                rgba(255,255,255,.012)
+              );
+            padding: 16px;
+          }
+
+          .plan-card h4 {
+            margin: 0 0 12px;
+            color: #f4d35e;
+            font-size: 18px;
+          }
+
+          .plan-card .settings-field {
+            margin-bottom: 10px;
+          }
+
           .settings-note {
             margin-top: 14px;
             padding: 12px;
@@ -304,12 +601,19 @@ export default async function AdminSettingsPage() {
             line-height: 1.8;
           }
 
+          @media (max-width: 950px) {
+            .plans-grid {
+              grid-template-columns: 1fr;
+            }
+          }
+
           @media (max-width: 760px) {
             .settings-page {
               padding: 14px;
             }
 
-            .settings-grid {
+            .settings-grid,
+            .settings-color-row {
               grid-template-columns: 1fr;
             }
 
@@ -322,14 +626,42 @@ export default async function AdminSettingsPage() {
         <div className="settings-title">
           <h2>⚙️ الإعدادات</h2>
           <p>
-            إدارة الإعدادات العامة
-            لمنصة التداول الذهبي.
+            إدارة الهوية، العضويات،
+            قنوات التواصل، والإعدادات
+            العامة للمنصة.
           </p>
         </div>
 
-        <div className="settings-card">
-          <form action={saveSettings}>
-            <div className="settings-grid">
+        <form action={saveGeneralSettings}>
+          <div className="settings-section">
+            <h3>🎨 الهوية البصرية</h3>
+
+            <div className="settings-brand-row">
+              <img
+                src={platformLogoPath}
+                alt="شعار المنصة"
+                className="settings-logo-preview"
+              />
+
+              <div style={{ flex: 1, minWidth: 260 }}>
+                <label className="settings-field">
+                  مسار / رابط الشعار
+                  <input
+                    name="platform_logo_path"
+                    defaultValue={
+                      platformLogoPath
+                    }
+                    placeholder="/tiger-logo.png"
+                    className="settings-input"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div
+              className="settings-grid"
+              style={{ marginTop: 15 }}
+            >
               <label className="settings-field">
                 اسم المنصة
                 <input
@@ -370,11 +702,55 @@ export default async function AdminSettingsPage() {
                   className="settings-input"
                 />
               </label>
+            </div>
 
-              <label className="settings-field full">
-                رابط Telegram
+            <div
+              className="settings-color-row"
+              style={{ marginTop: 15 }}
+            >
+              <label className="settings-color-box">
+                <span className="settings-field">
+                  اللون الأساسي
+                </span>
                 <input
-                  name="telegram_url"
+                  name="brand_primary_color"
+                  type="color"
+                  defaultValue={
+                    primaryColor
+                  }
+                />
+              </label>
+
+              <label className="settings-color-box">
+                <span className="settings-field">
+                  لون الخلفية
+                </span>
+                <input
+                  name="brand_background_color"
+                  type="color"
+                  defaultValue={
+                    backgroundColor
+                  }
+                />
+              </label>
+            </div>
+
+            <div className="settings-note">
+              ملاحظة: تغيير مسار الشعار
+              يحفظ الإعداد الآن. ربط رفع
+              ملف صورة مباشر من الجهاز
+              يمكن إضافته لاحقًا إذا أردتِ.
+            </div>
+          </div>
+
+          <div className="settings-section">
+            <h3>📱 Telegram</h3>
+
+            <div className="settings-grid">
+              <label className="settings-field full">
+                رابط قناة التداول الذهبي
+                <input
+                  name="telegram_channel_url"
                   type="url"
                   defaultValue={
                     telegramUrl
@@ -384,6 +760,24 @@ export default async function AdminSettingsPage() {
                 />
               </label>
 
+              <label className="settings-check">
+                <input
+                  name="telegram_channel_visible"
+                  type="checkbox"
+                  defaultChecked={
+                    telegramVisible
+                  }
+                />
+                إظهار قناة Telegram
+                للمتدربات
+              </label>
+            </div>
+          </div>
+
+          <div className="settings-section">
+            <h3>🔗 إعدادات إضافية</h3>
+
+            <div className="settings-grid">
               <label className="settings-field full">
                 رابط فلتر شرعية الأسهم
                 <input
@@ -407,21 +801,97 @@ export default async function AdminSettingsPage() {
                 />
               </label>
             </div>
+          </div>
 
-            <button
-              type="submit"
-              className="settings-save"
-            >
-              💾 حفظ الإعدادات
-            </button>
-          </form>
+          <button
+            type="submit"
+            className="settings-save"
+          >
+            💾 حفظ إعدادات المنصة
+          </button>
+        </form>
 
-          <div className="settings-note">
-            هذه الإعدادات محفوظة في
-            Supabase ويمكننا لاحقًا ربط
-            اسم المنصة ورسالة الترحيب
-            وحالة التسجيل بواجهات الموقع
-            تلقائيًا.
+        <div className="settings-section">
+          <h3>💎 إعدادات العضويات</h3>
+
+          <div className="plans-grid">
+            {plans.map((plan) => (
+              <form
+                key={plan.id}
+                action={saveMembershipPlan}
+                className="plan-card"
+              >
+                <input
+                  type="hidden"
+                  name="plan_id"
+                  value={plan.id}
+                />
+
+                <h4>
+                  {plan.plan_name}
+                </h4>
+
+                <label className="settings-field">
+                  اسم العضوية
+                  <input
+                    name="plan_name"
+                    defaultValue={
+                      plan.plan_name
+                    }
+                    className="settings-input"
+                  />
+                </label>
+
+                <label className="settings-field">
+                  السعر
+                  <input
+                    name="price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    defaultValue={
+                      plan.price
+                    }
+                    className="settings-input"
+                  />
+                </label>
+
+                <label className="settings-field">
+                  المدة بالأيام
+                  <input
+                    name="duration_days"
+                    type="number"
+                    min="1"
+                    step="1"
+                    defaultValue={
+                      plan.duration_days
+                    }
+                    className="settings-input"
+                  />
+                </label>
+
+                <label className="settings-check">
+                  <input
+                    name="is_active"
+                    type="checkbox"
+                    defaultChecked={
+                      plan.is_active
+                    }
+                  />
+                  العضوية مفعلة
+                </label>
+
+                <button
+                  type="submit"
+                  className="settings-save"
+                  style={{
+                    width: "100%",
+                  }}
+                >
+                  💾 حفظ العضوية
+                </button>
+              </form>
+            ))}
           </div>
         </div>
       </section>
