@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import { SettingsActionButton } from "@/components/settings-action-button";
 
 type SettingRow = {
   setting_key: string;
@@ -699,6 +700,25 @@ export default async function AdminSettingsPage() {
             color: #ffe16a;
             font-weight: 900;
             cursor: pointer;
+            transition: transform .14s ease, background .18s ease,
+              border-color .18s ease, color .18s ease, box-shadow .18s ease;
+          }
+
+          .settings-save:hover:not(:disabled) {
+            background: #6b5318;
+            border-color: #d8aa19;
+            color: #fff0a6;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 22px rgba(216,170,25,.16);
+          }
+
+          .settings-save:active:not(:disabled) {
+            transform: translateY(0) scale(.98);
+          }
+
+          .settings-save:disabled {
+            opacity: .65;
+            cursor: wait;
           }
 
           .settings-check {
@@ -816,18 +836,43 @@ export default async function AdminSettingsPage() {
             padding: 8px 12px;
             font-weight: 900;
             cursor: pointer;
+            transition: background .18s ease, border-color .18s ease, color .18s ease;
+          }
+
+          .settings-file-input::file-selector-button:hover {
+            background: #6b5318;
+            border-color: #d8aa19;
+            color: #fff0a6;
           }
 
           .settings-secondary {
             min-height: 42px;
             width: 100%;
             border-radius: 10px;
-            border:
-              1px solid #3e4148;
+            border: 1px solid #3e4148;
             background: #17191e;
             color: #d1d4da;
             font-weight: 900;
             cursor: pointer;
+            transition: transform .14s ease, background .18s ease,
+              border-color .18s ease, color .18s ease, box-shadow .18s ease;
+          }
+
+          .settings-secondary:hover:not(:disabled) {
+            background: #23262c;
+            border-color: #6b7079;
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(0,0,0,.22);
+          }
+
+          .settings-secondary:active:not(:disabled) {
+            transform: translateY(0) scale(.98);
+          }
+
+          .settings-secondary:disabled {
+            opacity: .65;
+            cursor: wait;
           }
 
           .settings-current-logo {
@@ -897,7 +942,7 @@ export default async function AdminSettingsPage() {
           </p>
         </div>
 
-        <form action={saveGeneralSettings}>
+        <form id="general-settings-form" action={saveGeneralSettings}>
           <div className="settings-section">
             <h3>🎨 الهوية البصرية</h3>
 
@@ -915,6 +960,15 @@ export default async function AdminSettingsPage() {
                 }}
               >
                 <div className="settings-logo-actions">
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div className="settings-section">
+          <h3>🖼️ تغيير الشعار</h3>
+          <div className="settings-logo-actions">
                   <form
                     action={uploadBrandLogo}
                     className="settings-logo-upload"
@@ -930,40 +984,35 @@ export default async function AdminSettingsPage() {
                       />
                     </label>
 
-                    <button
-                      type="submit"
-                      className="settings-save"
-                      style={{
-                        marginTop: 10,
-                      }}
+                    <SettingsActionButton
+                      pendingText="جاري رفع الشعار..."
+                      style={{ marginTop: 10 }}
                     >
                       ⬆️ رفع الشعار
-                    </button>
+                    </SettingsActionButton>
                   </form>
 
                   <form
                     action={restoreDefaultLogo}
                   >
-                    <button
-                      type="submit"
+                    <SettingsActionButton
+                      pendingText="جاري الاستعادة..."
                       className="settings-secondary"
                     >
                       🐯 استعادة شعار النمر
-                    </button>
+                    </SettingsActionButton>
                   </form>
-                </div>
 
-                <div className="settings-current-logo">
-                  <span>
-                    الشعار الحالي
-                  </span>
-                  <strong>
-                    {platformLogoPath}
-                  </strong>
-                </div>
-              </div>
+            <div className="settings-current-logo">
+              <span>الشعار الحالي</span>
+              <strong>{platformLogoPath}</strong>
             </div>
+          </div>
+        </div>
 
+        <form action={saveGeneralSettings}>
+          <div className="settings-section">
+            <h3>🎨 بيانات وهوية المنصة</h3>
             <div
               className="settings-grid"
               style={{ marginTop: 15 }}
@@ -1109,12 +1158,11 @@ export default async function AdminSettingsPage() {
             </div>
           </div>
 
-          <button
-            type="submit"
-            className="settings-save"
+          <SettingsActionButton
+            pendingText="جاري حفظ الإعدادات..."
           >
             💾 حفظ إعدادات المنصة
-          </button>
+          </SettingsActionButton>
         </form>
 
         <div className="settings-section">
@@ -1187,15 +1235,12 @@ export default async function AdminSettingsPage() {
                   العضوية مفعلة
                 </label>
 
-                <button
-                  type="submit"
-                  className="settings-save"
-                  style={{
-                    width: "100%",
-                  }}
+                <SettingsActionButton
+                  pendingText="جاري حفظ العضوية..."
+                  style={{ width: "100%" }}
                 >
                   💾 حفظ العضوية
-                </button>
+                </SettingsActionButton>
               </form>
             ))}
           </div>
