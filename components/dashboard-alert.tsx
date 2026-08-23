@@ -44,7 +44,7 @@ export function DashboardAlert({
           background: "transparent",
           color: "#c8ccd3",
           cursor: "pointer",
-          fontSize: 18,
+          fontSize: 20,
           lineHeight: 1,
           padding: 4,
         }}
