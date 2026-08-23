@@ -53,7 +53,7 @@ function optionBiasLabel(
     case "put":
       return "PUT";
     default:
-      return "CALL + PUT";
+      return "غير محدد";
   }
 }
 
@@ -66,7 +66,7 @@ function optionBiasClass(
     case "put":
       return "put";
     default:
-      return "both";
+      return "unset";
   }
 }
 
@@ -857,10 +857,10 @@ export default async function ManageZonesPage() {
             border-color: rgba(255,112,126,.42);
           }
 
-          .option-bias-badge.both {
-            color: #ffe996;
-            background: rgba(216,170,25,.12);
-            border-color: rgba(244,211,94,.38);
+          .option-bias-badge.unset {
+            color: #c8ccd3;
+            background: rgba(170,174,181,.08);
+            border-color: rgba(170,174,181,.22);
           }
 
           .zone-symbol {
@@ -1350,7 +1350,7 @@ export default async function ManageZonesPage() {
                 </span>
                 <select
                   name="option_bias"
-                  defaultValue="both"
+                  defaultValue=""
                   style={inputStyle}
                 >
                   <option value="call">
@@ -1359,8 +1359,8 @@ export default async function ManageZonesPage() {
                   <option value="put">
                     🔴 PUT
                   </option>
-                  <option value="both">
-                    🟡 CALL + PUT
+                  <option value="">
+                    ⚪ غير محدد
                   </option>
                 </select>
               </label>
@@ -1863,7 +1863,7 @@ export default async function ManageZonesPage() {
                                 name="option_bias"
                                 defaultValue={
                                   zone.option_bias ||
-                                  "both"
+                                  ""
                                 }
                                 style={inputStyle}
                               >
@@ -1873,8 +1873,8 @@ export default async function ManageZonesPage() {
                                 <option value="put">
                                   🔴 PUT
                                 </option>
-                                <option value="both">
-                                  🟡 CALL + PUT
+                                <option value="">
+                                  ⚪ غير محدد
                                 </option>
                               </select>
                             </label>
