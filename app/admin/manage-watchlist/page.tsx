@@ -23,6 +23,7 @@ type WatchlistItem = {
     | "ready_entry"
     | "paused";
   important_level: string | null;
+  option_bias: "call" | "put" | null;
   note: string | null;
   is_visible: boolean;
   display_order: number;
@@ -84,6 +85,22 @@ function statusClass(
     default:
       return "watching";
   }
+}
+
+function optionBiasLabel(
+  value: WatchlistItem["option_bias"]
+) {
+  if (value === "call") return "CALL";
+  if (value === "put") return "PUT";
+  return "غير محدد";
+}
+
+function optionBiasClass(
+  value: WatchlistItem["option_bias"]
+) {
+  if (value === "call") return "call";
+  if (value === "put") return "put";
+  return "unset";
 }
 
 function formatDate(
@@ -152,6 +169,7 @@ export default async function ManageWatchlistPage() {
       company_name,
       watch_status,
       important_level,
+      option_bias,
       note,
       is_visible,
       display_order,
@@ -592,6 +610,71 @@ export default async function ManageWatchlistPage() {
             border-color: rgba(174,177,184,.22);
           }
 
+          .watch-signal-banner {
+            margin: 0 14px 10px;
+            padding: 11px 12px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border: 1px solid rgba(255,255,255,.10);
+            font-weight: 1000;
+          }
+
+          .watch-signal-banner.support {
+            color: #b7ffd0;
+            background: linear-gradient(135deg,rgba(24,116,60,.72),rgba(34,92,54,.38));
+            border-color: rgba(105,229,140,.42);
+          }
+
+          .watch-signal-banner.resistance {
+            color: #ffd0d0;
+            background: linear-gradient(135deg,rgba(132,36,43,.78),rgba(86,28,33,.44));
+            border-color: rgba(255,138,138,.46);
+          }
+
+          .watch-signal-banner.neutral {
+            color: #ffe996;
+            background: rgba(216,170,25,.07);
+            border-color: rgba(244,211,94,.24);
+          }
+
+          .watch-signal-banner strong {
+            font-size: 15px;
+            font-weight: 1000;
+          }
+
+          .watch-option-bias {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 78px;
+            padding: 6px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 1000;
+            border: 1px solid transparent;
+          }
+
+          .watch-option-bias.call {
+            color: #a8ffd0;
+            background: rgba(42,175,100,.14);
+            border-color: rgba(86,229,151,.42);
+          }
+
+          .watch-option-bias.put {
+            color: #ffc0c5;
+            background: rgba(205,67,80,.14);
+            border-color: rgba(255,112,126,.42);
+          }
+
+          .watch-option-bias.unset {
+            color: #c8ccd3;
+            background: rgba(170,174,181,.08);
+            border-color: rgba(170,174,181,.22);
+          }
+
           .watch-mini-content {
             padding: 0 14px 10px;
             flex: 1;
@@ -904,6 +987,19 @@ export default async function ManageWatchlistPage() {
               </label>
 
               <label>
+                <span>مناسب للعقد</span>
+                <select
+                  name="option_bias"
+                  defaultValue=""
+                  style={inputStyle}
+                >
+                  <option value="">⚪ غير محدد</option>
+                  <option value="call">🟢 CALL</option>
+                  <option value="put">🔴 PUT</option>
+                </select>
+              </label>
+
+              <label>
                 <span>المستوى المهم</span>
                 <input
                   name="important_level"
@@ -1061,11 +1157,44 @@ export default async function ManageWatchlistPage() {
                     </span>
                   </div>
 
+                  <div
+                    className={`watch-signal-banner ${
+                      item.watch_status === "near_support"
+                        ? "support"
+                        : item.watch_status === "near_resistance"
+                          ? "resistance"
+                          : "neutral"
+                    }`}
+                  >
+                    <strong>
+                      {item.watch_status === "near_support"
+                        ? "🟢 قرب منطقة الدعم"
+                        : item.watch_status === "near_resistance"
+                          ? "🔴 قرب منطقة المقاومة"
+                          : `${statusEmoji(item.watch_status)} ${statusLabel(item.watch_status)}`}
+                    </strong>
+
+                    <span
+                      className={`watch-option-bias ${optionBiasClass(
+                        item.option_bias
+                      )}`}
+                    >
+                      مناسب {optionBiasLabel(item.option_bias)}
+                    </span>
+                  </div>
+
                   <div className="watch-mini-content">
                     <div className="watch-mini-level">
                       <span>المستوى المهم</span>
                       <strong>
                         {item.important_level || "—"}
+                      </strong>
+                    </div>
+
+                    <div className="watch-mini-level">
+                      <span>مناسب للعقد</span>
+                      <strong>
+                        {optionBiasLabel(item.option_bias)}
                       </strong>
                     </div>
 
@@ -1227,6 +1356,21 @@ export default async function ManageWatchlistPage() {
                               <option value="paused">
                                 إيقاف المراقبة
                               </option>
+                            </select>
+                          </label>
+
+                          <label>
+                            <span>مناسب للعقد</span>
+                            <select
+                              name="option_bias"
+                              defaultValue={
+                                item.option_bias || ""
+                              }
+                              style={inputStyle}
+                            >
+                              <option value="">⚪ غير محدد</option>
+                              <option value="call">🟢 CALL</option>
+                              <option value="put">🔴 PUT</option>
                             </select>
                           </label>
 
