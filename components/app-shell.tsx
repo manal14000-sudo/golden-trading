@@ -1,1060 +1,781 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import {
-  useEffect,
-  useState,
-} from "react";
+import { useMemo, useState } from "react";
 
-import { LogoutButton } from "./logout-button";
+function num(value: string) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
 
-type Props = {
-  name: string;
-  role: "trainee" | "admin";
+function money(value: number, currency = "$") {
+  if (!Number.isFinite(value)) return "—";
+  return `${currency}${value.toLocaleString("en-US", {
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+type ToolCardProps = {
+  icon: string;
+  title: string;
+  description: string;
   children: React.ReactNode;
 };
 
-type NavItem = {
-  key: string;
-  href: string;
-  icon: string;
-  label: string;
-};
-
-const adminItems: NavItem[] = [
-  {
-    key: "admin-home",
-    href: "/admin",
-    icon: "⌂",
-    label: "لوحة المدربة",
-  },
-  {
-    key: "admin-trades",
-    href: "/admin/manage-trades",
-    icon: "🚀",
-    label: "إدارة الصفقات",
-  },
-  {
-    key: "admin-watchlist",
-    href: "/admin/manage-watchlist",
-    icon: "◉",
-    label: "إدارة المراقبة",
-  },
-  {
-    key: "admin-zones",
-    href: "/admin/manage-zones",
-    icon: "📍",
-    label: "إدارة المناطق",
-  },
-  {
-    key: "admin-alerts",
-    href: "/admin#alerts",
-    icon: "🔔",
-    label: "إرسال التنبيهات",
-  },
-  {
-    key: "admin-insights",
-    href: "/admin/manage-lights",
-    icon: "✨",
-    label: "إدارة الإضاءات",
-  },
-  {
-    key: "admin-academy",
-    href: "/admin#academy",
-    icon: "▣",
-    label: "إدارة الأكاديمية",
-  },
-  {
-    key: "admin-magazine",
-    href: "/admin/manage-magazine",
-    icon: "📰",
-    label: "إدارة المجلة",
-  },
-  {
-    key: "admin-attachments",
-    href: "/admin/attachments",
-    icon: "📎",
-    label: "الملحقات",
-  },
-  {
-    key: "admin-members",
-    href: "/admin/members",
-    icon: "👥",
-    label: "الأعضاء",
-  },
-  {
-    key: "admin-favorites",
-    href: "/admin/favorites",
-    icon: "⭐",
-    label: "المفضلة",
-  },
-  {
-    key: "admin-elite",
-    href: "/admin/elite-companies",
-    icon: "🏆",
-    label: "قائمة النخبة",
-  },
-  {
-    key: "admin-sharia",
-    href: "/admin/sharia-filter",
-    icon: "☪️",
-    label: "فلتر شرعية الأسهم",
-  },
-  {
-    key: "admin-archive",
-    href: "/admin/archive",
-    icon: "🗂️",
-    label: "الأرشيف",
-  },
-  {
-    key: "admin-reports",
-    href: "/admin#reports",
-    icon: "▰",
-    label: "التقارير",
-  },
-  {
-    key: "admin-settings",
-    href: "/admin#settings",
-    icon: "⚙️",
-    label: "الإعدادات",
-  },
-];
-
-const traineeItems: NavItem[] = [
-  {
-    key: "trainee-home",
-    href: "/dashboard",
-    icon: "⌂",
-    label: "الرئيسية",
-  },
-  {
-    key: "trainee-trading",
-    href: "/dashboard#trading",
-    icon: "📈",
-    label: "التداول",
-  },
-  {
-    key: "trainee-watchlist",
-    href: "/dashboard#watchlist",
-    icon: "◉",
-    label: "قائمة المراقبة",
-  },
-  {
-    key: "trainee-zones",
-    href: "/dashboard#zones",
-    icon: "📍",
-    label: "المناطق",
-  },
-  {
-    key: "trainee-alerts",
-    href: "/dashboard#alerts",
-    icon: "🔔",
-    label: "التنبيهات",
-  },
-  {
-    key: "trainee-insights",
-    href: "/dashboard#insights",
-    icon: "✨",
-    label: "الإضاءات",
-  },
-  {
-    key: "trainee-academy",
-    href: "/dashboard#academy",
-    icon: "🎓",
-    label: "الأكاديمية",
-  },
-  {
-    key: "trainee-magazine",
-    href: "/dashboard#magazine",
-    icon: "📰",
-    label: "المجلة",
-  },
-  {
-    key: "trainee-favorites",
-    href: "/dashboard/favorites",
-    icon: "⭐",
-    label: "المفضلة",
-  },
-  {
-    key: "trainee-elite",
-    href: "/dashboard/elite-companies",
-    icon: "🏆",
-    label: "قائمة النخبة",
-  },
-  {
-    key: "trainee-sharia",
-    href: "/dashboard/sharia-filter",
-    icon: "☪️",
-    label: "فلتر شرعية الأسهم",
-  },
-  {
-    key: "trainee-archive",
-    href: "/dashboard/archive",
-    icon: "🗂️",
-    label: "الأرشيف",
-  },
-  {
-    key: "trainee-attachments",
-    href: "/dashboard#attachments",
-    icon: "📎",
-    label: "الملحقات",
-  },
-];
-
-export function AppShell({
-  name,
-  role,
+function ToolCard({
+  icon,
+  title,
+  description,
   children,
-}: Props) {
-  const pathname = usePathname();
+}: ToolCardProps) {
+  return (
+    <article className="attachment-tool-card">
+      <div className="attachment-tool-head">
+        <span className="attachment-tool-icon">{icon}</span>
+        <div>
+          <h3>{title}</h3>
+          <p>{description}</p>
+        </div>
+      </div>
+      <div className="attachment-tool-body">{children}</div>
+    </article>
+  );
+}
 
-  const isAdmin = role === "admin";
+function Result({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="attachment-result">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
 
-  const items = isAdmin
-    ? adminItems
-    : traineeItems;
+export function AttachmentsTools() {
+  const [oldContracts, setOldContracts] = useState("");
+  const [oldContractPrice, setOldContractPrice] = useState("");
+  const [newContracts, setNewContracts] = useState("");
+  const [newContractPrice, setNewContractPrice] = useState("");
 
-  const [menuOpen, setMenuOpen] =
-    useState(false);
+  const contractAverage = useMemo(() => {
+    const q1 = num(oldContracts);
+    const p1 = num(oldContractPrice);
+    const q2 = num(newContracts);
+    const p2 = num(newContractPrice);
+    const total = q1 + q2;
+    return total > 0 ? (q1 * p1 + q2 * p2) / total : 0;
+  }, [oldContracts, oldContractPrice, newContracts, newContractPrice]);
 
-  const [activeItem, setActiveItem] =
-    useState(
-      isAdmin
-        ? "admin-home"
-        : "trainee-home"
-    );
+  const [sar, setSar] = useState("");
+  const [usd, setUsd] = useState("");
+  const SAR_PER_USD = 3.75;
 
-  useEffect(() => {
-    setMenuOpen(false);
+  const [entryPrice, setEntryPrice] = useState("");
+  const [exitPrice, setExitPrice] = useState("");
+  const [quantity, setQuantity] = useState("");
 
-    if (pathname === "/admin") {
-      setActiveItem("admin-home");
-      return;
-    }
+  const pnl = useMemo(() => {
+    const entry = num(entryPrice);
+    const exit = num(exitPrice);
+    const qty = num(quantity);
+    const profit = (exit - entry) * qty;
+    const cost = entry * qty;
+    const percent = cost > 0 ? (profit / cost) * 100 : 0;
+    return { profit, percent };
+  }, [entryPrice, exitPrice, quantity]);
 
-    if (
-      pathname === "/admin/manage-trades" ||
-      pathname.startsWith("/admin/manage-trades/")
-    ) {
-      setActiveItem("admin-trades");
-      return;
-    }
+  const [oldShares, setOldShares] = useState("");
+  const [oldSharePrice, setOldSharePrice] = useState("");
+  const [newShares, setNewShares] = useState("");
+  const [newSharePrice, setNewSharePrice] = useState("");
 
-    if (
-      pathname === "/admin/members" ||
-      pathname.startsWith("/admin/members/")
-    ) {
-      setActiveItem("admin-members");
-      return;
-    }
+  const shareAverage = useMemo(() => {
+    const q1 = num(oldShares);
+    const p1 = num(oldSharePrice);
+    const q2 = num(newShares);
+    const p2 = num(newSharePrice);
+    const total = q1 + q2;
+    return total > 0 ? (q1 * p1 + q2 * p2) / total : 0;
+  }, [oldShares, oldSharePrice, newShares, newSharePrice]);
 
-    if (
-      pathname === "/admin/manage-zones" ||
-      pathname.startsWith("/admin/manage-zones/")
-    ) {
-      setActiveItem("admin-zones");
-      return;
-    }
+  const [targetEntry, setTargetEntry] = useState("");
+  const [targetPercent, setTargetPercent] = useState("");
 
-    if (
-      pathname === "/admin/manage-watchlist" ||
-      pathname.startsWith("/admin/manage-watchlist/")
-    ) {
-      setActiveItem("admin-watchlist");
-      return;
-    }
+  const targetPrice = useMemo(() => {
+    const entry = num(targetEntry);
+    const percent = num(targetPercent);
+    return entry > 0 ? entry * (1 + percent / 100) : 0;
+  }, [targetEntry, targetPercent]);
 
-    if (
-      pathname === "/admin/manage-magazine" ||
-      pathname.startsWith("/admin/manage-magazine/")
-    ) {
-      setActiveItem("admin-magazine");
-      return;
-    }
+  const [capital, setCapital] = useState("");
+  const [riskPercent, setRiskPercent] = useState("");
+  const [financialEntry, setFinancialEntry] = useState("");
+  const [financialStop, setFinancialStop] = useState("");
 
-    if (
-      pathname === "/admin/manage-lights" ||
-      pathname.startsWith("/admin/manage-lights/")
-    ) {
-      setActiveItem("admin-insights");
-      return;
-    }
-
-    if (
-      pathname === "/admin/favorites" ||
-      pathname.startsWith("/admin/favorites/")
-    ) {
-      setActiveItem("admin-favorites");
-      return;
-    }
-
-    if (
-      pathname === "/admin/elite-companies" ||
-      pathname.startsWith("/admin/elite-companies/")
-    ) {
-      setActiveItem("admin-elite");
-      return;
-    }
-
-    if (
-      pathname === "/admin/sharia-filter" ||
-      pathname.startsWith("/admin/sharia-filter/")
-    ) {
-      setActiveItem("admin-sharia");
-      return;
-    }
-
-    if (
-      pathname === "/admin/archive" ||
-      pathname.startsWith("/admin/archive/")
-    ) {
-      setActiveItem("admin-archive");
-      return;
-    }
-
-    if (
-      pathname === "/admin/attachments" ||
-      pathname.startsWith("/admin/attachments/")
-    ) {
-      setActiveItem("admin-attachments");
-      return;
-    }
-
-    if (pathname === "/dashboard") {
-      setActiveItem("trainee-home");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/favorites" ||
-      pathname.startsWith("/dashboard/favorites/")
-    ) {
-      setActiveItem("trainee-favorites");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/elite-companies" ||
-      pathname.startsWith("/dashboard/elite-companies/")
-    ) {
-      setActiveItem("trainee-elite");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/sharia-filter" ||
-      pathname.startsWith("/dashboard/sharia-filter/")
-    ) {
-      setActiveItem("trainee-sharia");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/archive" ||
-      pathname.startsWith("/dashboard/archive/")
-    ) {
-      setActiveItem("trainee-archive");
-    }
-  }, [pathname]);
-
-  function selectItem(key: string) {
-    setActiveItem(key);
-
-    if (
-      typeof window !== "undefined" &&
-      window.innerWidth <= 900
-    ) {
-      setMenuOpen(false);
-    }
-  }
+  const financial = useMemo(() => {
+    const cap = num(capital);
+    const risk = num(riskPercent);
+    const entry = num(financialEntry);
+    const stop = num(financialStop);
+    const riskAmount = cap * (risk / 100);
+    const riskPerUnit = Math.abs(entry - stop);
+    const units =
+      riskPerUnit > 0 ? Math.floor(riskAmount / riskPerUnit) : 0;
+    const positionValue = units * entry;
+    return { riskAmount, units, positionValue };
+  }, [capital, riskPercent, financialEntry, financialStop]);
 
   return (
-    <div className="gt-shell">
+    <section className="attachments-tools">
       <style>{`
-        .gt-shell {
-          min-height: 100vh;
-          background:
-            radial-gradient(
-              circle at 85% 10%,
-              rgba(216,170,25,.08),
-              transparent 28%
-            ),
-            #090b0f;
-          color: #fff;
+        .attachments-tools {
+          width: 100%;
           direction: rtl;
         }
 
-        .gt-sidebar {
-          position: fixed;
-          top: 0;
-          right: 0;
-          bottom: 0;
-          width: 285px;
-          z-index: 60;
-          overflow-y: auto;
-          padding: 18px 14px;
-          box-sizing: border-box;
+        .attachments-tools-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 14px;
+        }
 
+        .attachment-tool-card {
+          border: 1px solid rgba(216, 170, 25, .22);
+          border-radius: 16px;
+          background: linear-gradient(180deg, #14161b, #0e1014);
+          padding: 17px;
+          min-width: 0;
+          box-shadow: 0 10px 28px rgba(0,0,0,.16);
+        }
+
+        .attachment-tool-head {
+          display: flex;
+          align-items: flex-start;
+          gap: 11px;
+          padding-bottom: 13px;
+          margin-bottom: 13px;
+          border-bottom: 1px solid rgba(255,255,255,.06);
+        }
+
+        .attachment-tool-icon {
+          width: 42px;
+          height: 42px;
+          flex: 0 0 42px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 12px;
+          background: rgba(216,170,25,.09);
+          border: 1px solid rgba(216,170,25,.22);
+          font-size: 21px;
+        }
+
+        .attachment-tool-head h3 {
+          margin: 0;
+          color: #f4d35e;
+          font-size: 17px;
+        }
+
+        .attachment-tool-head p {
+          margin: 5px 0 0;
+          color: #969ba5;
+          font-size: 11px;
+          line-height: 1.6;
+        }
+
+        .attachment-tool-body {
+          display: grid;
+          gap: 10px;
+        }
+
+        .attachment-field {
+          display: grid;
+          gap: 6px;
+          color: #d7dae0;
+          font-size: 12px;
+          font-weight: 700;
+        }
+
+        .attachment-input {
+          width: 100%;
+          box-sizing: border-box;
+          min-height: 40px;
+          border-radius: 9px;
+          border: 1px solid #3c3f46;
+          background: #0b0d11;
+          color: #fff;
+          padding: 9px 11px;
+          outline: none;
+        }
+
+        .attachment-input:focus {
+          border-color: #c9a94e;
+          box-shadow: 0 0 0 2px rgba(201,169,78,.10);
+        }
+
+        .attachment-two-cols {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 9px;
+        }
+
+        .currency-converter {
+          display: grid;
+          gap: 10px;
+        }
+
+        .currency-box {
+          padding: 12px;
+          border-radius: 12px;
+          border: 1px solid rgba(216,170,25,.16);
           background:
             linear-gradient(
               180deg,
-              rgba(18,19,22,.98),
-              rgba(9,10,13,.98)
+              rgba(255,255,255,.025),
+              rgba(255,255,255,.012)
             );
-
-          border-left:
-            1px solid rgba(216,170,25,.22);
-
-          box-shadow:
-            -8px 0 30px rgba(0,0,0,.28);
-
-          transition:
-            transform .25s ease,
-            box-shadow .25s ease;
         }
 
-        .gt-brand {
+        .currency-box-head {
           display: flex;
           align-items: center;
-          gap: 12px;
-          padding: 5px 5px 18px;
+          gap: 9px;
           margin-bottom: 10px;
-
-          border-bottom:
-            1px solid rgba(216,170,25,.16);
         }
 
-        .gt-brand-logo {
-          width: 64px;
-          height: 64px;
-          object-fit: contain;
-          flex-shrink: 0;
-
-          border-radius: 50%;
-          border:
-            1px solid rgba(216,170,25,.45);
-
-          box-shadow:
-            0 0 18px rgba(216,170,25,.14);
-        }
-
-        .gt-brand h1 {
-          margin: 0;
-          color: #f4d35e;
-          font-size: 21px;
-          line-height: 1.3;
-        }
-
-        .gt-brand small {
-          display: block;
-          margin-top: 5px;
-          color: #c7c8cc;
-          font-size: 12px;
-        }
-
-        .gt-role-switch {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 8px;
-          margin: 12px 0 18px;
-        }
-
-        .gt-role-link {
-          min-height: 42px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 8px 10px;
-          box-sizing: border-box;
-
-          color: #d7d7d7;
-          text-decoration: none;
-          text-align: center;
-          font-size: 13px;
-          font-weight: 800;
-
+        .currency-flag {
+          width: 34px;
+          height: 34px;
           border-radius: 10px;
-          border:
-            1px solid rgba(216,170,25,.35);
-
-          background:
-            rgba(216,170,25,.035);
-
-          transition:
-            transform .14s ease,
-            color .18s ease,
-            background .18s ease,
-            border-color .18s ease,
-            box-shadow .18s ease;
-        }
-
-        .gt-role-link:hover {
-          color: #ffe56c;
-          background:
-            rgba(216,170,25,.10);
-          border-color:
-            rgba(244,211,94,.75);
-          transform: translateY(-1px);
-        }
-
-        .gt-role-link:active {
-          transform: scale(.97);
-        }
-
-        .gt-role-link.gt-role-active {
-          color: #15120a;
-          background:
-            linear-gradient(
-              135deg,
-              #c99508,
-              #f4d35e
-            );
-
-          border-color: #f4d35e;
-
-          box-shadow:
-            0 0 20px
-            rgba(216,170,25,.20);
-        }
-
-        .gt-nav-title {
-          margin: 7px 10px 9px;
-          color: #777b84;
-          font-size: 11px;
-          font-weight: 800;
-        }
-
-        .gt-nav {
-          display: grid;
-          gap: 5px;
-        }
-
-        .gt-nav-link {
-          position: relative;
-
-          display: flex;
-          align-items: center;
-          gap: 11px;
-
-          width: 100%;
-          min-height: 46px;
-          padding: 9px 12px;
-          box-sizing: border-box;
-
-          color: #e8e8e8;
-          text-decoration: none;
-
-          border-radius: 10px;
-          border:
-            1px solid transparent;
-
-          background: transparent;
-
-          cursor: pointer;
-
-          transition:
-            color .18s ease,
-            background .18s ease,
-            border-color .18s ease,
-            transform .12s ease,
-            box-shadow .18s ease;
-        }
-
-        .gt-nav-link::before {
-          content: "";
-          position: absolute;
-          right: 0;
-          top: 25%;
-          bottom: 25%;
-          width: 3px;
-
-          border-radius: 5px;
-
-          background: transparent;
-
-          transition:
-            background .18s ease,
-            box-shadow .18s ease;
-        }
-
-        .gt-nav-link:hover {
-          color: #f4d35e;
-
-          background:
-            rgba(216,170,25,.075);
-
-          border-color:
-            rgba(216,170,25,.20);
-
-          transform:
-            translateX(-2px);
-
-          box-shadow:
-            0 5px 18px
-            rgba(0,0,0,.12);
-        }
-
-        .gt-nav-link:hover::before {
-          background:
-            rgba(244,211,94,.58);
-        }
-
-        .gt-nav-link:active {
-          transform:
-            translateX(-1px)
-            scale(.98);
-        }
-
-        .gt-nav-link.gt-active {
-          color: #f4d35e;
-
-          background:
-            linear-gradient(
-              90deg,
-              rgba(216,170,25,.04),
-              rgba(216,170,25,.14)
-            );
-
-          border-color:
-            rgba(244,211,94,.40);
-
-          box-shadow:
-            inset 0 0 16px
-            rgba(216,170,25,.035);
-        }
-
-        .gt-nav-link.gt-active::before {
-          background: #f4d35e;
-
-          box-shadow:
-            0 0 10px
-            rgba(244,211,94,.55);
-        }
-
-        .gt-nav-icon {
-          width: 25px;
-          flex: 0 0 25px;
           display: inline-flex;
-          justify-content: center;
           align-items: center;
-
-          font-size: 18px;
-
-          transition:
-            transform .18s ease,
-            filter .18s ease;
+          justify-content: center;
+          background: rgba(216,170,25,.07);
+          border: 1px solid rgba(216,170,25,.16);
+          font-size: 19px;
         }
 
-        .gt-nav-link:hover
-        .gt-nav-icon {
-          transform: scale(1.11);
-          filter: brightness(1.18);
+        .currency-box-head strong {
+          display: block;
+          color: #f2f3f5;
+          font-size: 13px;
         }
 
-        .gt-nav-text {
-          font-size: 14px;
+        .currency-box-head small {
+          display: block;
+          margin-top: 2px;
+          color: #8f949d;
+          font-size: 10px;
           font-weight: 800;
         }
 
-        .gt-side-card {
-          margin-top: 20px;
-          padding: 14px;
-
-          border-radius: 12px;
-
-          border:
-            1px solid rgba(216,170,25,.20);
-
-          background:
-            rgba(255,255,255,.025);
-        }
-
-        .gt-side-card strong {
-          color: #f4d35e;
-        }
-
-        .gt-side-card p {
-          margin: 7px 0 0;
-          color: #94979f;
-          line-height: 1.7;
-          font-size: 12px;
-        }
-
-        .gt-content {
-          min-height: 100vh;
-          margin-right: 285px;
-
-          transition:
-            margin-right .25s ease;
-        }
-
-        .gt-topbar {
-          position: sticky;
-          top: 0;
-          z-index: 40;
-
-          min-height: 72px;
-          padding: 12px 22px;
-
+        .currency-input-wrap {
           display: flex;
           align-items: center;
-          gap: 15px;
-
-          box-sizing: border-box;
-
-          background:
-            rgba(10,11,14,.88);
-
-          backdrop-filter: blur(14px);
-
-          border-bottom:
-            1px solid rgba(216,170,25,.16);
-        }
-
-        .gt-mobile-menu {
-          display: none;
-
-          width: 44px;
-          height: 44px;
-
-          align-items: center;
-          justify-content: center;
-
+          gap: 8px;
+          min-height: 46px;
+          padding: 0 11px;
           border-radius: 10px;
-
-          border:
-            1px solid rgba(216,170,25,.42);
-
-          background:
-            rgba(216,170,25,.07);
-
-          color: #f4d35e;
-
-          font-size: 23px;
-          cursor: pointer;
-
-          transition:
-            transform .13s ease,
-            background .18s ease,
-            border-color .18s ease;
+          border: 1px solid #3c3f46;
+          background: #090b0f;
         }
 
-        .gt-mobile-menu:hover {
-          background:
-            rgba(216,170,25,.15);
-
-          border-color: #f4d35e;
+        .currency-input-wrap:focus-within {
+          border-color: #c9a94e;
+          box-shadow: 0 0 0 2px rgba(201,169,78,.10);
         }
 
-        .gt-mobile-menu:active {
-          transform: scale(.94);
-        }
-
-        .gt-user {
+        .currency-input {
+          flex: 1;
           min-width: 0;
-        }
-
-        .gt-user strong {
-          display: block;
+          border: 0;
+          outline: none;
+          background: transparent;
           color: #fff;
-          font-size: 15px;
-
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
+          font-size: 18px;
+          font-weight: 900;
+          direction: ltr;
         }
 
-        .gt-user-role {
-          margin-top: 3px;
-          font-size: 12px;
-          font-weight: 800;
-        }
-
-        .gt-user-role.admin {
+        .currency-input-wrap > span {
           color: #f4d35e;
+          font-size: 14px;
+          font-weight: 900;
         }
 
-        .gt-user-role.trainee {
-          color: #69e58c;
+        .currency-swap {
+          width: 42px;
+          height: 42px;
+          margin: -3px auto;
+          border-radius: 50%;
+          border: 1px solid rgba(244,211,94,.34);
+          background:
+            linear-gradient(
+              180deg,
+              rgba(244,211,94,.14),
+              rgba(216,170,25,.06)
+            );
+          color: #f4d35e;
+          font-size: 22px;
+          font-weight: 900;
+          cursor: pointer;
+          transition:
+            transform .15s ease,
+            background .18s ease,
+            box-shadow .18s ease;
         }
 
-        .gt-logout {
-          margin-right: auto;
-          flex-shrink: 0;
+        .currency-swap:hover {
+          transform: rotate(180deg);
+          background: rgba(244,211,94,.16);
+          box-shadow: 0 0 16px rgba(244,211,94,.12);
         }
 
-        .gt-page-content {
-          width: 100%;
-          min-width: 0;
+        .currency-rate {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 10px 11px;
+          border-radius: 10px;
+          background: rgba(105,229,140,.045);
+          border: 1px solid rgba(105,229,140,.15);
         }
 
-        .gt-overlay {
-          display: none;
+        .currency-rate span {
+          color: #9fa4ad;
+          font-size: 10px;
         }
 
-        @media (max-width: 1100px) {
-          .gt-sidebar {
-            width: 260px;
-          }
-
-          .gt-content {
-            margin-right: 260px;
-          }
-
-          .gt-brand h1 {
-            font-size: 18px;
-          }
+        .currency-rate strong {
+          color: #8ff0aa;
+          font-size: 12px;
+          direction: ltr;
         }
 
-        @media (max-width: 900px) {
-          .gt-sidebar {
-            width: min(86vw, 310px);
+        .attachment-result {
+          margin-top: 2px;
+          padding: 11px 12px;
+          border-radius: 10px;
+          border: 1px solid rgba(216,170,25,.18);
+          background: rgba(216,170,25,.055);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
 
-            transform:
-              translateX(105%);
+        .attachment-result span {
+          color: #aaaeb7;
+          font-size: 11px;
+        }
 
-            box-shadow:
-              -12px 0 35px
-              rgba(0,0,0,.5);
-          }
+        .attachment-result strong {
+          color: #f4d35e;
+          font-size: 16px;
+          direction: ltr;
+        }
 
-          .gt-sidebar.gt-open {
-            transform:
-              translateX(0);
-          }
+        .attachment-note {
+          color: #777d87;
+          font-size: 10px;
+          line-height: 1.6;
+          margin: 0;
+        }
 
-          .gt-content {
-            margin-right: 0;
-          }
-
-          .gt-mobile-menu {
-            display: inline-flex;
-          }
-
-          .gt-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 50;
-
-            background:
-              rgba(0,0,0,.58);
-
-            backdrop-filter:
-              blur(2px);
-
-            cursor: pointer;
-          }
-
-          .gt-overlay.gt-show {
-            display: block;
-          }
-
-          .gt-topbar {
-            padding:
-              10px 14px;
+        @media (max-width: 1150px) {
+          .attachments-tools-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
           }
         }
 
-        @media (max-width: 600px) {
-          .gt-topbar {
-            min-height: 66px;
-            gap: 10px;
+        @media (max-width: 700px) {
+          .attachments-tools-grid {
+            grid-template-columns: 1fr;
           }
+        }
 
-          .gt-user strong {
-            max-width: 155px;
-            font-size: 13px;
-          }
-
-          .gt-user-role {
-            font-size: 11px;
-          }
-
-          .gt-mobile-menu {
-            width: 40px;
-            height: 40px;
-          }
-
-          .gt-brand-logo {
-            width: 58px;
-            height: 58px;
-          }
-
-          .gt-role-switch {
-            grid-template-columns:
-              1fr;
+        @media (max-width: 430px) {
+          .attachment-two-cols {
+            grid-template-columns: 1fr;
           }
         }
       `}</style>
 
-      <div
-        className={
-          menuOpen
-            ? "gt-overlay gt-show"
-            : "gt-overlay"
-        }
-        onClick={() =>
-          setMenuOpen(false)
-        }
-        aria-hidden="true"
-      />
-
-      <aside
-        className={
-          menuOpen
-            ? "gt-sidebar gt-open"
-            : "gt-sidebar"
-        }
-      >
-        <div className="gt-brand">
-          <Image
-            src="/tiger-logo.png"
-            width={64}
-            height={64}
-            alt="شعار التداول الذهبي"
-            className="gt-brand-logo"
-            priority
+      <div className="attachments-tools-grid">
+        <ToolCard
+          icon="🧾"
+          title="تعديل متوسط العقود"
+          description="احسبي متوسط سعر العقد بعد إضافة عقود جديدة."
+        >
+          <div className="attachment-two-cols">
+            <label className="attachment-field">
+              عدد العقود الحالية
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="1"
+                value={oldContracts}
+                onChange={(e) => setOldContracts(e.target.value)}
+                placeholder="مثال: 5"
+              />
+            </label>
+            <label className="attachment-field">
+              متوسط السعر الحالي
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={oldContractPrice}
+                onChange={(e) => setOldContractPrice(e.target.value)}
+                placeholder="2.20"
+              />
+            </label>
+            <label className="attachment-field">
+              العقود الجديدة
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="1"
+                value={newContracts}
+                onChange={(e) => setNewContracts(e.target.value)}
+                placeholder="مثال: 3"
+              />
+            </label>
+            <label className="attachment-field">
+              سعر العقود الجديدة
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={newContractPrice}
+                onChange={(e) => setNewContractPrice(e.target.value)}
+                placeholder="1.70"
+              />
+            </label>
+          </div>
+          <Result
+            label="المتوسط الجديد"
+            value={contractAverage ? money(contractAverage) : "—"}
           />
+        </ToolCard>
 
-          <div>
-            <h1>
-              التداول الذهبي
-            </h1>
+        <ToolCard
+          icon="💱"
+          title="حاسبة الريال والدولار"
+          description="تحويل فوري في الاتجاهين: ريال ↔ دولار."
+        >
+          <div className="currency-converter">
+            <div className="currency-box">
+              <div className="currency-box-head">
+                <span className="currency-flag">🇸🇦</span>
+                <div>
+                  <strong>الريال السعودي</strong>
+                  <small>SAR</small>
+                </div>
+              </div>
 
-            <small>
-              تعلّم • تداول • احتراف
-            </small>
-          </div>
-        </div>
+              <div className="currency-input-wrap">
+                <input
+                  className="currency-input"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={sar}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setSar(value);
+                    setUsd(
+                      value
+                        ? (num(value) / SAR_PER_USD).toFixed(2)
+                        : ""
+                    );
+                  }}
+                  placeholder="0.00"
+                />
+                <span>ر.س</span>
+              </div>
+            </div>
 
-        {isAdmin ? (
-          <div className="gt-role-switch">
-            <Link
-              href="/dashboard"
-              className="gt-role-link"
-              onClick={() =>
-                setMenuOpen(false)
-              }
+            <button
+              type="button"
+              className="currency-swap"
+              onClick={() => {
+                const currentSar = sar;
+                const currentUsd = usd;
+                setSar(currentUsd);
+                setUsd(currentSar);
+              }}
+              title="تبديل القيم"
+              aria-label="تبديل القيم"
             >
-              واجهة المتدربة
-            </Link>
+              ⇄
+            </button>
 
-            <Link
-              href="/admin"
-              className="gt-role-link gt-role-active"
-              onClick={() =>
-                setMenuOpen(false)
-              }
-            >
-              لوحة المدربة
-            </Link>
-          </div>
-        ) : null}
+            <div className="currency-box">
+              <div className="currency-box-head">
+                <span className="currency-flag">🇺🇸</span>
+                <div>
+                  <strong>الدولار الأمريكي</strong>
+                  <small>USD</small>
+                </div>
+              </div>
 
-        <div className="gt-nav-title">
-          القائمة الرئيسية
-        </div>
+              <div className="currency-input-wrap">
+                <input
+                  className="currency-input"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={usd}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setUsd(value);
+                    setSar(
+                      value
+                        ? (num(value) * SAR_PER_USD).toFixed(2)
+                        : ""
+                    );
+                  }}
+                  placeholder="0.00"
+                />
+                <span>$</span>
+              </div>
+            </div>
 
-        <nav className="gt-nav">
-          {items.map((item) => {
-            const active =
-              activeItem === item.key;
-
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                className={
-                  active
-                    ? "gt-nav-link gt-active"
-                    : "gt-nav-link"
-                }
-                aria-current={
-                  active
-                    ? "page"
-                    : undefined
-                }
-                onClick={() =>
-                  selectItem(item.key)
-                }
-              >
-                <span className="gt-nav-icon">
-                  {item.icon}
-                </span>
-
-                <span className="gt-nav-text">
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="gt-side-card">
-          <strong>
-            {isAdmin
-              ? "🐯 حساب المدربة"
-              : "💎 العضوية الذهبية"}
-          </strong>
-
-          <p>
-            {isAdmin
-              ? "لديك صلاحيات إدارة المنصة والمحتوى والعضويات."
-              : "حساب متدربة نشط في التداول الذهبي."}
-          </p>
-        </div>
-      </aside>
-
-      <main className="gt-content">
-        <header className="gt-topbar">
-          <button
-            type="button"
-            className="gt-mobile-menu"
-            onClick={() =>
-              setMenuOpen(
-                (current) =>
-                  !current
-              )
-            }
-            aria-label={
-              menuOpen
-                ? "إغلاق القائمة"
-                : "فتح القائمة"
-            }
-            aria-expanded={menuOpen}
-          >
-            {menuOpen ? "✕" : "☰"}
-          </button>
-
-          <div className="gt-user">
-            <strong>
-              مرحبًا، {name}
-            </strong>
-
-            <div
-              className={
-                isAdmin
-                  ? "gt-user-role admin"
-                  : "gt-user-role trainee"
-              }
-            >
-              {isAdmin
-                ? "المدربة / الإدارة"
-                : "عضوة نشطة"}
+            <div className="currency-rate">
+              <span>سعر التحويل المعتمد</span>
+              <strong>1 USD = 3.75 SAR</strong>
             </div>
           </div>
+        </ToolCard>
 
-          <div className="gt-logout">
-            <LogoutButton />
+        <ToolCard
+          icon="📈"
+          title="الربح والخسارة"
+          description="احسبي نتيجة الصفقة بالقيمة والنسبة."
+        >
+          <div className="attachment-two-cols">
+            <label className="attachment-field">
+              سعر الدخول
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={entryPrice}
+                onChange={(e) => setEntryPrice(e.target.value)}
+                placeholder="100"
+              />
+            </label>
+            <label className="attachment-field">
+              سعر الخروج
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={exitPrice}
+                onChange={(e) => setExitPrice(e.target.value)}
+                placeholder="110"
+              />
+            </label>
           </div>
-        </header>
+          <label className="attachment-field">
+            الكمية
+            <input
+              className="attachment-input"
+              type="number"
+              min="0"
+              step="1"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              placeholder="10"
+            />
+          </label>
+          <Result label="الربح / الخسارة" value={money(pnl.profit)} />
+          <Result
+            label="النسبة"
+            value={`${pnl.percent.toFixed(2)}%`}
+          />
+        </ToolCard>
 
-        <div className="gt-page-content">
-          {children}
-        </div>
-      </main>
-    </div>
+        <ToolCard
+          icon="📊"
+          title="متوسط الأسهم"
+          description="احسبي متوسط تكلفة السهم بعد تعزيز الكمية."
+        >
+          <div className="attachment-two-cols">
+            <label className="attachment-field">
+              الأسهم الحالية
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="1"
+                value={oldShares}
+                onChange={(e) => setOldShares(e.target.value)}
+                placeholder="100"
+              />
+            </label>
+            <label className="attachment-field">
+              متوسط السعر الحالي
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={oldSharePrice}
+                onChange={(e) => setOldSharePrice(e.target.value)}
+                placeholder="25"
+              />
+            </label>
+            <label className="attachment-field">
+              الأسهم الجديدة
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="1"
+                value={newShares}
+                onChange={(e) => setNewShares(e.target.value)}
+                placeholder="50"
+              />
+            </label>
+            <label className="attachment-field">
+              سعر الشراء الجديد
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={newSharePrice}
+                onChange={(e) => setNewSharePrice(e.target.value)}
+                placeholder="20"
+              />
+            </label>
+          </div>
+          <Result
+            label="متوسط السهم الجديد"
+            value={shareAverage ? money(shareAverage) : "—"}
+          />
+        </ToolCard>
+
+        <ToolCard
+          icon="🎯"
+          title="حاسبة الهدف"
+          description="حددي سعر الدخول ونسبة الهدف لمعرفة السعر المستهدف."
+        >
+          <label className="attachment-field">
+            سعر الدخول
+            <input
+              className="attachment-input"
+              type="number"
+              min="0"
+              step="0.01"
+              value={targetEntry}
+              onChange={(e) => setTargetEntry(e.target.value)}
+              placeholder="100"
+            />
+          </label>
+          <label className="attachment-field">
+            نسبة الهدف %
+            <input
+              className="attachment-input"
+              type="number"
+              step="0.01"
+              value={targetPercent}
+              onChange={(e) => setTargetPercent(e.target.value)}
+              placeholder="10"
+            />
+          </label>
+          <Result
+            label="السعر المستهدف"
+            value={targetPrice ? money(targetPrice) : "—"}
+          />
+        </ToolCard>
+
+        <ToolCard
+          icon="🧮"
+          title="الحاسبة المالية"
+          description="تقدير حجم الصفقة بناءً على رأس المال ونسبة المخاطرة."
+        >
+          <div className="attachment-two-cols">
+            <label className="attachment-field">
+              رأس المال
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={capital}
+                onChange={(e) => setCapital(e.target.value)}
+                placeholder="10000"
+              />
+            </label>
+            <label className="attachment-field">
+              المخاطرة %
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={riskPercent}
+                onChange={(e) => setRiskPercent(e.target.value)}
+                placeholder="1"
+              />
+            </label>
+            <label className="attachment-field">
+              سعر الدخول
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={financialEntry}
+                onChange={(e) => setFinancialEntry(e.target.value)}
+                placeholder="50"
+              />
+            </label>
+            <label className="attachment-field">
+              وقف الخسارة
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={financialStop}
+                onChange={(e) => setFinancialStop(e.target.value)}
+                placeholder="48"
+              />
+            </label>
+          </div>
+          <Result
+            label="المبلغ المعرض للمخاطرة"
+            value={money(financial.riskAmount)}
+          />
+          <Result
+            label="الكمية التقريبية"
+            value={financial.units.toLocaleString("en-US")}
+          />
+          <Result
+            label="قيمة الصفقة"
+            value={money(financial.positionValue)}
+          />
+          <p className="attachment-note">
+            أداة حسابية تعليمية وليست توصية بحجم صفقة أو مستوى مخاطرة.
+          </p>
+        </ToolCard>
+      </div>
+    </section>
   );
 }
