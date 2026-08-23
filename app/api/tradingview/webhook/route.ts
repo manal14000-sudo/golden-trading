@@ -1,0 +1,344 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+
+const allowedAlertTypes = new Set([
+  "entry",
+  "target1",
+  "target2",
+  "target3",
+  "exit",
+  "stop_loss",
+  "watch",
+  "support_zone",
+  "resistance_zone",
+  "custom",
+]);
+
+function escapeHtml(value: unknown) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function alertTypeLabel(type: string) {
+  switch (type) {
+    case "entry":
+      return "🟢 دخول";
+    case "target1":
+      return "🎯 تحقق الهدف الأول";
+    case "target2":
+      return "🎯 تحقق الهدف الثاني";
+    case "target3":
+      return "🏆 تحقق الهدف الثالث";
+    case "exit":
+      return "🟠 خروج";
+    case "stop_loss":
+      return "🛑 وقف خسارة";
+    case "watch":
+      return "👀 مراقبة";
+    case "support_zone":
+      return "🟢 ملامسة منطقة دعم";
+    case "resistance_zone":
+      return "🔴 ملامسة منطقة مقاومة";
+    default:
+      return "🔔 تنبيه";
+  }
+}
+
+function riyadhDateTime() {
+  return new Intl.DateTimeFormat("ar-SA", {
+    timeZone: "Asia/Riyadh",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date());
+}
+
+async function sendTelegram(params: {
+  symbol: string;
+  alertType: string;
+  price: number | null;
+  message: string;
+}) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+
+  if (!token || !chatId) {
+    console.error(
+      "TELEGRAM ENV ERROR: Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID"
+    );
+    return false;
+  }
+
+  const lines = [
+    `<b>${alertTypeLabel(params.alertType)}</b>`,
+    "",
+    `📊 الرمز: <b>${escapeHtml(params.symbol)}</b>`,
+  ];
+
+  if (params.price !== null) {
+    lines.push(`💰 السعر: ${escapeHtml(params.price)}`);
+  }
+
+  if (params.message) {
+    lines.push("", `📝 ${escapeHtml(params.message)}`);
+  }
+
+  lines.push("", `🕒 ${riyadhDateTime()}`);
+
+  const response = await fetch(
+    `https://api.telegram.org/bot${token}/sendMessage`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: lines.join("\n"),
+        parse_mode: "HTML",
+      }),
+      cache: "no-store",
+    }
+  );
+
+  const result = await response.json().catch(() => null);
+
+  if (!response.ok || !result?.ok) {
+    console.error("TELEGRAM SEND ERROR:", result);
+    return false;
+  }
+
+  return true;
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const expectedSecret =
+      process.env.TRADINGVIEW_WEBHOOK_SECRET;
+
+    if (!expectedSecret) {
+      console.error(
+        "TRADINGVIEW ENV ERROR: Missing TRADINGVIEW_WEBHOOK_SECRET"
+      );
+
+      return NextResponse.json(
+        { ok: false, error: "Webhook is not configured." },
+        { status: 500 }
+      );
+    }
+
+    const body = await request.json().catch(() => null);
+
+    if (!body || typeof body !== "object") {
+      return NextResponse.json(
+        { ok: false, error: "Invalid JSON body." },
+        { status: 400 }
+      );
+    }
+
+    const receivedSecret = String(body.secret || "");
+
+    if (receivedSecret !== expectedSecret) {
+      return NextResponse.json(
+        { ok: false, error: "Unauthorized." },
+        { status: 401 }
+      );
+    }
+
+    const symbol = String(body.symbol || "")
+      .trim()
+      .toUpperCase();
+
+    const alertType = String(
+      body.alert_type || "custom"
+    ).trim();
+
+    const message = String(
+      body.message || ""
+    ).trim();
+
+    const rawPrice = body.price;
+    const parsedPrice =
+      rawPrice === null ||
+      rawPrice === undefined ||
+      rawPrice === ""
+        ? null
+        : Number(rawPrice);
+
+    const price =
+      parsedPrice !== null &&
+      Number.isFinite(parsedPrice)
+        ? parsedPrice
+        : null;
+
+    if (!symbol) {
+      return NextResponse.json(
+        { ok: false, error: "symbol is required." },
+        { status: 400 }
+      );
+    }
+
+    if (!allowedAlertTypes.has(alertType)) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid alert_type." },
+        { status: 400 }
+      );
+    }
+
+    const supabaseUrl =
+      process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+    const serviceRoleKey =
+      process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error(
+        "SUPABASE ENV ERROR: Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY"
+      );
+
+      return NextResponse.json(
+        { ok: false, error: "Database is not configured." },
+        { status: 500 }
+      );
+    }
+
+    const supabase = createClient(
+      supabaseUrl,
+      serviceRoleKey,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      }
+    );
+
+    const {
+      data: rule,
+      error: ruleError,
+    } = await supabase
+      .from("alert_automation_rules")
+      .select(`
+        alert_type,
+        auto_publish,
+        send_to_platform,
+        send_to_telegram,
+        is_active
+      `)
+      .eq("alert_type", alertType)
+      .maybeSingle();
+
+    if (ruleError) {
+      console.error(
+        "TRADINGVIEW RULE READ ERROR:",
+        ruleError
+      );
+
+      return NextResponse.json(
+        { ok: false, error: "Could not read automation rule." },
+        { status: 500 }
+      );
+    }
+
+    if (!rule || !rule.is_active) {
+      return NextResponse.json(
+        {
+          ok: true,
+          ignored: true,
+          reason: "Rule is inactive.",
+        },
+        { status: 200 }
+      );
+    }
+
+    const shouldPublish =
+      Boolean(rule.auto_publish);
+
+    const status = shouldPublish
+      ? "published"
+      : "pending";
+
+    const defaultMessage =
+      `${alertTypeLabel(alertType)} — ${symbol}` +
+      (price !== null ? ` عند ${price}` : "");
+
+    const finalMessage =
+      message || defaultMessage;
+
+    const {
+      data: insertedAlert,
+      error: insertError,
+    } = await supabase
+      .from("alerts")
+      .insert({
+        symbol,
+        alert_type: alertType,
+        title: alertTypeLabel(alertType),
+        message: finalMessage,
+        price,
+        source: "tradingview",
+        status,
+        publish_to_platform:
+          Boolean(rule.send_to_platform),
+        publish_to_telegram:
+          Boolean(rule.send_to_telegram),
+        tradingview_payload: body,
+        published_at: shouldPublish
+          ? new Date().toISOString()
+          : null,
+      })
+      .select("id")
+      .single();
+
+    if (insertError) {
+      console.error(
+        "TRADINGVIEW ALERT INSERT ERROR:",
+        insertError
+      );
+
+      return NextResponse.json(
+        { ok: false, error: "Could not save alert." },
+        { status: 500 }
+      );
+    }
+
+    let telegramSent = false;
+
+    if (
+      shouldPublish &&
+      rule.send_to_telegram
+    ) {
+      telegramSent = await sendTelegram({
+        symbol,
+        alertType,
+        price,
+        message: finalMessage,
+      });
+    }
+
+    return NextResponse.json(
+      {
+        ok: true,
+        alert_id: insertedAlert.id,
+        status,
+        publish_to_platform:
+          Boolean(rule.send_to_platform),
+        publish_to_telegram:
+          Boolean(rule.send_to_telegram),
+        telegram_sent: telegramSent,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error(
+      "TRADINGVIEW WEBHOOK ERROR:",
+      error
+    );
+
+    return NextResponse.json(
+      { ok: false, error: "Internal server error." },
+      { status: 500 }
+    );
+  }
+}
