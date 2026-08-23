@@ -50,7 +50,7 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-alerts",
-    href: "/admin#alerts",
+    href: "/admin/manage-alerts",
     icon: "🔔",
     label: "إرسال التنبيهات",
   },
@@ -351,6 +351,14 @@ export function AppShell({
       pathname.startsWith("/admin/manage-lights/")
     ) {
       setActiveItem("admin-insights");
+      return;
+    }
+
+    if (
+      pathname === "/admin/manage-alerts" ||
+      pathname.startsWith("/admin/manage-alerts/")
+    ) {
+      setActiveItem("admin-alerts");
       return;
     }
 
