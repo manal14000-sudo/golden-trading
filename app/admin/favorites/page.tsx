@@ -15,7 +15,7 @@ type Zone = {
   symbol: string;
   company_name: string | null;
   zone_type: "support" | "resistance";
-  option_bias: "call" | "put" | "both" | null;
+  option_bias: "call" | "put" | null;
   price_from: number | null;
   price_to: number | null;
   timeframe: string | null;
@@ -68,6 +68,7 @@ type WatchlistItem = {
     | "ready_entry"
     | "paused";
   important_level: string | null;
+  option_bias: "call" | "put" | null;
   note: string | null;
   is_visible: boolean;
   created_at: string | null;
@@ -90,7 +91,7 @@ function optionBiasLabel(
     case "put":
       return "PUT";
     default:
-      return "CALL + PUT";
+      return "غير محدد";
   }
 }
 
@@ -103,7 +104,7 @@ function optionBiasClass(
     case "put":
       return "put";
     default:
-      return "both";
+      return "unset";
   }
 }
 
@@ -198,6 +199,22 @@ function watchStatusEmoji(
     default:
       return "◉";
   }
+}
+
+function watchOptionBiasLabel(
+  value: WatchlistItem["option_bias"]
+) {
+  if (value === "call") return "CALL";
+  if (value === "put") return "PUT";
+  return "غير محدد";
+}
+
+function watchOptionBiasClass(
+  value: WatchlistItem["option_bias"]
+) {
+  if (value === "call") return "call";
+  if (value === "put") return "put";
+  return "unset";
 }
 
 function formatDate(
@@ -380,6 +397,7 @@ export default async function AdminFavoritesPage() {
         company_name,
         watch_status,
         important_level,
+        option_bias,
         note,
         is_visible,
         created_at
@@ -973,10 +991,10 @@ export default async function AdminFavoritesPage() {
             border-color: rgba(255,112,126,.42);
           }
 
-          .favorite-option-bias.both {
-            color: #ffe996;
-            background: rgba(216,170,25,.12);
-            border-color: rgba(244,211,94,.38);
+          .favorite-option-bias.unset {
+            color: #c8ccd3;
+            background: rgba(170,174,181,.08);
+            border-color: rgba(170,174,181,.22);
           }
 
           .favorite-body {
@@ -1064,6 +1082,66 @@ export default async function AdminFavoritesPage() {
             color: #f4d35e;
             font-size: 11px;
             font-weight: 900;
+          }
+
+          .favorite-watch-signal {
+            margin: 0 12px 10px;
+            padding: 11px 12px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border: 1px solid rgba(255,255,255,.10);
+            font-weight: 1000;
+          }
+
+          .favorite-watch-signal.support {
+            color: #b7ffd0;
+            background: linear-gradient(135deg,rgba(24,116,60,.72),rgba(34,92,54,.38));
+            border-color: rgba(105,229,140,.42);
+          }
+
+          .favorite-watch-signal.resistance {
+            color: #ffd0d0;
+            background: linear-gradient(135deg,rgba(132,36,43,.78),rgba(86,28,33,.44));
+            border-color: rgba(255,138,138,.46);
+          }
+
+          .favorite-watch-signal.neutral {
+            color: #ffe996;
+            background: rgba(216,170,25,.07);
+            border-color: rgba(244,211,94,.24);
+          }
+
+          .favorite-watch-option {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 78px;
+            padding: 6px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 1000;
+            border: 1px solid transparent;
+          }
+
+          .favorite-watch-option.call {
+            color: #a8ffd0;
+            background: rgba(42,175,100,.14);
+            border-color: rgba(86,229,151,.42);
+          }
+
+          .favorite-watch-option.put {
+            color: #ffc0c5;
+            background: rgba(205,67,80,.14);
+            border-color: rgba(255,112,126,.42);
+          }
+
+          .favorite-watch-option.unset {
+            color: #c8ccd3;
+            background: rgba(170,174,181,.08);
+            border-color: rgba(170,174,181,.22);
           }
 
           .favorite-watch-level {
@@ -1453,11 +1531,46 @@ export default async function AdminFavoritesPage() {
                     </span>
                   </div>
 
+                  <div
+                    className={`favorite-watch-signal ${
+                      item.watch_status === "near_support"
+                        ? "support"
+                        : item.watch_status === "near_resistance"
+                          ? "resistance"
+                          : "neutral"
+                    }`}
+                  >
+                    <strong>
+                      {item.watch_status === "near_support"
+                        ? "🟢 قرب منطقة الدعم"
+                        : item.watch_status === "near_resistance"
+                          ? "🔴 قرب منطقة المقاومة"
+                          : `${watchStatusEmoji(item.watch_status)} ${watchStatusLabel(item.watch_status)}`}
+                    </strong>
+
+                    <span
+                      className={`favorite-watch-option ${watchOptionBiasClass(
+                        item.option_bias
+                      )}`}
+                    >
+                      مناسب {watchOptionBiasLabel(item.option_bias)}
+                    </span>
+                  </div>
+
                   <div className="favorite-body">
                     <div className="favorite-watch-level">
                       <span>المستوى المهم</span>
                       <strong>
                         {item.important_level || "—"}
+                      </strong>
+                    </div>
+
+                    <div className="favorite-watch-level">
+                      <span>مناسب للعقد</span>
+                      <strong>
+                        {watchOptionBiasLabel(
+                          item.option_bias
+                        )}
                       </strong>
                     </div>
 
@@ -1611,4 +1724,3 @@ export default async function AdminFavoritesPage() {
       </section>
     </AppShell>
   );
-}
