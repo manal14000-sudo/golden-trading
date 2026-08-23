@@ -114,6 +114,12 @@ export async function createZone(
       formData.get("option_bias")
     );
 
+  const isVisible =
+    String(
+      formData.get("is_visible") ||
+        "true"
+    ) === "true";
+
   const priceFrom = numberOrNull(
     formData.get("price_from")
   );
@@ -154,6 +160,7 @@ export async function createZone(
       ),
       zone_type: zoneType,
       option_bias: optionBias,
+      is_visible: isVisible,
       price_from: priceFrom,
       price_to: priceTo,
       timeframe:
@@ -190,6 +197,7 @@ export async function createZone(
   revalidatePath(
     "/admin/manage-zones"
   );
+  revalidatePath("/admin/favorites");
   revalidatePath("/dashboard");
 }
 
@@ -229,6 +237,12 @@ export async function updateZone(
       formData.get("option_bias")
     );
 
+  const isVisible =
+    String(
+      formData.get("is_visible") ||
+        "true"
+    ) === "true";
+
   const priceFrom = numberOrNull(
     formData.get("price_from")
   );
@@ -253,6 +267,7 @@ export async function updateZone(
       ),
       zone_type: zoneType,
       option_bias: optionBias,
+      is_visible: isVisible,
       price_from: priceFrom,
       price_to: priceTo,
       timeframe:
@@ -287,6 +302,7 @@ export async function updateZone(
   revalidatePath(
     "/admin/manage-zones"
   );
+  revalidatePath("/admin/favorites");
   revalidatePath("/dashboard");
 }
 
@@ -364,6 +380,7 @@ export async function updateZoneEntrySignal(
   revalidatePath(
     "/admin/manage-zones"
   );
+  revalidatePath("/admin/favorites");
   revalidatePath("/dashboard");
 }
 
@@ -419,6 +436,7 @@ export async function updateZoneStatus(
   revalidatePath(
     "/admin/manage-zones"
   );
+  revalidatePath("/admin/favorites");
   revalidatePath("/dashboard");
 }
 
@@ -482,5 +500,6 @@ export async function deleteZone(
   revalidatePath(
     "/admin/manage-zones"
   );
+  revalidatePath("/admin/favorites");
   revalidatePath("/dashboard");
 }
