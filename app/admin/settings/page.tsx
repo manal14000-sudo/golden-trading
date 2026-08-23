@@ -149,6 +149,31 @@ export default async function AdminSettingsPage() {
       "brand_background_color"
     ) || "#090B0F";
 
+  const marketDirection =
+    settingsMap.get(
+      "market_direction"
+    ) || "positive";
+
+  const marketMomentumType =
+    settingsMap.get(
+      "market_momentum_type"
+    ) || "buy";
+
+  const marketMomentumStrength =
+    settingsMap.get(
+      "market_momentum_strength"
+    ) || "medium";
+
+  const marketDirectionVisible =
+    settingsMap.get(
+      "market_direction_visible"
+    ) !== "false";
+
+  const marketDirectionUpdatedAt =
+    settingsMap.get(
+      "market_direction_updated_at"
+    ) || "";
+
   async function saveGeneralSettings(
     formData: FormData
   ) {
@@ -274,6 +299,148 @@ export default async function AdminSettingsPage() {
     if (error) {
       throw new Error(
         "تعذر حفظ الإعدادات: " +
+          error.message
+      );
+    }
+
+    revalidatePath(
+      "/admin/settings"
+    );
+    revalidatePath("/admin");
+    revalidatePath("/dashboard");
+  }
+
+  async function saveMarketDirection(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+    } =
+      await actionSupabase.auth.getUser();
+
+    if (!actionUser) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+    } = await actionSupabase
+      .from("profiles")
+      .select("role")
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (
+      !actionProfile ||
+      actionProfile.role !== "admin"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية تعديل اتجاه السوق."
+      );
+    }
+
+    const direction = String(
+      formData.get("market_direction") ||
+        "positive"
+    );
+
+    const momentumType = String(
+      formData.get(
+        "market_momentum_type"
+      ) || "buy"
+    );
+
+    const momentumStrength = String(
+      formData.get(
+        "market_momentum_strength"
+      ) || "medium"
+    );
+
+    const allowedDirections =
+      new Set([
+        "positive",
+        "negative",
+        "neutral",
+      ]);
+
+    const allowedMomentumTypes =
+      new Set([
+        "buy",
+        "sell",
+      ]);
+
+    const allowedStrengths =
+      new Set([
+        "weak",
+        "medium",
+        "strong",
+      ]);
+
+    if (
+      !allowedDirections.has(direction) ||
+      !allowedMomentumTypes.has(
+        momentumType
+      ) ||
+      !allowedStrengths.has(
+        momentumStrength
+      )
+    ) {
+      throw new Error(
+        "إحدى قيم اتجاه السوق غير صالحة."
+      );
+    }
+
+    const values = [
+      {
+        setting_key:
+          "market_direction",
+        setting_value: direction,
+      },
+      {
+        setting_key:
+          "market_momentum_type",
+        setting_value:
+          momentumType,
+      },
+      {
+        setting_key:
+          "market_momentum_strength",
+        setting_value:
+          momentumStrength,
+      },
+      {
+        setting_key:
+          "market_direction_visible",
+        setting_value:
+          formData.get(
+            "market_direction_visible"
+          ) === "on"
+            ? "true"
+            : "false",
+      },
+      {
+        setting_key:
+          "market_direction_updated_at",
+        setting_value:
+          new Date().toISOString(),
+      },
+    ];
+
+    const { error } =
+      await actionSupabase
+        .from("app_settings")
+        .upsert(values, {
+          onConflict: "setting_key",
+        });
+
+    if (error) {
+      throw new Error(
+        "تعذر حفظ اتجاه السوق: " +
           error.message
       );
     }
@@ -900,6 +1067,45 @@ export default async function AdminSettingsPage() {
             word-break: break-all;
           }
 
+          .market-preview {
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(216,170,25,.22);
+            background:
+              linear-gradient(
+                180deg,
+                rgba(216,170,25,.055),
+                rgba(255,255,255,.015)
+              );
+          }
+
+          .market-preview-title {
+            color: #9fa5ae;
+            font-size: 11px;
+            font-weight: 900;
+            margin-bottom: 8px;
+          }
+
+          .market-preview-direction {
+            color: #f4d35e;
+            font-size: 24px;
+            font-weight: 1000;
+          }
+
+          .market-preview-momentum {
+            margin-top: 6px;
+            color: #e5e7eb;
+            font-size: 13px;
+            font-weight: 800;
+          }
+
+          .market-preview-date {
+            margin-top: 10px;
+            color: #8e939d;
+            font-size: 11px;
+          }
+
           .settings-note {
             margin-top: 14px;
             padding: 12px;
@@ -1163,6 +1369,140 @@ export default async function AdminSettingsPage() {
           >
             💾 حفظ إعدادات المنصة
           </SettingsActionButton>
+        </form>
+
+        <form action={saveMarketDirection}>
+          <div className="settings-section">
+            <h3>📈 اتجاه السوق</h3>
+
+            <div className="settings-grid">
+              <label className="settings-field">
+                اتجاه السوق
+                <select
+                  name="market_direction"
+                  defaultValue={marketDirection}
+                  className="settings-select"
+                >
+                  <option value="positive">
+                    🟢 إيجابي
+                  </option>
+                  <option value="negative">
+                    🔴 سلبي
+                  </option>
+                  <option value="neutral">
+                    🟡 محايد
+                  </option>
+                </select>
+              </label>
+
+              <label className="settings-field">
+                نوع الزخم
+                <select
+                  name="market_momentum_type"
+                  defaultValue={
+                    marketMomentumType
+                  }
+                  className="settings-select"
+                >
+                  <option value="buy">
+                    📈 زخم شرائي
+                  </option>
+                  <option value="sell">
+                    📉 زخم بيعي
+                  </option>
+                </select>
+              </label>
+
+              <label className="settings-field">
+                قوة الزخم
+                <select
+                  name="market_momentum_strength"
+                  defaultValue={
+                    marketMomentumStrength
+                  }
+                  className="settings-select"
+                >
+                  <option value="weak">
+                    ضعيف
+                  </option>
+                  <option value="medium">
+                    متوسط
+                  </option>
+                  <option value="strong">
+                    قوي
+                  </option>
+                </select>
+              </label>
+
+              <label className="settings-check">
+                <input
+                  name="market_direction_visible"
+                  type="checkbox"
+                  defaultChecked={
+                    marketDirectionVisible
+                  }
+                />
+                إظهار اتجاه السوق للمتدربات
+              </label>
+            </div>
+
+            <div className="market-preview">
+              <div className="market-preview-title">
+                المعروض حاليًا
+              </div>
+
+              <div className="market-preview-direction">
+                {marketDirection === "positive"
+                  ? "إيجابي"
+                  : marketDirection === "negative"
+                    ? "سلبي"
+                    : "محايد"}
+              </div>
+
+              <div className="market-preview-momentum">
+                {marketMomentumType === "buy"
+                  ? "زخم شرائي"
+                  : "زخم بيعي"}{" "}
+                {marketMomentumStrength === "strong"
+                  ? "قوي"
+                  : marketMomentumStrength === "weak"
+                    ? "ضعيف"
+                    : "متوسط"}
+              </div>
+
+              <div className="market-preview-date">
+                آخر تحديث:{" "}
+                {marketDirectionUpdatedAt
+                  ? new Intl.DateTimeFormat(
+                      "ar-SA",
+                      {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                        timeZone:
+                          "Asia/Riyadh",
+                      }
+                    ).format(
+                      new Date(
+                        marketDirectionUpdatedAt
+                      )
+                    )
+                  : "لم يتم التحديث بعد"}
+              </div>
+            </div>
+
+            <SettingsActionButton
+              pendingText="جاري حفظ اتجاه السوق..."
+              style={{ marginTop: 16 }}
+            >
+              💾 حفظ اتجاه السوق
+            </SettingsActionButton>
+
+            <div className="settings-note">
+              عند كل حفظ يتم تسجيل تاريخ ووقت
+              التحديث تلقائيًا، حتى تعرف المتدربة
+              متى تم تحرير اتجاه السوق.
+            </div>
+          </div>
         </form>
 
         <div className="settings-section">
