@@ -23,6 +23,7 @@ type Zone = {
   timeframe: string | null;
   importance: "low" | "medium" | "high";
   status: "active" | "inactive";
+  is_visible: boolean;
   entry_signal_status:
     | "waiting"
     | "ready"
@@ -295,6 +296,7 @@ export default async function ManageZonesPage() {
       timeframe,
       importance,
       status,
+      is_visible,
       entry_signal_status,
       entry_signal_note,
       entry_signal_updated_at,
@@ -789,6 +791,29 @@ export default async function ManageZonesPage() {
             background: rgba(244,211,94,.10);
             box-shadow:
               0 0 16px rgba(244,211,94,.12);
+          }
+
+          .zone-visibility-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px 8px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 1000;
+            border: 1px solid transparent;
+          }
+
+          .zone-visibility-badge.visible {
+            color: #a8ffd0;
+            background: rgba(42,175,100,.11);
+            border-color: rgba(86,229,151,.34);
+          }
+
+          .zone-visibility-badge.hidden {
+            color: #c8ccd3;
+            background: rgba(170,174,181,.08);
+            border-color: rgba(170,174,181,.22);
           }
 
           .zone-type-banner {
@@ -1470,6 +1495,24 @@ export default async function ManageZonesPage() {
                 </select>
               </label>
 
+              <label>
+                <span>
+                  الظهور للمتدربات
+                </span>
+                <select
+                  name="is_visible"
+                  defaultValue="true"
+                  style={inputStyle}
+                >
+                  <option value="true">
+                    👁 ظاهرة
+                  </option>
+                  <option value="false">
+                    🙈 مخفية
+                  </option>
+                </select>
+              </label>
+
               <label className="zone-form-full">
                 <span>
                   الملاحظات
@@ -1556,6 +1599,18 @@ export default async function ManageZonesPage() {
                           "active"
                             ? "نشطة"
                             : "موقوفة"}
+                        </span>
+
+                        <span
+                          className={`zone-visibility-badge ${
+                            zone.is_visible
+                              ? "visible"
+                              : "hidden"
+                          }`}
+                        >
+                          {zone.is_visible
+                            ? "👁 ظاهرة"
+                            : "🙈 مخفية"}
                         </span>
                       </div>
 
@@ -1794,6 +1849,17 @@ export default async function ManageZonesPage() {
                               )}
                             </strong>
                           </div>
+
+                          <div className="zone-summary-box">
+                            <span>
+                              الظهور للمتدربات
+                            </span>
+                            <strong>
+                              {zone.is_visible
+                                ? "👁 ظاهرة"
+                                : "🙈 مخفية"}
+                            </strong>
+                          </div>
                         </div>
 
                         <p className="zone-note">
@@ -1973,6 +2039,28 @@ export default async function ManageZonesPage() {
                                 </option>
                                 <option value="high">
                                   عالية
+                                </option>
+                              </select>
+                            </label>
+
+                            <label>
+                              <span>
+                                الظهور للمتدربات
+                              </span>
+                              <select
+                                name="is_visible"
+                                defaultValue={
+                                  zone.is_visible
+                                    ? "true"
+                                    : "false"
+                                }
+                                style={inputStyle}
+                              >
+                                <option value="true">
+                                  👁 ظاهرة
+                                </option>
+                                <option value="false">
+                                  🙈 مخفية
                                 </option>
                               </select>
                             </label>
