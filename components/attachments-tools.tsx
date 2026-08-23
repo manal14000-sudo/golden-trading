@@ -1,0 +1,599 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+function num(value: string) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function money(value: number, currency = "$") {
+  if (!Number.isFinite(value)) return "—";
+  return `${currency}${value.toLocaleString("en-US", {
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+type ToolCardProps = {
+  icon: string;
+  title: string;
+  description: string;
+  children: React.ReactNode;
+};
+
+function ToolCard({
+  icon,
+  title,
+  description,
+  children,
+}: ToolCardProps) {
+  return (
+    <article className="attachment-tool-card">
+      <div className="attachment-tool-head">
+        <span className="attachment-tool-icon">{icon}</span>
+        <div>
+          <h3>{title}</h3>
+          <p>{description}</p>
+        </div>
+      </div>
+      <div className="attachment-tool-body">{children}</div>
+    </article>
+  );
+}
+
+function Result({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="attachment-result">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+export function AttachmentsTools() {
+  const [oldContracts, setOldContracts] = useState("");
+  const [oldContractPrice, setOldContractPrice] = useState("");
+  const [newContracts, setNewContracts] = useState("");
+  const [newContractPrice, setNewContractPrice] = useState("");
+
+  const contractAverage = useMemo(() => {
+    const q1 = num(oldContracts);
+    const p1 = num(oldContractPrice);
+    const q2 = num(newContracts);
+    const p2 = num(newContractPrice);
+    const total = q1 + q2;
+    return total > 0 ? (q1 * p1 + q2 * p2) / total : 0;
+  }, [oldContracts, oldContractPrice, newContracts, newContractPrice]);
+
+  const [sar, setSar] = useState("");
+  const [usd, setUsd] = useState("");
+  const SAR_PER_USD = 3.75;
+
+  const [entryPrice, setEntryPrice] = useState("");
+  const [exitPrice, setExitPrice] = useState("");
+  const [quantity, setQuantity] = useState("");
+
+  const pnl = useMemo(() => {
+    const entry = num(entryPrice);
+    const exit = num(exitPrice);
+    const qty = num(quantity);
+    const profit = (exit - entry) * qty;
+    const cost = entry * qty;
+    const percent = cost > 0 ? (profit / cost) * 100 : 0;
+    return { profit, percent };
+  }, [entryPrice, exitPrice, quantity]);
+
+  const [oldShares, setOldShares] = useState("");
+  const [oldSharePrice, setOldSharePrice] = useState("");
+  const [newShares, setNewShares] = useState("");
+  const [newSharePrice, setNewSharePrice] = useState("");
+
+  const shareAverage = useMemo(() => {
+    const q1 = num(oldShares);
+    const p1 = num(oldSharePrice);
+    const q2 = num(newShares);
+    const p2 = num(newSharePrice);
+    const total = q1 + q2;
+    return total > 0 ? (q1 * p1 + q2 * p2) / total : 0;
+  }, [oldShares, oldSharePrice, newShares, newSharePrice]);
+
+  const [targetEntry, setTargetEntry] = useState("");
+  const [targetPercent, setTargetPercent] = useState("");
+
+  const targetPrice = useMemo(() => {
+    const entry = num(targetEntry);
+    const percent = num(targetPercent);
+    return entry > 0 ? entry * (1 + percent / 100) : 0;
+  }, [targetEntry, targetPercent]);
+
+  const [capital, setCapital] = useState("");
+  const [riskPercent, setRiskPercent] = useState("");
+  const [financialEntry, setFinancialEntry] = useState("");
+  const [financialStop, setFinancialStop] = useState("");
+
+  const financial = useMemo(() => {
+    const cap = num(capital);
+    const risk = num(riskPercent);
+    const entry = num(financialEntry);
+    const stop = num(financialStop);
+    const riskAmount = cap * (risk / 100);
+    const riskPerUnit = Math.abs(entry - stop);
+    const units =
+      riskPerUnit > 0 ? Math.floor(riskAmount / riskPerUnit) : 0;
+    const positionValue = units * entry;
+    return { riskAmount, units, positionValue };
+  }, [capital, riskPercent, financialEntry, financialStop]);
+
+  return (
+    <section className="attachments-tools">
+      <style>{`
+        .attachments-tools {
+          width: 100%;
+          direction: rtl;
+        }
+
+        .attachments-tools-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 14px;
+        }
+
+        .attachment-tool-card {
+          border: 1px solid rgba(216, 170, 25, .22);
+          border-radius: 16px;
+          background: linear-gradient(180deg, #14161b, #0e1014);
+          padding: 17px;
+          min-width: 0;
+          box-shadow: 0 10px 28px rgba(0,0,0,.16);
+        }
+
+        .attachment-tool-head {
+          display: flex;
+          align-items: flex-start;
+          gap: 11px;
+          padding-bottom: 13px;
+          margin-bottom: 13px;
+          border-bottom: 1px solid rgba(255,255,255,.06);
+        }
+
+        .attachment-tool-icon {
+          width: 42px;
+          height: 42px;
+          flex: 0 0 42px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 12px;
+          background: rgba(216,170,25,.09);
+          border: 1px solid rgba(216,170,25,.22);
+          font-size: 21px;
+        }
+
+        .attachment-tool-head h3 {
+          margin: 0;
+          color: #f4d35e;
+          font-size: 17px;
+        }
+
+        .attachment-tool-head p {
+          margin: 5px 0 0;
+          color: #969ba5;
+          font-size: 11px;
+          line-height: 1.6;
+        }
+
+        .attachment-tool-body {
+          display: grid;
+          gap: 10px;
+        }
+
+        .attachment-field {
+          display: grid;
+          gap: 6px;
+          color: #d7dae0;
+          font-size: 12px;
+          font-weight: 700;
+        }
+
+        .attachment-input {
+          width: 100%;
+          box-sizing: border-box;
+          min-height: 40px;
+          border-radius: 9px;
+          border: 1px solid #3c3f46;
+          background: #0b0d11;
+          color: #fff;
+          padding: 9px 11px;
+          outline: none;
+        }
+
+        .attachment-input:focus {
+          border-color: #c9a94e;
+          box-shadow: 0 0 0 2px rgba(201,169,78,.10);
+        }
+
+        .attachment-two-cols {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 9px;
+        }
+
+        .attachment-result {
+          margin-top: 2px;
+          padding: 11px 12px;
+          border-radius: 10px;
+          border: 1px solid rgba(216,170,25,.18);
+          background: rgba(216,170,25,.055);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+
+        .attachment-result span {
+          color: #aaaeb7;
+          font-size: 11px;
+        }
+
+        .attachment-result strong {
+          color: #f4d35e;
+          font-size: 16px;
+          direction: ltr;
+        }
+
+        .attachment-note {
+          color: #777d87;
+          font-size: 10px;
+          line-height: 1.6;
+          margin: 0;
+        }
+
+        @media (max-width: 1150px) {
+          .attachments-tools-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+
+        @media (max-width: 700px) {
+          .attachments-tools-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+
+        @media (max-width: 430px) {
+          .attachment-two-cols {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+
+      <div className="attachments-tools-grid">
+        <ToolCard
+          icon="🧾"
+          title="تعديل متوسط العقود"
+          description="احسبي متوسط سعر العقد بعد إضافة عقود جديدة."
+        >
+          <div className="attachment-two-cols">
+            <label className="attachment-field">
+              عدد العقود الحالية
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="1"
+                value={oldContracts}
+                onChange={(e) => setOldContracts(e.target.value)}
+                placeholder="مثال: 5"
+              />
+            </label>
+            <label className="attachment-field">
+              متوسط السعر الحالي
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={oldContractPrice}
+                onChange={(e) => setOldContractPrice(e.target.value)}
+                placeholder="2.20"
+              />
+            </label>
+            <label className="attachment-field">
+              العقود الجديدة
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="1"
+                value={newContracts}
+                onChange={(e) => setNewContracts(e.target.value)}
+                placeholder="مثال: 3"
+              />
+            </label>
+            <label className="attachment-field">
+              سعر العقود الجديدة
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={newContractPrice}
+                onChange={(e) => setNewContractPrice(e.target.value)}
+                placeholder="1.70"
+              />
+            </label>
+          </div>
+          <Result
+            label="المتوسط الجديد"
+            value={contractAverage ? money(contractAverage) : "—"}
+          />
+        </ToolCard>
+
+        <ToolCard
+          icon="💱"
+          title="ريال ↔ دولار"
+          description="تحويل سريع على أساس 1 دولار = 3.75 ريال."
+        >
+          <label className="attachment-field">
+            ريال سعودي
+            <input
+              className="attachment-input"
+              type="number"
+              min="0"
+              step="0.01"
+              value={sar}
+              onChange={(e) => {
+                const value = e.target.value;
+                setSar(value);
+                setUsd(value ? (num(value) / SAR_PER_USD).toFixed(2) : "");
+              }}
+              placeholder="3750"
+            />
+          </label>
+          <label className="attachment-field">
+            دولار أمريكي
+            <input
+              className="attachment-input"
+              type="number"
+              min="0"
+              step="0.01"
+              value={usd}
+              onChange={(e) => {
+                const value = e.target.value;
+                setUsd(value);
+                setSar(value ? (num(value) * SAR_PER_USD).toFixed(2) : "");
+              }}
+              placeholder="1000"
+            />
+          </label>
+          <p className="attachment-note">
+            سعر التحويل ثابت هنا عند 3.75 ريال لكل دولار.
+          </p>
+        </ToolCard>
+
+        <ToolCard
+          icon="📈"
+          title="الربح والخسارة"
+          description="احسبي نتيجة الصفقة بالقيمة والنسبة."
+        >
+          <div className="attachment-two-cols">
+            <label className="attachment-field">
+              سعر الدخول
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={entryPrice}
+                onChange={(e) => setEntryPrice(e.target.value)}
+                placeholder="100"
+              />
+            </label>
+            <label className="attachment-field">
+              سعر الخروج
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={exitPrice}
+                onChange={(e) => setExitPrice(e.target.value)}
+                placeholder="110"
+              />
+            </label>
+          </div>
+          <label className="attachment-field">
+            الكمية
+            <input
+              className="attachment-input"
+              type="number"
+              min="0"
+              step="1"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              placeholder="10"
+            />
+          </label>
+          <Result label="الربح / الخسارة" value={money(pnl.profit)} />
+          <Result
+            label="النسبة"
+            value={`${pnl.percent.toFixed(2)}%`}
+          />
+        </ToolCard>
+
+        <ToolCard
+          icon="📊"
+          title="متوسط الأسهم"
+          description="احسبي متوسط تكلفة السهم بعد تعزيز الكمية."
+        >
+          <div className="attachment-two-cols">
+            <label className="attachment-field">
+              الأسهم الحالية
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="1"
+                value={oldShares}
+                onChange={(e) => setOldShares(e.target.value)}
+                placeholder="100"
+              />
+            </label>
+            <label className="attachment-field">
+              متوسط السعر الحالي
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={oldSharePrice}
+                onChange={(e) => setOldSharePrice(e.target.value)}
+                placeholder="25"
+              />
+            </label>
+            <label className="attachment-field">
+              الأسهم الجديدة
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="1"
+                value={newShares}
+                onChange={(e) => setNewShares(e.target.value)}
+                placeholder="50"
+              />
+            </label>
+            <label className="attachment-field">
+              سعر الشراء الجديد
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={newSharePrice}
+                onChange={(e) => setNewSharePrice(e.target.value)}
+                placeholder="20"
+              />
+            </label>
+          </div>
+          <Result
+            label="متوسط السهم الجديد"
+            value={shareAverage ? money(shareAverage) : "—"}
+          />
+        </ToolCard>
+
+        <ToolCard
+          icon="🎯"
+          title="حاسبة الهدف"
+          description="حددي سعر الدخول ونسبة الهدف لمعرفة السعر المستهدف."
+        >
+          <label className="attachment-field">
+            سعر الدخول
+            <input
+              className="attachment-input"
+              type="number"
+              min="0"
+              step="0.01"
+              value={targetEntry}
+              onChange={(e) => setTargetEntry(e.target.value)}
+              placeholder="100"
+            />
+          </label>
+          <label className="attachment-field">
+            نسبة الهدف %
+            <input
+              className="attachment-input"
+              type="number"
+              step="0.01"
+              value={targetPercent}
+              onChange={(e) => setTargetPercent(e.target.value)}
+              placeholder="10"
+            />
+          </label>
+          <Result
+            label="السعر المستهدف"
+            value={targetPrice ? money(targetPrice) : "—"}
+          />
+        </ToolCard>
+
+        <ToolCard
+          icon="🧮"
+          title="الحاسبة المالية"
+          description="تقدير حجم الصفقة بناءً على رأس المال ونسبة المخاطرة."
+        >
+          <div className="attachment-two-cols">
+            <label className="attachment-field">
+              رأس المال
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={capital}
+                onChange={(e) => setCapital(e.target.value)}
+                placeholder="10000"
+              />
+            </label>
+            <label className="attachment-field">
+              المخاطرة %
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={riskPercent}
+                onChange={(e) => setRiskPercent(e.target.value)}
+                placeholder="1"
+              />
+            </label>
+            <label className="attachment-field">
+              سعر الدخول
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={financialEntry}
+                onChange={(e) => setFinancialEntry(e.target.value)}
+                placeholder="50"
+              />
+            </label>
+            <label className="attachment-field">
+              وقف الخسارة
+              <input
+                className="attachment-input"
+                type="number"
+                min="0"
+                step="0.01"
+                value={financialStop}
+                onChange={(e) => setFinancialStop(e.target.value)}
+                placeholder="48"
+              />
+            </label>
+          </div>
+          <Result
+            label="المبلغ المعرض للمخاطرة"
+            value={money(financial.riskAmount)}
+          />
+          <Result
+            label="الكمية التقريبية"
+            value={financial.units.toLocaleString("en-US")}
+          />
+          <Result
+            label="قيمة الصفقة"
+            value={money(financial.positionValue)}
+          />
+          <p className="attachment-note">
+            أداة حسابية تعليمية وليست توصية بحجم صفقة أو مستوى مخاطرة.
+          </p>
+        </ToolCard>
+      </div>
+    </section>
+  );
+}
