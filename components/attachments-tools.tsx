@@ -224,6 +224,140 @@ export function AttachmentsTools() {
           gap: 9px;
         }
 
+        .currency-converter {
+          display: grid;
+          gap: 10px;
+        }
+
+        .currency-box {
+          padding: 12px;
+          border-radius: 12px;
+          border: 1px solid rgba(216,170,25,.16);
+          background:
+            linear-gradient(
+              180deg,
+              rgba(255,255,255,.025),
+              rgba(255,255,255,.012)
+            );
+        }
+
+        .currency-box-head {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          margin-bottom: 10px;
+        }
+
+        .currency-flag {
+          width: 34px;
+          height: 34px;
+          border-radius: 10px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(216,170,25,.07);
+          border: 1px solid rgba(216,170,25,.16);
+          font-size: 19px;
+        }
+
+        .currency-box-head strong {
+          display: block;
+          color: #f2f3f5;
+          font-size: 13px;
+        }
+
+        .currency-box-head small {
+          display: block;
+          margin-top: 2px;
+          color: #8f949d;
+          font-size: 10px;
+          font-weight: 800;
+        }
+
+        .currency-input-wrap {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          min-height: 46px;
+          padding: 0 11px;
+          border-radius: 10px;
+          border: 1px solid #3c3f46;
+          background: #090b0f;
+        }
+
+        .currency-input-wrap:focus-within {
+          border-color: #c9a94e;
+          box-shadow: 0 0 0 2px rgba(201,169,78,.10);
+        }
+
+        .currency-input {
+          flex: 1;
+          min-width: 0;
+          border: 0;
+          outline: none;
+          background: transparent;
+          color: #fff;
+          font-size: 18px;
+          font-weight: 900;
+          direction: ltr;
+        }
+
+        .currency-input-wrap > span {
+          color: #f4d35e;
+          font-size: 14px;
+          font-weight: 900;
+        }
+
+        .currency-swap {
+          width: 42px;
+          height: 42px;
+          margin: -3px auto;
+          border-radius: 50%;
+          border: 1px solid rgba(244,211,94,.34);
+          background:
+            linear-gradient(
+              180deg,
+              rgba(244,211,94,.14),
+              rgba(216,170,25,.06)
+            );
+          color: #f4d35e;
+          font-size: 22px;
+          font-weight: 900;
+          cursor: pointer;
+          transition:
+            transform .15s ease,
+            background .18s ease,
+            box-shadow .18s ease;
+        }
+
+        .currency-swap:hover {
+          transform: rotate(180deg);
+          background: rgba(244,211,94,.16);
+          box-shadow: 0 0 16px rgba(244,211,94,.12);
+        }
+
+        .currency-rate {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 10px 11px;
+          border-radius: 10px;
+          background: rgba(105,229,140,.045);
+          border: 1px solid rgba(105,229,140,.15);
+        }
+
+        .currency-rate span {
+          color: #9fa4ad;
+          font-size: 10px;
+        }
+
+        .currency-rate strong {
+          color: #8ff0aa;
+          font-size: 12px;
+          direction: ltr;
+        }
+
         .attachment-result {
           margin-top: 2px;
           padding: 11px 12px;
@@ -337,44 +471,92 @@ export function AttachmentsTools() {
 
         <ToolCard
           icon="💱"
-          title="ريال ↔ دولار"
-          description="تحويل سريع على أساس 1 دولار = 3.75 ريال."
+          title="حاسبة الريال والدولار"
+          description="تحويل فوري في الاتجاهين: ريال ↔ دولار."
         >
-          <label className="attachment-field">
-            ريال سعودي
-            <input
-              className="attachment-input"
-              type="number"
-              min="0"
-              step="0.01"
-              value={sar}
-              onChange={(e) => {
-                const value = e.target.value;
-                setSar(value);
-                setUsd(value ? (num(value) / SAR_PER_USD).toFixed(2) : "");
+          <div className="currency-converter">
+            <div className="currency-box">
+              <div className="currency-box-head">
+                <span className="currency-flag">🇸🇦</span>
+                <div>
+                  <strong>الريال السعودي</strong>
+                  <small>SAR</small>
+                </div>
+              </div>
+
+              <div className="currency-input-wrap">
+                <input
+                  className="currency-input"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={sar}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setSar(value);
+                    setUsd(
+                      value
+                        ? (num(value) / SAR_PER_USD).toFixed(2)
+                        : ""
+                    );
+                  }}
+                  placeholder="0.00"
+                />
+                <span>ر.س</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="currency-swap"
+              onClick={() => {
+                const currentSar = sar;
+                const currentUsd = usd;
+                setSar(currentUsd);
+                setUsd(currentSar);
               }}
-              placeholder="3750"
-            />
-          </label>
-          <label className="attachment-field">
-            دولار أمريكي
-            <input
-              className="attachment-input"
-              type="number"
-              min="0"
-              step="0.01"
-              value={usd}
-              onChange={(e) => {
-                const value = e.target.value;
-                setUsd(value);
-                setSar(value ? (num(value) * SAR_PER_USD).toFixed(2) : "");
-              }}
-              placeholder="1000"
-            />
-          </label>
-          <p className="attachment-note">
-            سعر التحويل ثابت هنا عند 3.75 ريال لكل دولار.
-          </p>
+              title="تبديل القيم"
+              aria-label="تبديل القيم"
+            >
+              ⇄
+            </button>
+
+            <div className="currency-box">
+              <div className="currency-box-head">
+                <span className="currency-flag">🇺🇸</span>
+                <div>
+                  <strong>الدولار الأمريكي</strong>
+                  <small>USD</small>
+                </div>
+              </div>
+
+              <div className="currency-input-wrap">
+                <input
+                  className="currency-input"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={usd}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setUsd(value);
+                    setSar(
+                      value
+                        ? (num(value) * SAR_PER_USD).toFixed(2)
+                        : ""
+                    );
+                  }}
+                  placeholder="0.00"
+                />
+                <span>$</span>
+              </div>
+            </div>
+
+            <div className="currency-rate">
+              <span>سعر التحويل المعتمد</span>
+              <strong>1 USD = 3.75 SAR</strong>
+            </div>
+          </div>
         </ToolCard>
 
         <ToolCard
