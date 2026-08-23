@@ -79,6 +79,29 @@ function validateWatchStatus(
   }
 }
 
+function optionBiasValue(
+  value: FormDataEntryValue | null
+) {
+  const bias = String(
+    value || ""
+  ).trim();
+
+  if (!bias) {
+    return null;
+  }
+
+  if (
+    bias !== "call" &&
+    bias !== "put"
+  ) {
+    throw new Error(
+      "اختيار CALL / PUT غير صالح."
+    );
+  }
+
+  return bias;
+}
+
 export async function createWatchlistItem(
   formData: FormData
 ) {
@@ -102,6 +125,11 @@ export async function createWatchlistItem(
     formData.get("watch_status") ||
       "watching"
   );
+
+  const optionBias =
+    optionBiasValue(
+      formData.get("option_bias")
+    );
 
   const importantLevel =
     textOrNull(
@@ -144,6 +172,8 @@ export async function createWatchlistItem(
         companyName,
       watch_status:
         watchStatus,
+      option_bias:
+        optionBias,
       important_level:
         importantLevel,
       note,
@@ -165,6 +195,7 @@ export async function createWatchlistItem(
   revalidatePath(
     "/admin/manage-watchlist"
   );
+  revalidatePath("/admin/favorites");
   revalidatePath("/dashboard");
 }
 
@@ -200,6 +231,11 @@ export async function updateWatchlistItem(
     formData.get("watch_status") ||
       "watching"
   );
+
+  const optionBias =
+    optionBiasValue(
+      formData.get("option_bias")
+    );
 
   const importantLevel =
     textOrNull(
@@ -242,6 +278,8 @@ export async function updateWatchlistItem(
         companyName,
       watch_status:
         watchStatus,
+      option_bias:
+        optionBias,
       important_level:
         importantLevel,
       note,
@@ -262,6 +300,7 @@ export async function updateWatchlistItem(
   revalidatePath(
     "/admin/manage-watchlist"
   );
+  revalidatePath("/admin/favorites");
   revalidatePath("/dashboard");
 }
 
@@ -310,6 +349,7 @@ export async function updateWatchlistStatus(
   revalidatePath(
     "/admin/manage-watchlist"
   );
+  revalidatePath("/admin/favorites");
   revalidatePath("/dashboard");
 }
 
@@ -356,6 +396,7 @@ export async function updateWatchlistVisibility(
   revalidatePath(
     "/admin/manage-watchlist"
   );
+  revalidatePath("/admin/favorites");
   revalidatePath("/dashboard");
 }
 
@@ -393,5 +434,6 @@ export async function deleteWatchlistItem(
   revalidatePath(
     "/admin/manage-watchlist"
   );
+  revalidatePath("/admin/favorites");
   revalidatePath("/dashboard");
 }
