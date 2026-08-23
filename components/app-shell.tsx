@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { createBrowserClient } from "@supabase/ssr";
 import {
   useEffect,
   useState,
@@ -225,6 +225,78 @@ export function AppShell({
         ? "admin-home"
         : "trainee-home"
     );
+
+  const [platformName, setPlatformName] =
+    useState("التداول الذهبي");
+
+  const [platformLogo, setPlatformLogo] =
+    useState("/tiger-logo.png");
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadBrandSettings() {
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+      );
+
+      const {
+        data,
+        error,
+      } = await supabase
+        .from("app_settings")
+        .select("setting_key, setting_value")
+        .in("setting_key", [
+          "platform_name",
+          "platform_logo_path",
+        ]);
+
+      if (
+        error ||
+        !mounted ||
+        !data
+      ) {
+        return;
+      }
+
+      const settingsMap = new Map(
+        data.map((item) => [
+          item.setting_key,
+          item.setting_value,
+        ])
+      );
+
+      setPlatformName(
+        settingsMap.get("platform_name") ||
+          "التداول الذهبي"
+      );
+
+      setPlatformLogo(
+        settingsMap.get("platform_logo_path") ||
+          "/tiger-logo.png"
+      );
+    }
+
+    loadBrandSettings();
+
+    const handleFocus = () => {
+      loadBrandSettings();
+    };
+
+    window.addEventListener(
+      "focus",
+      handleFocus
+    );
+
+    return () => {
+      mounted = false;
+      window.removeEventListener(
+        "focus",
+        handleFocus
+      );
+    };
+  }, [pathname]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -925,18 +997,17 @@ export function AppShell({
         }
       >
         <div className="gt-brand">
-          <Image
-            src="/tiger-logo.png"
+          <img
+            src={platformLogo}
             width={64}
             height={64}
-            alt="شعار التداول الذهبي"
+            alt={`شعار ${platformName}`}
             className="gt-brand-logo"
-            priority
           />
 
           <div>
             <h1>
-              التداول الذهبي
+              {platformName}
             </h1>
 
             <small>
