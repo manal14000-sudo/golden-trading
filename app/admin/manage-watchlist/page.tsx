@@ -64,7 +64,7 @@ function statusEmoji(
     case "paused":
       return "⏸";
     default:
-      return "◉";
+      return "👀";
   }
 }
 
@@ -903,7 +903,7 @@ export default async function ManageWatchlistPage() {
         `}</style>
 
         <div className="watchlist-hero">
-          <h2>◉ إدارة المراقبة</h2>
+          <h2>👀 إدارة المراقبة</h2>
           <p>
             أضيفي الشركات التي تحتاج متابعة قبل الدخول،
             وحددي الحالة والمستوى المهم والملاحظة التي ستظهر للمتدربات.
@@ -966,7 +966,7 @@ export default async function ManageWatchlistPage() {
                   style={inputStyle}
                 >
                   <option value="watching">
-                    ◉ تحت المراقبة
+                    👀 تحت المراقبة
                   </option>
                   <option value="near_support">
                     🟢 قرب الدعم
