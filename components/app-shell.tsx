@@ -39,7 +39,7 @@ const adminItems: NavItem[] = [
   {
     key: "admin-watchlist",
     href: "/admin/manage-watchlist",
-    icon: "◉",
+    icon: "👀",
     label: "إدارة المراقبة",
   },
   {
@@ -75,8 +75,8 @@ const adminItems: NavItem[] = [
   {
     key: "admin-attachments",
     href: "/admin/attachments",
-    icon: "📎",
-    label: "الملحقات",
+    icon: "🧰",
+    label: "الأدوات المساعدة",
   },
   {
     key: "admin-members",
@@ -138,7 +138,7 @@ const traineeItems: NavItem[] = [
   {
     key: "trainee-watchlist",
     href: "/dashboard#watchlist",
-    icon: "◉",
+    icon: "👀",
     label: "قائمة المراقبة",
   },
   {
@@ -198,8 +198,8 @@ const traineeItems: NavItem[] = [
   {
     key: "trainee-attachments",
     href: "/dashboard#attachments",
-    icon: "📎",
-    label: "الملحقات",
+    icon: "🧰",
+    label: "الأدوات المساعدة",
   },
 ];
 
