@@ -53,6 +53,137 @@ const alertTypeIcons: Record<string, string> = {
   custom: "🔔",
 };
 
+function escapeHtml(value: unknown) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function telegramAlertTypeLabel(type: string) {
+  switch (type) {
+    case "entry":
+      return "🟢 دخول";
+
+    case "target1":
+      return "🎯 تحقق الهدف الأول";
+
+    case "target2":
+      return "🎯 تحقق الهدف الثاني";
+
+    case "target3":
+      return "🏆 تحقق الهدف الثالث";
+
+    case "exit":
+      return "🟠 خروج";
+
+    case "stop_loss":
+      return "🛑 وقف خسارة";
+
+    case "watch":
+      return "👀 مراقبة";
+
+    case "support_zone":
+      return "🟢 ملامسة منطقة دعم";
+
+    case "resistance_zone":
+      return "🔴 ملامسة منطقة مقاومة";
+
+    default:
+      return "🔔 تنبيه";
+  }
+}
+
+function riyadhDateTime() {
+  return new Intl.DateTimeFormat("ar-SA", {
+    timeZone: "Asia/Riyadh",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date());
+}
+
+async function sendTelegram(params: {
+  symbol: string;
+  alertType: string;
+  price: number | null;
+  message: string;
+}) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+
+  if (!token || !chatId) {
+    console.error(
+      "TELEGRAM ENV ERROR: Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID"
+    );
+
+    throw new Error(
+      "إعدادات Telegram غير مكتملة في Vercel."
+    );
+  }
+
+  const lines: string[] = [
+    `<b>${telegramAlertTypeLabel(params.alertType)}</b>`,
+  ];
+
+  if (params.symbol) {
+    lines.push(
+      "",
+      `📊 الرمز: <b>${escapeHtml(params.symbol)}</b>`
+    );
+  }
+
+  if (params.price !== null) {
+    lines.push(
+      `💰 السعر: ${escapeHtml(params.price)}`
+    );
+  }
+
+  if (params.message) {
+    lines.push(
+      "",
+      `📝 ${escapeHtml(params.message)}`
+    );
+  }
+
+  lines.push(
+    "",
+    `🕒 ${riyadhDateTime()}`
+  );
+
+  const response = await fetch(
+    `https://api.telegram.org/bot${token}/sendMessage`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: lines.join("\n"),
+        parse_mode: "HTML",
+      }),
+      cache: "no-store",
+    }
+  );
+
+  const result = await response
+    .json()
+    .catch(() => null);
+
+  if (!response.ok || !result?.ok) {
+    console.error(
+      "MANUAL TELEGRAM SEND ERROR:",
+      result
+    );
+
+    throw new Error(
+      "تم حفظ التنبيه لكن تعذر إرساله إلى Telegram."
+    );
+  }
+
+  return true;
+}
+
 export default async function ManageAlertsPage() {
   const supabase = await createClient();
 
@@ -84,206 +215,1243 @@ export default async function ManageAlertsPage() {
 
   async function checkAdmin() {
     "use server";
-    const actionSupabase = await createClient();
+
+    const actionSupabase =
+      await createClient();
+
     const {
       data: { user: actionUser },
-    } = await actionSupabase.auth.getUser();
+    } =
+      await actionSupabase.auth.getUser();
 
-    if (!actionUser) redirect("/login");
+    if (!actionUser) {
+      redirect("/login");
+    }
 
-    const { data: actionProfile } = await actionSupabase
+    const {
+      data: actionProfile,
+    } = await actionSupabase
       .from("profiles")
       .select("role")
       .eq("id", actionUser.id)
       .maybeSingle();
 
-    if (!actionProfile || actionProfile.role !== "admin") {
-      throw new Error("ليس لديك صلاحية إدارة التنبيهات.");
+    if (
+      !actionProfile ||
+      actionProfile.role !== "admin"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية إدارة التنبيهات."
+      );
     }
 
-    return { supabase: actionSupabase, user: actionUser };
+    return {
+      supabase: actionSupabase,
+      user: actionUser,
+    };
   }
 
-  async function createManualAlert(formData: FormData) {
+  async function createManualAlert(
+    formData: FormData
+  ) {
     "use server";
-    const { supabase: actionSupabase, user: actionUser } = await checkAdmin();
 
-    const symbol = String(formData.get("symbol") || "").trim().toUpperCase();
-    const alertType = String(formData.get("alert_type") || "custom");
-    const title = String(formData.get("title") || "").trim() || null;
-    const message = String(formData.get("message") || "").trim();
-    const rawPrice = String(formData.get("price") || "").trim();
-    const price = rawPrice === "" ? null : Number(rawPrice);
-    const publishToPlatform = formData.get("publish_to_platform") === "on";
-    const publishToTelegram = formData.get("publish_to_telegram") === "on";
-    const publishNow = formData.get("publish_now") === "on";
+    const {
+      supabase: actionSupabase,
+      user: actionUser,
+    } = await checkAdmin();
 
-    if (!message) throw new Error("نص التنبيه مطلوب.");
-    if (!Object.keys(alertTypeLabels).includes(alertType)) {
-      throw new Error("نوع التنبيه غير صالح.");
+    const symbol = String(
+      formData.get("symbol") || ""
+    )
+      .trim()
+      .toUpperCase();
+
+    const alertType = String(
+      formData.get("alert_type") ||
+        "custom"
+    );
+
+    const title =
+      String(
+        formData.get("title") || ""
+      ).trim() || null;
+
+    const message = String(
+      formData.get("message") || ""
+    ).trim();
+
+    const rawPrice = String(
+      formData.get("price") || ""
+    ).trim();
+
+    const price =
+      rawPrice === ""
+        ? null
+        : Number(rawPrice);
+
+    const publishToPlatform =
+      formData.get(
+        "publish_to_platform"
+      ) === "on";
+
+    const publishToTelegram =
+      formData.get(
+        "publish_to_telegram"
+      ) === "on";
+
+    const publishNow =
+      formData.get("publish_now") ===
+      "on";
+
+    if (!message) {
+      throw new Error(
+        "نص التنبيه مطلوب."
+      );
     }
-    if (price !== null && Number.isNaN(price)) {
-      throw new Error("السعر غير صالح.");
+
+    if (
+      !Object.keys(
+        alertTypeLabels
+      ).includes(alertType)
+    ) {
+      throw new Error(
+        "نوع التنبيه غير صالح."
+      );
     }
 
-    const status = publishNow ? "published" : "pending";
+    if (
+      price !== null &&
+      Number.isNaN(price)
+    ) {
+      throw new Error(
+        "السعر غير صالح."
+      );
+    }
 
-    const { error } = await actionSupabase.from("alerts").insert({
-      symbol: symbol || null,
-      alert_type: alertType,
-      title,
-      message,
-      price,
-      source: "manual",
-      status,
-      publish_to_platform: publishToPlatform,
-      publish_to_telegram: publishToTelegram,
-      created_by: actionUser.id,
-      published_at: publishNow ? new Date().toISOString() : null,
-    });
+    const status = publishNow
+      ? "published"
+      : "pending";
 
-    if (error) throw new Error("تعذر حفظ التنبيه: " + error.message);
+    const { error } =
+      await actionSupabase
+        .from("alerts")
+        .insert({
+          symbol: symbol || null,
+          alert_type: alertType,
+          title,
+          message,
+          price,
+          source: "manual",
+          status,
+          publish_to_platform:
+            publishToPlatform,
+          publish_to_telegram:
+            publishToTelegram,
+          created_by:
+            actionUser.id,
+          published_at: publishNow
+            ? new Date().toISOString()
+            : null,
+        });
 
-    revalidatePath("/admin/manage-alerts");
-    revalidatePath("/dashboard");
+    if (error) {
+      throw new Error(
+        "تعذر حفظ التنبيه: " +
+          error.message
+      );
+    }
+
+    if (
+      publishNow &&
+      publishToTelegram
+    ) {
+      await sendTelegram({
+        symbol,
+        alertType,
+        price,
+        message,
+      });
+    }
+
+    revalidatePath(
+      "/admin/manage-alerts"
+    );
+
+    revalidatePath(
+      "/dashboard"
+    );
   }
 
-  async function updateAutomationRule(formData: FormData) {
+  async function updateAutomationRule(
+    formData: FormData
+  ) {
     "use server";
-    const { supabase: actionSupabase } = await checkAdmin();
-    const ruleId = String(formData.get("rule_id") || "");
-    if (!ruleId) throw new Error("معرف قاعدة التنبيه غير موجود.");
 
-    const { error } = await actionSupabase
-      .from("alert_automation_rules")
-      .update({
-        auto_publish: formData.get("auto_publish") === "on",
-        send_to_platform: formData.get("send_to_platform") === "on",
-        send_to_telegram: formData.get("send_to_telegram") === "on",
-        is_active: formData.get("is_active") === "on",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", ruleId);
+    const {
+      supabase: actionSupabase,
+    } = await checkAdmin();
 
-    if (error) throw new Error("تعذر تحديث قاعدة التنبيه: " + error.message);
-    revalidatePath("/admin/manage-alerts");
-  }
+    const ruleId = String(
+      formData.get("rule_id") || ""
+    );
 
-  async function reviewAlert(formData: FormData) {
-    "use server";
-    const { supabase: actionSupabase, user: actionUser } = await checkAdmin();
-    const alertId = String(formData.get("alert_id") || "");
-    const action = String(formData.get("review_action") || "");
-
-    if (!alertId) throw new Error("معرف التنبيه غير موجود.");
-    if (action !== "publish" && action !== "reject") {
-      throw new Error("إجراء المراجعة غير صالح.");
+    if (!ruleId) {
+      throw new Error(
+        "معرف قاعدة التنبيه غير موجود."
+      );
     }
 
-    const isPublish = action === "publish";
-    const { error } = await actionSupabase
-      .from("alerts")
-      .update({
-        status: isPublish ? "published" : "rejected",
-        published_at: isPublish ? new Date().toISOString() : null,
-        reviewed_at: new Date().toISOString(),
-        reviewed_by: actionUser.id,
-      })
-      .eq("id", alertId);
+    const { error } =
+      await actionSupabase
+        .from(
+          "alert_automation_rules"
+        )
+        .update({
+          auto_publish:
+            formData.get(
+              "auto_publish"
+            ) === "on",
 
-    if (error) throw new Error("تعذر تحديث التنبيه: " + error.message);
-    revalidatePath("/admin/manage-alerts");
-    revalidatePath("/dashboard");
+          send_to_platform:
+            formData.get(
+              "send_to_platform"
+            ) === "on",
+
+          send_to_telegram:
+            formData.get(
+              "send_to_telegram"
+            ) === "on",
+
+          is_active:
+            formData.get(
+              "is_active"
+            ) === "on",
+
+          updated_at:
+            new Date().toISOString(),
+        })
+        .eq("id", ruleId);
+
+    if (error) {
+      throw new Error(
+        "تعذر تحديث قاعدة التنبيه: " +
+          error.message
+      );
+    }
+
+    revalidatePath(
+      "/admin/manage-alerts"
+    );
   }
 
-  const { data: rulesData, error: rulesError } = await supabase
+  async function reviewAlert(
+    formData: FormData
+  ) {
+    "use server";
+
+    const {
+      supabase: actionSupabase,
+      user: actionUser,
+    } = await checkAdmin();
+
+    const alertId = String(
+      formData.get("alert_id") || ""
+    );
+
+    const action = String(
+      formData.get(
+        "review_action"
+      ) || ""
+    );
+
+    if (!alertId) {
+      throw new Error(
+        "معرف التنبيه غير موجود."
+      );
+    }
+
+    if (
+      action !== "publish" &&
+      action !== "reject"
+    ) {
+      throw new Error(
+        "إجراء المراجعة غير صالح."
+      );
+    }
+
+    const isPublish =
+      action === "publish";
+
+    let alertToPublish:
+      | {
+          symbol: string | null;
+          alert_type: string;
+          message: string;
+          price: number | null;
+          publish_to_telegram: boolean;
+        }
+      | null = null;
+
+    if (isPublish) {
+      const {
+        data,
+        error: readError,
+      } = await actionSupabase
+        .from("alerts")
+        .select(
+          `
+            symbol,
+            alert_type,
+            message,
+            price,
+            publish_to_telegram
+          `
+        )
+        .eq("id", alertId)
+        .maybeSingle();
+
+      if (readError) {
+        throw new Error(
+          "تعذر قراءة التنبيه قبل النشر: " +
+            readError.message
+        );
+      }
+
+      alertToPublish = data;
+    }
+
+    const { error } =
+      await actionSupabase
+        .from("alerts")
+        .update({
+          status: isPublish
+            ? "published"
+            : "rejected",
+
+          published_at: isPublish
+            ? new Date().toISOString()
+            : null,
+
+          reviewed_at:
+            new Date().toISOString(),
+
+          reviewed_by:
+            actionUser.id,
+        })
+        .eq("id", alertId);
+
+    if (error) {
+      throw new Error(
+        "تعذر تحديث التنبيه: " +
+          error.message
+      );
+    }
+
+    if (
+      isPublish &&
+      alertToPublish
+        ?.publish_to_telegram
+    ) {
+      await sendTelegram({
+        symbol:
+          alertToPublish.symbol || "",
+        alertType:
+          alertToPublish.alert_type,
+        price:
+          alertToPublish.price,
+        message:
+          alertToPublish.message,
+      });
+    }
+
+    revalidatePath(
+      "/admin/manage-alerts"
+    );
+
+    revalidatePath(
+      "/dashboard"
+    );
+  }
+
+  const {
+    data: rulesData,
+    error: rulesError,
+  } = await supabase
     .from("alert_automation_rules")
-    .select("id, alert_type, auto_publish, send_to_platform, send_to_telegram, is_active")
-    .order("created_at", { ascending: true });
+    .select(
+      "id, alert_type, auto_publish, send_to_platform, send_to_telegram, is_active"
+    )
+    .order(
+      "created_at",
+      { ascending: true }
+    );
 
-  if (rulesError) throw new Error("تعذر قراءة قواعد التنبيهات: " + rulesError.message);
+  if (rulesError) {
+    throw new Error(
+      "تعذر قراءة قواعد التنبيهات: " +
+        rulesError.message
+    );
+  }
 
-  const { data: alertsData, error: alertsError } = await supabase
+  const {
+    data: alertsData,
+    error: alertsError,
+  } = await supabase
     .from("alerts")
-    .select("id, symbol, alert_type, title, message, price, source, status, publish_to_platform, publish_to_telegram, created_at, published_at")
-    .order("created_at", { ascending: false })
+    .select(
+      "id, symbol, alert_type, title, message, price, source, status, publish_to_platform, publish_to_telegram, created_at, published_at"
+    )
+    .order(
+      "created_at",
+      { ascending: false }
+    )
     .limit(40);
 
-  if (alertsError) throw new Error("تعذر قراءة التنبيهات: " + alertsError.message);
+  if (alertsError) {
+    throw new Error(
+      "تعذر قراءة التنبيهات: " +
+        alertsError.message
+    );
+  }
 
-  const rules = (rulesData || []) as AlertRule[];
-  const alerts = (alertsData || []) as AlertRow[];
-  const pendingAlerts = alerts.filter((item) => item.status === "pending");
-  const recentAlerts = alerts.filter((item) => item.status !== "pending");
+  const rules =
+    (rulesData || []) as AlertRule[];
+
+  const alerts =
+    (alertsData || []) as AlertRow[];
+
+  const pendingAlerts =
+    alerts.filter(
+      (item) =>
+        item.status === "pending"
+    );
+
+  const recentAlerts =
+    alerts.filter(
+      (item) =>
+        item.status !== "pending"
+    );
 
   return (
-    <AppShell name={profile.full_name || user.email || "الإدارة"} role="admin">
+    <AppShell
+      name={
+        profile.full_name ||
+        user.email ||
+        "الإدارة"
+      }
+      role="admin"
+    >
       <section className="alerts-admin-page">
         <style>{`
-          .alerts-admin-page{display:grid;gap:18px;padding:22px}.alerts-title h1{margin:0;color:#f4d35e;font-size:34px}.alerts-title p{margin:7px 0 0;color:#9da3ad;line-height:1.8}.alerts-card{border:1px solid rgba(216,170,25,.22);border-radius:17px;background:linear-gradient(180deg,#15171c,#0e1014);padding:18px}.alerts-card h2{margin:0 0 15px;color:#f4d35e;font-size:20px}.alerts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.alerts-field{display:grid;gap:7px;color:#e2e5e9;font-size:13px;font-weight:800}.alerts-field.full{grid-column:1/-1}.alerts-input,.alerts-select,.alerts-textarea{width:100%;box-sizing:border-box;border:1px solid #44391f;border-radius:10px;background:#0c0e12;color:white;padding:11px 12px;outline:none}.alerts-textarea{min-height:115px;resize:vertical}.alerts-input:focus,.alerts-select:focus,.alerts-textarea:focus{border-color:#d8aa19}.alerts-checks{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:14px}.alerts-check{display:inline-flex;align-items:center;gap:7px;color:#d8dce2;font-size:13px;font-weight:800}.alerts-check input{width:17px;height:17px}.alerts-button{margin-top:16px;min-height:44px;border-radius:10px;border:1px solid #896e20;background:#4a3912;color:#ffe16a;padding:0 20px;font-weight:1000;cursor:pointer}.alerts-button:hover{background:#6b5318;border-color:#d8aa19}.automation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.rule-card{border:1px solid #30343b;border-radius:13px;background:#101217;padding:14px}.rule-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}.rule-head strong{color:#f4d35e}.rule-status{font-size:10px;color:#8f96a0}.rule-actions{display:flex;flex-wrap:wrap;gap:8px 14px}.rule-save{margin-top:12px;min-height:38px;width:100%;border:1px solid #474b53;border-radius:9px;background:#1b1e24;color:#e9ebef;font-weight:900;cursor:pointer}.rule-save:hover{border-color:#d8aa19;color:#ffe16a}.pending-list,.history-list{display:grid;gap:10px}.alert-item{border:1px solid #2e3238;border-radius:12px;background:#101217;padding:13px}.alert-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.alert-symbol{color:#f4d35e;font-weight:1000}.alert-message{margin-top:7px;color:#dfe2e7;line-height:1.7}.alert-meta{margin-top:8px;color:#858c96;font-size:11px}.review-actions{display:flex;gap:8px;margin-top:12px}.publish-button,.reject-button{min-height:36px;border-radius:8px;padding:0 13px;font-weight:900;cursor:pointer}.publish-button{border:1px solid #24613e;background:#12351f;color:#7ce5a4}.reject-button{border:1px solid #71363b;background:#351619;color:#ff9299}.alerts-note{padding:12px;border-radius:10px;border:1px solid rgba(216,170,25,.14);background:rgba(216,170,25,.04);color:#9298a2;font-size:11px;line-height:1.8}@media(max-width:800px){.alerts-admin-page{padding:13px}.alerts-grid,.automation-grid{grid-template-columns:1fr}.alerts-field.full{grid-column:auto}}
+          .alerts-admin-page{
+            display:grid;
+            gap:18px;
+            padding:22px
+          }
+
+          .alerts-title h1{
+            margin:0;
+            color:#f4d35e;
+            font-size:34px
+          }
+
+          .alerts-title p{
+            margin:7px 0 0;
+            color:#9da3ad;
+            line-height:1.8
+          }
+
+          .alerts-card{
+            border:1px solid rgba(216,170,25,.22);
+            border-radius:17px;
+            background:linear-gradient(180deg,#15171c,#0e1014);
+            padding:18px
+          }
+
+          .alerts-card h2{
+            margin:0 0 15px;
+            color:#f4d35e;
+            font-size:20px
+          }
+
+          .alerts-grid{
+            display:grid;
+            grid-template-columns:repeat(2,minmax(0,1fr));
+            gap:13px
+          }
+
+          .alerts-field{
+            display:grid;
+            gap:7px;
+            color:#e2e5e9;
+            font-size:13px;
+            font-weight:800
+          }
+
+          .alerts-field.full{
+            grid-column:1/-1
+          }
+
+          .alerts-input,
+          .alerts-select,
+          .alerts-textarea{
+            width:100%;
+            box-sizing:border-box;
+            border:1px solid #44391f;
+            border-radius:10px;
+            background:#0c0e12;
+            color:white;
+            padding:11px 12px;
+            outline:none
+          }
+
+          .alerts-textarea{
+            min-height:115px;
+            resize:vertical
+          }
+
+          .alerts-input:focus,
+          .alerts-select:focus,
+          .alerts-textarea:focus{
+            border-color:#d8aa19;
+            box-shadow:0 0 0 2px rgba(216,170,25,.08)
+          }
+
+          .alerts-checks{
+            display:flex;
+            flex-wrap:wrap;
+            gap:10px 18px;
+            margin-top:14px
+          }
+
+          .alerts-check{
+            display:inline-flex;
+            align-items:center;
+            gap:7px;
+            color:#d8dce2;
+            font-size:13px;
+            font-weight:800
+          }
+
+          .alerts-check input{
+            width:17px;
+            height:17px
+          }
+
+          .alerts-button{
+            margin-top:16px;
+            min-height:46px;
+            border-radius:10px;
+            border:1px solid #896e20;
+            background:#4a3912;
+            color:#ffe16a;
+            padding:0 22px;
+            font-weight:1000;
+            cursor:pointer;
+            transition:
+              background .18s ease,
+              border-color .18s ease,
+              color .18s ease,
+              transform .12s ease,
+              opacity .18s ease;
+          }
+
+          .alerts-button:hover{
+            background:#6b5318;
+            border-color:#d8aa19
+          }
+
+          .alerts-button:active{
+            background:#d8aa19;
+            border-color:#ffe16a;
+            color:#111;
+            transform:scale(.98)
+          }
+
+          .alerts-button.is-sending{
+            background:#17633a !important;
+            border-color:#54dc8a !important;
+            color:#d9ffe8 !important;
+            cursor:wait;
+            opacity:.9;
+          }
+
+          .alerts-button:disabled{
+            cursor:wait;
+            opacity:.82
+          }
+
+          .automation-grid{
+            display:grid;
+            grid-template-columns:repeat(2,minmax(0,1fr));
+            gap:12px
+          }
+
+          .rule-card{
+            border:1px solid #30343b;
+            border-radius:13px;
+            background:#101217;
+            padding:14px
+          }
+
+          .rule-head{
+            display:flex;
+            justify-content:space-between;
+            gap:10px;
+            align-items:center;
+            margin-bottom:10px
+          }
+
+          .rule-head strong{
+            color:#f4d35e
+          }
+
+          .rule-status{
+            font-size:10px;
+            color:#8f96a0
+          }
+
+          .rule-actions{
+            display:flex;
+            flex-wrap:wrap;
+            gap:8px 14px
+          }
+
+          .rule-save{
+            margin-top:12px;
+            min-height:38px;
+            width:100%;
+            border:1px solid #474b53;
+            border-radius:9px;
+            background:#1b1e24;
+            color:#e9ebef;
+            font-weight:900;
+            cursor:pointer;
+            transition:
+              border-color .18s ease,
+              color .18s ease,
+              background .18s ease,
+              transform .12s ease;
+          }
+
+          .rule-save:hover{
+            border-color:#d8aa19;
+            color:#ffe16a
+          }
+
+          .rule-save:active{
+            background:#4a3912;
+            transform:scale(.99)
+          }
+
+          .pending-list,
+          .history-list{
+            display:grid;
+            gap:10px
+          }
+
+          .alert-item{
+            border:1px solid #2e3238;
+            border-radius:12px;
+            background:#101217;
+            padding:13px
+          }
+
+          .alert-item-top{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:12px;
+            flex-wrap:wrap
+          }
+
+          .alert-symbol{
+            color:#f4d35e;
+            font-weight:1000
+          }
+
+          .alert-message{
+            margin-top:7px;
+            color:#dfe2e7;
+            line-height:1.7
+          }
+
+          .alert-meta{
+            margin-top:8px;
+            color:#858c96;
+            font-size:11px
+          }
+
+          .review-actions{
+            display:flex;
+            gap:8px;
+            margin-top:12px
+          }
+
+          .publish-button,
+          .reject-button{
+            min-height:36px;
+            border-radius:8px;
+            padding:0 13px;
+            font-weight:900;
+            cursor:pointer;
+            transition:
+              transform .12s ease,
+              filter .18s ease;
+          }
+
+          .publish-button{
+            border:1px solid #24613e;
+            background:#12351f;
+            color:#7ce5a4
+          }
+
+          .reject-button{
+            border:1px solid #71363b;
+            background:#351619;
+            color:#ff9299
+          }
+
+          .publish-button:active,
+          .reject-button:active{
+            transform:scale(.96);
+            filter:brightness(1.25)
+          }
+
+          .alerts-note{
+            padding:12px;
+            border-radius:10px;
+            border:1px solid rgba(216,170,25,.14);
+            background:rgba(216,170,25,.04);
+            color:#9298a2;
+            font-size:11px;
+            line-height:1.8
+          }
+
+          .telegram-ready-note{
+            margin-top:14px;
+            border-color:rgba(84,220,138,.22);
+            background:rgba(84,220,138,.05);
+            color:#8fdcab;
+          }
+
+          @media(max-width:800px){
+            .alerts-admin-page{
+              padding:13px
+            }
+
+            .alerts-grid,
+            .automation-grid{
+              grid-template-columns:1fr
+            }
+
+            .alerts-field.full{
+              grid-column:auto
+            }
+          }
         `}</style>
 
         <div className="alerts-title">
-          <h1>🔔 مركز التنبيهات</h1>
-          <p>إرسال التنبيهات يدويًا، ومراجعة تنبيهات TradingView، والتحكم في الإرسال التلقائي للمنصة وTelegram.</p>
+          <h1>
+            🔔 مركز التنبيهات
+          </h1>
+
+          <p>
+            إرسال التنبيهات يدويًا،
+            ومراجعة تنبيهات
+            TradingView، والتحكم في
+            الإرسال التلقائي للمنصة
+            وTelegram.
+          </p>
         </div>
 
         <div className="alerts-card">
-          <h2>✍️ إرسال تنبيه يدوي</h2>
-          <form action={createManualAlert}>
+          <h2>
+            ✍️ إرسال تنبيه يدوي
+          </h2>
+
+          <form
+            id="manual-alert-form"
+            action={createManualAlert}
+          >
             <div className="alerts-grid">
-              <label className="alerts-field">رمز الشركة<input name="symbol" placeholder="NVDA" className="alerts-input" /></label>
-              <label className="alerts-field">نوع التنبيه<select name="alert_type" defaultValue="custom" className="alerts-select">{Object.entries(alertTypeLabels).map(([value,label])=><option key={value} value={value}>{alertTypeIcons[value]} {label}</option>)}</select></label>
-              <label className="alerts-field">السعر - اختياري<input name="price" type="number" step="0.01" placeholder="180.50" className="alerts-input" /></label>
-              <label className="alerts-field">عنوان مختصر - اختياري<input name="title" placeholder="مثال: تحقق الهدف الأول" className="alerts-input" /></label>
-              <label className="alerts-field full">نص التنبيه<textarea name="message" required placeholder="مثال: NVDA تحقق الهدف الأول عند 180" className="alerts-textarea" /></label>
-            </div>
-            <div className="alerts-checks">
-              <label className="alerts-check"><input type="checkbox" name="publish_to_platform" defaultChecked />نشر في المنصة</label>
-              <label className="alerts-check"><input type="checkbox" name="publish_to_telegram" />إرسال إلى Telegram</label>
-              <label className="alerts-check"><input type="checkbox" name="publish_now" defaultChecked />نشر الآن بدون مراجعة</label>
-            </div>
-            <button type="submit" className="alerts-button">🔔 حفظ وإرسال التنبيه</button>
-          </form>
-          <div className="alerts-note" style={{marginTop:14}}>حاليًا خيار Telegram يُحفظ مع التنبيه فقط. الإرسال الفعلي إلى قناة Telegram سنربطه في خطوة مستقلة بعد التأكد أن مركز التنبيهات يعمل.</div>
-        </div>
+              <label className="alerts-field">
+                رمز الشركة
 
-        <div className="alerts-card">
-          <h2>⚙️ قواعد الإرسال التلقائي</h2>
-          <div className="automation-grid">
-            {rules.map((rule)=><form key={rule.id} action={updateAutomationRule} className="rule-card">
-              <input type="hidden" name="rule_id" value={rule.id}/>
-              <div className="rule-head"><strong>{alertTypeIcons[rule.alert_type]} {alertTypeLabels[rule.alert_type] || rule.alert_type}</strong><span className="rule-status">{rule.auto_publish ? "إرسال تلقائي" : "مراجعة أولًا"}</span></div>
-              <div className="rule-actions">
-                <label className="alerts-check"><input name="auto_publish" type="checkbox" defaultChecked={rule.auto_publish}/>تلقائي</label>
-                <label className="alerts-check"><input name="send_to_platform" type="checkbox" defaultChecked={rule.send_to_platform}/>المنصة</label>
-                <label className="alerts-check"><input name="send_to_telegram" type="checkbox" defaultChecked={rule.send_to_telegram}/>Telegram</label>
-                <label className="alerts-check"><input name="is_active" type="checkbox" defaultChecked={rule.is_active}/>مفعّل</label>
-              </div>
-              <button type="submit" className="rule-save">💾 حفظ القاعدة</button>
-            </form>)}
+                <input
+                  name="symbol"
+                  placeholder="NVDA"
+                  className="alerts-input"
+                />
+              </label>
+
+              <label className="alerts-field">
+                نوع التنبيه
+
+                <select
+                  name="alert_type"
+                  defaultValue="custom"
+                  className="alerts-select"
+                >
+                  {Object.entries(
+                    alertTypeLabels
+                  ).map(
+                    ([value, label]) => (
+                      <option
+                        key={value}
+                        value={value}
+                      >
+                        {
+                          alertTypeIcons[
+                            value
+                          ]
+                        }{" "}
+                        {label}
+                      </option>
+                    )
+                  )}
+                </select>
+              </label>
+
+              <label className="alerts-field">
+                السعر - اختياري
+
+                <input
+                  name="price"
+                  type="number"
+                  step="0.01"
+                  placeholder="180.50"
+                  className="alerts-input"
+                />
+              </label>
+
+              <label className="alerts-field">
+                عنوان مختصر - اختياري
+
+                <input
+                  name="title"
+                  placeholder="مثال: تحقق الهدف الأول"
+                  className="alerts-input"
+                />
+              </label>
+
+              <label className="alerts-field full">
+                نص التنبيه
+
+                <textarea
+                  name="message"
+                  required
+                  placeholder="مثال: NVDA تحقق الهدف الأول عند 180"
+                  className="alerts-textarea"
+                />
+              </label>
+            </div>
+
+            <div className="alerts-checks">
+              <label className="alerts-check">
+                <input
+                  type="checkbox"
+                  name="publish_to_platform"
+                  defaultChecked
+                />
+
+                نشر في المنصة
+              </label>
+
+              <label className="alerts-check">
+                <input
+                  type="checkbox"
+                  name="publish_to_telegram"
+                />
+
+                إرسال إلى Telegram
+              </label>
+
+              <label className="alerts-check">
+                <input
+                  type="checkbox"
+                  name="publish_now"
+                  defaultChecked
+                />
+
+                نشر الآن بدون مراجعة
+              </label>
+            </div>
+
+            <button
+              id="manual-alert-submit"
+              type="submit"
+              className="alerts-button"
+            >
+              🔔 حفظ وإرسال التنبيه
+            </button>
+          </form>
+
+          <div className="alerts-note telegram-ready-note">
+            ✅ عند تحديد خيار
+            &quot;إرسال إلى
+            Telegram&quot; مع
+            &quot;نشر الآن بدون
+            مراجعة&quot; سيتم حفظ
+            التنبيه في المنصة وإرساله
+            مباشرة إلى قناة Telegram.
           </div>
         </div>
 
         <div className="alerts-card">
-          <h2>📡 بانتظار المراجعة</h2>
-          {pendingAlerts.length===0 ? <div className="alerts-note">لا توجد تنبيهات بانتظار المراجعة حاليًا.</div> : <div className="pending-list">{pendingAlerts.map((alert)=><div key={alert.id} className="alert-item">
-            <div className="alert-item-top"><div><span className="alert-symbol">{alertTypeIcons[alert.alert_type]} {alert.symbol || "بدون رمز"}</span><div className="alert-message">{alert.message}</div></div><span className="rule-status">{alert.source === "tradingview" ? "TradingView" : "يدوي"}</span></div>
-            <div className="alert-meta">{new Intl.DateTimeFormat("ar-SA",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Riyadh"}).format(new Date(alert.created_at))}</div>
-            <div className="review-actions">
-              <form action={reviewAlert}><input type="hidden" name="alert_id" value={alert.id}/><input type="hidden" name="review_action" value="publish"/><button type="submit" className="publish-button">✅ نشر</button></form>
-              <form action={reviewAlert}><input type="hidden" name="alert_id" value={alert.id}/><input type="hidden" name="review_action" value="reject"/><button type="submit" className="reject-button">❌ رفض</button></form>
-            </div>
-          </div>)}</div>}
+          <h2>
+            ⚙️ قواعد الإرسال التلقائي
+          </h2>
+
+          <div className="automation-grid">
+            {rules.map((rule) => (
+              <form
+                key={rule.id}
+                action={
+                  updateAutomationRule
+                }
+                className="rule-card"
+              >
+                <input
+                  type="hidden"
+                  name="rule_id"
+                  value={rule.id}
+                />
+
+                <div className="rule-head">
+                  <strong>
+                    {
+                      alertTypeIcons[
+                        rule.alert_type
+                      ]
+                    }{" "}
+                    {alertTypeLabels[
+                      rule.alert_type
+                    ] ||
+                      rule.alert_type}
+                  </strong>
+
+                  <span className="rule-status">
+                    {rule.auto_publish
+                      ? "إرسال تلقائي"
+                      : "مراجعة أولًا"}
+                  </span>
+                </div>
+
+                <div className="rule-actions">
+                  <label className="alerts-check">
+                    <input
+                      name="auto_publish"
+                      type="checkbox"
+                      defaultChecked={
+                        rule.auto_publish
+                      }
+                    />
+                    تلقائي
+                  </label>
+
+                  <label className="alerts-check">
+                    <input
+                      name="send_to_platform"
+                      type="checkbox"
+                      defaultChecked={
+                        rule.send_to_platform
+                      }
+                    />
+                    المنصة
+                  </label>
+
+                  <label className="alerts-check">
+                    <input
+                      name="send_to_telegram"
+                      type="checkbox"
+                      defaultChecked={
+                        rule.send_to_telegram
+                      }
+                    />
+                    Telegram
+                  </label>
+
+                  <label className="alerts-check">
+                    <input
+                      name="is_active"
+                      type="checkbox"
+                      defaultChecked={
+                        rule.is_active
+                      }
+                    />
+                    مفعّل
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  className="rule-save"
+                >
+                  💾 حفظ القاعدة
+                </button>
+              </form>
+            ))}
+          </div>
         </div>
 
         <div className="alerts-card">
-          <h2>🕘 آخر التنبيهات</h2>
-          {recentAlerts.length===0 ? <div className="alerts-note">لا توجد تنبيهات منشورة أو مرفوضة حتى الآن.</div> : <div className="history-list">{recentAlerts.slice(0,15).map((alert)=><div key={alert.id} className="alert-item">
-            <div className="alert-item-top"><div><span className="alert-symbol">{alertTypeIcons[alert.alert_type]} {alert.symbol || "تنبيه"}</span><div className="alert-message">{alert.message}</div></div><span className="rule-status" style={{color:alert.status === "published" ? "#72e7a0" : "#ff8a92"}}>{alert.status === "published" ? "منشور" : "مرفوض"}</span></div>
-            <div className="alert-meta">{alert.source === "tradingview" ? "المصدر: TradingView" : "المصدر: يدوي"} • {new Intl.DateTimeFormat("ar-SA",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Riyadh"}).format(new Date(alert.created_at))}</div>
-          </div>)}</div>}
+          <h2>
+            📡 بانتظار المراجعة
+          </h2>
+
+          {pendingAlerts.length === 0 ? (
+            <div className="alerts-note">
+              لا توجد تنبيهات بانتظار
+              المراجعة حاليًا.
+            </div>
+          ) : (
+            <div className="pending-list">
+              {pendingAlerts.map(
+                (alert) => (
+                  <div
+                    key={alert.id}
+                    className="alert-item"
+                  >
+                    <div className="alert-item-top">
+                      <div>
+                        <span className="alert-symbol">
+                          {
+                            alertTypeIcons[
+                              alert
+                                .alert_type
+                            ]
+                          }{" "}
+                          {alert.symbol ||
+                            "بدون رمز"}
+                        </span>
+
+                        <div className="alert-message">
+                          {
+                            alert.message
+                          }
+                        </div>
+                      </div>
+
+                      <span className="rule-status">
+                        {alert.source ===
+                        "tradingview"
+                          ? "TradingView"
+                          : "يدوي"}
+                      </span>
+                    </div>
+
+                    <div className="alert-meta">
+                      {new Intl.DateTimeFormat(
+                        "ar-SA",
+                        {
+                          dateStyle:
+                            "medium",
+                          timeStyle:
+                            "short",
+                          timeZone:
+                            "Asia/Riyadh",
+                        }
+                      ).format(
+                        new Date(
+                          alert.created_at
+                        )
+                      )}
+                    </div>
+
+                    <div className="review-actions">
+                      <form
+                        action={
+                          reviewAlert
+                        }
+                      >
+                        <input
+                          type="hidden"
+                          name="alert_id"
+                          value={
+                            alert.id
+                          }
+                        />
+
+                        <input
+                          type="hidden"
+                          name="review_action"
+                          value="publish"
+                        />
+
+                        <button
+                          type="submit"
+                          className="publish-button"
+                        >
+                          ✅ نشر
+                        </button>
+                      </form>
+
+                      <form
+                        action={
+                          reviewAlert
+                        }
+                      >
+                        <input
+                          type="hidden"
+                          name="alert_id"
+                          value={
+                            alert.id
+                          }
+                        />
+
+                        <input
+                          type="hidden"
+                          name="review_action"
+                          value="reject"
+                        />
+
+                        <button
+                          type="submit"
+                          className="reject-button"
+                        >
+                          ❌ رفض
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                )
+              )}
+            </div>
+          )}
         </div>
+
+        <div className="alerts-card">
+          <h2>
+            🕘 آخر التنبيهات
+          </h2>
+
+          {recentAlerts.length === 0 ? (
+            <div className="alerts-note">
+              لا توجد تنبيهات منشورة أو
+              مرفوضة حتى الآن.
+            </div>
+          ) : (
+            <div className="history-list">
+              {recentAlerts
+                .slice(0, 15)
+                .map((alert) => (
+                  <div
+                    key={alert.id}
+                    className="alert-item"
+                  >
+                    <div className="alert-item-top">
+                      <div>
+                        <span className="alert-symbol">
+                          {
+                            alertTypeIcons[
+                              alert
+                                .alert_type
+                            ]
+                          }{" "}
+                          {alert.symbol ||
+                            "تنبيه"}
+                        </span>
+
+                        <div className="alert-message">
+                          {
+                            alert.message
+                          }
+                        </div>
+                      </div>
+
+                      <span
+                        className="rule-status"
+                        style={{
+                          color:
+                            alert.status ===
+                            "published"
+                              ? "#72e7a0"
+                              : "#ff8a92",
+                        }}
+                      >
+                        {alert.status ===
+                        "published"
+                          ? "منشور"
+                          : "مرفوض"}
+                      </span>
+                    </div>
+
+                    <div className="alert-meta">
+                      {alert.source ===
+                      "tradingview"
+                        ? "المصدر: TradingView"
+                        : "المصدر: يدوي"}{" "}
+                      •{" "}
+                      {new Intl.DateTimeFormat(
+                        "ar-SA",
+                        {
+                          dateStyle:
+                            "medium",
+                          timeStyle:
+                            "short",
+                          timeZone:
+                            "Asia/Riyadh",
+                        }
+                      ).format(
+                        new Date(
+                          alert.created_at
+                        )
+                      )}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function () {
+                function setupManualAlertForm() {
+                  var form = document.getElementById("manual-alert-form");
+                  var button = document.getElementById("manual-alert-submit");
+
+                  if (!form || !button || form.dataset.loadingReady === "1") {
+                    return;
+                  }
+
+                  form.dataset.loadingReady = "1";
+
+                  form.addEventListener("submit", function () {
+                    button.classList.add("is-sending");
+                    button.textContent = "⏳ جاري الحفظ والإرسال...";
+                    button.setAttribute("aria-busy", "true");
+
+                    setTimeout(function () {
+                      button.disabled = true;
+                    }, 0);
+                  });
+                }
+
+                setupManualAlertForm();
+
+                document.addEventListener(
+                  "DOMContentLoaded",
+                  setupManualAlertForm
+                );
+
+                window.addEventListener("pageshow", function () {
+                  var button = document.getElementById("manual-alert-submit");
+
+                  if (button) {
+                    button.disabled = false;
+                    button.classList.remove("is-sending");
+                    button.removeAttribute("aria-busy");
+                    button.textContent = "🔔 حفظ وإرسال التنبيه";
+                  }
+                });
+              })();
+            `,
+          }}
+        />
       </section>
     </AppShell>
   );
