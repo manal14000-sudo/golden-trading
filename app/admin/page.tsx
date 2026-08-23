@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { SubmitTradeButton } from "@/components/submit-trade-button";
 import { AdminActionButton } from "@/components/admin-action-button";
+import { DashboardAlert } from "@/components/dashboard-alert";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -389,6 +390,57 @@ export default async function AdminPage() {
     );
   }
 
+  const {
+    data: watchlistItems,
+    error: watchlistError,
+  } = await supabase
+    .from("watchlist_items")
+    .select(`
+      id,
+      symbol,
+      company_name,
+      watch_status,
+      important_level,
+      option_bias,
+      note,
+      is_visible,
+      display_order,
+      created_at
+    `)
+    .order("display_order", {
+      ascending: true,
+    })
+    .order("created_at", {
+      ascending: false,
+    })
+    .limit(8);
+
+  if (watchlistError) {
+    throw new Error(
+      "تعذر قراءة قائمة المراقبة: " +
+        watchlistError.message
+    );
+  }
+
+  const {
+    data: favoriteRows,
+    error: favoritesError,
+  } = await supabase
+    .from("favorites")
+    .select("item_type, item_id")
+    .eq("user_id", user.id)
+    .order("created_at", {
+      ascending: false,
+    })
+    .limit(12);
+
+  if (favoritesError) {
+    throw new Error(
+      "تعذر قراءة المفضلة: " +
+        favoritesError.message
+    );
+  }
+
   function membershipLabel(status: string | null) {
     switch (status) {
       case "pending":
@@ -447,6 +499,94 @@ export default async function AdminPage() {
         return status || "-";
     }
   }
+
+  const activeTrades =
+    trades?.filter(
+      (trade) =>
+        trade.status === "entered" ||
+        trade.status === "open"
+    ).length || 0;
+
+  const successfulTrades =
+    trades?.filter(
+      (trade) =>
+        trade.status === "target1" ||
+        trade.status === "target2" ||
+        trade.status === "target3"
+    ).length || 0;
+
+  const stoppedTrades =
+    trades?.filter(
+      (trade) =>
+        trade.status === "stopped"
+    ).length || 0;
+
+  const closedTrades =
+    successfulTrades + stoppedTrades;
+
+  const successRate =
+    closedTrades > 0
+      ? Math.round(
+          (successfulTrades / closedTrades) * 100
+        )
+      : 0;
+
+  const activeMembers =
+    members?.filter(
+      (member) =>
+        member.membership_status === "approved" &&
+        member.subscription_status === "active"
+    ).length || 0;
+
+  const latestTrade =
+    trades && trades.length > 0
+      ? trades[0]
+      : null;
+
+  const favoriteWatchlistIds =
+    new Set(
+      (favoriteRows || [])
+        .filter(
+          (item) =>
+            item.item_type === "watchlist"
+        )
+        .map(
+          (item) =>
+            String(item.item_id)
+        )
+    );
+
+  const favoritePreview =
+    (watchlistItems || [])
+      .filter(
+        (item) =>
+          favoriteWatchlistIds.has(
+            String(item.id)
+          )
+      )
+      .slice(0, 5);
+
+  const watchPreview =
+    (watchlistItems || [])
+      .slice(0, 5);
+
+  const openPreview =
+    trades
+      ?.filter(
+        (trade) =>
+          trade.status === "entered" ||
+          trade.status === "open"
+      )
+      .slice(0, 4) || [];
+
+  const firstName =
+    (
+      profile.full_name ||
+      user.email ||
+      "المدربة"
+    )
+      .trim()
+      .split(" ")[0];
 
   const inputStyle = {
     width: "100%",
@@ -537,42 +677,495 @@ export default async function AdminPage() {
               opacity: 0.9;
             }
           }
+
+          .admin-home {
+            display: grid;
+            gap: 14px;
+            margin-bottom: 18px;
+          }
+
+          .admin-home-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 14px;
+            flex-wrap: wrap;
+          }
+
+          .admin-home-title h2 {
+            margin: 0;
+            color: #f4d35e;
+            font-size: clamp(28px, 3vw, 38px);
+          }
+
+          .admin-home-title p {
+            margin: 6px 0 0;
+            color: #9fa4ad;
+            font-size: 14px;
+          }
+
+          .admin-active {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 11px;
+            border-radius: 999px;
+            color: #9cf0bd;
+            background: #10291b;
+            border: 1px solid #235b3b;
+            font-size: 12px;
+            font-weight: 900;
+          }
+
+          .admin-active-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #72e7a0;
+            box-shadow: 0 0 12px rgba(114,231,160,.55);
+          }
+
+          .academy-alert {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 58px;
+            padding: 12px 16px;
+            border: 1px solid rgba(255,119,83,.38);
+            border-radius: 13px;
+            background: linear-gradient(
+              90deg,
+              rgba(81,28,21,.70),
+              rgba(43,22,16,.72)
+            );
+            color: #f3ded5;
+          }
+
+          .academy-alert strong {
+            color: #ff8a7a;
+            font-weight: 1000;
+          }
+
+          .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(6,minmax(0,1fr));
+            gap: 10px;
+          }
+
+          .admin-stat {
+            min-height: 108px;
+            padding: 15px;
+            border-radius: 14px;
+            border: 1px solid #30333a;
+            background: linear-gradient(180deg,#16181d,#0f1115);
+          }
+
+          .admin-stat span {
+            display: block;
+            color: #9fa5ae;
+            font-size: 12px;
+            margin-bottom: 9px;
+            font-weight: 800;
+          }
+
+          .admin-stat strong {
+            display: block;
+            color: #f1cf69;
+            font-size: 25px;
+            font-weight: 1000;
+          }
+
+          .admin-stat small {
+            display: block;
+            margin-top: 7px;
+            color: #777d86;
+            font-size: 10px;
+          }
+
+          .admin-stat.green strong {
+            color: #69e58c;
+          }
+
+          .admin-stat.red strong {
+            color: #ff6f7b;
+          }
+
+          .admin-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3,minmax(0,1fr));
+            gap: 12px;
+          }
+
+          .admin-summary-card {
+            min-height: 225px;
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid #30333a;
+            background: linear-gradient(180deg,#16181d,#0e1014);
+          }
+
+          .admin-summary-card.latest {
+            border-color: rgba(244,211,94,.52);
+          }
+
+          .admin-summary-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 11px;
+          }
+
+          .admin-summary-head h3 {
+            margin: 0;
+            color: #f4d35e;
+            font-size: 17px;
+          }
+
+          .admin-view-all {
+            color: #d7b34b;
+            text-decoration: none;
+            font-size: 11px;
+            font-weight: 900;
+          }
+
+          .admin-mini-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 0;
+            border-bottom: 1px solid #272a30;
+          }
+
+          .admin-mini-row:last-child {
+            border-bottom: 0;
+          }
+
+          .admin-mini-symbol {
+            color: #f0f2f4;
+            font-weight: 1000;
+          }
+
+          .admin-mini-value {
+            color: #d7d9de;
+            font-size: 12px;
+            text-align: left;
+          }
+
+          .admin-empty {
+            color: #8e949e;
+            font-size: 13px;
+            padding: 22px 0;
+            text-align: center;
+          }
+
+          .admin-latest-symbol {
+            color: #6fe0a0;
+            font-size: 21px;
+            font-weight: 1000;
+            margin-top: 6px;
+          }
+
+          .admin-latest-note {
+            margin-top: 12px;
+            padding: 8px 10px;
+            border-radius: 9px;
+            background: rgba(216,170,25,.08);
+            color: #d8bd67;
+            border: 1px solid rgba(216,170,25,.14);
+            font-size: 11px;
+          }
+
+          .admin-open-card {
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid #30333a;
+            background: linear-gradient(180deg,#16181d,#0e1014);
+            overflow-x: auto;
+          }
+
+          .admin-open-table {
+            width: 100%;
+            min-width: 680px;
+            border-collapse: collapse;
+            margin-top: 8px;
+          }
+
+          .admin-open-table th,
+          .admin-open-table td {
+            padding: 10px 8px;
+            text-align: right;
+            border-bottom: 1px solid #292c31;
+            font-size: 12px;
+          }
+
+          .admin-open-table th {
+            color: #b8bbc2;
+          }
+
+          .admin-open-table td {
+            color: #e8eaed;
+          }
+
+          @media (max-width: 1200px) {
+            .admin-stats {
+              grid-template-columns: repeat(3,minmax(0,1fr));
+            }
+
+            .admin-summary-grid {
+              grid-template-columns: repeat(2,minmax(0,1fr));
+            }
+
+            .admin-summary-grid > div:last-child {
+              grid-column: 1 / -1;
+            }
+          }
+
+          @media (max-width: 760px) {
+            .admin-stats {
+              grid-template-columns: repeat(2,minmax(0,1fr));
+            }
+
+            .admin-summary-grid {
+              grid-template-columns: 1fr;
+            }
+
+            .admin-summary-grid > div:last-child {
+              grid-column: auto;
+            }
+          }
         `}</style>
-        <h2 className="gold">
-          🐯 لوحة إدارة التداول الذهبي
-        </h2>
+        <div className="admin-home">
+          <div className="admin-home-title">
+            <div>
+              <h2>الرئيسية</h2>
+              <p>
+                ملخص سريع لأهم ما يحدث في منصة التداول الذهبي.
+              </p>
+            </div>
 
-        <p className="muted">
-          إدارة الصفقات والمحتوى المخصص للمتدربين.
-        </p>
-
-        <div className="grid4">
-          <div className="kpi">
-            <span>حالة الحساب</span>
-            <strong className="green">
-              فعّال
-            </strong>
+            <span className="admin-active">
+              <span className="admin-active-dot" />
+              مرحبًا {firstName} • مدربة
+            </span>
           </div>
 
-          <div className="kpi">
-            <span>الصلاحية</span>
-            <strong className="gold">
-              Admin
-            </strong>
+          <DashboardAlert
+            title="تنبيه الإدارة"
+            message="تابعي آخر تحديثات المراقبة والصفقات والأعضاء من هذه الصفحة."
+          />
+
+          <div className="admin-stats">
+            <div className="admin-stat green">
+              <span>اتجاه السوق</span>
+              <strong>إيجابي</strong>
+              <small>زخم شرائي متوسط</small>
+            </div>
+
+            <div className="admin-stat green">
+              <span>صفقات رابحة</span>
+              <strong>{successfulTrades}</strong>
+              <small>مغلقة</small>
+            </div>
+
+            <div className="admin-stat red">
+              <span>صفقات خاسرة</span>
+              <strong>{stoppedTrades}</strong>
+              <small>مغلقة</small>
+            </div>
+
+            <div className="admin-stat">
+              <span>صفقات قائمة</span>
+              <strong>{activeTrades}</strong>
+              <small>لا تزال مفتوحة</small>
+            </div>
+
+            <div className="admin-stat">
+              <span>نسبة النجاح</span>
+              <strong>{successRate}%</strong>
+              <small>للصفقات المغلقة</small>
+            </div>
+
+            <div className="admin-stat green">
+              <span>الأعضاء النشطون</span>
+              <strong>{activeMembers}</strong>
+              <small>اشتراك فعال</small>
+            </div>
           </div>
 
-          <div className="kpi">
-            <span>قاعدة البيانات</span>
-            <strong className="green">
-              متصلة
-            </strong>
+          <div className="admin-summary-grid">
+            <div className="admin-summary-card">
+              <div className="admin-summary-head">
+                <h3>⭐ المفضلة</h3>
+                <a
+                  className="admin-view-all"
+                  href="/admin/favorites"
+                >
+                  عرض الكل
+                </a>
+              </div>
+
+              {favoritePreview.length === 0 ? (
+                <div className="admin-empty">
+                  لا توجد عناصر مفضلة حاليًا.
+                </div>
+              ) : (
+                favoritePreview.map((item) => (
+                  <div
+                    className="admin-mini-row"
+                    key={item.id}
+                  >
+                    <span className="admin-mini-symbol">
+                      {item.symbol}
+                    </span>
+
+                    <span className="admin-mini-value">
+                      {item.option_bias === "call"
+                        ? "CALL"
+                        : item.option_bias === "put"
+                          ? "PUT"
+                          : "👀 مراقبة"}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="admin-summary-card">
+              <div className="admin-summary-head">
+                <h3>👀 قائمة المراقبة</h3>
+                <a
+                  className="admin-view-all"
+                  href="/admin/manage-watchlist"
+                >
+                  عرض الكل
+                </a>
+              </div>
+
+              {watchPreview.length === 0 ? (
+                <div className="admin-empty">
+                  لا توجد شركات تحت المراقبة حاليًا.
+                </div>
+              ) : (
+                watchPreview.map((item) => (
+                  <div
+                    className="admin-mini-row"
+                    key={item.id}
+                  >
+                    <span className="admin-mini-symbol">
+                      {item.symbol}
+                    </span>
+
+                    <span className="admin-mini-value">
+                      👀{" "}
+                      {item.important_level ||
+                        item.note ||
+                        "تحت المراقبة"}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="admin-summary-card latest">
+              <div className="admin-summary-head">
+                <h3>🕘 آخر تحديث</h3>
+              </div>
+
+              {latestTrade ? (
+                <>
+                  <div className="admin-latest-symbol">
+                    {latestTrade.symbol}
+                    {latestTrade.option_type
+                      ? ` — ${latestTrade.option_type.toUpperCase()}`
+                      : ""}
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: 12,
+                      color: "#e6e8ec",
+                      fontWeight: 900,
+                    }}
+                  >
+                    {statusLabel(latestTrade.status)}
+                  </div>
+
+                  <div className="admin-latest-note">
+                    {latestTrade.notes ||
+                      "تم تحديث بيانات الصفقة مؤخرًا."}
+                  </div>
+                </>
+              ) : (
+                <div className="admin-empty">
+                  لا توجد تحديثات حاليًا.
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="kpi">
-            <span>إجمالي المعروض</span>
-            <strong>
-              {trades?.length || 0}
-            </strong>
+          <div className="admin-open-card">
+            <div className="admin-summary-head">
+              <h3>الصفقات المفتوحة</h3>
+              <a
+                className="admin-view-all"
+                href="#admin-trades"
+              >
+                عرض الكل
+              </a>
+            </div>
+
+            {openPreview.length === 0 ? (
+              <div className="admin-empty">
+                لا توجد صفقات مفتوحة حاليًا.
+              </div>
+            ) : (
+              <table className="admin-open-table">
+                <thead>
+                  <tr>
+                    <th>الشركة / النوع</th>
+                    <th>الدخول</th>
+                    <th>الوقف</th>
+                    <th>الأهداف</th>
+                    <th>الحالة</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {openPreview.map((trade) => (
+                    <tr key={trade.id}>
+                      <td>
+                        <strong>
+                          {trade.symbol}
+                          {trade.option_type
+                            ? ` - ${trade.option_type.toUpperCase()}`
+                            : ""}
+                        </strong>
+                      </td>
+                      <td>{trade.entry_price ?? "—"}</td>
+                      <td>{trade.stop_loss ?? "—"}</td>
+                      <td>
+                        {[
+                          trade.target_1,
+                          trade.target_2,
+                          trade.target_3,
+                        ]
+                          .filter(
+                            (value) =>
+                              value !== null &&
+                              value !== undefined
+                          )
+                          .join(" | ") || "—"}
+                      </td>
+                      <td>
+                        {statusLabel(trade.status)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
 
@@ -987,6 +1580,7 @@ export default async function AdminPage() {
         </div>
 
         <div
+          id="admin-trades"
           className="card"
           style={{ marginTop: 14 }}
         >
