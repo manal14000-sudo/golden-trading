@@ -13,8 +13,7 @@ export async function updateSession(
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env
-      .NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
       cookies: {
         getAll() {
@@ -49,6 +48,7 @@ export async function updateSession(
 
   const p = request.nextUrl.pathname;
 
+  // مسارات عامة لا تحتاج تسجيل دخول
   const isPublic =
     p === "/login" ||
     p === "/signup" ||
@@ -56,7 +56,13 @@ export async function updateSession(
     p === "/reset-password" ||
     p.startsWith("/auth/confirm") ||
     p.startsWith("/_next/") ||
-    p === "/favicon.ico";
+    p === "/favicon.ico" ||
+
+    // TradingView Webhook
+    // يجب أن يكون متاحًا بدون جلسة مستخدم
+    // والحماية تتم داخل الـ API باستخدام
+    // TRADINGVIEW_WEBHOOK_SECRET
+    p === "/api/tradingview/webhook";
 
   // المستخدم غير المسجل:
   // يسمح له فقط بالصفحات العامة
