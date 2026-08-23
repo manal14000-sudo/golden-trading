@@ -1724,3 +1724,4 @@ export default async function AdminFavoritesPage() {
       </section>
     </AppShell>
   );
+}
