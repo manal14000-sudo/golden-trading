@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import { DashboardAlert } from "@/components/dashboard-alert";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -97,6 +98,58 @@ export default async function DashboardPage() {
     throw new Error(
       "تعذر قراءة الصفقات: " +
         tradesError.message
+    );
+  }
+
+  const {
+    data: watchlistItems,
+    error: watchlistError,
+  } = await supabase
+    .from("watchlist_items")
+    .select(`
+      id,
+      symbol,
+      company_name,
+      watch_status,
+      important_level,
+      option_bias,
+      note,
+      is_visible,
+      display_order,
+      created_at
+    `)
+    .eq("is_visible", true)
+    .order("display_order", {
+      ascending: true,
+    })
+    .order("created_at", {
+      ascending: false,
+    })
+    .limit(8);
+
+  if (watchlistError) {
+    throw new Error(
+      "تعذر قراءة قائمة المراقبة: " +
+        watchlistError.message
+    );
+  }
+
+  const {
+    data: favoriteRows,
+    error: favoritesError,
+  } = await supabase
+    .from("favorites")
+    .select("item_type, item_id")
+    .eq("user_id", user.id)
+    .order("created_at", {
+      ascending: false,
+    })
+    .limit(12);
+
+  if (favoritesError) {
+    throw new Error(
+      "تعذر قراءة المفضلة: " +
+        favoritesError.message
     );
   }
 
@@ -293,23 +346,32 @@ export default async function DashboardPage() {
       .trim()
       .split(" ")[0];
 
+  const favoriteWatchlistIds =
+    new Set(
+      (favoriteRows || [])
+        .filter(
+          (item) =>
+            item.item_type === "watchlist"
+        )
+        .map(
+          (item) =>
+            String(item.item_id)
+        )
+    );
+
   const favoritePreview =
-    trades
-      ?.filter(
-        (trade) =>
-          trade.status === "waiting" ||
-          trade.status === "entered" ||
-          trade.status === "open"
+    (watchlistItems || [])
+      .filter(
+        (item) =>
+          favoriteWatchlistIds.has(
+            String(item.id)
+          )
       )
-      .slice(0, 3) || [];
+      .slice(0, 5);
 
   const watchPreview =
-    trades
-      ?.filter(
-        (trade) =>
-          trade.status === "waiting"
-      )
-      .slice(0, 3) || [];
+    (watchlistItems || [])
+      .slice(0, 5);
 
   const openPreview =
     trades
@@ -333,33 +395,28 @@ export default async function DashboardPage() {
         .home-dashboard {
           display: grid;
           gap: 14px;
+          padding: 18px;
         }
 
-        .home-welcome {
-          padding: 20px;
-          border: 1px solid #3b321d;
-          border-radius: 18px;
-          background:
-            radial-gradient(
-              circle at top right,
-              rgba(201,169,78,.12),
-              transparent 34%
-            ),
-            linear-gradient(180deg,#15171c,#101216);
-        }
-
-        .home-welcome-top {
+        .home-title-row {
           display: flex;
+          align-items: flex-end;
           justify-content: space-between;
-          align-items: center;
-          gap: 14px;
+          gap: 16px;
           flex-wrap: wrap;
         }
 
-        .home-welcome h1 {
-          margin: 0 0 6px;
-          color: #f1cf69;
-          font-size: 25px;
+        .home-title-row h1 {
+          margin: 0;
+          color: #f4d35e;
+          font-size: clamp(28px,3vw,38px);
+          font-weight: 1000;
+        }
+
+        .home-title-row p {
+          margin: 6px 0 0;
+          color: #9fa4ad;
+          font-size: 14px;
         }
 
         .member-active {
@@ -369,10 +426,10 @@ export default async function DashboardPage() {
           padding: 7px 11px;
           border-radius: 999px;
           color: #9cf0bd;
-          background: #10291b;
+          background: rgba(16,41,27,.82);
           border: 1px solid #235b3b;
           font-size: 12px;
-          font-weight: 800;
+          font-weight: 900;
         }
 
         .member-dot {
@@ -385,51 +442,75 @@ export default async function DashboardPage() {
 
         .academy-alert {
           display: flex;
-          align-items: flex-start;
+          align-items: center;
           gap: 10px;
-          padding: 13px 15px;
-          border: 1px solid #59491f;
-          border-radius: 14px;
-          background: #201c10;
-          color: #e7dcae;
+          min-height: 58px;
+          padding: 12px 16px;
+          border: 1px solid rgba(255,119,83,.38);
+          border-radius: 13px;
+          background:
+            linear-gradient(
+              90deg,
+              rgba(81,28,21,.70),
+              rgba(43,22,16,.72)
+            );
+          color: #f3ded5;
         }
 
         .academy-alert strong {
-          color: #f1cf69;
+          color: #ff8a7a;
+          font-weight: 1000;
         }
 
         .stats-grid {
           display: grid;
-          grid-template-columns: repeat(4,minmax(0,1fr));
+          grid-template-columns: repeat(5,minmax(0,1fr));
           gap: 10px;
         }
 
         .stat-card {
-          min-height: 100px;
-          padding: 15px;
-          border-radius: 15px;
+          min-height: 112px;
+          padding: 15px 16px;
+          border-radius: 14px;
           border: 1px solid #30333a;
-          background: linear-gradient(180deg,#15171c,#101216);
+          background:
+            linear-gradient(
+              180deg,
+              rgba(22,24,29,.98),
+              rgba(15,17,21,.98)
+            );
         }
 
         .stat-card span {
           display: block;
           color: #9fa5ae;
           font-size: 12px;
-          margin-bottom: 9px;
+          margin-bottom: 10px;
+          font-weight: 800;
         }
 
         .stat-card strong {
+          display: block;
           color: #f1cf69;
-          font-size: 25px;
+          font-size: 26px;
+          line-height: 1.1;
+          font-weight: 1000;
         }
 
+        .stat-card small {
+          display: block;
+          margin-top: 7px;
+          color: #7f858f;
+          font-size: 10px;
+        }
+
+        .stat-card.market strong,
         .stat-card.green strong {
-          color: #72e7a0;
+          color: #69e58c;
         }
 
         .stat-card.red strong {
-          color: #ff8a92;
+          color: #ff6f7b;
         }
 
         .dashboard-grid {
@@ -439,11 +520,20 @@ export default async function DashboardPage() {
         }
 
         .summary-card {
-          min-height: 220px;
-          padding: 16px;
-          border-radius: 16px;
+          min-height: 235px;
+          padding: 15px;
+          border-radius: 15px;
           border: 1px solid #30333a;
-          background: linear-gradient(180deg,#15171c,#101216);
+          background:
+            linear-gradient(
+              180deg,
+              rgba(22,24,29,.98),
+              rgba(14,16,20,.98)
+            );
+        }
+
+        .summary-card.latest {
+          border-color: rgba(244,211,94,.52);
         }
 
         .summary-card-head {
@@ -451,33 +541,29 @@ export default async function DashboardPage() {
           justify-content: space-between;
           align-items: center;
           gap: 8px;
-          margin-bottom: 13px;
+          margin-bottom: 11px;
         }
 
         .summary-card-head h3 {
           margin: 0;
-          color: #f1cf69;
-          font-size: 16px;
+          color: #f4d35e;
+          font-size: 17px;
+          font-weight: 1000;
         }
 
         .view-all {
           color: #d7b34b;
           text-decoration: none;
-          font-size: 12px;
-          font-weight: 800;
-        }
-
-        .view-all:hover {
-          color: #f7db80;
-          text-decoration: underline;
+          font-size: 11px;
+          font-weight: 900;
         }
 
         .mini-row {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px;
-          padding: 10px 0;
+          gap: 12px;
+          padding: 11px 0;
           border-bottom: 1px solid #272a30;
         }
 
@@ -486,12 +572,12 @@ export default async function DashboardPage() {
         }
 
         .mini-symbol {
-          color: #f1cf69;
-          font-weight: 900;
+          color: #f0f2f4;
+          font-weight: 1000;
         }
 
         .mini-value {
-          color: #c8ccd3;
+          color: #d7d9de;
           font-size: 12px;
           text-align: left;
         }
@@ -499,85 +585,119 @@ export default async function DashboardPage() {
         .empty-mini {
           color: #8e949e;
           font-size: 13px;
-          padding: 18px 0;
+          padding: 22px 0;
           text-align: center;
         }
 
-        .market-card {
-          position: relative;
-          overflow: hidden;
+        .latest-symbol {
+          margin-top: 6px;
+          color: #6fe0a0;
+          font-size: 21px;
+          font-weight: 1000;
         }
 
-        .market-direction {
-          margin-top: 10px;
-          font-size: 27px;
+        .latest-action {
+          margin-top: 12px;
+          color: #e6e8ec;
+          font-size: 15px;
           font-weight: 900;
-          color: #72e7a0;
         }
 
-        .market-momentum {
-          margin-top: 8px;
-          color: #c9a94e;
-          font-weight: 700;
-        }
-
-        .optional-note {
-          margin-top: 13px;
-          color: #777d86;
+        .latest-note {
+          margin-top: 10px;
+          padding: 8px 10px;
+          border-radius: 9px;
+          background: rgba(216,170,25,.08);
+          color: #d8bd67;
+          border: 1px solid rgba(216,170,25,.14);
           font-size: 11px;
         }
 
-        .open-trades-card {
-          padding: 16px;
-          border-radius: 16px;
-          border: 1px solid #3b321d;
-          background: linear-gradient(180deg,#15171c,#101216);
-        }
-
-        .open-trades-grid {
+        .bottom-dashboard-grid {
           display: grid;
-          grid-template-columns: repeat(4,minmax(0,1fr));
-          gap: 10px;
-          margin-top: 12px;
-        }
-
-        .open-trade {
-          padding: 13px;
-          border-radius: 12px;
-          border: 1px solid #30333a;
-          background: #0e1014;
-        }
-
-        .open-trade strong {
-          color: #f1cf69;
-          font-size: 16px;
-        }
-
-        .open-trade p {
-          margin: 7px 0 0;
-          color: #9fa5ae;
-          font-size: 12px;
-        }
-
-        .session-card {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
+          grid-template-columns:
+            minmax(0,2fr)
+            minmax(240px,.65fr);
           gap: 12px;
-          padding: 16px;
-          border-radius: 16px;
-          border: 1px dashed #4a4130;
-          background: #121318;
+        }
+
+        .open-trades-card,
+        .session-card {
+          padding: 15px;
+          border-radius: 15px;
+          border: 1px solid #30333a;
+          background:
+            linear-gradient(
+              180deg,
+              rgba(22,24,29,.98),
+              rgba(14,16,20,.98)
+            );
+        }
+
+        .open-trades-card {
+          overflow-x: auto;
+        }
+
+        .open-trades-table {
+          width: 100%;
+          min-width: 680px;
+          border-collapse: collapse;
+          margin-top: 8px;
+        }
+
+        .open-trades-table th {
+          color: #b8bbc2;
+          font-size: 11px;
+          padding: 10px 8px;
+          text-align: right;
+          border-bottom: 1px solid #2c2f35;
+        }
+
+        .open-trades-table td {
+          color: #e8eaed;
+          font-size: 12px;
+          padding: 11px 8px;
+          border-bottom: 1px solid #25282d;
+        }
+
+        .trade-call {
+          color: #69e58c;
+          font-weight: 1000;
+        }
+
+        .trade-put {
+          color: #ff7a86;
+          font-weight: 1000;
         }
 
         .session-card h3 {
-          color: #f1cf69;
-          margin: 0 0 5px;
+          margin: 0;
+          color: #f4d35e;
+          font-size: 16px;
         }
 
-        @media (max-width: 1050px) {
+        .session-body {
+          margin-top: 10px;
+          color: #d8d9dd;
+          line-height: 1.7;
+          font-size: 13px;
+        }
+
+        .session-tag {
+          display: inline-flex;
+          margin-top: 15px;
+          padding: 6px 10px;
+          border-radius: 999px;
+          color: #f4d35e;
+          background: rgba(216,170,25,.08);
+          border: 1px solid rgba(216,170,25,.24);
+          font-size: 11px;
+          font-weight: 900;
+        }
+
+        @media (max-width:1180px) {
           .stats-grid {
-            grid-template-columns: repeat(2,minmax(0,1fr));
+            grid-template-columns: repeat(3,minmax(0,1fr));
           }
 
           .dashboard-grid {
@@ -588,31 +708,18 @@ export default async function DashboardPage() {
             grid-column: 1 / -1;
           }
 
-          .open-trades-grid {
-            grid-template-columns: repeat(2,minmax(0,1fr));
+          .bottom-dashboard-grid {
+            grid-template-columns: 1fr;
           }
         }
 
-        @media (max-width: 680px) {
-          .home-welcome {
-            padding: 16px;
-          }
-
-          .home-welcome h1 {
-            font-size: 21px;
+        @media (max-width:760px) {
+          .home-dashboard {
+            padding: 12px;
           }
 
           .stats-grid {
             grid-template-columns: repeat(2,minmax(0,1fr));
-          }
-
-          .stat-card {
-            min-height: 88px;
-            padding: 12px;
-          }
-
-          .stat-card strong {
-            font-size: 21px;
           }
 
           .dashboard-grid {
@@ -623,65 +730,59 @@ export default async function DashboardPage() {
             grid-column: auto;
           }
 
-          .open-trades-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .session-card {
-            align-items: flex-start;
-            flex-direction: column;
+          .summary-card {
+            min-height: 0;
           }
         }
       `}</style>
 
       <section className="page home-dashboard">
-        <div className="home-welcome">
-          <div className="home-welcome-top">
-            <div>
-              <h1>
-                مرحبًا {firstName} 👋
-              </h1>
-              <div className="muted">
-                هذه نظرة سريعة على أهم ما يحدث في التداول الذهبي.
-              </div>
-            </div>
-
-            <span className="member-active">
-              <span className="member-dot" />
-              عضوة نشطة
-            </span>
-          </div>
-        </div>
-
-        <div className="academy-alert">
-          <span>🔔</span>
+        <div className="home-title-row">
           <div>
-            <strong>تنبيه التداول الذهبي</strong>
-            <div style={{ marginTop: 3, fontSize: 13 }}>
-              تابعي تحديثات المراقبة والصفقات المفتوحة قبل اتخاذ أي قرار تدريبي.
-            </div>
+            <h1>الرئيسية</h1>
+            <p>ملخص بسيط لأهم ما يهمك اليوم.</p>
           </div>
+
+          <span className="member-active">
+            <span className="member-dot" />
+            مرحبًا {firstName} • عضوة نشطة
+          </span>
         </div>
+
+        <DashboardAlert
+          title="تنبيه عاجل"
+          message="تابعي تنبيهات المراقبة والصفقات المفتوحة، ويمكن إغلاق هذا التنبيه من علامة ×."
+        />
 
         <div className="stats-grid">
-          <div className="stat-card">
-            <span>الصفقات القائمة</span>
-            <strong>{activeTrades}</strong>
+          <div className="stat-card market">
+            <span>اتجاه السوق</span>
+            <strong>إيجابي</strong>
+            <small>زخم شرائي متوسط</small>
           </div>
 
           <div className="stat-card green">
-            <span>الصفقات الرابحة</span>
+            <span>صفقات رابحة</span>
             <strong>{successfulTrades}</strong>
+            <small>مغلقة</small>
           </div>
 
           <div className="stat-card red">
-            <span>الصفقات الخاسرة</span>
+            <span>صفقات خاسرة</span>
             <strong>{stoppedTrades}</strong>
+            <small>مغلقة</small>
           </div>
 
           <div className="stat-card">
-            <span>نسبة نجاح الصفقات المغلقة</span>
+            <span>صفقات قائمة</span>
+            <strong>{activeTrades}</strong>
+            <small>لا تزال مفتوحة</small>
+          </div>
+
+          <div className="stat-card">
+            <span>نسبة النجاح</span>
             <strong>{successRate}%</strong>
+            <small>للصفقات المغلقة</small>
           </div>
         </div>
 
@@ -691,27 +792,36 @@ export default async function DashboardPage() {
               <h3>⭐ المفضلة</h3>
               <a
                 className="view-all"
-                href="/dashboard#favorites"
+                href="/dashboard/favorites"
               >
-                عرض الكل ←
+                عرض الكل
               </a>
             </div>
 
             {favoritePreview.length === 0 ? (
               <div className="empty-mini">
-                لا توجد عناصر للعرض حاليًا.
+                لا توجد عناصر مفضلة حاليًا.
               </div>
             ) : (
-              favoritePreview.map((trade) => (
+              favoritePreview.map((item) => (
                 <div
                   className="mini-row"
-                  key={trade.id}
+                  key={item.id}
                 >
                   <span className="mini-symbol">
-                    {trade.symbol}
+                    {item.symbol}
                   </span>
+
                   <span className="mini-value">
-                    {statusLabel(trade.status)}
+                    {item.option_bias === "call"
+                      ? "CALL"
+                      : item.option_bias === "put"
+                        ? "PUT"
+                        : item.watch_status === "near_support"
+                          ? "قرب الدعم"
+                          : item.watch_status === "near_resistance"
+                            ? "قرب المقاومة"
+                            : "تحت المراقبة"}
                   </span>
                 </div>
               ))
@@ -725,68 +835,58 @@ export default async function DashboardPage() {
                 className="view-all"
                 href="/dashboard#watchlist"
               >
-                عرض الكل ←
+                عرض الكل
               </a>
             </div>
 
             {watchPreview.length === 0 ? (
               <div className="empty-mini">
-                لا توجد فرص تحت المراقبة حاليًا.
+                لا توجد شركات تحت المراقبة حاليًا.
               </div>
             ) : (
-              watchPreview.map((trade) => (
+              watchPreview.map((item) => (
                 <div
                   className="mini-row"
-                  key={trade.id}
+                  key={item.id}
                 >
                   <span className="mini-symbol">
-                    {trade.symbol}
+                    {item.symbol}
                   </span>
+
                   <span className="mini-value">
-                    {trade.entry_zone ||
-                      trade.entry_price ||
-                      "بانتظار التحديث"}
+                    👀{" "}
+                    {item.important_level ||
+                      item.note ||
+                      "تحت المراقبة"}
                   </span>
                 </div>
               ))
             )}
           </div>
 
-          <div className="summary-card">
+          <div className="summary-card latest">
             <div className="summary-card-head">
               <h3>🕘 آخر تحديث</h3>
             </div>
 
             {latestTrade ? (
               <>
-                <div
-                  className="mini-symbol"
-                  style={{ fontSize: 23 }}
-                >
+                <div className="latest-symbol">
                   {latestTrade.symbol}
+                  {latestTrade.option_type
+                    ? ` — ${latestTrade.option_type.toUpperCase()}`
+                    : ""}
                 </div>
 
-                <div
-                  style={{
-                    marginTop: 10,
-                    color: "#e3e5e8",
-                    fontWeight: 700,
-                  }}
-                >
+                <div className="latest-action">
                   {statusLabel(
                     latestTrade.status
                   )}
                 </div>
 
-                <div
-                  className="muted"
-                  style={{
-                    marginTop: 8,
-                    fontSize: 12,
-                  }}
-                >
+                <div className="latest-note">
                   {latestTrade.notes ||
-                    "تم تحديث بيانات الصفقة."}
+                    "تم تحديث بيانات الصفقة مؤخرًا."}
                 </div>
               </>
             ) : (
@@ -797,85 +897,99 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        <div className="dashboard-grid">
-          <div className="summary-card market-card">
+        <div className="bottom-dashboard-grid">
+          <div className="open-trades-card">
             <div className="summary-card-head">
-              <h3>📈 اتجاه السوق</h3>
+              <h3>الصفقات المفتوحة</h3>
+              <a
+                className="view-all"
+                href="/dashboard#trades"
+              >
+                عرض الكل
+              </a>
             </div>
 
-            <div className="market-direction">
-              إيجابي
-            </div>
-
-            <div className="market-momentum">
-              زخم شرائي متوسط
-            </div>
-
-            <div className="optional-note">
-              هذا القسم اختياري، ويمكن لاحقًا التحكم في ظهوره من لوحة المدربة.
-            </div>
-          </div>
-
-          <div
-            className="summary-card"
-            style={{ gridColumn: "span 2" }}
-          >
-            <div className="summary-card-head">
-              <h3>🎓 الجلسة القادمة</h3>
-            </div>
-
-            <div className="session-card">
-              <div>
-                <h3>جلسة Zoom / تحليل مباشر</h3>
-                <div className="muted">
-                  لا توجد جلسة مجدولة حاليًا. عند إضافة جلسة من الأكاديمية ستظهر هنا تلقائيًا.
-                </div>
+            {openPreview.length === 0 ? (
+              <div className="empty-mini">
+                لا توجد صفقات مفتوحة حاليًا.
               </div>
+            ) : (
+              <table className="open-trades-table">
+                <thead>
+                  <tr>
+                    <th>الشركة / النوع</th>
+                    <th>الدخول</th>
+                    <th>الوقف</th>
+                    <th>الأهداف</th>
+                    <th>الحالة</th>
+                  </tr>
+                </thead>
 
-              <span className="member-active">
-                قريبًا
-              </span>
-            </div>
+                <tbody>
+                  {openPreview.map((trade) => (
+                    <tr key={trade.id}>
+                      <td>
+                        <span
+                          className={
+                            trade.option_type === "put"
+                              ? "trade-put"
+                              : "trade-call"
+                          }
+                        >
+                          {trade.symbol}
+                          {trade.option_type
+                            ? ` - ${trade.option_type.toUpperCase()}`
+                            : ""}
+                        </span>
+                      </td>
+
+                      <td>
+                        {trade.entry_price ?? "—"}
+                      </td>
+
+                      <td>
+                        {trade.stop_loss ?? "—"}
+                      </td>
+
+                      <td>
+                        {[
+                          trade.target_1,
+                          trade.target_2,
+                          trade.target_3,
+                        ]
+                          .filter(
+                            (value) =>
+                              value !== null &&
+                              value !== undefined
+                          )
+                          .join(" | ") || "—"}
+                      </td>
+
+                      <td>
+                        {statusLabel(trade.status)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
-        </div>
 
-        <div className="open-trades-card">
-          <div className="summary-card-head">
-            <h3>🚀 الصفقات المفتوحة</h3>
-            <a
-              className="view-all"
-              href="/dashboard#trades"
-            >
-              عرض الكل ←
-            </a>
+          <div className="session-card">
+            <div>
+              <h3>جلسة Zoom القادمة</h3>
+
+              <div className="session-body">
+                جلسة التحليل الأسبوعية / بث مباشر.
+                عند إضافة جلسة من الأكاديمية
+                ستظهر تفاصيلها هنا.
+              </div>
+            </div>
+
+            <span className="session-tag">
+              قريبًا
+            </span>
           </div>
-
-          {openPreview.length === 0 ? (
-            <div className="empty-mini">
-              لا توجد صفقات مفتوحة حاليًا.
-            </div>
-          ) : (
-            <div className="open-trades-grid">
-              {openPreview.map((trade) => (
-                <div
-                  className="open-trade"
-                  key={trade.id}
-                >
-                  <strong>
-                    {trade.symbol}
-                  </strong>
-
-                  <p>
-                    {trade.company_name || "—"}
-                  </p>
-
-                  <p>
-                    {statusLabel(trade.status)}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </section>
     </AppShell>
