@@ -116,7 +116,7 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-settings",
-    href: "/admin#settings",
+    href: "/admin/settings",
     icon: "⚙️",
     label: "الإعدادات",
   },
@@ -327,6 +327,14 @@ export function AppShell({
       pathname.startsWith("/admin/reports/")
     ) {
       setActiveItem("admin-reports");
+      return;
+    }
+
+    if (
+      pathname === "/admin/settings" ||
+      pathname.startsWith("/admin/settings/")
+    ) {
+      setActiveItem("admin-settings");
       return;
     }
 
