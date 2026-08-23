@@ -15,6 +15,7 @@ type Zone = {
   symbol: string;
   company_name: string | null;
   zone_type: "support" | "resistance";
+  option_bias: "call" | "put" | "both" | null;
   price_from: number | null;
   price_to: number | null;
   timeframe: string | null;
@@ -78,6 +79,32 @@ function zoneTypeLabel(
   return type === "resistance"
     ? "مقاومة"
     : "دعم";
+}
+
+function optionBiasLabel(
+  value: Zone["option_bias"]
+) {
+  switch (value) {
+    case "call":
+      return "CALL";
+    case "put":
+      return "PUT";
+    default:
+      return "CALL + PUT";
+  }
+}
+
+function optionBiasClass(
+  value: Zone["option_bias"]
+) {
+  switch (value) {
+    case "call":
+      return "call";
+    case "put":
+      return "put";
+    default:
+      return "both";
+  }
 }
 
 function timeframeLabel(
@@ -295,6 +322,7 @@ export default async function AdminFavoritesPage() {
         symbol,
         company_name,
         zone_type,
+        option_bias,
         price_from,
         price_to,
         timeframe,
@@ -882,6 +910,75 @@ export default async function AdminFavoritesPage() {
               );
           }
 
+          .favorite-zone-banner {
+            margin: 0 12px 10px;
+            padding: 12px 13px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            border: 1px solid transparent;
+            font-weight: 1000;
+          }
+
+          .favorite-zone-banner.support {
+            background:
+              linear-gradient(
+                135deg,
+                rgba(24,116,60,.78),
+                rgba(34,92,54,.46)
+              );
+            border-color: rgba(105,229,140,.48);
+            color: #b7ffd0;
+          }
+
+          .favorite-zone-banner.resistance {
+            background:
+              linear-gradient(
+                135deg,
+                rgba(132,36,43,.82),
+                rgba(86,28,33,.52)
+              );
+            border-color: rgba(255,138,138,.52);
+            color: #ffd0d0;
+          }
+
+          .favorite-zone-banner strong {
+            font-size: 17px;
+            font-weight: 1000;
+          }
+
+          .favorite-option-bias {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 82px;
+            padding: 7px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 1000;
+            border: 1px solid transparent;
+          }
+
+          .favorite-option-bias.call {
+            color: #a8ffd0;
+            background: rgba(42,175,100,.13);
+            border-color: rgba(86,229,151,.42);
+          }
+
+          .favorite-option-bias.put {
+            color: #ffc0c5;
+            background: rgba(205,67,80,.13);
+            border-color: rgba(255,112,126,.42);
+          }
+
+          .favorite-option-bias.both {
+            color: #ffe996;
+            background: rgba(216,170,25,.12);
+            border-color: rgba(244,211,94,.38);
+          }
+
           .favorite-body {
             padding: 0 12px 12px;
           }
@@ -1195,6 +1292,24 @@ export default async function AdminFavoritesPage() {
                       </span>
                     </div>
 
+                    <div
+                      className={`favorite-zone-banner ${zone.zone_type}`}
+                    >
+                      <strong>
+                        {zone.zone_type === "resistance"
+                          ? "🔴 منطقة مقاومة"
+                          : "🟢 منطقة دعم"}
+                      </strong>
+
+                      <span
+                        className={`favorite-option-bias ${optionBiasClass(
+                          zone.option_bias
+                        )}`}
+                      >
+                        مناسب {optionBiasLabel(zone.option_bias)}
+                      </span>
+                    </div>
+
                     <div className="favorite-body">
                       <div className="favorite-summary">
                         <div className="favorite-summary-box">
@@ -1230,6 +1345,15 @@ export default async function AdminFavoritesPage() {
                           <strong>
                             {zoneTypeLabel(
                               zone.zone_type
+                            )}
+                          </strong>
+                        </div>
+
+                        <div className="favorite-summary-box">
+                          <span>مناسب للعقد</span>
+                          <strong>
+                            {optionBiasLabel(
+                              zone.option_bias
                             )}
                           </strong>
                         </div>
