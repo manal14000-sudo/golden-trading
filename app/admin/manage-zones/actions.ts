@@ -67,6 +67,26 @@ function textOrNull(
   return text || null;
 }
 
+function optionBiasValue(
+  value: FormDataEntryValue | null
+) {
+  const bias = String(
+    value || "both"
+  ).trim();
+
+  if (
+    bias !== "call" &&
+    bias !== "put" &&
+    bias !== "both"
+  ) {
+    throw new Error(
+      "اختيار CALL / PUT غير صالح."
+    );
+  }
+
+  return bias;
+}
+
 export async function createZone(
   formData: FormData
 ) {
@@ -85,6 +105,11 @@ export async function createZone(
     formData.get("zone_type") ||
       "support"
   );
+
+  const optionBias =
+    optionBiasValue(
+      formData.get("option_bias")
+    );
 
   const priceFrom = numberOrNull(
     formData.get("price_from")
@@ -125,6 +150,7 @@ export async function createZone(
         formData.get("company_name")
       ),
       zone_type: zoneType,
+      option_bias: optionBias,
       price_from: priceFrom,
       price_to: priceTo,
       timeframe:
@@ -186,6 +212,20 @@ export async function updateZone(
       "support"
   );
 
+  if (
+    zoneType !== "support" &&
+    zoneType !== "resistance"
+  ) {
+    throw new Error(
+      "نوع المنطقة غير صالح."
+    );
+  }
+
+  const optionBias =
+    optionBiasValue(
+      formData.get("option_bias")
+    );
+
   const priceFrom = numberOrNull(
     formData.get("price_from")
   );
@@ -209,6 +249,7 @@ export async function updateZone(
         formData.get("company_name")
       ),
       zone_type: zoneType,
+      option_bias: optionBias,
       price_from: priceFrom,
       price_to: priceTo,
       timeframe:
