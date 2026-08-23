@@ -269,1043 +269,615 @@ export default async function DashboardPage() {
     marginTop: 3,
   };
 
+  const closedTrades =
+    successfulTrades + stoppedTrades;
+
+  const successRate =
+    closedTrades > 0
+      ? Math.round(
+          (successfulTrades / closedTrades) * 100
+        )
+      : 0;
+
+  const latestTrade =
+    trades && trades.length > 0
+      ? trades[0]
+      : null;
+
+  const firstName =
+    (
+      profile.full_name ||
+      user.email ||
+      "المتدربة"
+    )
+      .trim()
+      .split(" ")[0];
+
+  const favoritePreview =
+    trades
+      ?.filter(
+        (trade) =>
+          trade.status === "waiting" ||
+          trade.status === "entered" ||
+          trade.status === "open"
+      )
+      .slice(0, 3) || [];
+
+  const watchPreview =
+    trades
+      ?.filter(
+        (trade) =>
+          trade.status === "waiting"
+      )
+      .slice(0, 3) || [];
+
+  const openPreview =
+    trades
+      ?.filter(
+        (trade) =>
+          trade.status === "entered" ||
+          trade.status === "open"
+      )
+      .slice(0, 4) || [];
+
   return (
     <AppShell
       name={
         profile.full_name ||
         user.email ||
-        "المتدرب"
+        "المتدربة"
       }
       role="trainee"
     >
       <style>{`
-        .trainee-summary-grid {
+        .home-dashboard {
           display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 14px;
+        }
+
+        .home-welcome {
+          padding: 20px;
+          border: 1px solid #3b321d;
+          border-radius: 18px;
+          background:
+            radial-gradient(
+              circle at top right,
+              rgba(201,169,78,.12),
+              transparent 34%
+            ),
+            linear-gradient(180deg,#15171c,#101216);
+        }
+
+        .home-welcome-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 14px;
+          flex-wrap: wrap;
+        }
+
+        .home-welcome h1 {
+          margin: 0 0 6px;
+          color: #f1cf69;
+          font-size: 25px;
+        }
+
+        .member-active {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 7px 11px;
+          border-radius: 999px;
+          color: #9cf0bd;
+          background: #10291b;
+          border: 1px solid #235b3b;
+          font-size: 12px;
+          font-weight: 800;
+        }
+
+        .member-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #72e7a0;
+          box-shadow: 0 0 12px rgba(114,231,160,.55);
+        }
+
+        .academy-alert {
+          display: flex;
+          align-items: flex-start;
+          gap: 10px;
+          padding: 13px 15px;
+          border: 1px solid #59491f;
+          border-radius: 14px;
+          background: #201c10;
+          color: #e7dcae;
+        }
+
+        .academy-alert strong {
+          color: #f1cf69;
+        }
+
+        .stats-grid {
+          display: grid;
+          grid-template-columns: repeat(4,minmax(0,1fr));
           gap: 10px;
         }
 
-        .desktop-trades-table {
+        .stat-card {
+          min-height: 100px;
+          padding: 15px;
+          border-radius: 15px;
+          border: 1px solid #30333a;
+          background: linear-gradient(180deg,#15171c,#101216);
+        }
+
+        .stat-card span {
           display: block;
+          color: #9fa5ae;
+          font-size: 12px;
+          margin-bottom: 9px;
         }
 
-        .mobile-trades-list {
-          display: none;
+        .stat-card strong {
+          color: #f1cf69;
+          font-size: 25px;
         }
 
-        .trainee-bottom-grid {
+        .stat-card.green strong {
+          color: #72e7a0;
+        }
+
+        .stat-card.red strong {
+          color: #ff8a92;
+        }
+
+        .dashboard-grid {
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(3,minmax(0,1fr));
           gap: 12px;
         }
 
-        .training-trade-card {
-          border: 1px solid #3b321d;
-          border-radius: 14px;
-          padding: 15px;
-          background:
-            linear-gradient(
-              180deg,
-              #121419,
-              #0e1014
-            );
-          margin-bottom: 11px;
+        .summary-card {
+          min-height: 220px;
+          padding: 16px;
+          border-radius: 16px;
+          border: 1px solid #30333a;
+          background: linear-gradient(180deg,#15171c,#101216);
         }
 
-        .trade-card-top {
+        .summary-card-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 13px;
+        }
+
+        .summary-card-head h3 {
+          margin: 0;
+          color: #f1cf69;
+          font-size: 16px;
+        }
+
+        .view-all {
+          color: #d7b34b;
+          text-decoration: none;
+          font-size: 12px;
+          font-weight: 800;
+        }
+
+        .view-all:hover {
+          color: #f7db80;
+          text-decoration: underline;
+        }
+
+        .mini-row {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 10px;
-          margin-bottom: 14px;
-          padding-bottom: 12px;
-          border-bottom: 1px solid #292b30;
+          padding: 10px 0;
+          border-bottom: 1px solid #272a30;
         }
 
-        .trade-card-symbol {
-          font-size: 21px;
-          font-weight: 800;
+        .mini-row:last-child {
+          border-bottom: 0;
+        }
+
+        .mini-symbol {
           color: #f1cf69;
+          font-weight: 900;
         }
 
-        .trade-card-grid {
+        .mini-value {
+          color: #c8ccd3;
+          font-size: 12px;
+          text-align: left;
+        }
+
+        .empty-mini {
+          color: #8e949e;
+          font-size: 13px;
+          padding: 18px 0;
+          text-align: center;
+        }
+
+        .market-card {
+          position: relative;
+          overflow: hidden;
+        }
+
+        .market-direction {
+          margin-top: 10px;
+          font-size: 27px;
+          font-weight: 900;
+          color: #72e7a0;
+        }
+
+        .market-momentum {
+          margin-top: 8px;
+          color: #c9a94e;
+          font-weight: 700;
+        }
+
+        .optional-note {
+          margin-top: 13px;
+          color: #777d86;
+          font-size: 11px;
+        }
+
+        .open-trades-card {
+          padding: 16px;
+          border-radius: 16px;
+          border: 1px solid #3b321d;
+          background: linear-gradient(180deg,#15171c,#101216);
+        }
+
+        .open-trades-grid {
           display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 12px;
-        }
-
-        .trade-card-field {
-          background: #0d0f13;
-          border: 1px solid #292b30;
-          border-radius: 9px;
-          padding: 10px;
-        }
-
-        .trade-card-note {
+          grid-template-columns: repeat(4,minmax(0,1fr));
+          gap: 10px;
           margin-top: 12px;
-          padding: 11px;
-          background: #17150f;
-          border-right: 3px solid #c9a94e;
-          border-radius: 8px;
         }
 
-        @media (max-width: 1100px) {
-          .trainee-summary-grid {
-            grid-template-columns:
-              repeat(2, minmax(0, 1fr));
+        .open-trade {
+          padding: 13px;
+          border-radius: 12px;
+          border: 1px solid #30333a;
+          background: #0e1014;
+        }
+
+        .open-trade strong {
+          color: #f1cf69;
+          font-size: 16px;
+        }
+
+        .open-trade p {
+          margin: 7px 0 0;
+          color: #9fa5ae;
+          font-size: 12px;
+        }
+
+        .session-card {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 16px;
+          border-radius: 16px;
+          border: 1px dashed #4a4130;
+          background: #121318;
+        }
+
+        .session-card h3 {
+          color: #f1cf69;
+          margin: 0 0 5px;
+        }
+
+        @media (max-width: 1050px) {
+          .stats-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
           }
 
-          .trainee-bottom-grid {
-            grid-template-columns:
-              repeat(2, minmax(0, 1fr));
+          .dashboard-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
           }
 
-          .trainee-bottom-grid > div:last-child {
+          .dashboard-grid > div:last-child {
             grid-column: 1 / -1;
           }
+
+          .open-trades-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+          }
         }
 
-        @media (max-width: 760px) {
-          .desktop-trades-table {
-            display: none;
+        @media (max-width: 680px) {
+          .home-welcome {
+            padding: 16px;
           }
 
-          .mobile-trades-list {
-            display: block;
+          .home-welcome h1 {
+            font-size: 21px;
           }
 
-          .trainee-summary-grid {
-            grid-template-columns:
-              repeat(2, minmax(0, 1fr));
+          .stats-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
           }
 
-          .trainee-bottom-grid {
+          .stat-card {
+            min-height: 88px;
+            padding: 12px;
+          }
+
+          .stat-card strong {
+            font-size: 21px;
+          }
+
+          .dashboard-grid {
             grid-template-columns: 1fr;
           }
 
-          .trainee-bottom-grid > div:last-child {
+          .dashboard-grid > div:last-child {
             grid-column: auto;
           }
-        }
 
-        @media (max-width: 480px) {
-          .trainee-summary-grid {
+          .open-trades-grid {
             grid-template-columns: 1fr;
           }
 
-          .trade-card-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .trade-card-symbol {
-            font-size: 19px;
+          .session-card {
+            align-items: flex-start;
+            flex-direction: column;
           }
         }
       `}</style>
 
-      <section className="page">
-        <div
-          className="banner"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-          }}
-        >
-          <strong className="gold">
-            🎓 التداول الذهبي
-          </strong>
-
-          <span>
-            المحتوى والصفقات المعروضة ضمن
-            البرنامج التدريبي ولأغراض
-            تعليمية.
-          </span>
-        </div>
-
-        <div
-          className="trainee-summary-grid"
-          style={{ marginTop: 14 }}
-        >
-          <div className="kpi">
-            <span>
-              إجمالي الصفقات
-            </span>
-
-            <strong className="gold">
-              {totalTrades}
-            </strong>
-          </div>
-
-          <div className="kpi">
-            <span>
-              قائمة المراقبة
-            </span>
-
-            <strong className="gold">
-              {waitingTrades}
-            </strong>
-          </div>
-
-          <div className="kpi">
-            <span>
-              صفقات قائمة
-            </span>
-
-            <strong>
-              {activeTrades}
-            </strong>
-          </div>
-
-          <div className="kpi">
-            <span>
-              تحقق أهداف
-            </span>
-
-            <strong className="green">
-              {successfulTrades}
-            </strong>
-          </div>
-        </div>
-
-        <div
-          className="card"
-          style={{ marginTop: 14 }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent:
-                "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 8,
-              marginBottom: 8,
-            }}
-          >
+      <section className="page home-dashboard">
+        <div className="home-welcome">
+          <div className="home-welcome-top">
             <div>
-              <h2
-                className="gold"
-                style={{
-                  marginBottom: 4,
-                }}
-              >
-                📊 الصفقات التدريبية
-              </h2>
-
-              <p
-                className="muted"
-                style={{ margin: 0 }}
-              >
-                يتم تحديث بيانات الصفقة
-                وحالتها مباشرة من إدارة
-                البرنامج.
-              </p>
+              <h1>
+                مرحبًا {firstName} 👋
+              </h1>
+              <div className="muted">
+                هذه نظرة سريعة على أهم ما يحدث في التداول الذهبي.
+              </div>
             </div>
 
-            {stoppedTrades > 0 ? (
-              <span
-                style={{
-                  color: "#ff8a92",
-                  border:
-                    "1px solid #6c2c31",
-                  background: "#321517",
-                  padding: "6px 9px",
-                  borderRadius: 999,
-                  fontSize: 12,
-                }}
-              >
-                🛑 وقف خسارة:{" "}
-                {stoppedTrades}
-              </span>
-            ) : null}
+            <span className="member-active">
+              <span className="member-dot" />
+              عضوة نشطة
+            </span>
+          </div>
+        </div>
+
+        <div className="academy-alert">
+          <span>🔔</span>
+          <div>
+            <strong>تنبيه التداول الذهبي</strong>
+            <div style={{ marginTop: 3, fontSize: 13 }}>
+              تابعي تحديثات المراقبة والصفقات المفتوحة قبل اتخاذ أي قرار تدريبي.
+            </div>
+          </div>
+        </div>
+
+        <div className="stats-grid">
+          <div className="stat-card">
+            <span>الصفقات القائمة</span>
+            <strong>{activeTrades}</strong>
           </div>
 
-          {!trades ||
-          trades.length === 0 ? (
-            <div
-              style={{
-                textAlign: "center",
-                padding: 35,
-              }}
-            >
-              <strong
-                className="gold"
-                style={{
-                  fontSize: 17,
-                }}
-              >
-                لا توجد صفقات منشورة حاليًا
-              </strong>
+          <div className="stat-card green">
+            <span>الصفقات الرابحة</span>
+            <strong>{successfulTrades}</strong>
+          </div>
 
-              <p className="muted">
-                ستظهر الصفقات هنا عند نشرها
-                من إدارة البرنامج.
-              </p>
+          <div className="stat-card red">
+            <span>الصفقات الخاسرة</span>
+            <strong>{stoppedTrades}</strong>
+          </div>
+
+          <div className="stat-card">
+            <span>نسبة نجاح الصفقات المغلقة</span>
+            <strong>{successRate}%</strong>
+          </div>
+        </div>
+
+        <div className="dashboard-grid">
+          <div className="summary-card">
+            <div className="summary-card-head">
+              <h3>⭐ المفضلة</h3>
+              <a
+                className="view-all"
+                href="/dashboard#favorites"
+              >
+                عرض الكل ←
+              </a>
             </div>
-          ) : (
-            <>
-              <div className="desktop-trades-table">
+
+            {favoritePreview.length === 0 ? (
+              <div className="empty-mini">
+                لا توجد عناصر للعرض حاليًا.
+              </div>
+            ) : (
+              favoritePreview.map((trade) => (
+                <div
+                  className="mini-row"
+                  key={trade.id}
+                >
+                  <span className="mini-symbol">
+                    {trade.symbol}
+                  </span>
+                  <span className="mini-value">
+                    {statusLabel(trade.status)}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="summary-card">
+            <div className="summary-card-head">
+              <h3>👀 قائمة المراقبة</h3>
+              <a
+                className="view-all"
+                href="/dashboard#watchlist"
+              >
+                عرض الكل ←
+              </a>
+            </div>
+
+            {watchPreview.length === 0 ? (
+              <div className="empty-mini">
+                لا توجد فرص تحت المراقبة حاليًا.
+              </div>
+            ) : (
+              watchPreview.map((trade) => (
+                <div
+                  className="mini-row"
+                  key={trade.id}
+                >
+                  <span className="mini-symbol">
+                    {trade.symbol}
+                  </span>
+                  <span className="mini-value">
+                    {trade.entry_zone ||
+                      trade.entry_price ||
+                      "بانتظار التحديث"}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="summary-card">
+            <div className="summary-card-head">
+              <h3>🕘 آخر تحديث</h3>
+            </div>
+
+            {latestTrade ? (
+              <>
+                <div
+                  className="mini-symbol"
+                  style={{ fontSize: 23 }}
+                >
+                  {latestTrade.symbol}
+                </div>
+
                 <div
                   style={{
-                    overflowX: "auto",
+                    marginTop: 10,
+                    color: "#e3e5e8",
+                    fontWeight: 700,
                   }}
                 >
-                  <table
-                    style={{
-                      width: "100%",
-                      borderCollapse:
-                        "collapse",
-                      minWidth: 1250,
-                    }}
-                  >
-                    <thead>
-                      <tr>
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          الرمز
-                        </th>
+                  {statusLabel(
+                    latestTrade.status
+                  )}
+                </div>
 
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          الأداة
-                        </th>
+                <div
+                  className="muted"
+                  style={{
+                    marginTop: 8,
+                    fontSize: 12,
+                  }}
+                >
+                  {latestTrade.notes ||
+                    "تم تحديث بيانات الصفقة."}
+                </div>
+              </>
+            ) : (
+              <div className="empty-mini">
+                لا توجد تحديثات حاليًا.
+              </div>
+            )}
+          </div>
+        </div>
 
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          النوع
-                        </th>
+        <div className="dashboard-grid">
+          <div className="summary-card market-card">
+            <div className="summary-card-head">
+              <h3>📈 اتجاه السوق</h3>
+            </div>
 
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          أسلوب التداول
-                        </th>
+            <div className="market-direction">
+              إيجابي
+            </div>
 
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          Strike
-                        </th>
+            <div className="market-momentum">
+              زخم شرائي متوسط
+            </div>
 
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          الانتهاء
-                        </th>
+            <div className="optional-note">
+              هذا القسم اختياري، ويمكن لاحقًا التحكم في ظهوره من لوحة المدربة.
+            </div>
+          </div>
 
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          الدخول
-                        </th>
+          <div
+            className="summary-card"
+            style={{ gridColumn: "span 2" }}
+          >
+            <div className="summary-card-head">
+              <h3>🎓 الجلسة القادمة</h3>
+            </div>
 
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          منطقة الدخول
-                        </th>
-
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          هدف 1
-                        </th>
-
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          هدف 2
-                        </th>
-
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          هدف 3
-                        </th>
-
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          الوقف
-                        </th>
-
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          الحالة
-                        </th>
-
-                        <th
-                          style={
-                            tableHeaderStyle
-                          }
-                        >
-                          ملاحظات
-                        </th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {trades.map(
-                        (trade) => {
-                          const colors =
-                            statusColors(
-                              trade.status
-                            );
-
-                          return (
-                            <tr
-                              key={
-                                trade.id
-                              }
-                            >
-                              <td
-                                style={
-                                  tableCellStyle
-                                }
-                              >
-                                <strong
-                                  style={{
-                                    color:
-                                      "#f1cf69",
-                                  }}
-                                >
-                                  {
-                                    trade.symbol
-                                  }
-                                </strong>
-                              </td>
-
-                              <td
-                                style={
-                                  tableCellStyle
-                                }
-                              >
-                                {trade.asset_type ===
-                                "option"
-                                  ? "أوبشن"
-                                  : "سهم"}
-                              </td>
-
-                              <td
-                                style={
-                                  tableCellStyle
-                                }
-                              >
-                                {trade.asset_type ===
-                                "option" ? (
-                                  <strong
-                                    className={
-                                      trade.option_type ===
-                                      "call"
-                                        ? "green"
-                                        : "red"
-                                    }
-                                  >
-                                    {trade.option_type ===
-                                    "call"
-                                      ? "CALL"
-                                      : "PUT"}
-                                  </strong>
-                                ) : (
-                                  <span className="gold">
-                                    سهم
-                                  </span>
-                                )}
-                              </td>
-
-                              <td
-                                style={
-                                  tableCellStyle
-                                }
-                              >
-                                {tradingStyleLabel(
-                                  trade.trading_style
-                                )}
-                              </td>
-
-                              <td
-                                style={
-                                  tableCellStyle
-                                }
-                              >
-                                {trade.strike_price ??
-                                  "-"}
-                              </td>
-
-                              <td
-                                style={
-                                  tableCellStyle
-                                }
-                              >
-                                {trade.expiration_date ||
-                                  "-"}
-                              </td>
-
-                              <td
-                                style={
-                                  tableCellStyle
-                                }
-                              >
-                                {trade.entry_price ??
-                                  "-"}
-                              </td>
-
-                              <td
-                                style={
-                                  tableCellStyle
-                                }
-                              >
-                                {trade.entry_zone ||
-                                  "-"}
-                              </td>
-
-                              <td
-                                style={{
-                                  ...tableCellStyle,
-                                  color:
-                                    "#72e7a0",
-                                }}
-                              >
-                                {trade.target_1 ??
-                                  "-"}
-                              </td>
-
-                              <td
-                                style={{
-                                  ...tableCellStyle,
-                                  color:
-                                    "#72e7a0",
-                                }}
-                              >
-                                {trade.target_2 ??
-                                  "-"}
-                              </td>
-
-                              <td
-                                style={{
-                                  ...tableCellStyle,
-                                  color:
-                                    "#72e7a0",
-                                }}
-                              >
-                                {trade.target_3 ??
-                                  "-"}
-                              </td>
-
-                              <td
-                                style={{
-                                  ...tableCellStyle,
-                                  color:
-                                    "#ff7f88",
-                                }}
-                              >
-                                {trade.stop_loss ??
-                                  "-"}
-                              </td>
-
-                              <td
-                                style={
-                                  tableCellStyle
-                                }
-                              >
-                                <span
-                                  style={{
-                                    color:
-                                      colors.color,
-                                    background:
-                                      colors.background,
-                                    border: `1px solid ${colors.border}`,
-                                    padding:
-                                      "5px 8px",
-                                    borderRadius:
-                                      999,
-                                    whiteSpace:
-                                      "nowrap",
-                                    fontSize:
-                                      11,
-                                    fontWeight:
-                                      700,
-                                  }}
-                                >
-                                  {statusLabel(
-                                    trade.status
-                                  )}
-                                </span>
-                              </td>
-
-                              <td
-                                style={{
-                                  ...tableCellStyle,
-                                  minWidth:
-                                    160,
-                                  color:
-                                    "#aeb3bc",
-                                }}
-                              >
-                                {trade.notes ||
-                                  "-"}
-                              </td>
-                            </tr>
-                          );
-                        }
-                      )}
-                    </tbody>
-                  </table>
+            <div className="session-card">
+              <div>
+                <h3>جلسة Zoom / تحليل مباشر</h3>
+                <div className="muted">
+                  لا توجد جلسة مجدولة حاليًا. عند إضافة جلسة من الأكاديمية ستظهر هنا تلقائيًا.
                 </div>
               </div>
 
-              <div className="mobile-trades-list">
-                {trades.map((trade) => {
-                  const colors =
-                    statusColors(
-                      trade.status
-                    );
-
-                  return (
-                    <article
-                      key={trade.id}
-                      className="training-trade-card"
-                    >
-                      <div className="trade-card-top">
-                        <div>
-                          <div className="trade-card-symbol">
-                            {trade.symbol}
-                          </div>
-
-                          <div
-                            className="muted"
-                            style={{
-                              fontSize: 12,
-                            }}
-                          >
-                            {trade.company_name ||
-                              "—"}
-                          </div>
-                        </div>
-
-                        <span
-                          style={{
-                            color:
-                              colors.color,
-                            background:
-                              colors.background,
-                            border: `1px solid ${colors.border}`,
-                            padding:
-                              "6px 9px",
-                            borderRadius:
-                              999,
-                            fontSize: 11,
-                            fontWeight: 700,
-                          }}
-                        >
-                          {statusLabel(
-                            trade.status
-                          )}
-                        </span>
-                      </div>
-
-                      <div className="trade-card-grid">
-                        <div className="trade-card-field">
-                          <div
-                            style={
-                              fieldLabelStyle
-                            }
-                          >
-                            الأداة
-                          </div>
-
-                          <div
-                            style={
-                              fieldValueStyle
-                            }
-                          >
-                            {trade.asset_type ===
-                            "option"
-                              ? "أوبشن"
-                              : "سهم"}
-                          </div>
-                        </div>
-
-                        <div className="trade-card-field">
-                          <div
-                            style={
-                              fieldLabelStyle
-                            }
-                          >
-                            النوع
-                          </div>
-
-                          <div
-                            style={
-                              fieldValueStyle
-                            }
-                          >
-                            {trade.asset_type ===
-                            "option" ? (
-                              <strong
-                                className={
-                                  trade.option_type ===
-                                  "call"
-                                    ? "green"
-                                    : "red"
-                                }
-                              >
-                                {trade.option_type ===
-                                "call"
-                                  ? "CALL"
-                                  : "PUT"}
-                              </strong>
-                            ) : (
-                              <span className="gold">
-                                سهم
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="trade-card-field">
-                          <div
-                            style={
-                              fieldLabelStyle
-                            }
-                          >
-                            الأسلوب
-                          </div>
-
-                          <div
-                            style={
-                              fieldValueStyle
-                            }
-                          >
-                            {tradingStyleLabel(
-                              trade.trading_style
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="trade-card-field">
-                          <div
-                            style={
-                              fieldLabelStyle
-                            }
-                          >
-                            Strike
-                          </div>
-
-                          <div
-                            style={
-                              fieldValueStyle
-                            }
-                          >
-                            {trade.strike_price ??
-                              "-"}
-                          </div>
-                        </div>
-
-                        <div className="trade-card-field">
-                          <div
-                            style={
-                              fieldLabelStyle
-                            }
-                          >
-                            سعر الدخول
-                          </div>
-
-                          <div
-                            style={
-                              fieldValueStyle
-                            }
-                          >
-                            {trade.entry_price ??
-                              "-"}
-                          </div>
-                        </div>
-
-                        <div className="trade-card-field">
-                          <div
-                            style={
-                              fieldLabelStyle
-                            }
-                          >
-                            منطقة الدخول
-                          </div>
-
-                          <div
-                            style={
-                              fieldValueStyle
-                            }
-                          >
-                            {trade.entry_zone ||
-                              "-"}
-                          </div>
-                        </div>
-
-                        <div className="trade-card-field">
-                          <div
-                            style={
-                              fieldLabelStyle
-                            }
-                          >
-                            الهدف الأول
-                          </div>
-
-                          <div
-                            style={{
-                              ...fieldValueStyle,
-                              color:
-                                "#72e7a0",
-                            }}
-                          >
-                            {trade.target_1 ??
-                              "-"}
-                          </div>
-                        </div>
-
-                        <div className="trade-card-field">
-                          <div
-                            style={
-                              fieldLabelStyle
-                            }
-                          >
-                            الهدف الثاني
-                          </div>
-
-                          <div
-                            style={{
-                              ...fieldValueStyle,
-                              color:
-                                "#72e7a0",
-                            }}
-                          >
-                            {trade.target_2 ??
-                              "-"}
-                          </div>
-                        </div>
-
-                        <div className="trade-card-field">
-                          <div
-                            style={
-                              fieldLabelStyle
-                            }
-                          >
-                            الهدف الثالث
-                          </div>
-
-                          <div
-                            style={{
-                              ...fieldValueStyle,
-                              color:
-                                "#72e7a0",
-                            }}
-                          >
-                            {trade.target_3 ??
-                              "-"}
-                          </div>
-                        </div>
-
-                        <div className="trade-card-field">
-                          <div
-                            style={
-                              fieldLabelStyle
-                            }
-                          >
-                            وقف الخسارة
-                          </div>
-
-                          <div
-                            style={{
-                              ...fieldValueStyle,
-                              color:
-                                "#ff7f88",
-                            }}
-                          >
-                            {trade.stop_loss ??
-                              "-"}
-                          </div>
-                        </div>
-
-                        <div className="trade-card-field">
-                          <div
-                            style={
-                              fieldLabelStyle
-                            }
-                          >
-                            تاريخ الانتهاء
-                          </div>
-
-                          <div
-                            style={
-                              fieldValueStyle
-                            }
-                          >
-                            {trade.expiration_date ||
-                              "-"}
-                          </div>
-                        </div>
-                      </div>
-
-                      {trade.notes ? (
-                        <div className="trade-card-note">
-                          <div
-                            style={
-                              fieldLabelStyle
-                            }
-                          >
-                            ملاحظات
-                          </div>
-
-                          <div
-                            style={{
-                              ...fieldValueStyle,
-                              color:
-                                "#c8ccd3",
-                            }}
-                          >
-                            {trade.notes}
-                          </div>
-                        </div>
-                      ) : null}
-                    </article>
-                  );
-                })}
-              </div>
-            </>
-          )}
+              <span className="member-active">
+                قريبًا
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div
-          className="trainee-bottom-grid"
-          style={{ marginTop: 14 }}
-        >
-          <div className="card">
-            <h3 className="gold">
-              👁 قائمة المراقبة
-            </h3>
-
-            <p className="muted">
-              فرص ما زالت بانتظار الدخول.
-            </p>
-
-            {waitingTrades === 0 ? (
-              <p>
-                لا توجد فرص في قائمة
-                المراقبة حاليًا.
-              </p>
-            ) : (
-              trades
-                ?.filter(
-                  (trade) =>
-                    trade.status ===
-                    "waiting"
-                )
-                .slice(0, 5)
-                .map((trade) => (
-                  <div
-                    className="row"
-                    key={trade.id}
-                  >
-                    <b className="gold">
-                      {trade.symbol}
-                    </b>
-
-                    <span>
-                      {trade.entry_zone ||
-                        trade.entry_price ||
-                        "بانتظار التحديث"}
-                    </span>
-                  </div>
-                ))
-            )}
+        <div className="open-trades-card">
+          <div className="summary-card-head">
+            <h3>🚀 الصفقات المفتوحة</h3>
+            <a
+              className="view-all"
+              href="/dashboard#trades"
+            >
+              عرض الكل ←
+            </a>
           </div>
 
-          <div className="card">
-            <h3 className="gold">
-              🚀 الصفقات القائمة
-            </h3>
+          {openPreview.length === 0 ? (
+            <div className="empty-mini">
+              لا توجد صفقات مفتوحة حاليًا.
+            </div>
+          ) : (
+            <div className="open-trades-grid">
+              {openPreview.map((trade) => (
+                <div
+                  className="open-trade"
+                  key={trade.id}
+                >
+                  <strong>
+                    {trade.symbol}
+                  </strong>
 
-            <p className="muted">
-              الصفقات التي تم الدخول فيها.
-            </p>
+                  <p>
+                    {trade.company_name || "—"}
+                  </p>
 
-            {activeTrades === 0 ? (
-              <p>
-                لا توجد صفقات قائمة حاليًا.
-              </p>
-            ) : (
-              trades
-                ?.filter(
-                  (trade) =>
-                    trade.status ===
-                      "entered" ||
-                    trade.status ===
-                      "open"
-                )
-                .slice(0, 5)
-                .map((trade) => (
-                  <div
-                    className="row"
-                    key={trade.id}
-                  >
-                    <b className="gold">
-                      {trade.symbol}
-                    </b>
-
-                    <span>
-                      {statusLabel(
-                        trade.status
-                      )}
-                    </span>
-                  </div>
-                ))
-            )}
-          </div>
-
-          <div className="card">
-            <h3 className="gold">
-              ✨ تذكير تدريبي
-            </h3>
-
-            <p>
-              الالتزام بإدارة المخاطر ووقف
-              الخسارة جزء أساسي من البرنامج
-              التدريبي، ولا توجد صفقة
-              مضمونة.
-            </p>
-          </div>
+                  <p>
+                    {statusLabel(trade.status)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </AppShell>
   );
 }
-
