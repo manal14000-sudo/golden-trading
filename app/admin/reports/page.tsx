@@ -1,0 +1,284 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
+
+type Trade = {
+  id: number;
+  symbol: string;
+  status: string | null;
+  created_at: string | null;
+};
+
+type SearchParams = {
+  month?: string;
+  from?: string;
+  to?: string;
+};
+
+function startOfMonth(month: string) {
+  if (!/^\d{4}-\d{2}$/.test(month)) return null;
+  const [year, monthNumber] = month.split("-").map(Number);
+  if (!year || monthNumber < 1 || monthNumber > 12) return null;
+  return new Date(Date.UTC(year, monthNumber - 1, 1));
+}
+
+function nextMonth(date: Date) {
+  return new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1)
+  );
+}
+
+function dateStart(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function endExclusiveFromDate(value: string) {
+  const date = dateStart(value);
+  if (!date) return null;
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date;
+}
+
+function pct(value: number, total: number) {
+  if (total <= 0) return 0;
+  return Math.round((value / total) * 100);
+}
+
+export default async function AdminReportsPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams> | SearchParams;
+}) {
+  const params = await Promise.resolve(searchParams);
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) redirect("/login");
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("full_name, role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    throw new Error("تعذر قراءة بيانات الإدارة.");
+  }
+
+  if (profile.role !== "admin") redirect("/dashboard");
+
+  const currentMonth = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Riyadh",
+    year: "numeric",
+    month: "2-digit",
+  })
+    .format(new Date())
+    .slice(0, 7);
+
+  const selectedMonth = typeof params.month === "string" ? params.month : "";
+  const fromValue = typeof params.from === "string" ? params.from : "";
+  const toValue = typeof params.to === "string" ? params.to : "";
+
+  let periodStart: Date | null = null;
+  let periodEndExclusive: Date | null = null;
+  let periodLabel = "كل الفترات";
+
+  if (fromValue || toValue) {
+    periodStart = fromValue ? dateStart(fromValue) : null;
+    periodEndExclusive = toValue ? endExclusiveFromDate(toValue) : null;
+
+    if (fromValue && toValue) periodLabel = `من ${fromValue} إلى ${toValue}`;
+    else if (fromValue) periodLabel = `من ${fromValue}`;
+    else if (toValue) periodLabel = `حتى ${toValue}`;
+  } else {
+    const month = selectedMonth || currentMonth;
+    const monthStart = startOfMonth(month);
+    if (monthStart) {
+      periodStart = monthStart;
+      periodEndExclusive = nextMonth(monthStart);
+      periodLabel = selectedMonth ? `شهر ${selectedMonth}` : "الشهر الحالي";
+    }
+  }
+
+  let tradesQuery = supabase
+    .from("trades")
+    .select("id, symbol, status, created_at")
+    .order("created_at", { ascending: false });
+
+  if (periodStart) tradesQuery = tradesQuery.gte("created_at", periodStart.toISOString());
+  if (periodEndExclusive) tradesQuery = tradesQuery.lt("created_at", periodEndExclusive.toISOString());
+
+  const { data: tradesData, error: tradesError } = await tradesQuery;
+  if (tradesError) {
+    throw new Error("تعذر قراءة بيانات الصفقات للتقارير: " + tradesError.message);
+  }
+
+  let watchQuery = supabase.from("watchlist_items").select("id, created_at");
+  if (periodStart) watchQuery = watchQuery.gte("created_at", periodStart.toISOString());
+  if (periodEndExclusive) watchQuery = watchQuery.lt("created_at", periodEndExclusive.toISOString());
+
+  const { data: watchData, error: watchError } = await watchQuery;
+  if (watchError) {
+    throw new Error("تعذر قراءة شركات المراقبة: " + watchError.message);
+  }
+
+  const { count: activeMembers, error: membersError } = await supabase
+    .from("profiles")
+    .select("id", { count: "exact", head: true })
+    .eq("role", "trainee")
+    .eq("membership_status", "approved")
+    .eq("subscription_status", "active");
+
+  if (membersError) {
+    throw new Error("تعذر قراءة عدد الأعضاء النشطين: " + membersError.message);
+  }
+
+  const trades = (tradesData || []) as Trade[];
+  const totalTrades = trades.length;
+  const successfulTrades = trades.filter((trade) =>
+    ["target1", "target2", "target3"].includes(trade.status || "")
+  ).length;
+  const stoppedTrades = trades.filter((trade) => trade.status === "stopped").length;
+  const activeTrades = trades.filter((trade) =>
+    ["waiting", "entered", "open"].includes(trade.status || "")
+  ).length;
+  const closedTrades = trades.filter((trade) => trade.status === "closed").length;
+  const resolvedTrades = successfulTrades + stoppedTrades;
+  const targetRate = pct(successfulTrades, resolvedTrades);
+
+  const chartItems = [
+    { label: "حققت أهدافًا", count: successfulTrades, className: "success" },
+    { label: "وقف خسارة", count: stoppedTrades, className: "danger" },
+    { label: "قائمة / متابعة", count: activeTrades, className: "active" },
+    { label: "مغلقة", count: closedTrades, className: "closed" },
+  ];
+  const chartMax = Math.max(1, ...chartItems.map((item) => item.count));
+
+  return (
+    <AppShell
+      name={profile.full_name || user.email || "الإدارة"}
+      role="admin"
+    >
+      <section className="reports-page">
+        <style>{`
+          .reports-page { width:100%; box-sizing:border-box; padding:26px; }
+          .reports-hero { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:18px; }
+          .reports-hero h2 { margin:0; color:#f4d35e; font-size:clamp(28px,3vw,40px); }
+          .reports-hero p { margin:8px 0 0; color:#aeb1b8; line-height:1.8; }
+          .reports-period-badge { padding:10px 13px; border-radius:10px; border:1px solid rgba(216,170,25,.22); background:rgba(216,170,25,.055); color:#f4d35e; font-size:12px; font-weight:900; white-space:nowrap; }
+          .reports-card { border:1px solid rgba(216,170,25,.19); background:rgba(255,255,255,.018); border-radius:16px; padding:18px; margin-bottom:18px; }
+          .reports-card h3 { color:#f4d35e; margin:0 0 14px; font-size:19px; }
+          .reports-filter-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; align-items:end; }
+          .reports-field { display:grid; gap:6px; color:#d5d8de; font-size:12px; font-weight:800; }
+          .reports-input { width:100%; box-sizing:border-box; min-height:41px; border-radius:9px; border:1px solid #3f3520; background:#0d0f13; color:#fff; padding:9px 10px; outline:none; }
+          .reports-actions { display:flex; gap:8px; }
+          .reports-button { min-height:41px; border-radius:9px; padding:0 14px; border:1px solid #80691f; background:#443613; color:#ffe16a; font-weight:900; cursor:pointer; }
+          .reports-reset { min-height:41px; display:inline-flex; align-items:center; justify-content:center; border-radius:9px; padding:0 14px; border:1px solid #3e4148; background:#17191e; color:#c8cbd2; text-decoration:none; font-size:12px; font-weight:800; }
+          .reports-filter-note { margin:10px 0 0; color:#747983; font-size:10px; line-height:1.7; }
+          .reports-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:18px; }
+          .report-kpi { padding:17px; min-height:105px; box-sizing:border-box; border-radius:14px; border:1px solid rgba(216,170,25,.18); background:linear-gradient(180deg,#14161b,#0e1014); }
+          .report-kpi span { display:block; color:#a9adb5; font-size:12px; font-weight:800; margin-bottom:10px; }
+          .report-kpi strong { font-size:29px; color:#fff; }
+          .report-kpi.success strong { color:#69e58c; }
+          .report-kpi.danger strong { color:#ff8a92; }
+          .report-kpi.gold strong { color:#f4d35e; }
+          .report-kpi.blue strong { color:#8ab8ff; }
+          .reports-chart { display:grid; gap:15px; }
+          .report-chart-row { display:grid; grid-template-columns:125px minmax(0,1fr) 42px; gap:10px; align-items:center; }
+          .report-chart-label { color:#cfd2d8; font-size:12px; font-weight:800; }
+          .report-chart-track { height:13px; border-radius:999px; overflow:hidden; border:1px solid #282b31; background:#0a0c10; }
+          .report-chart-bar { height:100%; min-width:0; border-radius:inherit; }
+          .report-chart-bar.success { background:#3fbf71; }
+          .report-chart-bar.danger { background:#c5535c; }
+          .report-chart-bar.active { background:#c69c32; }
+          .report-chart-bar.closed { background:#757b86; }
+          .report-chart-value { color:#f4d35e; text-align:center; font-size:13px; font-weight:900; }
+          .reports-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:16px; }
+          .report-summary-box { border-radius:11px; padding:13px; border:1px solid rgba(255,255,255,.07); background:rgba(255,255,255,.018); }
+          .report-summary-box span { color:#8f949e; display:block; font-size:11px; margin-bottom:6px; }
+          .report-summary-box strong { color:#f4d35e; font-size:17px; }
+          @media (max-width:1150px) { .reports-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } .reports-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+          @media (max-width:760px) { .reports-page { padding:14px; } .reports-hero { align-items:stretch; flex-direction:column; } .reports-kpis,.reports-filter-grid,.reports-summary { grid-template-columns:1fr; } .reports-actions { width:100%; } .reports-button,.reports-reset { flex:1; } .report-chart-row { grid-template-columns:105px minmax(0,1fr) 34px; } }
+        `}</style>
+
+        <div className="reports-hero">
+          <div>
+            <h2>📊 التقارير</h2>
+            <p>متابعة أداء الصفقات التدريبية ونشاط المنصة.</p>
+          </div>
+          <div className="reports-period-badge">{periodLabel}</div>
+        </div>
+
+        <div className="reports-card">
+          <h3>🔎 فلترة التقارير</h3>
+          <form method="get" className="reports-filter-grid">
+            <label className="reports-field">
+              الشهر
+              <input name="month" type="month" defaultValue={selectedMonth} className="reports-input" />
+            </label>
+            <label className="reports-field">
+              من تاريخ
+              <input name="from" type="date" defaultValue={fromValue} className="reports-input" />
+            </label>
+            <label className="reports-field">
+              إلى تاريخ
+              <input name="to" type="date" defaultValue={toValue} className="reports-input" />
+            </label>
+            <div className="reports-actions">
+              <button type="submit" className="reports-button">تطبيق الفلتر</button>
+              <Link href="/admin/reports" className="reports-reset">الشهر الحالي</Link>
+            </div>
+          </form>
+          <p className="reports-filter-note">إذا أدخلتِ نطاقًا زمنيًا «من / إلى» فسيتم استخدامه بدل اختيار الشهر.</p>
+        </div>
+
+        <div className="reports-kpis">
+          <div className="report-kpi gold"><span>صفقات الفترة</span><strong>{totalTrades}</strong></div>
+          <div className="report-kpi success"><span>حققت أهدافًا</span><strong>{successfulTrades}</strong></div>
+          <div className="report-kpi danger"><span>وقف خسارة</span><strong>{stoppedTrades}</strong></div>
+          <div className="report-kpi"><span>صفقات قائمة / متابعة</span><strong>{activeTrades}</strong></div>
+          <div className="report-kpi gold"><span>نسبة تحقق الأهداف</span><strong>{targetRate}%</strong></div>
+          <div className="report-kpi blue"><span>شركات المراقبة المضافة</span><strong>{watchData?.length || 0}</strong></div>
+          <div className="report-kpi success"><span>الأعضاء النشطون</span><strong>{activeMembers ?? 0}</strong></div>
+          <div className="report-kpi"><span>صفقات مغلقة</span><strong>{closedTrades}</strong></div>
+        </div>
+
+        <div className="reports-card">
+          <h3>📊 رسم تقارير الإدارة</h3>
+          <div className="reports-chart">
+            {chartItems.map((item) => (
+              <div key={item.label} className="report-chart-row">
+                <span className="report-chart-label">{item.label}</span>
+                <div className="report-chart-track">
+                  <div
+                    className={`report-chart-bar ${item.className}`}
+                    style={{
+                      width: `${Math.max(
+                        item.count > 0 ? 5 : 0,
+                        Math.round((item.count / chartMax) * 100)
+                      )}%`,
+                    }}
+                  />
+                </div>
+                <strong className="report-chart-value">{item.count}</strong>
+              </div>
+            ))}
+          </div>
+
+          <div className="reports-summary">
+            <div className="report-summary-box"><span>الصفقات المحسومة</span><strong>{resolvedTrades}</strong></div>
+            <div className="report-summary-box"><span>تحقق الأهداف من المحسومة</span><strong>{targetRate}%</strong></div>
+            <div className="report-summary-box"><span>الفترة المعروضة</span><strong style={{ fontSize:13 }}>{periodLabel}</strong></div>
+          </div>
+        </div>
+      </section>
+    </AppShell>
+  );
+}
