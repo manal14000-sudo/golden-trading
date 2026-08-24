@@ -90,8 +90,13 @@ export default async function AdminPage() {
       stop_loss,
       status,
       notes,
-      created_at
+      created_at,
+      updated_at
     `)
+    .order("updated_at", {
+      ascending: false,
+      nullsFirst: false,
+    })
     .order("created_at", {
       ascending: false,
     })
