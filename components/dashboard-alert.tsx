@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { createBrowserClient } from "@supabase/ssr";
 import {
+  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -72,6 +73,41 @@ function alertTimeValue(
     : time;
 }
 
+function mergeAlerts(
+  current: PlatformAlertItem[],
+  incoming: PlatformAlertItem[]
+) {
+  const map = new Map<
+    string,
+    PlatformAlertItem
+  >();
+
+  for (const alert of current) {
+    map.set(alert.id, alert);
+  }
+
+  for (const alert of incoming) {
+    map.set(alert.id, alert);
+  }
+
+  return Array.from(
+    map.values()
+  )
+    .filter(
+      (alert) =>
+        alert.status ===
+          "published" &&
+        alert.publish_to_platform ===
+          true
+    )
+    .sort(
+      (a, b) =>
+        alertTimeValue(b) -
+        alertTimeValue(a)
+    )
+    .slice(0, 50);
+}
+
 export function DashboardAlert({
   initialAlerts,
   href,
@@ -88,6 +124,15 @@ export function DashboardAlert({
   ] = useState<Set<string>>(
     new Set()
   );
+
+  useEffect(() => {
+    setAlerts((current) =>
+      mergeAlerts(
+        current,
+        initialAlerts
+      )
+    );
+  }, [initialAlerts]);
 
   useEffect(() => {
     const dismissed =
@@ -121,6 +166,62 @@ export function DashboardAlert({
     setDismissedIds(dismissed);
   }, []);
 
+  const fetchPublishedAlerts =
+    useCallback(async () => {
+      const supabase =
+        createBrowserClient(
+          process.env
+            .NEXT_PUBLIC_SUPABASE_URL!,
+          process.env
+            .NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+        );
+
+      const {
+        data,
+        error,
+      } = await supabase
+        .from("alerts")
+        .select(
+          "id, symbol, alert_type, title, message, price, status, publish_to_platform, published_at, created_at"
+        )
+        .eq(
+          "status",
+          "published"
+        )
+        .eq(
+          "publish_to_platform",
+          true
+        )
+        .order(
+          "published_at",
+          {
+            ascending: false,
+            nullsFirst: false,
+          }
+        )
+        .order(
+          "created_at",
+          {
+            ascending: false,
+          }
+        )
+        .limit(50);
+
+      if (
+        error ||
+        !data
+      ) {
+        return;
+      }
+
+      setAlerts((current) =>
+        mergeAlerts(
+          current,
+          data as PlatformAlertItem[]
+        )
+      );
+    }, []);
+
   useEffect(() => {
     const supabase =
       createBrowserClient(
@@ -129,6 +230,8 @@ export function DashboardAlert({
         process.env
           .NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
       );
+
+    fetchPublishedAlerts();
 
     const channel = supabase
       .channel(
@@ -189,27 +292,67 @@ export function DashboardAlert({
               return withoutCurrent;
             }
 
-            return [
-              row,
-              ...withoutCurrent,
-            ]
-              .sort(
-                (a, b) =>
-                  alertTimeValue(b) -
-                  alertTimeValue(a)
-              )
-              .slice(0, 50);
+            return mergeAlerts(
+              withoutCurrent,
+              [row]
+            );
           });
         }
       )
       .subscribe();
 
+    const pollInterval =
+      window.setInterval(
+        () => {
+          fetchPublishedAlerts();
+        },
+        5000
+      );
+
+    const handleFocus = () => {
+      fetchPublishedAlerts();
+    };
+
+    const handleVisibility =
+      () => {
+        if (
+          document.visibilityState ===
+          "visible"
+        ) {
+          fetchPublishedAlerts();
+        }
+      };
+
+    window.addEventListener(
+      "focus",
+      handleFocus
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibility
+    );
+
     return () => {
+      window.clearInterval(
+        pollInterval
+      );
+
+      window.removeEventListener(
+        "focus",
+        handleFocus
+      );
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibility
+      );
+
       supabase.removeChannel(
         channel
       );
     };
-  }, []);
+  }, [fetchPublishedAlerts]);
 
   const visibleAlerts =
     useMemo(
