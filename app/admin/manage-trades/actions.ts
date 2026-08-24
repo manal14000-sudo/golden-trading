@@ -663,7 +663,7 @@ async function publishTradeStatusToPlatform(
       status:
         "published",
       source:
-        "trade",
+        "manual",
       publish_to_platform:
         true,
       publish_to_telegram:
@@ -675,9 +675,9 @@ async function publishTradeStatusToPlatform(
     });
 
   if (error) {
-    console.error(
-      "PLATFORM TRADE ALERT ERROR:",
-      error
+    throw new Error(
+      "تم تحديث حالة الصفقة، لكن تعذر إنشاء تنبيه المنصة: " +
+        error.message
     );
   }
 }
