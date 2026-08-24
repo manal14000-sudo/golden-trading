@@ -1,1 +1,184 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
+import { AcademyAdminManager } from "@/components/academy-admin-manager";
+
+export default async function AcademyAdminPage() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    redirect("/login");
+  }
+
+  const {
+    data: profile,
+    error: profileError,
+  } = await supabase
+    .from("profiles")
+    .select("full_name, role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError) {
+    throw new Error(
+      "خطأ قراءة ملف الإدارة: " +
+        profileError.message
+    );
+  }
+
+  if (!profile) {
+    throw new Error(
+      "لم يتم العثور على ملف الإدارة."
+    );
+  }
+
+  if (profile.role !== "admin") {
+    redirect("/dashboard");
+  }
+
+  const [
+    coursesResult,
+    sectionsResult,
+    topicsResult,
+    contentResult,
+  ] = await Promise.all([
+    supabase
+      .from("academy_courses")
+      .select(`
+        id,
+        title,
+        description,
+        cover_image_url,
+        course_type,
+        access_type,
+        status,
+        sort_order,
+        created_at,
+        updated_at
+      `)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false }),
+
+    supabase
+      .from("academy_sections")
+      .select(`
+        id,
+        course_id,
+        title,
+        description,
+        sort_order,
+        status,
+        created_at
+      `)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+
+    supabase
+      .from("academy_topics")
+      .select(`
+        id,
+        course_id,
+        section_id,
+        title,
+        description,
+        cover_image_url,
+        category,
+        difficulty,
+        estimated_minutes,
+        access_type,
+        status,
+        sort_order,
+        published_at,
+        created_at,
+        updated_at
+      `)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false }),
+
+    supabase
+      .from("academy_content_items")
+      .select(`
+        id,
+        topic_id,
+        title,
+        description,
+        content_type,
+        external_url,
+        storage_path,
+        file_name,
+        mime_type,
+        file_size,
+        thumbnail_url,
+        duration_minutes,
+        scheduled_at,
+        meeting_code,
+        sort_order,
+        status,
+        created_at,
+        updated_at
+      `)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+  ]);
+
+  if (coursesResult.error) {
+    throw new Error(
+      "تعذر قراءة الدورات: " +
+        coursesResult.error.message
+    );
+  }
+
+  if (sectionsResult.error) {
+    throw new Error(
+      "تعذر قراءة أقسام الأكاديمية: " +
+        sectionsResult.error.message
+    );
+  }
+
+  if (topicsResult.error) {
+    throw new Error(
+      "تعذر قراءة موضوعات الأكاديمية: " +
+        topicsResult.error.message
+    );
+  }
+
+  if (contentResult.error) {
+    throw new Error(
+      "تعذر قراءة محتوى الأكاديمية: " +
+        contentResult.error.message
+    );
+  }
+
+  return (
+    <AppShell
+      name={
+        profile.full_name ||
+        user.email ||
+        "الإدارة"
+      }
+      role="admin"
+    >
+      <AcademyAdminManager
+        userId={user.id}
+        initialCourses={
+          coursesResult.data || []
+        }
+        initialSections={
+          sectionsResult.data || []
+        }
+        initialTopics={
+          topicsResult.data || []
+        }
+        initialContentItems={
+          contentResult.data || []
+        }
+      />
+    </AppShell>
+  );
+}
 
