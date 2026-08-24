@@ -1,0 +1,666 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
+
+type AlertRow = {
+  id: string;
+  symbol: string | null;
+  alert_type: string;
+  title: string | null;
+  message: string;
+  price: number | null;
+  source: string;
+  status: string;
+  publish_to_platform: boolean;
+  created_at: string;
+  published_at: string | null;
+};
+
+const alertTypeLabels: Record<string, string> = {
+  entry: "دخول",
+  target1: "الهدف الأول",
+  target2: "الهدف الثاني",
+  target3: "الهدف الثالث",
+  exit: "خروج",
+  stop_loss: "وقف خسارة",
+  watch: "مراقبة",
+  support_zone: "منطقة دعم",
+  resistance_zone: "منطقة مقاومة",
+  custom: "تنبيه مخصص",
+};
+
+const alertTypeIcons: Record<string, string> = {
+  entry: "🟢",
+  target1: "🎯",
+  target2: "🎯",
+  target3: "🏆",
+  exit: "🟠",
+  stop_loss: "🛑",
+  watch: "👀",
+  support_zone: "🟢",
+  resistance_zone: "🔴",
+  custom: "🔔",
+};
+
+function formatDate(value: string | null) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory",
+    {
+      timeZone: "Asia/Riyadh",
+      dateStyle: "medium",
+      timeStyle: "short",
+    }
+  ).format(date);
+}
+
+function alertClass(type: string) {
+  if (
+    type === "stop_loss" ||
+    type === "resistance_zone"
+  ) {
+    return "danger";
+  }
+
+  if (
+    type === "entry" ||
+    type === "support_zone"
+  ) {
+    return "success";
+  }
+
+  if (
+    type === "target1" ||
+    type === "target2" ||
+    type === "target3"
+  ) {
+    return "target";
+  }
+
+  return "neutral";
+}
+
+export default async function TraineeAlertsPage() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    redirect("/login");
+  }
+
+  const {
+    data: profile,
+    error: profileError,
+  } = await supabase
+    .from("profiles")
+    .select(
+      "full_name, role, subscription_status, membership_status"
+    )
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError) {
+    throw new Error(
+      "خطأ قراءة ملف المستخدم: " +
+        profileError.message
+    );
+  }
+
+  if (!profile) {
+    throw new Error(
+      "لم يتم العثور على ملف المستخدم."
+    );
+  }
+
+  if (profile.role === "admin") {
+    redirect("/admin");
+  }
+
+  const membershipStatus =
+    profile.membership_status || "pending";
+
+  const subscriptionStatus =
+    profile.subscription_status || "inactive";
+
+  if (
+    membershipStatus !== "approved" ||
+    subscriptionStatus !== "active"
+  ) {
+    await supabase.auth.signOut();
+
+    const reason =
+      membershipStatus === "pending"
+        ? "pending"
+        : membershipStatus === "rejected"
+          ? "rejected"
+          : membershipStatus === "suspended"
+            ? "suspended"
+            : "inactive";
+
+    redirect(`/login?membership=${reason}`);
+  }
+
+  const {
+    data: alertsData,
+    error: alertsError,
+  } = await supabase
+    .from("alerts")
+    .select(
+      "id, symbol, alert_type, title, message, price, source, status, publish_to_platform, created_at, published_at"
+    )
+    .eq("status", "published")
+    .eq("publish_to_platform", true)
+    .order("published_at", {
+      ascending: false,
+      nullsFirst: false,
+    })
+    .order("created_at", {
+      ascending: false,
+    })
+    .limit(100);
+
+  if (alertsError) {
+    throw new Error(
+      "تعذر قراءة التنبيهات: " +
+        alertsError.message
+    );
+  }
+
+  const alerts =
+    (alertsData || []) as AlertRow[];
+
+  const entryCount =
+    alerts.filter(
+      (item) => item.alert_type === "entry"
+    ).length;
+
+  const targetsCount =
+    alerts.filter((item) =>
+      [
+        "target1",
+        "target2",
+        "target3",
+      ].includes(item.alert_type)
+    ).length;
+
+  const stopCount =
+    alerts.filter(
+      (item) =>
+        item.alert_type === "stop_loss"
+    ).length;
+
+  return (
+    <AppShell
+      name={
+        profile.full_name ||
+        user.email ||
+        "المتدربة"
+      }
+      role="trainee"
+    >
+      <section className="alerts-page">
+        <style>{`
+          .alerts-page {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 24px;
+          }
+
+          .alerts-hero {
+            position: relative;
+            overflow: hidden;
+            padding: 25px;
+            margin-bottom: 18px;
+            border-radius: 19px;
+            border:
+              1px solid
+              rgba(216,170,25,.27);
+            background:
+              radial-gradient(
+                circle at 85% 0%,
+                rgba(216,170,25,.14),
+                transparent 35%
+              ),
+              linear-gradient(
+                180deg,
+                #17191f,
+                #0e1014
+              );
+          }
+
+          .alerts-hero::after {
+            content: "🔔";
+            position: absolute;
+            left: 24px;
+            top: 2px;
+            font-size: 82px;
+            opacity: .05;
+            pointer-events: none;
+          }
+
+          .alerts-hero h1 {
+            margin: 0;
+            color: #f4d35e;
+            font-size:
+              clamp(30px,4vw,42px);
+            font-weight: 1000;
+          }
+
+          .alerts-hero p {
+            max-width: 820px;
+            margin: 8px 0 0;
+            color: #c2c6cd;
+            font-size: 14px;
+            line-height: 1.9;
+          }
+
+          .alerts-kpis {
+            display: grid;
+            grid-template-columns:
+              repeat(
+                4,
+                minmax(0,1fr)
+              );
+            gap: 11px;
+            margin-bottom: 18px;
+          }
+
+          .alerts-kpi {
+            padding: 15px 17px;
+            border-radius: 14px;
+            border:
+              1px solid
+              rgba(255,255,255,.07);
+            background:
+              linear-gradient(
+                180deg,
+                #16181d,
+                #0e1014
+              );
+          }
+
+          .alerts-kpi span {
+            display: block;
+            margin-bottom: 7px;
+            color: #9fa4ad;
+            font-size: 12px;
+            font-weight: 800;
+          }
+
+          .alerts-kpi strong {
+            display: block;
+            font-size: 25px;
+            font-weight: 1000;
+          }
+
+          .alerts-kpi.total strong {
+            color: #f4d35e;
+          }
+
+          .alerts-kpi.entry strong {
+            color: #69e58c;
+          }
+
+          .alerts-kpi.target strong {
+            color: #8dbbff;
+          }
+
+          .alerts-kpi.stop strong {
+            color: #ff7d88;
+          }
+
+          .alerts-list {
+            display: grid;
+            gap: 12px;
+          }
+
+          .alert-card {
+            position: relative;
+            overflow: hidden;
+            padding: 15px 16px;
+            border-radius: 15px;
+            border:
+              1px solid
+              rgba(216,170,25,.18);
+            background:
+              linear-gradient(
+                180deg,
+                rgba(20,22,26,.99),
+                rgba(11,13,17,.99)
+              );
+            transition:
+              transform .15s ease,
+              border-color .18s ease,
+              box-shadow .18s ease;
+          }
+
+          .alert-card:hover {
+            transform:
+              translateY(-1px);
+            border-color:
+              rgba(244,211,94,.42);
+            box-shadow:
+              0 12px 26px
+              rgba(0,0,0,.20);
+          }
+
+          .alert-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 4px;
+            height: 100%;
+            background: #d8aa19;
+          }
+
+          .alert-card.success::before {
+            background: #55d887;
+          }
+
+          .alert-card.target::before {
+            background: #7faeff;
+          }
+
+          .alert-card.danger::before {
+            background: #ff6f7b;
+          }
+
+          .alert-card-top {
+            display: flex;
+            justify-content:
+              space-between;
+            align-items:
+              flex-start;
+            gap: 12px;
+            flex-wrap: wrap;
+          }
+
+          .alert-title-wrap {
+            min-width: 0;
+          }
+
+          .alert-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+          }
+
+          .alert-icon {
+            font-size: 18px;
+          }
+
+          .alert-symbol {
+            color: #fff;
+            font-size: 19px;
+            font-weight: 1000;
+            direction: ltr;
+          }
+
+          .alert-type {
+            padding: 4px 8px;
+            border-radius: 999px;
+            color: #f4d35e;
+            border:
+              1px solid
+              rgba(244,211,94,.24);
+            background:
+              rgba(216,170,25,.06);
+            font-size: 10px;
+            font-weight: 1000;
+          }
+
+          .alert-custom-title {
+            margin-top: 5px;
+            color: #e6e8ec;
+            font-size: 13px;
+            font-weight: 900;
+          }
+
+          .alert-price {
+            flex: 0 0 auto;
+            padding: 6px 9px;
+            border-radius: 9px;
+            border:
+              1px solid
+              rgba(255,255,255,.08);
+            background:
+              rgba(255,255,255,.03);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 1000;
+          }
+
+          .alert-message {
+            margin-top: 10px;
+            color: #f0f2f5;
+            font-size: 14px;
+            font-weight: 800;
+            line-height: 1.85;
+            white-space: pre-wrap;
+          }
+
+          .alert-meta {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-top: 10px;
+            padding-top: 9px;
+            border-top:
+              1px solid
+              rgba(255,255,255,.045);
+            color: #888e98;
+            font-size: 10px;
+            line-height: 1.5;
+          }
+
+          .alert-source {
+            color: #aeb3bb;
+            font-weight: 900;
+          }
+
+          .empty-alerts {
+            padding: 58px 20px;
+            text-align: center;
+            border-radius: 17px;
+            border:
+              1px dashed
+              rgba(216,170,25,.25);
+            background:
+              rgba(255,255,255,.015);
+            color: #9ba1aa;
+          }
+
+          .empty-alerts strong {
+            display: block;
+            margin-bottom: 7px;
+            color: #f4d35e;
+            font-size: 19px;
+          }
+
+          @media (
+            max-width: 800px
+          ) {
+            .alerts-kpis {
+              grid-template-columns:
+                repeat(
+                  2,
+                  minmax(0,1fr)
+                );
+            }
+          }
+
+          @media (
+            max-width: 560px
+          ) {
+            .alerts-page {
+              padding: 13px;
+            }
+
+            .alerts-hero {
+              padding: 20px 17px;
+            }
+
+            .alerts-kpis {
+              grid-template-columns:
+                1fr;
+            }
+
+            .alert-card-top {
+              flex-direction: column;
+            }
+          }
+        `}</style>
+
+        <div className="alerts-hero">
+          <h1>
+            🔔 التنبيهات
+          </h1>
+
+          <p>
+            سجل التنبيهات المنشورة لك
+            من المدربة وTradingView،
+            مرتبة من الأحدث إلى الأقدم.
+          </p>
+        </div>
+
+        <div className="alerts-kpis">
+          <div className="alerts-kpi total">
+            <span>
+              إجمالي التنبيهات
+            </span>
+            <strong>
+              {alerts.length}
+            </strong>
+          </div>
+
+          <div className="alerts-kpi entry">
+            <span>
+              تنبيهات دخول
+            </span>
+            <strong>
+              {entryCount}
+            </strong>
+          </div>
+
+          <div className="alerts-kpi target">
+            <span>
+              تنبيهات أهداف
+            </span>
+            <strong>
+              {targetsCount}
+            </strong>
+          </div>
+
+          <div className="alerts-kpi stop">
+            <span>
+              وقف خسارة
+            </span>
+            <strong>
+              {stopCount}
+            </strong>
+          </div>
+        </div>
+
+        <div className="alerts-list">
+          {alerts.length === 0 ? (
+            <div className="empty-alerts">
+              <strong>
+                لا توجد تنبيهات منشورة
+                حاليًا
+              </strong>
+
+              عندما يتم نشر تنبيه
+              للمنصة سيظهر هنا.
+            </div>
+          ) : (
+            alerts.map((alert) => (
+              <article
+                key={alert.id}
+                className={`alert-card ${alertClass(
+                  alert.alert_type
+                )}`}
+              >
+                <div className="alert-card-top">
+                  <div className="alert-title-wrap">
+                    <div className="alert-title">
+                      <span className="alert-icon">
+                        {alertTypeIcons[
+                          alert.alert_type
+                        ] || "🔔"}
+                      </span>
+
+                      <span className="alert-symbol">
+                        {alert.symbol ||
+                          "تنبيه"}
+                      </span>
+
+                      <span className="alert-type">
+                        {alertTypeLabels[
+                          alert.alert_type
+                        ] ||
+                          alert.alert_type}
+                      </span>
+                    </div>
+
+                    {alert.title ? (
+                      <div className="alert-custom-title">
+                        {alert.title}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {alert.price !==
+                    null &&
+                  alert.price !==
+                    undefined ? (
+                    <span className="alert-price">
+                      💰 {alert.price}
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="alert-message">
+                  {alert.message}
+                </div>
+
+                <div className="alert-meta">
+                  <span className="alert-source">
+                    {alert.source ===
+                    "tradingview"
+                      ? "📡 TradingView"
+                      : "✍️ يدوي"}
+                  </span>
+
+                  <span>
+                    •
+                  </span>
+
+                  <span>
+                    {formatDate(
+                      alert.published_at ||
+                        alert.created_at
+                    )}
+                  </span>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+      </section>
+    </AppShell>
+  );
+}
