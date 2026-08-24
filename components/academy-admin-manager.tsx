@@ -92,10 +92,13 @@ type FileSelection = {
 const supabase = createClient();
 
 function safeFileName(name: string) {
-  return name
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/[^\w.\-\u0600-\u06FF]/g, "");
+  const extensionMatch =
+    name.toLowerCase().match(/\.[a-z0-9]{1,10}$/);
+
+  const extension =
+    extensionMatch?.[0] || "";
+
+  return `academy-file-${Date.now()}-${randomPart()}${extension}`;
 }
 
 function randomPart() {
@@ -411,7 +414,7 @@ export function AcademyAdminManager({
       `جاري رفع ${file.name}...`
     );
 
-    const path = `${folder}/${userId}/${Date.now()}-${randomPart()}-${safeFileName(
+    const path = `${folder}/${userId}/${safeFileName(
       file.name
     )}`;
 
