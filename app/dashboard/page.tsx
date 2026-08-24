@@ -66,6 +66,33 @@ export default async function DashboardPage() {
   }
 
   const {
+    data: latestPlatformAlert,
+    error: latestPlatformAlertError,
+  } = await supabase
+    .from("alerts")
+    .select(
+      "id, symbol, alert_type, title, message, price, published_at, created_at"
+    )
+    .eq("status", "published")
+    .eq("publish_to_platform", true)
+    .order("published_at", {
+      ascending: false,
+      nullsFirst: false,
+    })
+    .order("created_at", {
+      ascending: false,
+    })
+    .limit(1)
+    .maybeSingle();
+
+  if (latestPlatformAlertError) {
+    throw new Error(
+      "تعذر قراءة آخر تنبيه للمنصة: " +
+        latestPlatformAlertError.message
+    );
+  }
+
+  const {
     data: trades,
     error: tradesError,
   } = await supabase
@@ -244,6 +271,34 @@ export default async function DashboardPage() {
           )
         )
       : "لم يتم التحديث بعد";
+
+
+  function alertTypeLabel(type: string | null) {
+    switch (type) {
+      case "entry":
+        return "🟢 دخول";
+      case "target1":
+        return "🎯 الهدف الأول";
+      case "target2":
+        return "🎯 الهدف الثاني";
+      case "target3":
+        return "🏆 الهدف الثالث";
+      case "exit":
+        return "🟠 خروج";
+      case "stop_loss":
+        return "🛑 وقف خسارة";
+      case "watch":
+        return "👀 مراقبة";
+      case "support_zone":
+        return "🟢 منطقة دعم";
+      case "resistance_zone":
+        return "🔴 منطقة مقاومة";
+      case "custom":
+        return "🔔 تنبيه مخصص";
+      default:
+        return "🔔 تنبيه";
+    }
+  }
 
   function statusLabel(
     status: string | null
@@ -857,10 +912,23 @@ export default async function DashboardPage() {
           </span>
         </div>
 
-        <DashboardAlert
-          title="تنبيه عاجل"
-          message="تابعي تنبيهات المراقبة والصفقات المفتوحة، ويمكن إغلاق هذا التنبيه من علامة ×."
-        />
+        {latestPlatformAlert ? (
+          <DashboardAlert
+            alertId={latestPlatformAlert.id}
+            title={
+              latestPlatformAlert.title ||
+              "تنبيه عاجل"
+            }
+            message={latestPlatformAlert.message}
+            symbol={latestPlatformAlert.symbol}
+            price={latestPlatformAlert.price}
+            alertTypeLabel={alertTypeLabel(
+              latestPlatformAlert.alert_type
+            )}
+            href="/dashboard/alerts"
+            hrefLabel="عرض التنبيهات"
+          />
+        ) : null}
 
         <div className="stats-grid">
           {marketDirectionVisible && (
