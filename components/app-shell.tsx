@@ -69,7 +69,7 @@ const adminItems: NavItem[] = [
   {
     key: "admin-academy",
     href: "/admin/academy",
-    icon: "▣",
+    icon: "🎓",
     label: "إدارة الأكاديمية",
   },
   {
@@ -244,7 +244,7 @@ export function AppShell({
     async function loadBrandSettings() {
       const supabase = createBrowserClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
       );
 
       const {
