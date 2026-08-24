@@ -125,6 +125,11 @@ export function DashboardAlert({
     new Set()
   );
 
+  const [
+    dismissStateReady,
+    setDismissStateReady,
+  ] = useState(false);
+
   useEffect(() => {
     setAlerts((current) =>
       mergeAlerts(
@@ -164,6 +169,7 @@ export function DashboardAlert({
     }
 
     setDismissedIds(dismissed);
+    setDismissStateReady(true);
   }, []);
 
   const fetchPublishedAlerts =
@@ -397,6 +403,7 @@ export function DashboardAlert({
   }
 
   if (
+    !dismissStateReady ||
     visibleAlerts.length === 0
   ) {
     return null;
