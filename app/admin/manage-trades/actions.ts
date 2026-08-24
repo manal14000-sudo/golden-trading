@@ -431,186 +431,6 @@ function nextTargetLine(
   return null;
 }
 
-
-function platformAlertFromStatus(
-  trade: TelegramTrade,
-  status: string
-) {
-  const symbol = String(
-    trade.symbol || ""
-  ).trim().toUpperCase();
-
-  switch (status) {
-    case "waiting":
-      return {
-        alertType: "watch",
-        title: `👀 تحت المراقبة — ${symbol}`,
-        message:
-          `${symbol} أضيفت إلى قائمة المراقبة.` +
-          (trade.entry_zone
-            ? ` منطقة الدخول: ${trade.entry_zone}.`
-            : ""),
-        price: trade.entry_price ?? null,
-      };
-
-    case "entered":
-      return {
-        alertType: "entry",
-        title: `🟢 تم الدخول — ${symbol}`,
-        message:
-          `تم الدخول في الصفقة التدريبية ${symbol}` +
-          (trade.entry_price !== null &&
-          trade.entry_price !== undefined
-            ? ` عند ${trade.entry_price}.`
-            : "."),
-        price: trade.entry_price ?? null,
-      };
-
-    case "open":
-      return {
-        alertType: "entry",
-        title: `🚀 الصفقة مفتوحة — ${symbol}`,
-        message:
-          `تم تحديث حالة الصفقة التدريبية ${symbol} إلى مفتوحة.`,
-        price: trade.entry_price ?? null,
-      };
-
-    case "target1":
-      return {
-        alertType: "target1",
-        title: `🎯 تحقق الهدف الأول — ${symbol}`,
-        message:
-          `تحقق الهدف الأول للصفقة التدريبية ${symbol}` +
-          (trade.target_1 !== null &&
-          trade.target_1 !== undefined
-            ? ` عند ${trade.target_1}.`
-            : ".") +
-          (trade.target_2 !== null &&
-          trade.target_2 !== undefined
-            ? ` الهدف التالي: ${trade.target_2}.`
-            : ""),
-        price: trade.target_1 ?? null,
-      };
-
-    case "target2":
-      return {
-        alertType: "target2",
-        title: `🎯 تحقق الهدف الثاني — ${symbol}`,
-        message:
-          `تحقق الهدف الثاني للصفقة التدريبية ${symbol}` +
-          (trade.target_2 !== null &&
-          trade.target_2 !== undefined
-            ? ` عند ${trade.target_2}.`
-            : ".") +
-          (trade.target_3 !== null &&
-          trade.target_3 !== undefined
-            ? ` الهدف التالي: ${trade.target_3}.`
-            : ""),
-        price: trade.target_2 ?? null,
-      };
-
-    case "target3":
-      return {
-        alertType: "target3",
-        title: `🏆 تحقق الهدف الثالث — ${symbol}`,
-        message:
-          `تحقق الهدف الثالث للصفقة التدريبية ${symbol}` +
-          (trade.target_3 !== null &&
-          trade.target_3 !== undefined
-            ? ` عند ${trade.target_3}.`
-            : "."),
-        price: trade.target_3 ?? null,
-      };
-
-    case "stopped":
-      return {
-        alertType: "stop_loss",
-        title: `🛑 وقف خسارة — ${symbol}`,
-        message:
-          `تم إغلاق الصفقة التدريبية ${symbol} على وقف الخسارة.` +
-          (trade.stop_loss !== null &&
-          trade.stop_loss !== undefined
-            ? ` الوقف: ${trade.stop_loss}.`
-            : ""),
-        price: trade.stop_loss ?? null,
-      };
-
-    case "closed":
-      return {
-        alertType: "exit",
-        title: `🟠 تم إغلاق الصفقة — ${symbol}`,
-        message:
-          `تم إنهاء تحديثات الصفقة التدريبية ${symbol}.`,
-        price: null,
-      };
-
-    default:
-      return null;
-  }
-}
-
-async function archivePlatformTradeAlert(
-  supabase: Awaited<
-    ReturnType<typeof createClient>
-  >,
-  userId: string,
-  trade: TelegramTrade,
-  status: string
-) {
-  const alert =
-    platformAlertFromStatus(
-      trade,
-      status
-    );
-
-  if (!alert) {
-    return false;
-  }
-
-  const now =
-    new Date().toISOString();
-
-  const { error } = await supabase
-    .from("alerts")
-    .insert({
-      symbol:
-        String(trade.symbol || "")
-          .trim()
-          .toUpperCase() || null,
-      alert_type:
-        alert.alertType,
-      title:
-        alert.title,
-      message:
-        alert.message,
-      price:
-        alert.price,
-      source:
-        "manual",
-      status:
-        "published",
-      publish_to_platform:
-        true,
-      publish_to_telegram:
-        false,
-      created_by:
-        userId,
-      published_at:
-        now,
-    });
-
-  if (error) {
-    console.error(
-      "PLATFORM TRADE ALERT ARCHIVE ERROR:",
-      error
-    );
-
-    return false;
-  }
-
-  return true;
-}
-
 async function sendStatusTelegram(
   trade: TelegramTrade,
   status: string
@@ -935,15 +755,6 @@ export async function createTrade(
     );
   }
 
-  if (sendToSite) {
-    await archivePlatformTradeAlert(
-      supabase,
-      user.id,
-      tradePayload,
-      tradePayload.status
-    );
-  }
-
   if (sendToTelegram) {
     await sendNewTradeTelegram(
       supabase,
@@ -957,15 +768,6 @@ export async function createTrade(
   revalidatePath("/admin");
   revalidatePath(
     "/dashboard"
-  );
-  revalidatePath(
-    "/dashboard/trading"
-  );
-  revalidatePath(
-    "/dashboard/alerts"
-  );
-  revalidatePath(
-    "/dashboard/archive"
   );
 }
 
@@ -1011,7 +813,6 @@ export async function updateTrade(
       contract_image_path,
       expected_success_rate,
       expected_profit,
-      send_to_site,
       send_to_telegram
     `)
     .eq("id", tradeId)
@@ -1241,22 +1042,6 @@ export async function updateTrade(
   }
 
   if (
-    updatePayload.send_to_site &&
-    newStatus !==
-      existingTrade.status
-  ) {
-    await archivePlatformTradeAlert(
-      supabase,
-      user.id,
-      {
-        ...existingTrade,
-        ...updatePayload,
-      },
-      newStatus
-    );
-  }
-
-  if (
     sendToTelegram &&
     newStatus !==
       existingTrade.status
@@ -1277,15 +1062,6 @@ export async function updateTrade(
   revalidatePath(
     "/dashboard"
   );
-  revalidatePath(
-    "/dashboard/trading"
-  );
-  revalidatePath(
-    "/dashboard/alerts"
-  );
-  revalidatePath(
-    "/dashboard/archive"
-  );
 }
 
 export async function updateTradeStatus(
@@ -1293,7 +1069,6 @@ export async function updateTradeStatus(
 ) {
   const {
     supabase,
-    user,
   } = await checkAdmin();
 
   const tradeId = String(
@@ -1355,7 +1130,6 @@ export async function updateTradeStatus(
       contract_image_path,
       expected_success_rate,
       expected_profit,
-      send_to_site,
       send_to_telegram
     `)
     .eq("id", tradeId)
@@ -1397,20 +1171,6 @@ export async function updateTradeStatus(
   }
 
   if (
-    trade.send_to_site
-  ) {
-    await archivePlatformTradeAlert(
-      supabase,
-      user.id,
-      {
-        ...trade,
-        status,
-      },
-      status
-    );
-  }
-
-  if (
     trade.send_to_telegram
   ) {
     await sendStatusTelegram(
@@ -1428,15 +1188,6 @@ export async function updateTradeStatus(
   revalidatePath("/admin");
   revalidatePath(
     "/dashboard"
-  );
-  revalidatePath(
-    "/dashboard/trading"
-  );
-  revalidatePath(
-    "/dashboard/alerts"
-  );
-  revalidatePath(
-    "/dashboard/archive"
   );
 }
 
@@ -1500,14 +1251,5 @@ export async function deleteTrade(
   revalidatePath("/admin");
   revalidatePath(
     "/dashboard"
-  );
-  revalidatePath(
-    "/dashboard/trading"
-  );
-  revalidatePath(
-    "/dashboard/alerts"
-  );
-  revalidatePath(
-    "/dashboard/archive"
   );
 }
