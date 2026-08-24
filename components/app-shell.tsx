@@ -149,7 +149,7 @@ const traineeItems: NavItem[] = [
   },
   {
     key: "trainee-zones",
-    href: "/dashboard#zones",
+    href: "/dashboard/zones",
     icon: "📍",
     label: "المناطق",
   },
@@ -442,6 +442,14 @@ export function AppShell({
 
     if (pathname === "/dashboard") {
       setActiveItem("trainee-home");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/zones" ||
+      pathname.startsWith("/dashboard/zones/")
+    ) {
+      setActiveItem("trainee-zones");
       return;
     }
 
