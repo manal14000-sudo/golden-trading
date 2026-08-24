@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import { DashboardAlert } from "@/components/dashboard-alert";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -39,6 +40,33 @@ export default async function AdminPage() {
 
   if (profile.role !== "admin") {
     redirect("/dashboard");
+  }
+
+  const {
+    data: latestPlatformAlert,
+    error: latestPlatformAlertError,
+  } = await supabase
+    .from("alerts")
+    .select(
+      "id, symbol, alert_type, title, message, price, published_at, created_at"
+    )
+    .eq("status", "published")
+    .eq("publish_to_platform", true)
+    .order("published_at", {
+      ascending: false,
+      nullsFirst: false,
+    })
+    .order("created_at", {
+      ascending: false,
+    })
+    .limit(1)
+    .maybeSingle();
+
+  if (latestPlatformAlertError) {
+    throw new Error(
+      "تعذر قراءة آخر تنبيه للمنصة: " +
+        latestPlatformAlertError.message
+    );
   }
 
   const {
@@ -221,6 +249,34 @@ export default async function AdminPage() {
           )
         )
       : "لم يتم التحديث بعد";
+
+
+  function alertTypeLabel(type: string | null) {
+    switch (type) {
+      case "entry":
+        return "🟢 دخول";
+      case "target1":
+        return "🎯 الهدف الأول";
+      case "target2":
+        return "🎯 الهدف الثاني";
+      case "target3":
+        return "🏆 الهدف الثالث";
+      case "exit":
+        return "🟠 خروج";
+      case "stop_loss":
+        return "🛑 وقف خسارة";
+      case "watch":
+        return "👀 مراقبة";
+      case "support_zone":
+        return "🟢 منطقة دعم";
+      case "resistance_zone":
+        return "🔴 منطقة مقاومة";
+      case "custom":
+        return "🔔 تنبيه مخصص";
+      default:
+        return "🔔 تنبيه";
+    }
+  }
 
   function statusLabel(
     status: string | null
@@ -1012,22 +1068,23 @@ export default async function AdminPage() {
           </span>
         </div>
 
-        <div className="admin-alert-banner">
-          <div className="admin-alert-title">
-            🔴 تنبيه عاجل
-          </div>
-
-          <div className="admin-alert-message">
-            تابعي آخر تنبيهات السوق والصفقات المهمة أولًا بأول.
-          </div>
-
-          <Link
+        {latestPlatformAlert ? (
+          <DashboardAlert
+            alertId={latestPlatformAlert.id}
+            title={
+              latestPlatformAlert.title ||
+              "تنبيه عاجل"
+            }
+            message={latestPlatformAlert.message}
+            symbol={latestPlatformAlert.symbol}
+            price={latestPlatformAlert.price}
+            alertTypeLabel={alertTypeLabel(
+              latestPlatformAlert.alert_type
+            )}
             href="/admin/manage-alerts"
-            className="admin-alert-link"
-          >
-            عرض التنبيه
-          </Link>
-        </div>
+            hrefLabel="عرض التنبيهات"
+          />
+        ) : null}
 
         <div className="admin-stats">
           {marketDirectionVisible && (
