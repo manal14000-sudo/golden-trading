@@ -14,6 +14,7 @@ type Props = {
   name: string;
   role: "trainee" | "admin";
   children: React.ReactNode;
+  previewMode?: boolean;
 };
 
 type NavItem = {
@@ -213,14 +214,18 @@ export function AppShell({
   name,
   role,
   children,
+  previewMode = false,
 }: Props) {
   const pathname = usePathname();
 
   const isAdmin = role === "admin";
 
-  const items = isAdmin
-    ? adminItems
-    : traineeItems;
+  const items =
+    isAdmin && previewMode
+      ? traineeItems
+      : isAdmin
+        ? adminItems
+        : traineeItems;
 
   const [menuOpen, setMenuOpen] =
     useState(false);
@@ -551,6 +556,20 @@ export function AppShell({
     ) {
       setMenuOpen(false);
     }
+  }
+
+  function getItemHref(item: NavItem) {
+    if (!isAdmin || !previewMode) {
+      return item.href;
+    }
+
+    if (item.key === "trainee-home") {
+      return "/admin/trainee-preview";
+    }
+
+    return `/admin/trainee-preview?section=${encodeURIComponent(
+      item.key
+    )}`;
   }
 
   return (
@@ -973,6 +992,54 @@ export function AppShell({
           min-width: 0;
         }
 
+        .gt-preview-banner {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
+          padding: 10px 18px;
+          border-bottom:
+            1px solid rgba(244,211,94,.30);
+          background:
+            linear-gradient(
+              90deg,
+              rgba(91,70,12,.92),
+              rgba(45,35,8,.94)
+            );
+          color: #fff3bf;
+          font-size: 13px;
+          font-weight: 900;
+        }
+
+        .gt-preview-back {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 34px;
+          padding: 6px 11px;
+          border-radius: 9px;
+          border:
+            1px solid rgba(244,211,94,.44);
+          background:
+            rgba(244,211,94,.08);
+          color: #f4d35e;
+          text-decoration: none;
+          font-size: 12px;
+          font-weight: 1000;
+          transition:
+            background .18s ease,
+            border-color .18s ease,
+            transform .12s ease;
+        }
+
+        .gt-preview-back:hover {
+          background:
+            rgba(244,211,94,.15);
+          border-color: #f4d35e;
+          transform: translateY(-1px);
+        }
+
         .gt-overlay {
           display: none;
         }
@@ -1114,8 +1181,12 @@ export function AppShell({
         {isAdmin ? (
           <div className="gt-role-switch">
             <Link
-              href="/dashboard"
-              className="gt-role-link"
+              href="/admin/trainee-preview"
+              className={
+                previewMode
+                  ? "gt-role-link gt-role-active"
+                  : "gt-role-link"
+              }
               onClick={() =>
                 setMenuOpen(false)
               }
@@ -1125,7 +1196,11 @@ export function AppShell({
 
             <Link
               href="/admin"
-              className="gt-role-link gt-role-active"
+              className={
+                previewMode
+                  ? "gt-role-link"
+                  : "gt-role-link gt-role-active"
+              }
               onClick={() =>
                 setMenuOpen(false)
               }
@@ -1147,7 +1222,7 @@ export function AppShell({
             return (
               <Link
                 key={item.key}
-                href={item.href}
+                href={getItemHref(item)}
                 className={
                   active
                     ? "gt-nav-link gt-active"
@@ -1176,20 +1251,39 @@ export function AppShell({
 
         <div className="gt-side-card">
           <strong>
-            {isAdmin
-              ? "🐯 حساب المدربة"
-              : "💎 العضوية الذهبية"}
+            {isAdmin && previewMode
+              ? "👁️ وضع المعاينة"
+              : isAdmin
+                ? "🐯 حساب المدربة"
+                : "💎 العضوية الذهبية"}
           </strong>
 
           <p>
-            {isAdmin
-              ? "لديك صلاحيات إدارة المنصة والمحتوى والعضويات."
-              : "حساب متدربة نشط في التداول الذهبي."}
+            {isAdmin && previewMode
+              ? "تشاهدين الآن الواجهة كما تظهر للمتدربة، بدون تغيير صلاحيات حسابك."
+              : isAdmin
+                ? "لديك صلاحيات إدارة المنصة والمحتوى والعضويات."
+                : "حساب متدربة نشط في التداول الذهبي."}
           </p>
         </div>
       </aside>
 
       <main className="gt-content">
+        {isAdmin && previewMode ? (
+          <div className="gt-preview-banner">
+            <span>
+              👁️ أنتِ الآن في معاينة واجهة المتدربة
+            </span>
+
+            <Link
+              href="/admin"
+              className="gt-preview-back"
+            >
+              العودة للوحة المدربة
+            </Link>
+          </div>
+        ) : null}
+
         <header className="gt-topbar">
           <button
             type="button"
@@ -1222,9 +1316,11 @@ export function AppShell({
                   : "gt-user-role trainee"
               }
             >
-              {isAdmin
-                ? "المدربة / الإدارة"
-                : "عضوة نشطة"}
+              {isAdmin && previewMode
+                ? "👁️ معاينة واجهة المتدربة"
+                : isAdmin
+                  ? "المدربة / الإدارة"
+                  : "عضوة نشطة"}
             </div>
           </div>
 
