@@ -173,7 +173,7 @@ const traineeItems: NavItem[] = [
   },
   {
     key: "trainee-magazine",
-    href: "/dashboard#magazine",
+    href: "/dashboard/magazine",
     icon: "📰",
     label: "المجلة",
   },
@@ -460,6 +460,15 @@ export function AppShell({
       setActiveItem("trainee-academy");
       return;
     }
+
+    if (
+      pathname === "/dashboard/magazine" ||
+      pathname.startsWith("/dashboard/magazine/")
+    ) {
+      setActiveItem("trainee-magazine");
+      return;
+    }
+
 
     if (
       pathname === "/dashboard/favorites" ||
