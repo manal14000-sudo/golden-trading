@@ -769,6 +769,9 @@ export async function createTrade(
   revalidatePath(
     "/dashboard"
   );
+  revalidatePath(
+    "/dashboard/trading"
+  );
 }
 
 export async function updateTrade(
@@ -1062,6 +1065,9 @@ export async function updateTrade(
   revalidatePath(
     "/dashboard"
   );
+  revalidatePath(
+    "/dashboard/trading"
+  );
 }
 
 export async function updateTradeStatus(
@@ -1189,6 +1195,9 @@ export async function updateTradeStatus(
   revalidatePath(
     "/dashboard"
   );
+  revalidatePath(
+    "/dashboard/trading"
+  );
 }
 
 export async function deleteTrade(
@@ -1251,5 +1260,8 @@ export async function deleteTrade(
   revalidatePath("/admin");
   revalidatePath(
     "/dashboard"
+  );
+  revalidatePath(
+    "/dashboard/trading"
   );
 }
