@@ -1371,19 +1371,15 @@ export async function updateTradeStatus(
     );
   }
 
-  if (
-    trade.send_to_site
-  ) {
-    await publishTradeStatusToPlatform(
-      supabase,
-      user.id,
-      {
-        ...trade,
-        status,
-      },
-      status
-    );
-  }
+  await publishTradeStatusToPlatform(
+    supabase,
+    user.id,
+    {
+      ...trade,
+      status,
+    },
+    status
+  );
 
   revalidatePath(
     "/admin/manage-trades"
