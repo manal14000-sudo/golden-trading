@@ -155,7 +155,7 @@ const traineeItems: NavItem[] = [
   },
   {
     key: "trainee-alerts",
-    href: "/dashboard#alerts",
+    href: "/dashboard/alerts",
     icon: "🔔",
     label: "التنبيهات",
   },
@@ -466,6 +466,14 @@ export function AppShell({
       pathname.startsWith("/dashboard/zones/")
     ) {
       setActiveItem("trainee-zones");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/alerts" ||
+      pathname.startsWith("/dashboard/alerts/")
+    ) {
+      setActiveItem("trainee-alerts");
       return;
     }
 
