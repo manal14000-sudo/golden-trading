@@ -447,8 +447,9 @@ export function AcademyAdminManager({
 
     if (isSaving) return;
 
+    const formElement = event.currentTarget;
     const form =
-      new FormData(event.currentTarget);
+      new FormData(formElement);
 
     const title = String(
       form.get("title") || ""
@@ -510,7 +511,7 @@ export function AcademyAdminManager({
         "✅ تم حفظ الدورة بنجاح."
       );
 
-      event.currentTarget.reset();
+      formElement.reset();
       setCourseCover({
         file: null,
         previewUrl: null,
@@ -540,8 +541,9 @@ export function AcademyAdminManager({
 
     if (isSaving) return;
 
+    const formElement = event.currentTarget;
     const form =
-      new FormData(event.currentTarget);
+      new FormData(formElement);
 
     const title = String(
       form.get("title") || ""
@@ -730,7 +732,7 @@ export function AcademyAdminManager({
           : "✅ تم حفظ المحتوى كمسودة."
       );
 
-      event.currentTarget.reset();
+      formElement.reset();
 
       setTopicCover({
         file: null,
@@ -775,8 +777,9 @@ export function AcademyAdminManager({
 
     if (isSaving) return;
 
+    const formElement = event.currentTarget;
     const form =
-      new FormData(event.currentTarget);
+      new FormData(formElement);
 
     const topicId = String(
       form.get("topic_id") || ""
@@ -862,7 +865,7 @@ export function AcademyAdminManager({
         "✅ تمت إضافة الجزء/المرفق بنجاح."
       );
 
-      event.currentTarget.reset();
+      formElement.reset();
 
       setPartFile({
         file: null,
@@ -895,8 +898,9 @@ export function AcademyAdminManager({
 
     if (isSaving) return;
 
+    const formElement = event.currentTarget;
     const form =
-      new FormData(event.currentTarget);
+      new FormData(formElement);
 
     const externalUrl = String(
       form.get("external_url") || ""
@@ -1025,7 +1029,7 @@ export function AcademyAdminManager({
         "🔴 تم نشر البث المباشر بنجاح."
       );
 
-      event.currentTarget.reset();
+      formElement.reset();
       router.refresh();
       setTab("live");
     } catch (error) {
