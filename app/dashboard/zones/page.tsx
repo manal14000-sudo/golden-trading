@@ -1,0 +1,952 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
+
+type Zone = {
+  id: string;
+  symbol: string;
+  company_name: string | null;
+  zone_type: "support" | "resistance";
+  option_bias: "call" | "put" | null;
+  price_from: number | null;
+  price_to: number | null;
+  timeframe: string | null;
+  importance: "low" | "medium" | "high";
+  status: "active" | "inactive";
+  is_visible: boolean;
+  entry_signal_status:
+    | "waiting"
+    | "ready"
+    | "entered"
+    | "blocked"
+    | "archived";
+  entry_signal_note: string | null;
+  entry_signal_updated_at: string | null;
+  notes: string | null;
+  chart_image_path: string | null;
+  created_at: string | null;
+};
+
+function timeframeLabel(value: string | null) {
+  switch (value) {
+    case "1m":
+      return "1 دقيقة";
+    case "5m":
+      return "5 دقائق";
+    case "15m":
+      return "15 دقيقة";
+    case "30m":
+      return "30 دقيقة";
+    case "1h":
+      return "ساعة";
+    case "4h":
+      return "4 ساعات";
+    case "weekly":
+      return "أسبوعي";
+    case "monthly":
+      return "شهري";
+    default:
+      return "يومي";
+  }
+}
+
+function importanceLabel(value: string | null) {
+  switch (value) {
+    case "high":
+      return "عالية";
+    case "low":
+      return "منخفضة";
+    default:
+      return "متوسطة";
+  }
+}
+
+function entrySignalLabel(value: string | null) {
+  switch (value) {
+    case "ready":
+      return "صالحة للدخول";
+    case "entered":
+      return "تم الدخول";
+    case "blocked":
+      return "ممنوع الدخول";
+    case "archived":
+      return "منتهية / مؤرشفة";
+    default:
+      return "انتظار / مراقبة";
+  }
+}
+
+function optionBiasLabel(value: string | null) {
+  switch (value) {
+    case "call":
+      return "CALL";
+    case "put":
+      return "PUT";
+    default:
+      return "غير محدد";
+  }
+}
+
+function priceText(
+  from: number | null,
+  to: number | null
+) {
+  if (from === null || from === undefined) {
+    return "—";
+  }
+
+  if (
+    to === null ||
+    to === undefined ||
+    Number(to) === Number(from)
+  ) {
+    return String(from);
+  }
+
+  return `${from} - ${to}`;
+}
+
+function formatDateTime(value: string | null) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory",
+    {
+      timeZone: "Asia/Riyadh",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }
+  ).format(date);
+}
+
+export default async function TraineeZonesPage() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    redirect("/login");
+  }
+
+  const {
+    data: profile,
+    error: profileError,
+  } = await supabase
+    .from("profiles")
+    .select(
+      "full_name, role, subscription_status, membership_status"
+    )
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError) {
+    throw new Error(
+      "خطأ قراءة ملف المستخدم: " +
+        profileError.message
+    );
+  }
+
+  if (!profile) {
+    throw new Error(
+      "لم يتم العثور على ملف المستخدم."
+    );
+  }
+
+  if (profile.role === "admin") {
+    redirect("/admin");
+  }
+
+  const membershipStatus =
+    profile.membership_status || "pending";
+
+  const subscriptionStatus =
+    profile.subscription_status || "inactive";
+
+  if (
+    membershipStatus !== "approved" ||
+    subscriptionStatus !== "active"
+  ) {
+    await supabase.auth.signOut();
+
+    const reason =
+      membershipStatus === "pending"
+        ? "pending"
+        : membershipStatus === "rejected"
+          ? "rejected"
+          : membershipStatus === "suspended"
+            ? "suspended"
+            : "inactive";
+
+    redirect(`/login?membership=${reason}`);
+  }
+
+  const {
+    data: zonesData,
+    error: zonesError,
+  } = await supabase
+    .from("market_zones")
+    .select(`
+      id,
+      symbol,
+      company_name,
+      zone_type,
+      option_bias,
+      price_from,
+      price_to,
+      timeframe,
+      importance,
+      status,
+      is_visible,
+      entry_signal_status,
+      entry_signal_note,
+      entry_signal_updated_at,
+      notes,
+      chart_image_path,
+      created_at
+    `)
+    .eq("status", "active")
+    .eq("is_visible", true)
+    .order("created_at", {
+      ascending: false,
+    });
+
+  if (zonesError) {
+    throw new Error(
+      "تعذر قراءة مناطق الدعم والمقاومة: " +
+        zonesError.message
+    );
+  }
+
+  const zones =
+    (zonesData || []) as Zone[];
+
+  const chartPaths = Array.from(
+    new Set(
+      zones
+        .map(
+          (zone) =>
+            zone.chart_image_path
+        )
+        .filter(
+          (path): path is string =>
+            Boolean(path)
+        )
+    )
+  );
+
+  const signedUrlMap =
+    new Map<string, string>();
+
+  if (chartPaths.length > 0) {
+    const {
+      data: signedData,
+      error: signedError,
+    } = await supabase.storage
+      .from("trade-charts")
+      .createSignedUrls(
+        chartPaths,
+        60 * 60
+      );
+
+    if (!signedError && signedData) {
+      signedData.forEach(
+        (item, index) => {
+          const path =
+            chartPaths[index];
+
+          if (
+            path &&
+            item?.signedUrl
+          ) {
+            signedUrlMap.set(
+              path,
+              item.signedUrl
+            );
+          }
+        }
+      );
+    }
+  }
+
+  const supportCount =
+    zones.filter(
+      (zone) =>
+        zone.zone_type === "support"
+    ).length;
+
+  const resistanceCount =
+    zones.filter(
+      (zone) =>
+        zone.zone_type === "resistance"
+    ).length;
+
+  const readyCount =
+    zones.filter(
+      (zone) =>
+        zone.entry_signal_status === "ready"
+    ).length;
+
+  return (
+    <AppShell
+      name={
+        profile.full_name ||
+        user.email ||
+        "المتدربة"
+      }
+      role="trainee"
+    >
+      <section className="trainee-zones-page">
+        <style>{`
+          .trainee-zones-page {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 24px;
+          }
+
+          .zones-hero {
+            position: relative;
+            overflow: hidden;
+            padding: 25px;
+            margin-bottom: 18px;
+            border-radius: 19px;
+            border: 1px solid rgba(216,170,25,.28);
+            background:
+              radial-gradient(
+                circle at 84% 0%,
+                rgba(216,170,25,.15),
+                transparent 34%
+              ),
+              linear-gradient(
+                180deg,
+                #17191e,
+                #0e1014
+              );
+          }
+
+          .zones-hero::after {
+            content: "📍";
+            position: absolute;
+            left: 24px;
+            top: 5px;
+            font-size: 80px;
+            opacity: .05;
+            pointer-events: none;
+          }
+
+          .zones-hero h1 {
+            margin: 0;
+            color: #f4d35e;
+            font-size: clamp(30px,4vw,42px);
+            font-weight: 1000;
+          }
+
+          .zones-hero p {
+            max-width: 780px;
+            margin: 9px 0 0;
+            color: #c4c7cd;
+            font-size: 15px;
+            line-height: 1.9;
+          }
+
+          .zones-kpis {
+            display: grid;
+            grid-template-columns:
+              repeat(4, minmax(0,1fr));
+            gap: 11px;
+            margin-bottom: 18px;
+          }
+
+          .zone-kpi {
+            padding: 15px 17px;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,.075);
+            background:
+              linear-gradient(
+                180deg,
+                rgba(22,24,29,.98),
+                rgba(14,16,20,.98)
+              );
+          }
+
+          .zone-kpi span {
+            display: block;
+            margin-bottom: 7px;
+            color: #9fa4ad;
+            font-size: 12px;
+            font-weight: 800;
+          }
+
+          .zone-kpi strong {
+            display: block;
+            font-size: 25px;
+            font-weight: 1000;
+          }
+
+          .zone-kpi.total strong {
+            color: #f4d35e;
+          }
+
+          .zone-kpi.support strong {
+            color: #69e58c;
+          }
+
+          .zone-kpi.resistance strong {
+            color: #ff8a8a;
+          }
+
+          .zone-kpi.ready strong {
+            color: #78b7ff;
+          }
+
+          .zones-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(3, minmax(0,1fr));
+            gap: 14px;
+          }
+
+          .zone-card {
+            overflow: hidden;
+            border-radius: 17px;
+            background:
+              linear-gradient(
+                180deg,
+                rgba(20,22,26,.99),
+                rgba(10,12,16,.99)
+              );
+            box-shadow:
+              0 12px 28px
+              rgba(0,0,0,.18);
+            transition:
+              transform .16s ease,
+              box-shadow .18s ease;
+          }
+
+          .zone-card.support {
+            border: 1px solid rgba(105,229,140,.34);
+          }
+
+          .zone-card.resistance {
+            border: 1px solid rgba(255,138,138,.36);
+          }
+
+          .zone-card:hover {
+            transform: translateY(-2px);
+            box-shadow:
+              0 17px 36px
+              rgba(0,0,0,.26);
+          }
+
+          .zone-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 15px;
+            border-bottom: 1px solid rgba(255,255,255,.06);
+          }
+
+          .zone-symbol {
+            color: #fff;
+            font-size: 25px;
+            font-weight: 1000;
+            direction: ltr;
+          }
+
+          .zone-company {
+            margin-top: 3px;
+            color: #bfc3cb;
+            font-size: 12px;
+            font-weight: 800;
+          }
+
+          .zone-type {
+            flex: 0 0 auto;
+            padding: 6px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 1000;
+          }
+
+          .zone-type.support {
+            color: #a8ffd0;
+            border: 1px solid rgba(86,229,151,.38);
+            background: rgba(42,175,100,.10);
+          }
+
+          .zone-type.resistance {
+            color: #ffc0c5;
+            border: 1px solid rgba(255,112,126,.38);
+            background: rgba(205,67,80,.10);
+          }
+
+          .zone-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 9px;
+            margin: 12px 12px 0;
+            padding: 12px 13px;
+            border-radius: 12px;
+          }
+
+          .zone-banner.support {
+            color: #b7ffd0;
+            border: 1px solid rgba(105,229,140,.44);
+            background:
+              linear-gradient(
+                135deg,
+                rgba(24,116,60,.70),
+                rgba(34,92,54,.40)
+              );
+          }
+
+          .zone-banner.resistance {
+            color: #ffd0d0;
+            border: 1px solid rgba(255,138,138,.48);
+            background:
+              linear-gradient(
+                135deg,
+                rgba(132,36,43,.74),
+                rgba(86,28,33,.45)
+              );
+          }
+
+          .zone-banner strong {
+            font-size: 17px;
+            font-weight: 1000;
+          }
+
+          .bias {
+            min-width: 70px;
+            padding: 6px 9px;
+            border-radius: 999px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 1000;
+          }
+
+          .bias.call {
+            color: #a8ffd0;
+            border: 1px solid rgba(86,229,151,.42);
+            background: rgba(42,175,100,.13);
+          }
+
+          .bias.put {
+            color: #ffc0c5;
+            border: 1px solid rgba(255,112,126,.42);
+            background: rgba(205,67,80,.13);
+          }
+
+          .bias.unset {
+            color: #c8ccd3;
+            border: 1px solid rgba(170,174,181,.22);
+            background: rgba(170,174,181,.08);
+          }
+
+          .signal-panel {
+            margin-top: 12px;
+            padding: 12px 14px;
+            border-top: 1px solid rgba(255,255,255,.055);
+            border-bottom: 1px solid rgba(255,255,255,.055);
+            background: rgba(255,255,255,.012);
+          }
+
+          .signal-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 1000;
+          }
+
+          .signal-status::before {
+            content: "";
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            box-shadow: 0 0 10px currentColor;
+          }
+
+          .signal-status.waiting {
+            color: #f4d35e;
+          }
+
+          .signal-status.ready {
+            color: #69e58c;
+          }
+
+          .signal-status.entered {
+            color: #78b7ff;
+          }
+
+          .signal-status.blocked {
+            color: #ff6f6f;
+          }
+
+          .signal-status.archived {
+            color: #aeb1b8;
+          }
+
+          .signal-note {
+            margin: 8px 0 0;
+            color: #fff;
+            font-size: 14px;
+            line-height: 1.65;
+            font-weight: 900;
+          }
+
+          .zone-body {
+            padding: 13px;
+          }
+
+          .zone-summary {
+            display: grid;
+            grid-template-columns:
+              repeat(2, minmax(0,1fr));
+            gap: 8px;
+          }
+
+          .summary-box {
+            padding: 9px;
+            border-radius: 10px;
+            border: 1px solid rgba(216,170,25,.14);
+            background: rgba(216,170,25,.025);
+          }
+
+          .summary-box span {
+            display: block;
+            margin-bottom: 3px;
+            color: #bfc3ca;
+            font-size: 11px;
+            font-weight: 800;
+          }
+
+          .summary-box strong {
+            color: #fff;
+            font-size: 15px;
+            font-weight: 1000;
+          }
+
+          .zone-notes {
+            margin: 10px 0 0;
+            padding: 10px 11px;
+            border-radius: 10px;
+            color: #fff;
+            background: rgba(255,255,255,.025);
+            border: 1px solid rgba(255,255,255,.055);
+            font-size: 14px;
+            line-height: 1.7;
+            font-weight: 800;
+            white-space: pre-wrap;
+          }
+
+          .zone-image-wrap {
+            margin-top: 11px;
+            min-height: 150px;
+            max-height: 280px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            border: 1px solid rgba(216,170,25,.18);
+            background: #080a0e;
+          }
+
+          .zone-image {
+            width: 100%;
+            height: auto;
+            max-height: 280px;
+            object-fit: contain;
+            display: block;
+          }
+
+          .zone-no-image {
+            padding: 28px 18px;
+            color: #777c85;
+            text-align: center;
+            font-size: 12px;
+          }
+
+          .zone-meta {
+            margin-top: 10px;
+            color: #858a94;
+            font-size: 10px;
+            line-height: 1.6;
+          }
+
+          .empty-zones {
+            grid-column: 1 / -1;
+            padding: 58px 20px;
+            text-align: center;
+            border-radius: 17px;
+            border: 1px dashed rgba(216,170,25,.27);
+            color: #9ea3ac;
+            background: rgba(255,255,255,.015);
+          }
+
+          .empty-zones strong {
+            display: block;
+            margin-bottom: 7px;
+            color: #f4d35e;
+            font-size: 20px;
+          }
+
+          @media (max-width: 1200px) {
+            .zones-grid {
+              grid-template-columns:
+                repeat(2, minmax(0,1fr));
+            }
+          }
+
+          @media (max-width: 800px) {
+            .zones-kpis {
+              grid-template-columns:
+                repeat(2, minmax(0,1fr));
+            }
+
+            .zones-grid {
+              grid-template-columns: 1fr;
+            }
+          }
+
+          @media (max-width: 520px) {
+            .trainee-zones-page {
+              padding: 13px;
+            }
+
+            .zones-hero {
+              padding: 20px 17px;
+            }
+
+            .zones-kpis {
+              grid-template-columns: 1fr;
+            }
+
+            .zone-summary {
+              grid-template-columns: 1fr;
+            }
+          }
+        `}</style>
+
+        <div className="zones-hero">
+          <h1>
+            📍 مناطق الدعم والمقاومة
+          </h1>
+
+          <p>
+            المناطق الفنية الظاهرة والنشطة
+            للمتابعة، مع حالة الدخول والفريم
+            والأهمية وصورة الشارت.
+          </p>
+        </div>
+
+        <div className="zones-kpis">
+          <div className="zone-kpi total">
+            <span>إجمالي المناطق</span>
+            <strong>{zones.length}</strong>
+          </div>
+
+          <div className="zone-kpi support">
+            <span>مناطق الدعم</span>
+            <strong>{supportCount}</strong>
+          </div>
+
+          <div className="zone-kpi resistance">
+            <span>مناطق المقاومة</span>
+            <strong>{resistanceCount}</strong>
+          </div>
+
+          <div className="zone-kpi ready">
+            <span>صالحة للدخول</span>
+            <strong>{readyCount}</strong>
+          </div>
+        </div>
+
+        <div className="zones-grid">
+          {zones.length === 0 ? (
+            <div className="empty-zones">
+              <strong>
+                لا توجد مناطق ظاهرة حاليًا
+              </strong>
+              عند إضافة أو تفعيل منطقة من لوحة
+              المدربة ستظهر هنا مباشرة.
+            </div>
+          ) : (
+            zones.map((zone) => {
+              const imageUrl =
+                zone.chart_image_path
+                  ? signedUrlMap.get(
+                      zone.chart_image_path
+                    )
+                  : undefined;
+
+              const biasClass =
+                zone.option_bias === "call"
+                  ? "call"
+                  : zone.option_bias === "put"
+                    ? "put"
+                    : "unset";
+
+              return (
+                <article
+                  key={zone.id}
+                  className={`zone-card ${zone.zone_type}`}
+                >
+                  <div className="zone-head">
+                    <div>
+                      <div className="zone-symbol">
+                        {zone.symbol}
+                      </div>
+
+                      {zone.company_name ? (
+                        <div className="zone-company">
+                          {zone.company_name}
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <span
+                      className={`zone-type ${zone.zone_type}`}
+                    >
+                      {zone.zone_type === "support"
+                        ? "🟢 دعم"
+                        : "🔴 مقاومة"}
+                    </span>
+                  </div>
+
+                  <div
+                    className={`zone-banner ${zone.zone_type}`}
+                  >
+                    <strong>
+                      {zone.zone_type === "support"
+                        ? "🟢 منطقة دعم"
+                        : "🔴 منطقة مقاومة"}
+                    </strong>
+
+                    <span
+                      className={`bias ${biasClass}`}
+                    >
+                      {optionBiasLabel(
+                        zone.option_bias
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="signal-panel">
+                    <div
+                      className={`signal-status ${zone.entry_signal_status || "waiting"}`}
+                    >
+                      {entrySignalLabel(
+                        zone.entry_signal_status
+                      )}
+                    </div>
+
+                    {zone.entry_signal_note ? (
+                      <p className="signal-note">
+                        📝 {zone.entry_signal_note}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="zone-body">
+                    <div className="zone-summary">
+                      <div className="summary-box">
+                        <span>
+                          المنطقة السعرية
+                        </span>
+                        <strong>
+                          {priceText(
+                            zone.price_from,
+                            zone.price_to
+                          )}
+                        </strong>
+                      </div>
+
+                      <div className="summary-box">
+                        <span>الفريم</span>
+                        <strong>
+                          {timeframeLabel(
+                            zone.timeframe
+                          )}
+                        </strong>
+                      </div>
+
+                      <div className="summary-box">
+                        <span>الأهمية</span>
+                        <strong>
+                          {importanceLabel(
+                            zone.importance
+                          )}
+                        </strong>
+                      </div>
+
+                      <div className="summary-box">
+                        <span>
+                          مناسب للعقد
+                        </span>
+                        <strong>
+                          {optionBiasLabel(
+                            zone.option_bias
+                          )}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {zone.notes ? (
+                      <div className="zone-notes">
+                        {zone.notes}
+                      </div>
+                    ) : null}
+
+                    <div className="zone-image-wrap">
+                      {imageUrl ? (
+                        <img
+                          src={imageUrl}
+                          alt={`شارت ${zone.symbol}`}
+                          className="zone-image"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="zone-no-image">
+                          لا توجد صورة شارت
+                          لهذه المنطقة.
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="zone-meta">
+                      طُرحت:{" "}
+                      {formatDateTime(
+                        zone.created_at
+                      )}
+
+                      {zone.entry_signal_updated_at
+                        ? ` • آخر تحديث للحالة: ${formatDateTime(
+                            zone.entry_signal_updated_at
+                          )}`
+                        : ""}
+                    </div>
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </div>
+      </section>
+    </AppShell>
+  );
+}
