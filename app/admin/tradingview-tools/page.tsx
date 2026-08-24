@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import { TradingViewCopyButton } from "@/components/tradingview-copy-button";
 
 type TradingViewTemplate = {
   key: string;
@@ -16,81 +17,101 @@ const templates: TradingViewTemplate[] = [
     key: "entry",
     icon: "🟢",
     title: "دخول",
-    description: "تنبيه عند الوصول إلى منطقة الدخول.",
+    description:
+      "تنبيه عند الوصول إلى منطقة الدخول.",
     alertType: "entry",
-    message: "تم الوصول إلى منطقة الدخول",
+    message:
+      "تم الوصول إلى منطقة الدخول",
   },
   {
     key: "target1",
     icon: "🎯",
     title: "الهدف الأول",
-    description: "تنبيه تلقائي عند تحقق الهدف الأول.",
+    description:
+      "تنبيه تلقائي عند تحقق الهدف الأول.",
     alertType: "target1",
-    message: "تحقق الهدف الأول",
+    message:
+      "تحقق الهدف الأول",
   },
   {
     key: "target2",
     icon: "🎯",
     title: "الهدف الثاني",
-    description: "تنبيه تلقائي عند تحقق الهدف الثاني.",
+    description:
+      "تنبيه تلقائي عند تحقق الهدف الثاني.",
     alertType: "target2",
-    message: "تحقق الهدف الثاني",
+    message:
+      "تحقق الهدف الثاني",
   },
   {
     key: "target3",
     icon: "🏆",
     title: "الهدف الثالث",
-    description: "تنبيه تلقائي عند تحقق الهدف الثالث.",
+    description:
+      "تنبيه تلقائي عند تحقق الهدف الثالث.",
     alertType: "target3",
-    message: "تحقق الهدف الثالث",
+    message:
+      "تحقق الهدف الثالث",
   },
   {
     key: "stop_loss",
     icon: "🛑",
     title: "وقف الخسارة",
-    description: "تنبيه عند الوصول إلى مستوى وقف الخسارة.",
+    description:
+      "تنبيه عند الوصول إلى مستوى وقف الخسارة.",
     alertType: "stop_loss",
-    message: "تم الوصول إلى وقف الخسارة",
+    message:
+      "تم الوصول إلى وقف الخسارة",
   },
   {
     key: "support_zone",
     icon: "🟢",
     title: "منطقة دعم",
-    description: "تنبيه عند ملامسة منطقة دعم.",
+    description:
+      "تنبيه عند ملامسة منطقة دعم.",
     alertType: "support_zone",
-    message: "الشركة عند منطقة دعم",
+    message:
+      "الشركة عند منطقة دعم",
   },
   {
     key: "resistance_zone",
     icon: "🔴",
     title: "منطقة مقاومة",
-    description: "تنبيه عند ملامسة منطقة مقاومة.",
+    description:
+      "تنبيه عند ملامسة منطقة مقاومة.",
     alertType: "resistance_zone",
-    message: "الشركة عند منطقة مقاومة",
+    message:
+      "الشركة عند منطقة مقاومة",
   },
   {
     key: "watch",
     icon: "👀",
     title: "مراقبة",
-    description: "تنبيه لمتابعة الشركة عند مستوى مهم.",
+    description:
+      "تنبيه لمتابعة الشركة عند مستوى مهم.",
     alertType: "watch",
-    message: "الشركة عند منطقة تستحق المراقبة",
+    message:
+      "الشركة عند منطقة تستحق المراقبة",
   },
   {
     key: "exit",
     icon: "🚪",
     title: "خروج",
-    description: "تنبيه عند الوصول إلى منطقة الخروج.",
+    description:
+      "تنبيه عند الوصول إلى منطقة الخروج.",
     alertType: "exit",
-    message: "تم الوصول إلى منطقة الخروج",
+    message:
+      "تم الوصول إلى منطقة الخروج",
   },
   {
     key: "average_adjustment",
     icon: "⚖️",
     title: "تعديل المتوسط",
-    description: "تنبيه عند منطقة مناسبة لمراجعة تعديل المتوسط.",
+    description:
+      "تنبيه عند منطقة مناسبة لمراجعة تعديل المتوسط.",
     alertType: "average_adjustment",
-    message: "منطقة محتملة لتعديل المتوسط",
+    message:
+      "منطقة محتملة لتعديل المتوسط",
   },
 ];
 
@@ -130,7 +151,8 @@ function buildPreviewPayload(
 }
 
 export default async function TradingViewToolsPage() {
-  const supabase = await createClient();
+  const supabase =
+    await createClient();
 
   const {
     data: { user },
@@ -159,19 +181,28 @@ export default async function TradingViewToolsPage() {
   }
 
   const secret =
-    process.env.TRADINGVIEW_WEBHOOK_SECRET || "";
+    process.env
+      .TRADINGVIEW_WEBHOOK_SECRET ||
+    "";
 
   const configuredHost =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    process.env
+      .NEXT_PUBLIC_SITE_URL ||
+    process.env
+      .NEXT_PUBLIC_APP_URL ||
+    (process.env
+      .VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : "https://golden-trading-xi.vercel.app");
 
   const webhookUrl =
-    `${configuredHost.replace(/\/$/, "")}/api/tradingview/webhook`;
+    `${configuredHost.replace(
+      /\/$/,
+      ""
+    )}/api/tradingview/webhook`;
 
-  const secretReady = Boolean(secret);
+  const secretReady =
+    Boolean(secret);
 
   return (
     <AppShell
@@ -246,7 +277,9 @@ export default async function TradingViewToolsPage() {
                 rgba(255,255,255,.012)
               );
             padding: 18px;
-            box-shadow: 0 10px 26px rgba(0,0,0,.14);
+            box-shadow:
+              0 10px 26px
+              rgba(0,0,0,.14);
           }
 
           .tv-card h2 {
@@ -264,7 +297,8 @@ export default async function TradingViewToolsPage() {
 
           .webhook-box {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-columns:
+              minmax(0, 1fr) auto;
             gap: 10px;
             align-items: stretch;
           }
@@ -281,11 +315,17 @@ export default async function TradingViewToolsPage() {
             direction: ltr;
             text-align: left;
             overflow-wrap: anywhere;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-family:
+              ui-monospace,
+              SFMono-Regular,
+              Menlo,
+              Monaco,
+              Consolas,
+              monospace;
             font-size: 12px;
           }
 
-          .copy-button {
+          .tv-copy-button {
             min-height: 44px;
             border-radius: 10px;
             border: 1px solid #80671e;
@@ -302,29 +342,33 @@ export default async function TradingViewToolsPage() {
               color .18s ease;
           }
 
-          .copy-button:hover {
+          .tv-copy-button:hover:not(:disabled) {
             background: #604b16;
             border-color: #d8aa19;
           }
 
-          .copy-button:active {
+          .tv-copy-button:active:not(:disabled) {
             transform: scale(.97);
           }
 
-          .copy-button.copied {
+          .tv-copy-button.copied {
             background: #123a23;
             border-color: #378a55;
             color: #8cf0ad;
           }
 
-          .copy-button:disabled {
+          .tv-copy-button:disabled {
             opacity: .45;
             cursor: not-allowed;
           }
 
           .templates-grid {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns:
+              repeat(
+                2,
+                minmax(0, 1fr)
+              );
             gap: 14px;
           }
 
@@ -363,7 +407,13 @@ export default async function TradingViewToolsPage() {
             font-size: 10px;
             direction: ltr;
             text-align: left;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-family:
+              ui-monospace,
+              SFMono-Regular,
+              Menlo,
+              Monaco,
+              Consolas,
+              monospace;
           }
 
           .template-description {
@@ -385,7 +435,13 @@ export default async function TradingViewToolsPage() {
             text-align: left;
             font-size: 11px;
             line-height: 1.65;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-family:
+              ui-monospace,
+              SFMono-Regular,
+              Menlo,
+              Monaco,
+              Consolas,
+              monospace;
           }
 
           .template-actions {
@@ -395,14 +451,21 @@ export default async function TradingViewToolsPage() {
 
           .tv-help {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns:
+              repeat(
+                3,
+                minmax(0, 1fr)
+              );
             gap: 10px;
           }
 
           .help-step {
-            border: 1px solid rgba(216, 170, 25, .14);
+            border:
+              1px solid
+              rgba(216, 170, 25, .14);
             border-radius: 12px;
-            background: rgba(216, 170, 25, .035);
+            background:
+              rgba(216, 170, 25, .035);
             padding: 13px;
           }
 
@@ -420,8 +483,11 @@ export default async function TradingViewToolsPage() {
           }
 
           .security-note {
-            border: 1px solid rgba(100, 160, 255, .20);
-            background: rgba(60, 110, 190, .055);
+            border:
+              1px solid
+              rgba(100, 160, 255, .20);
+            background:
+              rgba(60, 110, 190, .055);
             color: #9ebee8;
             padding: 12px;
             border-radius: 11px;
@@ -430,8 +496,11 @@ export default async function TradingViewToolsPage() {
           }
 
           .warning-note {
-            border: 1px solid rgba(255, 100, 100, .22);
-            background: rgba(180, 40, 40, .075);
+            border:
+              1px solid
+              rgba(255, 100, 100, .22);
+            background:
+              rgba(180, 40, 40, .075);
             color: #ffabab;
             padding: 12px;
             border-radius: 11px;
@@ -462,7 +531,7 @@ export default async function TradingViewToolsPage() {
               grid-template-columns: 1fr;
             }
 
-            .copy-button {
+            .tv-copy-button {
               width: 100%;
             }
 
@@ -474,11 +543,16 @@ export default async function TradingViewToolsPage() {
 
         <div className="tv-tools-hero">
           <div>
-            <h1>🧩 أدوات TradingView</h1>
+            <h1>
+              🧩 أدوات TradingView
+            </h1>
 
             <p>
-              مولّد رسائل جاهزة لربط تنبيهات TradingView بمنصة
-              التداول الذهبي وTelegram بدون كتابة JSON يدويًا.
+              مولّد رسائل جاهزة لربط
+              تنبيهات TradingView
+              بمنصة التداول الذهبي
+              وTelegram بدون كتابة
+              JSON يدويًا.
             </p>
           </div>
 
@@ -498,17 +572,24 @@ export default async function TradingViewToolsPage() {
         {!secretReady ? (
           <div className="warning-note">
             ⚠️ لم يتم العثور على
-            TRADINGVIEW_WEBHOOK_SECRET في إعدادات الخادم.
-            لن تعمل أزرار نسخ رسائل JSON حتى يتم ضبطه.
+            TRADINGVIEW_WEBHOOK_SECRET
+            في إعدادات الخادم. لن تعمل
+            أزرار نسخ رسائل JSON حتى
+            يتم ضبطه.
           </div>
         ) : null}
 
         <div className="tv-card">
-          <h2>🔗 رابط Webhook</h2>
+          <h2>
+            🔗 رابط Webhook
+          </h2>
 
           <p className="tv-card-subtitle">
-            ضعي هذا الرابط في خانة Webhook URL داخل تنبيه TradingView.
-            الرابط واحد ويُستخدم مع جميع الشركات وجميع أنواع التنبيهات.
+            ضعي هذا الرابط في خانة
+            Webhook URL داخل تنبيه
+            TradingView. الرابط واحد
+            ويُستخدم مع جميع الشركات
+            وجميع أنواع التنبيهات.
           </p>
 
           <div className="webhook-box">
@@ -516,251 +597,161 @@ export default async function TradingViewToolsPage() {
               {webhookUrl}
             </div>
 
-            <button
-              type="button"
-              className="copy-button"
-              data-copy={webhookUrl}
-              data-default-label="📋 نسخ الرابط"
-              data-success-label="✅ تم النسخ"
-            >
-              📋 نسخ الرابط
-            </button>
+            <TradingViewCopyButton
+              text={webhookUrl}
+              label="📋 نسخ الرابط"
+              successLabel="✅ تم النسخ"
+            />
           </div>
         </div>
 
         <div className="tv-card">
-          <h2>🧩 رسائل JSON الجاهزة</h2>
+          <h2>
+            🧩 رسائل JSON الجاهزة
+          </h2>
 
           <p className="tv-card-subtitle">
-            اختاري نوع التنبيه، ثم اضغطي نسخ الرسالة والصقيها مباشرة
-            في خانة Message داخل TradingView. الرمز والسعر يتم تعبئتهما
-            تلقائيًا بواسطة TradingView.
+            اختاري نوع التنبيه، ثم
+            اضغطي نسخ الرسالة والصقيها
+            مباشرة في خانة Message
+            داخل TradingView. الرمز
+            والسعر يتم تعبئتهما
+            تلقائيًا بواسطة
+            TradingView.
           </p>
 
           <div className="templates-grid">
-            {templates.map((template) => {
-              const realPayload =
-                buildTradingViewPayload(
-                  secret,
-                  template.alertType,
-                  template.message
-                );
+            {templates.map(
+              (template) => {
+                const realPayload =
+                  buildTradingViewPayload(
+                    secret,
+                    template.alertType,
+                    template.message
+                  );
 
-              const previewPayload =
-                buildPreviewPayload(
-                  template.alertType,
-                  template.message
-                );
+                const previewPayload =
+                  buildPreviewPayload(
+                    template.alertType,
+                    template.message
+                  );
 
-              return (
-                <article
-                  key={template.key}
-                  className="template-card"
-                >
-                  <div className="template-head">
-                    <div>
-                      <div className="template-title">
-                        <span className="template-icon">
-                          {template.icon}
-                        </span>
+                return (
+                  <article
+                    key={
+                      template.key
+                    }
+                    className="template-card"
+                  >
+                    <div className="template-head">
+                      <div>
+                        <div className="template-title">
+                          <span className="template-icon">
+                            {
+                              template.icon
+                            }
+                          </span>
 
-                        <span>
-                          {template.title}
-                        </span>
+                          <span>
+                            {
+                              template.title
+                            }
+                          </span>
+                        </div>
                       </div>
+
+                      <span className="template-type">
+                        {
+                          template.alertType
+                        }
+                      </span>
                     </div>
 
-                    <span className="template-type">
-                      {template.alertType}
-                    </span>
-                  </div>
-
-                  <p className="template-description">
-                    {template.description}
-                  </p>
-
-                  <pre className="json-preview">
-                    {previewPayload}
-                  </pre>
-
-                  <div className="template-actions">
-                    <button
-                      type="button"
-                      className="copy-button"
-                      data-copy={
-                        secretReady
-                          ? realPayload
-                          : ""
+                    <p className="template-description">
+                      {
+                        template.description
                       }
-                      data-default-label="📋 نسخ الرسالة"
-                      data-success-label="✅ تم النسخ"
-                      disabled={!secretReady}
-                    >
-                      📋 نسخ الرسالة
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
+                    </p>
+
+                    <pre className="json-preview">
+                      {previewPayload}
+                    </pre>
+
+                    <div className="template-actions">
+                      <TradingViewCopyButton
+                        text={
+                          secretReady
+                            ? realPayload
+                            : ""
+                        }
+                        label="📋 نسخ الرسالة"
+                        successLabel="✅ تم النسخ"
+                        disabled={
+                          !secretReady
+                        }
+                      />
+                    </div>
+                  </article>
+                );
+              }
+            )}
           </div>
         </div>
 
         <div className="tv-card">
-          <h2>💡 طريقة الاستخدام</h2>
+          <h2>
+            💡 طريقة الاستخدام
+          </h2>
 
           <div className="tv-help">
             <div className="help-step">
-              <strong>1 — أنشئي Alert</strong>
+              <strong>
+                1 — أنشئي Alert
+              </strong>
 
               <p>
-                ضعي التنبيه على السعر أو الخط الذي تريدين مراقبته
-                داخل TradingView.
+                ضعي التنبيه على السعر
+                أو الخط الذي تريدين
+                مراقبته داخل
+                TradingView.
               </p>
             </div>
 
             <div className="help-step">
-              <strong>2 — الصقي الرابط</strong>
+              <strong>
+                2 — الصقي الرابط
+              </strong>
 
               <p>
-                انسخي رابط Webhook من أعلى الصفحة والصقيه في
+                انسخي رابط Webhook من
+                أعلى الصفحة والصقيه في
                 Webhook URL.
               </p>
             </div>
 
             <div className="help-step">
-              <strong>3 — الصقي JSON</strong>
+              <strong>
+                3 — الصقي JSON
+              </strong>
 
               <p>
-                اختاري البطاقة المناسبة وانسخي رسالتها إلى خانة
-                Message ثم احفظي التنبيه.
+                اختاري البطاقة المناسبة
+                وانسخي رسالتها إلى خانة
+                Message ثم احفظي
+                التنبيه.
               </p>
             </div>
           </div>
         </div>
 
         <div className="security-note">
-          🔐 للحماية لا يتم إظهار قيمة Secret الحقيقية داخل معاينة
-          JSON على الشاشة. زر «نسخ الرسالة» ينسخ الرسالة الكاملة
-          بالقيمة الصحيحة تلقائيًا، والصفحة متاحة للإدارة فقط.
+          🔐 للحماية لا يتم إظهار قيمة
+          Secret الحقيقية داخل معاينة
+          JSON على الشاشة. زر «نسخ
+          الرسالة» ينسخ الرسالة الكاملة
+          بالقيمة الصحيحة تلقائيًا،
+          والصفحة متاحة للإدارة فقط.
         </div>
-
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function () {
-                function fallbackCopy(text) {
-                  var textarea = document.createElement("textarea");
-                  textarea.value = text;
-                  textarea.setAttribute("readonly", "");
-                  textarea.style.position = "fixed";
-                  textarea.style.opacity = "0";
-                  document.body.appendChild(textarea);
-                  textarea.select();
-
-                  try {
-                    document.execCommand("copy");
-                  } finally {
-                    document.body.removeChild(textarea);
-                  }
-                }
-
-                async function copyText(text) {
-                  if (
-                    navigator.clipboard &&
-                    window.isSecureContext
-                  ) {
-                    await navigator.clipboard.writeText(text);
-                    return;
-                  }
-
-                  fallbackCopy(text);
-                }
-
-                function setupCopyButtons() {
-                  var buttons =
-                    document.querySelectorAll(
-                      ".copy-button[data-copy]"
-                    );
-
-                  buttons.forEach(function (button) {
-                    if (
-                      button.dataset.copyReady === "1"
-                    ) {
-                      return;
-                    }
-
-                    button.dataset.copyReady = "1";
-
-                    button.addEventListener(
-                      "click",
-                      async function () {
-                        var text =
-                          button.dataset.copy || "";
-
-                        if (!text) {
-                          return;
-                        }
-
-                        var defaultLabel =
-                          button.dataset.defaultLabel ||
-                          "📋 نسخ";
-
-                        var successLabel =
-                          button.dataset.successLabel ||
-                          "✅ تم النسخ";
-
-                        try {
-                          await copyText(text);
-
-                          button.textContent =
-                            successLabel;
-
-                          button.classList.add(
-                            "copied"
-                          );
-
-                          setTimeout(function () {
-                            button.textContent =
-                              defaultLabel;
-
-                            button.classList.remove(
-                              "copied"
-                            );
-                          }, 1600);
-                        } catch (error) {
-                          console.error(
-                            "COPY ERROR:",
-                            error
-                          );
-
-                          button.textContent =
-                            "❌ تعذر النسخ";
-
-                          setTimeout(function () {
-                            button.textContent =
-                              defaultLabel;
-                          }, 1800);
-                        }
-                      }
-                    );
-                  });
-                }
-
-                setupCopyButtons();
-
-                document.addEventListener(
-                  "DOMContentLoaded",
-                  setupCopyButtons
-                );
-
-                window.addEventListener(
-                  "pageshow",
-                  setupCopyButtons
-                );
-              })();
-            `,
-          }}
-        />
       </section>
     </AppShell>
   );
