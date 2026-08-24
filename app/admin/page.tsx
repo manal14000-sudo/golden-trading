@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
-import { DashboardAlert } from "@/components/dashboard-alert";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -553,7 +552,7 @@ export default async function AdminPage() {
             display: grid;
             grid-template-columns:
               repeat(
-                3,
+                4,
                 minmax(0, 1fr)
               );
             gap: 14px;
@@ -716,8 +715,11 @@ export default async function AdminPage() {
           }
 
           .admin-open-table th {
-            color: #d7dae0;
+            color: #f4d35e;
             font-weight: 1000;
+            font-size: 14px;
+            background: rgba(216,170,25,.06);
+            border-bottom: 1px solid rgba(244,211,94,.34);
           }
 
           .admin-open-table td {
@@ -728,6 +730,100 @@ export default async function AdminPage() {
           .admin-open-table td strong {
             color: #ffffff;
             font-size: 14px;
+          }
+
+          .trade-call {
+            color: #69e58c !important;
+            font-weight: 1000 !important;
+          }
+
+          .trade-put {
+            color: #ff6f7b !important;
+            font-weight: 1000 !important;
+          }
+
+          .admin-alert-banner {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 12px;
+            min-height: 58px;
+            padding: 11px 14px;
+            box-sizing: border-box;
+            border-radius: 13px;
+            border: 1px solid rgba(255, 92, 92, .48);
+            background:
+              linear-gradient(
+                90deg,
+                rgba(78, 24, 24, .90),
+                rgba(46, 19, 19, .88)
+              );
+            box-shadow:
+              0 10px 24px rgba(0,0,0,.16),
+              inset 0 0 20px rgba(255,75,75,.025);
+          }
+
+          .admin-alert-title {
+            color: #ff777f;
+            font-size: 15px;
+            font-weight: 1000;
+            white-space: nowrap;
+          }
+
+          .admin-alert-message {
+            color: #f3e5e5;
+            font-size: 13px;
+            font-weight: 850;
+            line-height: 1.7;
+          }
+
+          .admin-alert-link {
+            color: #f4d35e;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 1000;
+            white-space: nowrap;
+            padding: 7px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(244,211,94,.28);
+            background: rgba(216,170,25,.055);
+          }
+
+          .admin-alert-link:hover {
+            background: rgba(216,170,25,.12);
+            border-color: rgba(244,211,94,.58);
+          }
+
+          .admin-summary-card.zoom {
+            border-color: rgba(216,170,25,.34);
+          }
+
+          .admin-zoom-date {
+            color: #f4d35e;
+            font-size: 22px;
+            line-height: 1.4;
+            font-weight: 1000;
+            margin-top: 10px;
+          }
+
+          .admin-zoom-note {
+            margin-top: 12px;
+            color: #d9dce2;
+            font-size: 13px;
+            line-height: 1.8;
+            font-weight: 800;
+          }
+
+          .admin-zoom-badge {
+            display: inline-flex;
+            margin-top: 13px;
+            padding: 6px 9px;
+            border-radius: 999px;
+            color: #a9f3c4;
+            border: 1px solid #2a6943;
+            background: #10271a;
+            font-size: 11px;
+            font-weight: 1000;
           }
 
           .admin-mobile-trades {
@@ -828,6 +924,14 @@ export default async function AdminPage() {
                   minmax(0, 1fr)
                 );
             }
+
+            .admin-summary-grid {
+              grid-template-columns:
+                repeat(
+                  2,
+                  minmax(0, 1fr)
+                );
+            }
           }
 
           @media (max-width: 980px) {
@@ -841,6 +945,15 @@ export default async function AdminPage() {
           }
 
           @media (max-width: 700px) {
+            .admin-alert-banner {
+              grid-template-columns: 1fr;
+              align-items: start;
+            }
+
+            .admin-alert-link {
+              width: fit-content;
+            }
+
             .admin-dashboard {
               padding: 14px;
               gap: 14px;
@@ -899,10 +1012,22 @@ export default async function AdminPage() {
           </span>
         </div>
 
-        <DashboardAlert
-          title="تنبيه الإدارة"
-          message="تابعي اتجاه السوق والصفقات المفتوحة وقائمة المراقبة من هذه الصفحة."
-        />
+        <div className="admin-alert-banner">
+          <div className="admin-alert-title">
+            🔴 تنبيه عاجل
+          </div>
+
+          <div className="admin-alert-message">
+            تابعي آخر تنبيهات السوق والصفقات المهمة أولًا بأول.
+          </div>
+
+          <Link
+            href="/admin/manage-alerts"
+            className="admin-alert-link"
+          >
+            عرض التنبيه
+          </Link>
+        </div>
 
         <div className="admin-stats">
           {marketDirectionVisible && (
@@ -1057,7 +1182,15 @@ export default async function AdminPage() {
                       {item.symbol}
                     </span>
 
-                    <span className="admin-mini-value">
+                    <span
+                      className={`admin-mini-value ${
+                        item.option_bias === "call"
+                          ? "trade-call"
+                          : item.option_bias === "put"
+                            ? "trade-put"
+                            : ""
+                      }`}
+                    >
                       {item.option_bias ===
                       "call"
                         ? "CALL"
@@ -1124,7 +1257,15 @@ export default async function AdminPage() {
 
             {latestTrade ? (
               <>
-                <div className="admin-latest-symbol">
+                <div
+                  className={`admin-latest-symbol ${
+                    latestTrade.option_type === "call"
+                      ? "trade-call"
+                      : latestTrade.option_type === "put"
+                        ? "trade-put"
+                        : ""
+                  }`}
+                >
                   {
                     latestTrade.symbol
                   }
@@ -1150,6 +1291,30 @@ export default async function AdminPage() {
                 لا توجد تحديثات حاليًا.
               </div>
             )}
+          </div>
+
+          <div
+            id="academy"
+            className="admin-summary-card zoom"
+          >
+            <div className="admin-summary-head">
+              <h3>
+                🎥 جلسة Zoom القادمة
+              </h3>
+            </div>
+
+            <div className="admin-zoom-date">
+              لا توجد جلسة مجدولة حاليًا
+            </div>
+
+            <div className="admin-zoom-note">
+              عند ربط الجلسات المباشرة بصفحة الأكاديمية،
+              سيظهر هنا موعد الجلسة ورابط Zoom للمتدربات.
+            </div>
+
+            <span className="admin-zoom-badge">
+              سيتم الربط مع الأكاديمية
+            </span>
           </div>
         </div>
 
@@ -1205,7 +1370,15 @@ export default async function AdminPage() {
                       (trade) => (
                         <tr key={trade.id}>
                           <td>
-                            <strong>
+                            <strong
+                              className={
+                                trade.option_type === "call"
+                                  ? "trade-call"
+                                  : trade.option_type === "put"
+                                    ? "trade-put"
+                                    : ""
+                              }
+                            >
                               {
                                 trade.symbol
                               }
@@ -1263,7 +1436,15 @@ export default async function AdminPage() {
                       className="admin-mobile-trade"
                     >
                       <div className="admin-mobile-trade-head">
-                        <div className="admin-mobile-trade-symbol">
+                        <div
+                          className={`admin-mobile-trade-symbol ${
+                            trade.option_type === "call"
+                              ? "trade-call"
+                              : trade.option_type === "put"
+                                ? "trade-put"
+                                : ""
+                          }`}
+                        >
                           {trade.symbol}
                           {trade.option_type
                             ? ` - ${trade.option_type.toUpperCase()}`
