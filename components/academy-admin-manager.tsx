@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/client";
 
 type Course = {
   id: string;
@@ -89,17 +89,7 @@ type FileSelection = {
   previewUrl: string | null;
 };
 
-const supabaseUrl =
-  process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-
-const supabaseAnonKey =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "";
-
-const supabase = createClient(
-  supabaseUrl,
-  supabaseAnonKey
-);
+const supabase = createClient();
 
 function safeFileName(name: string) {
   return name
@@ -415,12 +405,6 @@ export function AcademyAdminManager({
     file: File,
     folder: string
   ) {
-    if (!supabaseUrl || !supabaseAnonKey) {
-      throw new Error(
-        "متغيرات Supabase العامة غير موجودة."
-      );
-    }
-
     setUploadStatus(
       `جاري رفع ${file.name}...`
     );
