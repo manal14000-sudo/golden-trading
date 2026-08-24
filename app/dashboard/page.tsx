@@ -79,6 +79,10 @@ export default async function DashboardPage() {
       ascending: false,
       nullsFirst: false,
     })
+    .order("updated_at", {
+      ascending: false,
+      nullsFirst: false,
+    })
     .order("created_at", {
       ascending: false,
     })
@@ -113,7 +117,8 @@ export default async function DashboardPage() {
       stop_loss,
       status,
       notes,
-      created_at
+      created_at,
+      updated_at
     `)
     .order("created_at", {
       ascending: false,
