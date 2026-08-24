@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { LogoutButton } from "./logout-button";
+import { RealtimeAutoRefresh } from "./realtime-auto-refresh";
 
 type Props = {
   name: string;
@@ -574,6 +575,7 @@ export function AppShell({
 
   return (
     <div className="gt-shell">
+      <RealtimeAutoRefresh />
       <style>{`
         .gt-shell {
           min-height: 100vh;
