@@ -524,6 +524,7 @@ async function sendStatusTelegram(
 
 type PlatformTradeAlert = {
   symbol: string;
+  status?: string | null;
   entry_price?: number | null;
   target_1?: number | null;
   target_2?: number | null;
