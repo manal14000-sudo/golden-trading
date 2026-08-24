@@ -1,0 +1,2664 @@
+"use client";
+
+import {
+  ChangeEvent,
+  FormEvent,
+  useMemo,
+  useState,
+} from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@supabase/supabase-js";
+
+type Course = {
+  id: string;
+  title: string;
+  description: string | null;
+  cover_image_url: string | null;
+  course_type: string;
+  access_type: string;
+  status: string;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+type Section = {
+  id: string;
+  course_id: string;
+  title: string;
+  description: string | null;
+  sort_order: number;
+  status: string;
+  created_at: string;
+};
+
+type Topic = {
+  id: string;
+  course_id: string | null;
+  section_id: string | null;
+  title: string;
+  description: string | null;
+  cover_image_url: string | null;
+  category: string;
+  difficulty: string | null;
+  estimated_minutes: number | null;
+  access_type: string;
+  status: string;
+  sort_order: number;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type ContentItem = {
+  id: string;
+  topic_id: string;
+  title: string;
+  description: string | null;
+  content_type: string;
+  external_url: string | null;
+  storage_path: string | null;
+  file_name: string | null;
+  mime_type: string | null;
+  file_size: number | null;
+  thumbnail_url: string | null;
+  duration_minutes: number | null;
+  scheduled_at: string | null;
+  meeting_code: string | null;
+  sort_order: number;
+  status: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type Props = {
+  userId: string;
+  initialCourses: Course[];
+  initialSections: Section[];
+  initialTopics: Topic[];
+  initialContentItems: ContentItem[];
+};
+
+type Toast = {
+  type: "success" | "error" | "info";
+  message: string;
+};
+
+type FileSelection = {
+  file: File | null;
+  previewUrl: string | null;
+};
+
+const supabaseUrl =
+  process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+
+const supabaseAnonKey =
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  "";
+
+const supabase = createClient(
+  supabaseUrl,
+  supabaseAnonKey
+);
+
+function safeFileName(name: string) {
+  return name
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^\w.\-\u0600-\u06FF]/g, "");
+}
+
+function randomPart() {
+  return Math.random()
+    .toString(36)
+    .slice(2, 10);
+}
+
+function formatSize(size: number | null) {
+  if (!size) return "";
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) {
+    return `${(size / 1024).toFixed(1)} KB`;
+  }
+  return `${(
+    size /
+    (1024 * 1024)
+  ).toFixed(1)} MB`;
+}
+
+function categoryLabel(value: string) {
+  const map: Record<string, string> = {
+    quick_lesson: "شرح مبسط",
+    course_lesson: "درس دورة",
+    recording: "تسجيل",
+    training_bag: "حقيبة تدريبية",
+    visual_summary: "ملخص بصري",
+    live_session: "جلسة مباشرة",
+    attachment: "ملحق",
+    other: "أخرى",
+  };
+  return map[value] || value;
+}
+
+function contentTypeLabel(value: string) {
+  const map: Record<string, string> = {
+    video: "فيديو",
+    youtube: "YouTube",
+    zoom_recording: "تسجيل Zoom",
+    pdf: "PDF",
+    image: "صورة",
+    link: "رابط",
+    qa: "أسئلة وأجوبة",
+    live_zoom: "Zoom مباشر",
+    live_youtube: "YouTube Live",
+    file: "ملف",
+  };
+  return map[value] || value;
+}
+
+function statusLabel(value: string) {
+  if (value === "published") return "منشور";
+  if (value === "hidden") return "مخفي";
+  return "مسودة";
+}
+
+function FilePicker({
+  label,
+  accept,
+  selection,
+  onChange,
+  hint,
+}: {
+  label: string;
+  accept: string;
+  selection: FileSelection;
+  onChange: (selection: FileSelection) => void;
+  hint: string;
+}) {
+  function handleChange(
+    event: ChangeEvent<HTMLInputElement>
+  ) {
+    const file =
+      event.target.files?.[0] || null;
+
+    if (!file) {
+      onChange({
+        file: null,
+        previewUrl: null,
+      });
+      return;
+    }
+
+    if (selection.previewUrl) {
+      URL.revokeObjectURL(
+        selection.previewUrl
+      );
+    }
+
+    const previewUrl =
+      file.type.startsWith("image/")
+        ? URL.createObjectURL(file)
+        : null;
+
+    onChange({
+      file,
+      previewUrl,
+    });
+  }
+
+  function removeFile() {
+    if (selection.previewUrl) {
+      URL.revokeObjectURL(
+        selection.previewUrl
+      );
+    }
+
+    onChange({
+      file: null,
+      previewUrl: null,
+    });
+  }
+
+  return (
+    <div className="academy-upload-box">
+      <div className="academy-upload-head">
+        <strong>{label}</strong>
+        {selection.file ? (
+          <button
+            type="button"
+            className="academy-remove-file"
+            onClick={removeFile}
+            title="إزالة الملف"
+          >
+            ✕
+          </button>
+        ) : null}
+      </div>
+
+      {selection.previewUrl ? (
+        <div className="academy-image-preview">
+          <img
+            src={selection.previewUrl}
+            alt="معاينة الصورة"
+          />
+          <button
+            type="button"
+            className="academy-preview-x"
+            onClick={removeFile}
+            aria-label="حذف الصورة"
+            title="حذف الصورة"
+          >
+            ✕
+          </button>
+        </div>
+      ) : null}
+
+      {selection.file &&
+      !selection.previewUrl ? (
+        <div className="academy-file-chip">
+          <span>📄</span>
+          <div>
+            <strong>
+              {selection.file.name}
+            </strong>
+            <small>
+              {formatSize(
+                selection.file.size
+              )}
+            </small>
+          </div>
+        </div>
+      ) : null}
+
+      <label className="academy-file-button">
+        <input
+          key={
+            selection.file
+              ? selection.file.name
+              : "empty"
+          }
+          type="file"
+          accept={accept}
+          onChange={handleChange}
+        />
+        <span>
+          {selection.file
+            ? "استبدال الملف"
+            : "اختيار ملف"}
+        </span>
+      </label>
+
+      <p className="academy-upload-hint">
+        {hint}
+      </p>
+    </div>
+  );
+}
+
+export function AcademyAdminManager({
+  userId,
+  initialCourses,
+  initialSections,
+  initialTopics,
+  initialContentItems,
+}: Props) {
+  const router = useRouter();
+
+  const [tab, setTab] = useState<
+    | "overview"
+    | "course"
+    | "content"
+    | "part"
+  >("overview");
+
+  const [toast, setToast] =
+    useState<Toast | null>(null);
+
+  const [isSaving, setIsSaving] =
+    useState(false);
+
+  const [uploadStatus, setUploadStatus] =
+    useState("");
+
+  const [courseCover, setCourseCover] =
+    useState<FileSelection>({
+      file: null,
+      previewUrl: null,
+    });
+
+  const [topicCover, setTopicCover] =
+    useState<FileSelection>({
+      file: null,
+      previewUrl: null,
+    });
+
+  const [mainFile, setMainFile] =
+    useState<FileSelection>({
+      file: null,
+      previewUrl: null,
+    });
+
+  const [partFile, setPartFile] =
+    useState<FileSelection>({
+      file: null,
+      previewUrl: null,
+    });
+
+  const [contentType, setContentType] =
+    useState("youtube");
+
+  const [partContentType, setPartContentType] =
+    useState("video");
+
+  const courseMap = useMemo(() => {
+    return new Map(
+      initialCourses.map((course) => [
+        course.id,
+        course,
+      ])
+    );
+  }, [initialCourses]);
+
+  const topicMap = useMemo(() => {
+    return new Map(
+      initialTopics.map((topic) => [
+        topic.id,
+        topic,
+      ])
+    );
+  }, [initialTopics]);
+
+  const contentCountByTopic =
+    useMemo(() => {
+      const map = new Map<
+        string,
+        number
+      >();
+
+      for (const item of initialContentItems) {
+        map.set(
+          item.topic_id,
+          (map.get(item.topic_id) || 0) + 1
+        );
+      }
+
+      return map;
+    }, [initialContentItems]);
+
+  const publishedTopics =
+    initialTopics.filter(
+      (topic) =>
+        topic.status === "published"
+    ).length;
+
+  const liveItems =
+    initialContentItems.filter(
+      (item) =>
+        item.content_type ===
+          "live_zoom" ||
+        item.content_type ===
+          "live_youtube"
+    ).length;
+
+  function notify(
+    type: Toast["type"],
+    message: string
+  ) {
+    setToast({ type, message });
+
+    window.setTimeout(() => {
+      setToast(null);
+    }, 3500);
+  }
+
+  async function uploadFile(
+    file: File,
+    folder: string
+  ) {
+    if (!supabaseUrl || !supabaseAnonKey) {
+      throw new Error(
+        "متغيرات Supabase العامة غير موجودة."
+      );
+    }
+
+    setUploadStatus(
+      `جاري رفع ${file.name}...`
+    );
+
+    const path = `${folder}/${userId}/${Date.now()}-${randomPart()}-${safeFileName(
+      file.name
+    )}`;
+
+    const { error } =
+      await supabase.storage
+        .from("academy-files")
+        .upload(path, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType:
+            file.type ||
+            "application/octet-stream",
+        });
+
+    if (error) {
+      throw new Error(
+        "فشل رفع الملف: " +
+          error.message
+      );
+    }
+
+    setUploadStatus(
+      `✅ تم رفع ${file.name} بنجاح`
+    );
+
+    return path;
+  }
+
+  async function createCourse(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (isSaving) return;
+
+    const form =
+      new FormData(event.currentTarget);
+
+    const title = String(
+      form.get("title") || ""
+    ).trim();
+
+    if (!title) {
+      notify(
+        "error",
+        "اكتبي اسم الدورة أو المستوى."
+      );
+      return;
+    }
+
+    setIsSaving(true);
+    setUploadStatus("");
+
+    let coverPath: string | null = null;
+
+    try {
+      if (courseCover.file) {
+        coverPath = await uploadFile(
+          courseCover.file,
+          "course-covers"
+        );
+      }
+
+      const { error } = await supabase
+        .from("academy_courses")
+        .insert({
+          title,
+          description:
+            String(
+              form.get("description") || ""
+            ).trim() || null,
+          cover_image_url: coverPath,
+          course_type: String(
+            form.get("course_type") ||
+              "course"
+          ),
+          access_type: String(
+            form.get("access_type") ||
+              "locked"
+          ),
+          status: String(
+            form.get("status") || "draft"
+          ),
+          sort_order:
+            Number(
+              form.get("sort_order") || 0
+            ) || 0,
+        });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      notify(
+        "success",
+        "✅ تم حفظ الدورة بنجاح."
+      );
+
+      event.currentTarget.reset();
+      setCourseCover({
+        file: null,
+        previewUrl: null,
+      });
+
+      router.refresh();
+      setTab("overview");
+    } catch (error) {
+      notify(
+        "error",
+        error instanceof Error
+          ? error.message
+          : "تعذر حفظ الدورة."
+      );
+    } finally {
+      setIsSaving(false);
+      window.setTimeout(() => {
+        setUploadStatus("");
+      }, 2500);
+    }
+  }
+
+  async function createTopic(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (isSaving) return;
+
+    const form =
+      new FormData(event.currentTarget);
+
+    const title = String(
+      form.get("title") || ""
+    ).trim();
+
+    if (!title) {
+      notify(
+        "error",
+        "اكتبي عنوان المحتوى."
+      );
+      return;
+    }
+
+    setIsSaving(true);
+    setUploadStatus("");
+
+    let coverPath: string | null = null;
+    let filePath: string | null = null;
+    let createdTopicId: string | null =
+      null;
+
+    try {
+      if (topicCover.file) {
+        coverPath = await uploadFile(
+          topicCover.file,
+          "topic-covers"
+        );
+      }
+
+      if (mainFile.file) {
+        filePath = await uploadFile(
+          mainFile.file,
+          "content"
+        );
+      }
+
+      const status = String(
+        form.get("status") || "draft"
+      );
+
+      const { data: topic, error: topicError } =
+        await supabase
+          .from("academy_topics")
+          .insert({
+            course_id:
+              String(
+                form.get("course_id") || ""
+              ) || null,
+            section_id:
+              String(
+                form.get("section_id") || ""
+              ) || null,
+            title,
+            description:
+              String(
+                form.get("description") ||
+                  ""
+              ).trim() || null,
+            cover_image_url: coverPath,
+            category: String(
+              form.get("category") ||
+                "quick_lesson"
+            ),
+            difficulty: String(
+              form.get("difficulty") ||
+                "beginner"
+            ),
+            estimated_minutes:
+              Number(
+                form.get(
+                  "estimated_minutes"
+                ) || 0
+              ) || null,
+            access_type: String(
+              form.get("access_type") ||
+                "open"
+            ),
+            status,
+            sort_order:
+              Number(
+                form.get("sort_order") || 0
+              ) || 0,
+            published_at:
+              status === "published"
+                ? new Date().toISOString()
+                : null,
+          })
+          .select("id")
+          .single();
+
+      if (topicError || !topic) {
+        throw new Error(
+          topicError?.message ||
+            "تعذر إنشاء الموضوع."
+        );
+      }
+
+      createdTopicId = topic.id;
+
+      const itemTitle =
+        String(
+          form.get("item_title") || ""
+        ).trim() || title;
+
+      const shouldCreateItem =
+        Boolean(filePath) ||
+        Boolean(
+          String(
+            form.get("external_url") ||
+              ""
+          ).trim()
+        ) ||
+        contentType === "qa" ||
+        contentType === "live_zoom" ||
+        contentType ===
+          "live_youtube";
+
+      if (shouldCreateItem) {
+        const { error: itemError } =
+          await supabase
+            .from(
+              "academy_content_items"
+            )
+            .insert({
+              topic_id: topic.id,
+              title: itemTitle,
+              description:
+                String(
+                  form.get(
+                    "item_description"
+                  ) || ""
+                ).trim() || null,
+              content_type: contentType,
+              external_url:
+                String(
+                  form.get(
+                    "external_url"
+                  ) || ""
+                ).trim() || null,
+              storage_path: filePath,
+              file_name:
+                mainFile.file?.name ||
+                null,
+              mime_type:
+                mainFile.file?.type ||
+                null,
+              file_size:
+                mainFile.file?.size ||
+                null,
+              duration_minutes:
+                Number(
+                  form.get(
+                    "duration_minutes"
+                  ) || 0
+                ) || null,
+              scheduled_at:
+                String(
+                  form.get(
+                    "scheduled_at"
+                  ) || ""
+                ) || null,
+              meeting_code:
+                String(
+                  form.get(
+                    "meeting_code"
+                  ) || ""
+                ).trim() || null,
+              status:
+                status === "published"
+                  ? "published"
+                  : "draft",
+              sort_order: 0,
+            });
+
+        if (itemError) {
+          throw new Error(
+            itemError.message
+          );
+        }
+      }
+
+      notify(
+        "success",
+        status === "published"
+          ? "🚀 تم نشر المحتوى بنجاح."
+          : "✅ تم حفظ المحتوى كمسودة."
+      );
+
+      event.currentTarget.reset();
+
+      setTopicCover({
+        file: null,
+        previewUrl: null,
+      });
+
+      setMainFile({
+        file: null,
+        previewUrl: null,
+      });
+
+      setContentType("youtube");
+
+      router.refresh();
+      setTab("overview");
+    } catch (error) {
+      if (createdTopicId) {
+        await supabase
+          .from("academy_topics")
+          .delete()
+          .eq("id", createdTopicId);
+      }
+
+      notify(
+        "error",
+        error instanceof Error
+          ? error.message
+          : "تعذر حفظ المحتوى."
+      );
+    } finally {
+      setIsSaving(false);
+      window.setTimeout(() => {
+        setUploadStatus("");
+      }, 2500);
+    }
+  }
+
+  async function addPart(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (isSaving) return;
+
+    const form =
+      new FormData(event.currentTarget);
+
+    const topicId = String(
+      form.get("topic_id") || ""
+    );
+
+    const title = String(
+      form.get("title") || ""
+    ).trim();
+
+    if (!topicId || !title) {
+      notify(
+        "error",
+        "اختاري الموضوع واكتبي عنوان الجزء."
+      );
+      return;
+    }
+
+    setIsSaving(true);
+    setUploadStatus("");
+
+    try {
+      let filePath: string | null = null;
+
+      if (partFile.file) {
+        filePath = await uploadFile(
+          partFile.file,
+          "content"
+        );
+      }
+
+      const { error } = await supabase
+        .from("academy_content_items")
+        .insert({
+          topic_id: topicId,
+          title,
+          description:
+            String(
+              form.get("description") || ""
+            ).trim() || null,
+          content_type:
+            partContentType,
+          external_url:
+            String(
+              form.get("external_url") || ""
+            ).trim() || null,
+          storage_path: filePath,
+          file_name:
+            partFile.file?.name || null,
+          mime_type:
+            partFile.file?.type || null,
+          file_size:
+            partFile.file?.size || null,
+          duration_minutes:
+            Number(
+              form.get(
+                "duration_minutes"
+              ) || 0
+            ) || null,
+          scheduled_at:
+            String(
+              form.get("scheduled_at") || ""
+            ) || null,
+          meeting_code:
+            String(
+              form.get("meeting_code") || ""
+            ).trim() || null,
+          sort_order:
+            Number(
+              form.get("sort_order") || 0
+            ) || 0,
+          status: String(
+            form.get("status") ||
+              "published"
+          ),
+        });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      notify(
+        "success",
+        "✅ تمت إضافة الجزء/المرفق بنجاح."
+      );
+
+      event.currentTarget.reset();
+
+      setPartFile({
+        file: null,
+        previewUrl: null,
+      });
+
+      setPartContentType("video");
+
+      router.refresh();
+      setTab("overview");
+    } catch (error) {
+      notify(
+        "error",
+        error instanceof Error
+          ? error.message
+          : "تعذر إضافة الجزء."
+      );
+    } finally {
+      setIsSaving(false);
+      window.setTimeout(() => {
+        setUploadStatus("");
+      }, 2500);
+    }
+  }
+
+  async function updateTopicStatus(
+    topicId: string,
+    status: string
+  ) {
+    if (isSaving) return;
+
+    setIsSaving(true);
+
+    try {
+      const { error } = await supabase
+        .from("academy_topics")
+        .update({
+          status,
+          published_at:
+            status === "published"
+              ? new Date().toISOString()
+              : null,
+        })
+        .eq("id", topicId);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      notify(
+        "success",
+        status === "published"
+          ? "🚀 تم نشر الدرس."
+          : "✅ تم تحديث حالة الدرس."
+      );
+
+      router.refresh();
+    } catch (error) {
+      notify(
+        "error",
+        error instanceof Error
+          ? error.message
+          : "تعذر تحديث الحالة."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function deleteTopic(
+    topicId: string
+  ) {
+    const topic = topicMap.get(topicId);
+
+    const confirmed = window.confirm(
+      `هل تريدين حذف "${
+        topic?.title || "هذا المحتوى"
+      }" وكل أجزائه؟`
+    );
+
+    if (!confirmed) return;
+
+    setIsSaving(true);
+
+    try {
+      const { error } = await supabase
+        .from("academy_topics")
+        .delete()
+        .eq("id", topicId);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      notify(
+        "success",
+        "🗑 تم حذف المحتوى."
+      );
+
+      router.refresh();
+    } catch (error) {
+      notify(
+        "error",
+        error instanceof Error
+          ? error.message
+          : "تعذر حذف المحتوى."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  const isExternalType =
+    contentType === "youtube" ||
+    contentType === "zoom_recording" ||
+    contentType === "link" ||
+    contentType === "video" ||
+    contentType === "live_zoom" ||
+    contentType === "live_youtube";
+
+  const isPartExternalType =
+    partContentType === "youtube" ||
+    partContentType === "zoom_recording" ||
+    partContentType === "link" ||
+    partContentType === "video" ||
+    partContentType === "live_zoom" ||
+    partContentType ===
+      "live_youtube";
+
+  const needsMainFile =
+    contentType === "pdf" ||
+    contentType === "image" ||
+    contentType === "file";
+
+  const needsPartFile =
+    partContentType === "pdf" ||
+    partContentType === "image" ||
+    partContentType === "file";
+
+  const mainAccept =
+    contentType === "pdf"
+      ? "application/pdf"
+      : contentType === "image"
+      ? "image/*"
+      : "*/*";
+
+  const partAccept =
+    partContentType === "pdf"
+      ? "application/pdf"
+      : partContentType === "image"
+      ? "image/*"
+      : "*/*";
+
+  return (
+    <section
+      className="academy-admin-page"
+      dir="rtl"
+    >
+      <style>{`
+        .academy-admin-page {
+          width: 100%;
+          box-sizing: border-box;
+          padding: 26px;
+          color: #fff;
+        }
+
+        .academy-admin-page * {
+          box-sizing: border-box;
+        }
+
+        .academy-hero {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 18px;
+          margin-bottom: 18px;
+        }
+
+        .academy-hero h1 {
+          margin: 0;
+          color: #f4d35e;
+          font-size: clamp(27px, 3vw, 40px);
+        }
+
+        .academy-hero p {
+          margin: 8px 0 0;
+          color: #b8bbc3;
+          line-height: 1.85;
+          max-width: 760px;
+        }
+
+        .academy-live-badge {
+          min-width: 165px;
+          padding: 13px 16px;
+          border-radius: 14px;
+          border: 1px solid rgba(244,211,94,.27);
+          background: rgba(216,170,25,.06);
+          text-align: center;
+        }
+
+        .academy-live-badge span {
+          display: block;
+          color: #a9acb4;
+          font-size: 12px;
+          margin-bottom: 5px;
+        }
+
+        .academy-live-badge strong {
+          color: #f4d35e;
+          font-size: 24px;
+        }
+
+        .academy-tabs {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 9px;
+          margin-bottom: 18px;
+        }
+
+        .academy-tab {
+          min-height: 44px;
+          border: 1px solid rgba(244,211,94,.23);
+          border-radius: 11px;
+          padding: 10px 15px;
+          background: #111318;
+          color: #e5e5e5;
+          cursor: pointer;
+          font-weight: 800;
+          transition:
+            background .18s ease,
+            color .18s ease,
+            border-color .18s ease,
+            transform .12s ease,
+            box-shadow .18s ease;
+        }
+
+        .academy-tab:hover {
+          background: rgba(216,170,25,.10);
+          color: #f4d35e;
+          border-color: rgba(244,211,94,.48);
+          transform: translateY(-1px);
+        }
+
+        .academy-tab:active {
+          transform: scale(.97);
+        }
+
+        .academy-tab.active {
+          background: linear-gradient(135deg,#b88a12,#f4d35e);
+          color: #16120a;
+          border-color: #f4d35e;
+          box-shadow: 0 8px 22px rgba(216,170,25,.16);
+        }
+
+        .academy-stats {
+          display: grid;
+          grid-template-columns:
+            repeat(4, minmax(0,1fr));
+          gap: 12px;
+          margin-bottom: 18px;
+        }
+
+        .academy-stat {
+          border: 1px solid rgba(216,170,25,.18);
+          background: linear-gradient(
+            180deg,
+            rgba(255,255,255,.025),
+            rgba(255,255,255,.012)
+          );
+          border-radius: 15px;
+          padding: 17px;
+        }
+
+        .academy-stat span {
+          color: #9da1aa;
+          font-size: 13px;
+        }
+
+        .academy-stat strong {
+          display: block;
+          margin-top: 7px;
+          color: #f4d35e;
+          font-size: 28px;
+        }
+
+        .academy-card {
+          border: 1px solid rgba(216,170,25,.20);
+          background: linear-gradient(
+            180deg,
+            rgba(255,255,255,.026),
+            rgba(255,255,255,.012)
+          );
+          border-radius: 16px;
+          padding: 20px;
+          box-shadow: 0 12px 30px rgba(0,0,0,.16);
+        }
+
+        .academy-card + .academy-card {
+          margin-top: 16px;
+        }
+
+        .academy-card h2,
+        .academy-card h3 {
+          margin: 0 0 13px;
+          color: #f4d35e;
+        }
+
+        .academy-card-lead {
+          margin: -4px 0 16px;
+          color: #aeb1b9;
+          line-height: 1.75;
+        }
+
+        .academy-grid {
+          display: grid;
+          grid-template-columns:
+            repeat(2, minmax(0,1fr));
+          gap: 14px;
+        }
+
+        .academy-grid-3 {
+          display: grid;
+          grid-template-columns:
+            repeat(3, minmax(0,1fr));
+          gap: 14px;
+        }
+
+        .academy-field {
+          display: block;
+          min-width: 0;
+        }
+
+        .academy-field.full {
+          grid-column: 1 / -1;
+        }
+
+        .academy-field > span {
+          display: block;
+          margin-bottom: 7px;
+          color: #f3f3f3;
+          font-weight: 800;
+          font-size: 14px;
+        }
+
+        .academy-input,
+        .academy-select,
+        .academy-textarea {
+          width: 100%;
+          min-height: 46px;
+          border: 1px solid #4a3b20;
+          border-radius: 10px;
+          background: #0d0f13;
+          color: #fff;
+          padding: 11px 12px;
+          font-size: 16px;
+          outline: none;
+          transition:
+            border-color .18s ease,
+            box-shadow .18s ease,
+            background .18s ease;
+        }
+
+        .academy-textarea {
+          min-height: 112px;
+          resize: vertical;
+          line-height: 1.7;
+        }
+
+        .academy-input:hover,
+        .academy-select:hover,
+        .academy-textarea:hover {
+          border-color: #806a29;
+        }
+
+        .academy-input:focus,
+        .academy-select:focus,
+        .academy-textarea:focus {
+          border-color: #f4d35e;
+          box-shadow: 0 0 0 3px rgba(244,211,94,.09);
+          background: #101217;
+        }
+
+        .academy-upload-box {
+          border: 1px dashed rgba(244,211,94,.30);
+          border-radius: 13px;
+          padding: 13px;
+          background: rgba(216,170,25,.025);
+          min-width: 0;
+        }
+
+        .academy-upload-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 10px;
+        }
+
+        .academy-upload-head strong {
+          color: #f4d35e;
+        }
+
+        .academy-remove-file,
+        .academy-preview-x {
+          width: 36px;
+          height: 36px;
+          border-radius: 999px;
+          border: 1px solid rgba(255,100,100,.45);
+          background: rgba(150,30,30,.84);
+          color: #fff;
+          cursor: pointer;
+          font-size: 18px;
+          transition:
+            transform .12s ease,
+            filter .18s ease;
+        }
+
+        .academy-remove-file:hover,
+        .academy-preview-x:hover {
+          filter: brightness(1.18);
+          transform: scale(1.05);
+        }
+
+        .academy-image-preview {
+          position: relative;
+          border-radius: 12px;
+          overflow: hidden;
+          border: 1px solid rgba(244,211,94,.25);
+          background: #08090b;
+          margin-bottom: 11px;
+        }
+
+        .academy-image-preview img {
+          display: block;
+          width: 100%;
+          height: 210px;
+          object-fit: cover;
+        }
+
+        .academy-preview-x {
+          position: absolute;
+          top: 10px;
+          left: 10px;
+          box-shadow: 0 6px 18px rgba(0,0,0,.35);
+        }
+
+        .academy-file-chip {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 11px;
+          border-radius: 10px;
+          background: rgba(255,255,255,.035);
+          border: 1px solid rgba(255,255,255,.07);
+          margin-bottom: 10px;
+          min-width: 0;
+        }
+
+        .academy-file-chip span {
+          font-size: 24px;
+        }
+
+        .academy-file-chip div {
+          min-width: 0;
+        }
+
+        .academy-file-chip strong {
+          display: block;
+          color: #fff;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .academy-file-chip small {
+          color: #9fa3ac;
+        }
+
+        .academy-file-button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 43px;
+          border-radius: 10px;
+          padding: 9px 14px;
+          background: #272112;
+          border: 1px solid #725e22;
+          color: #f4d35e;
+          cursor: pointer;
+          font-weight: 800;
+          transition:
+            background .18s ease,
+            transform .12s ease,
+            filter .18s ease;
+        }
+
+        .academy-file-button:hover {
+          background: #382d10;
+          filter: brightness(1.1);
+          transform: translateY(-1px);
+        }
+
+        .academy-file-button input {
+          display: none;
+        }
+
+        .academy-upload-hint {
+          margin: 9px 0 0;
+          color: #8f939c;
+          font-size: 12px;
+          line-height: 1.6;
+        }
+
+        .academy-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-top: 17px;
+        }
+
+        .academy-primary,
+        .academy-secondary,
+        .academy-danger {
+          min-height: 46px;
+          border-radius: 11px;
+          padding: 10px 17px;
+          font-size: 15px;
+          font-weight: 900;
+          cursor: pointer;
+          transition:
+            transform .12s ease,
+            filter .18s ease,
+            box-shadow .18s ease,
+            opacity .18s ease;
+        }
+
+        .academy-primary {
+          border: 1px solid #f4d35e;
+          background: linear-gradient(135deg,#b88a12,#f4d35e);
+          color: #171208;
+        }
+
+        .academy-secondary {
+          border: 1px solid rgba(244,211,94,.35);
+          background: #211c10;
+          color: #f4d35e;
+        }
+
+        .academy-danger {
+          border: 1px solid rgba(255,100,100,.40);
+          background: rgba(150,35,35,.22);
+          color: #ff9b9b;
+        }
+
+        .academy-primary:hover:not(:disabled),
+        .academy-secondary:hover:not(:disabled),
+        .academy-danger:hover:not(:disabled) {
+          filter: brightness(1.13);
+          transform: translateY(-1px);
+          box-shadow: 0 7px 20px rgba(216,170,25,.14);
+        }
+
+        .academy-primary:active:not(:disabled),
+        .academy-secondary:active:not(:disabled),
+        .academy-danger:active:not(:disabled) {
+          transform: scale(.97);
+        }
+
+        .academy-primary:disabled,
+        .academy-secondary:disabled,
+        .academy-danger:disabled {
+          opacity: .55;
+          cursor: not-allowed;
+        }
+
+        .academy-progress-message {
+          margin-top: 12px;
+          border-radius: 10px;
+          padding: 10px 12px;
+          color: #bfe9c9;
+          background: rgba(50,160,75,.08);
+          border: 1px solid rgba(75,200,105,.20);
+        }
+
+        .academy-library-grid {
+          display: grid;
+          grid-template-columns:
+            repeat(3, minmax(0,1fr));
+          gap: 14px;
+        }
+
+        .academy-topic-card {
+          min-width: 0;
+          border: 1px solid rgba(216,170,25,.18);
+          border-radius: 14px;
+          padding: 15px;
+          background: #0e1014;
+          transition:
+            border-color .18s ease,
+            transform .16s ease,
+            box-shadow .18s ease,
+            background .18s ease;
+        }
+
+        .academy-topic-card:hover {
+          border-color: rgba(244,211,94,.50);
+          transform: translateY(-2px);
+          background: #111318;
+          box-shadow: 0 10px 26px rgba(0,0,0,.20);
+        }
+
+        .academy-topic-top {
+          display: flex;
+          justify-content: space-between;
+          gap: 10px;
+          align-items: flex-start;
+        }
+
+        .academy-topic-card h4 {
+          margin: 0;
+          color: #f4d35e;
+          font-size: 18px;
+        }
+
+        .academy-topic-card p {
+          margin: 8px 0 0;
+          color: #b4b7bf;
+          line-height: 1.7;
+          font-size: 13px;
+        }
+
+        .academy-badges {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 11px;
+        }
+
+        .academy-badge {
+          padding: 5px 8px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 800;
+          border: 1px solid rgba(244,211,94,.18);
+          background: rgba(216,170,25,.055);
+          color: #e7d188;
+        }
+
+        .academy-badge.green {
+          color: #85eba0;
+          border-color: rgba(80,210,115,.22);
+          background: rgba(60,180,90,.07);
+        }
+
+        .academy-badge.muted {
+          color: #aaaeb7;
+          border-color: rgba(170,170,170,.14);
+          background: rgba(150,150,150,.05);
+        }
+
+        .academy-mini-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 7px;
+          margin-top: 13px;
+        }
+
+        .academy-mini-actions button {
+          min-height: 38px;
+          border-radius: 9px;
+          padding: 7px 10px;
+          cursor: pointer;
+          font-weight: 800;
+          transition:
+            transform .12s ease,
+            filter .18s ease,
+            background .18s ease;
+        }
+
+        .academy-mini-actions button:hover:not(:disabled) {
+          transform: translateY(-1px);
+          filter: brightness(1.12);
+        }
+
+        .academy-empty {
+          padding: 24px;
+          text-align: center;
+          color: #9fa3ac;
+          border: 1px dashed rgba(244,211,94,.20);
+          border-radius: 13px;
+        }
+
+        .academy-toast {
+          position: sticky;
+          top: 10px;
+          z-index: 50;
+          margin: 0 auto 14px;
+          max-width: 620px;
+          padding: 12px 15px;
+          border-radius: 12px;
+          font-weight: 800;
+          text-align: center;
+          box-shadow: 0 10px 28px rgba(0,0,0,.32);
+        }
+
+        .academy-toast.success {
+          color: #c7f4d2;
+          background: #12361d;
+          border: 1px solid #2c7d40;
+        }
+
+        .academy-toast.error {
+          color: #ffd1d1;
+          background: #401819;
+          border: 1px solid #943a3d;
+        }
+
+        .academy-toast.info {
+          color: #fff0b8;
+          background: #403412;
+          border: 1px solid #8f7628;
+        }
+
+        .academy-inline-note {
+          margin: 10px 0 0;
+          color: #999da6;
+          font-size: 12px;
+          line-height: 1.7;
+        }
+
+        @media (max-width: 1050px) {
+          .academy-stats,
+          .academy-library-grid,
+          .academy-grid-3 {
+            grid-template-columns:
+              repeat(2, minmax(0,1fr));
+          }
+        }
+
+        @media (max-width: 720px) {
+          .academy-admin-page {
+            padding: 14px;
+          }
+
+          .academy-hero {
+            flex-direction: column;
+            align-items: stretch;
+          }
+
+          .academy-live-badge {
+            width: 100%;
+          }
+
+          .academy-stats,
+          .academy-library-grid,
+          .academy-grid,
+          .academy-grid-3 {
+            grid-template-columns: 1fr;
+          }
+
+          .academy-tabs {
+            display: grid;
+            grid-template-columns:
+              repeat(2, minmax(0,1fr));
+          }
+
+          .academy-tab {
+            width: 100%;
+          }
+
+          .academy-card {
+            padding: 15px;
+          }
+
+          .academy-actions {
+            display: grid;
+            grid-template-columns: 1fr;
+          }
+
+          .academy-actions button {
+            width: 100%;
+          }
+        }
+      `}</style>
+
+      {toast ? (
+        <div
+          className={`academy-toast ${toast.type}`}
+          role="status"
+          aria-live="polite"
+        >
+          {toast.message}
+        </div>
+      ) : null}
+
+      <div className="academy-hero">
+        <div>
+          <h1>🎓 إدارة الأكاديمية</h1>
+          <p>
+            أنشئي الدورات والمستويات
+            والدروس السريعة والتسجيلات
+            والحقائب والملخصات والجلسات
+            المباشرة من مكان واحد.
+          </p>
+        </div>
+
+        <div className="academy-live-badge">
+          <span>
+            الجلسات المباشرة المسجلة
+          </span>
+          <strong>{liveItems}</strong>
+        </div>
+      </div>
+
+      <div className="academy-tabs">
+        <button
+          type="button"
+          className={`academy-tab ${
+            tab === "overview"
+              ? "active"
+              : ""
+          }`}
+          onClick={() => setTab("overview")}
+        >
+          📚 المحتوى الحالي
+        </button>
+
+        <button
+          type="button"
+          className={`academy-tab ${
+            tab === "course"
+              ? "active"
+              : ""
+          }`}
+          onClick={() => setTab("course")}
+        >
+          ➕ دورة / مستوى
+        </button>
+
+        <button
+          type="button"
+          className={`academy-tab ${
+            tab === "content"
+              ? "active"
+              : ""
+          }`}
+          onClick={() => setTab("content")}
+        >
+          ✨ إضافة موضوع
+        </button>
+
+        <button
+          type="button"
+          className={`academy-tab ${
+            tab === "part"
+              ? "active"
+              : ""
+          }`}
+          onClick={() => setTab("part")}
+        >
+          📎 إضافة جزء / مرفق
+        </button>
+      </div>
+
+      {tab === "overview" ? (
+        <>
+          <div className="academy-stats">
+            <div className="academy-stat">
+              <span>الدورات والمستويات</span>
+              <strong>
+                {initialCourses.length}
+              </strong>
+            </div>
+
+            <div className="academy-stat">
+              <span>الموضوعات</span>
+              <strong>
+                {initialTopics.length}
+              </strong>
+            </div>
+
+            <div className="academy-stat">
+              <span>الموضوعات المنشورة</span>
+              <strong>
+                {publishedTopics}
+              </strong>
+            </div>
+
+            <div className="academy-stat">
+              <span>عناصر المحتوى</span>
+              <strong>
+                {initialContentItems.length}
+              </strong>
+            </div>
+          </div>
+
+          <div className="academy-card">
+            <h2>📚 مكتبة الأكاديمية</h2>
+            <p className="academy-card-lead">
+              كل بطاقة تمثل موضوعًا واحدًا،
+              وتحتها يمكن أن يكون فيديوهات
+              متعددة أو PDF أو صورة أو رابط
+              أو جلسة Zoom.
+            </p>
+
+            {initialTopics.length === 0 ? (
+              <div className="academy-empty">
+                لا يوجد محتوى حتى الآن.
+                ابدئي من زر «إضافة موضوع».
+              </div>
+            ) : (
+              <div className="academy-library-grid">
+                {initialTopics.map(
+                  (topic) => {
+                    const course =
+                      topic.course_id
+                        ? courseMap.get(
+                            topic.course_id
+                          )
+                        : null;
+
+                    const itemCount =
+                      contentCountByTopic.get(
+                        topic.id
+                      ) || 0;
+
+                    return (
+                      <article
+                        className="academy-topic-card"
+                        key={topic.id}
+                      >
+                        <div className="academy-topic-top">
+                          <div>
+                            <h4>
+                              {topic.title}
+                            </h4>
+                            <p>
+                              {topic.description ||
+                                "بدون وصف."}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="academy-badges">
+                          <span className="academy-badge">
+                            {categoryLabel(
+                              topic.category
+                            )}
+                          </span>
+
+                          <span
+                            className={`academy-badge ${
+                              topic.status ===
+                              "published"
+                                ? "green"
+                                : "muted"
+                            }`}
+                          >
+                            {statusLabel(
+                              topic.status
+                            )}
+                          </span>
+
+                          <span className="academy-badge">
+                            {itemCount} عنصر
+                          </span>
+
+                          {course ? (
+                            <span className="academy-badge">
+                              🎓{" "}
+                              {course.title}
+                            </span>
+                          ) : (
+                            <span className="academy-badge muted">
+                              مفتوح مستقل
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="academy-mini-actions">
+                          {topic.status !==
+                          "published" ? (
+                            <button
+                              type="button"
+                              className="academy-primary"
+                              disabled={isSaving}
+                              onClick={() =>
+                                updateTopicStatus(
+                                  topic.id,
+                                  "published"
+                                )
+                              }
+                            >
+                              🚀 نشر
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="academy-secondary"
+                              disabled={isSaving}
+                              onClick={() =>
+                                updateTopicStatus(
+                                  topic.id,
+                                  "hidden"
+                                )
+                              }
+                            >
+                              🙈 إخفاء
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            className="academy-danger"
+                            disabled={isSaving}
+                            onClick={() =>
+                              deleteTopic(
+                                topic.id
+                              )
+                            }
+                          >
+                            🗑 حذف
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  }
+                )}
+              </div>
+            )}
+          </div>
+        </>
+      ) : null}
+
+      {tab === "course" ? (
+        <form
+          className="academy-card"
+          onSubmit={createCourse}
+        >
+          <h2>
+            🎓 إنشاء دورة أو مستوى جديد
+          </h2>
+          <p className="academy-card-lead">
+            مثال: المستوى الأول – التحليل
+            الفني، أو دورة المؤشرات الفنية.
+          </p>
+
+          <div className="academy-grid">
+            <label className="academy-field">
+              <span>اسم الدورة / المستوى *</span>
+              <input
+                className="academy-input"
+                name="title"
+                placeholder="المستوى الأول – التحليل الفني"
+                required
+              />
+            </label>
+
+            <label className="academy-field">
+              <span>نوعها</span>
+              <select
+                className="academy-select"
+                name="course_type"
+                defaultValue="level"
+              >
+                <option value="level">
+                  مستوى
+                </option>
+                <option value="course">
+                  دورة تدريبية
+                </option>
+                <option value="path">
+                  مسار تعليمي
+                </option>
+              </select>
+            </label>
+
+            <label className="academy-field">
+              <span>الوصول</span>
+              <select
+                className="academy-select"
+                name="access_type"
+                defaultValue="locked"
+              >
+                <option value="locked">
+                  🔒 مقفل بصلاحية
+                </option>
+                <option value="open">
+                  🔓 مفتوح
+                </option>
+              </select>
+            </label>
+
+            <label className="academy-field">
+              <span>الحالة</span>
+              <select
+                className="academy-select"
+                name="status"
+                defaultValue="draft"
+              >
+                <option value="draft">
+                  مسودة
+                </option>
+                <option value="published">
+                  منشور
+                </option>
+                <option value="hidden">
+                  مخفي
+                </option>
+              </select>
+            </label>
+
+            <label className="academy-field">
+              <span>الترتيب</span>
+              <input
+                className="academy-input"
+                name="sort_order"
+                type="number"
+                defaultValue="0"
+              />
+            </label>
+
+            <div className="academy-field">
+              <FilePicker
+                label="🖼️ صورة غلاف الدورة"
+                accept="image/*"
+                selection={courseCover}
+                onChange={setCourseCover}
+                hint="بعد اختيار الصورة تظهر المعاينة، ويمكن حذفها من زر ✕ قبل الحفظ."
+              />
+            </div>
+
+            <label className="academy-field full">
+              <span>الوصف</span>
+              <textarea
+                className="academy-textarea"
+                name="description"
+                placeholder="اكتبي وصفًا مختصرًا لما تحتويه الدورة..."
+              />
+            </label>
+          </div>
+
+          {uploadStatus ? (
+            <div className="academy-progress-message">
+              {uploadStatus}
+            </div>
+          ) : null}
+
+          <div className="academy-actions">
+            <button
+              type="submit"
+              className="academy-primary"
+              disabled={isSaving}
+            >
+              {isSaving
+                ? "جاري الحفظ..."
+                : "💾 حفظ الدورة"}
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {tab === "content" ? (
+        <form
+          className="academy-card"
+          onSubmit={createTopic}
+        >
+          <h2>
+            ✨ إضافة موضوع تعليمي
+          </h2>
+          <p className="academy-card-lead">
+            مثال: RSI ويكون داخله أربع
+            أجزاء، PDF، صورة ملخصة وأسئلة
+            وأجوبة.
+          </p>
+
+          <div className="academy-grid">
+            <label className="academy-field">
+              <span>عنوان الموضوع *</span>
+              <input
+                className="academy-input"
+                name="title"
+                placeholder="شرح مؤشر RSI"
+                required
+              />
+            </label>
+
+            <label className="academy-field">
+              <span>القسم</span>
+              <select
+                className="academy-select"
+                name="category"
+                defaultValue="quick_lesson"
+              >
+                <option value="quick_lesson">
+                  ⚡ شرح مبسط
+                </option>
+                <option value="course_lesson">
+                  🎓 درس داخل دورة
+                </option>
+                <option value="recording">
+                  🎥 تسجيل
+                </option>
+                <option value="training_bag">
+                  📚 حقيبة تدريبية
+                </option>
+                <option value="visual_summary">
+                  🖼️ ملخص بصري
+                </option>
+                <option value="live_session">
+                  🔴 جلسة مباشرة
+                </option>
+                <option value="attachment">
+                  📎 ملحق
+                </option>
+                <option value="other">
+                  أخرى
+                </option>
+              </select>
+            </label>
+
+            <label className="academy-field">
+              <span>الدورة / المستوى</span>
+              <select
+                className="academy-select"
+                name="course_id"
+                defaultValue=""
+              >
+                <option value="">
+                  محتوى مستقل / مفتوح
+                </option>
+                {initialCourses.map(
+                  (course) => (
+                    <option
+                      key={course.id}
+                      value={course.id}
+                    >
+                      {course.title}
+                    </option>
+                  )
+                )}
+              </select>
+            </label>
+
+            <label className="academy-field">
+              <span>قسم داخل الدورة</span>
+              <select
+                className="academy-select"
+                name="section_id"
+                defaultValue=""
+              >
+                <option value="">
+                  بدون قسم فرعي
+                </option>
+                {initialSections.map(
+                  (section) => (
+                    <option
+                      key={section.id}
+                      value={section.id}
+                    >
+                      {
+                        courseMap.get(
+                          section.course_id
+                        )?.title
+                      }{" "}
+                      — {section.title}
+                    </option>
+                  )
+                )}
+              </select>
+            </label>
+
+            <label className="academy-field">
+              <span>المستوى</span>
+              <select
+                className="academy-select"
+                name="difficulty"
+                defaultValue="beginner"
+              >
+                <option value="beginner">
+                  🟢 مبتدئ
+                </option>
+                <option value="intermediate">
+                  🟡 متوسط
+                </option>
+                <option value="advanced">
+                  🔴 متقدم
+                </option>
+              </select>
+            </label>
+
+            <label className="academy-field">
+              <span>
+                المدة الإجمالية التقريبية
+              </span>
+              <input
+                className="academy-input"
+                name="estimated_minutes"
+                type="number"
+                min="0"
+                placeholder="30"
+              />
+            </label>
+
+            <label className="academy-field">
+              <span>صلاحية الموضوع</span>
+              <select
+                className="academy-select"
+                name="access_type"
+                defaultValue="open"
+              >
+                <option value="open">
+                  🔓 مفتوح للمشتركات
+                </option>
+                <option value="course">
+                  🔒 يتبع صلاحية الدورة
+                </option>
+              </select>
+            </label>
+
+            <label className="academy-field">
+              <span>حالة النشر</span>
+              <select
+                className="academy-select"
+                name="status"
+                defaultValue="published"
+              >
+                <option value="published">
+                  🚀 نشر الآن
+                </option>
+                <option value="draft">
+                  📝 حفظ كمسودة
+                </option>
+                <option value="hidden">
+                  🙈 مخفي
+                </option>
+              </select>
+            </label>
+
+            <label className="academy-field">
+              <span>الترتيب</span>
+              <input
+                className="academy-input"
+                name="sort_order"
+                type="number"
+                defaultValue="0"
+              />
+            </label>
+
+            <div className="academy-field">
+              <FilePicker
+                label="🖼️ صورة الغلاف"
+                accept="image/*"
+                selection={topicCover}
+                onChange={setTopicCover}
+                hint="معاينة فورية مع زر ✕ لإزالة الصورة قبل الحفظ."
+              />
+            </div>
+
+            <label className="academy-field full">
+              <span>وصف الموضوع</span>
+              <textarea
+                className="academy-textarea"
+                name="description"
+                placeholder="مثال: شرح مؤشر RSI وأهميته ومناطق التشبع وكيفية استخدامه..."
+              />
+            </label>
+          </div>
+
+          <div
+            className="academy-card"
+            style={{ marginTop: 16 }}
+          >
+            <h3>
+              🎬 أول عنصر داخل الموضوع
+            </h3>
+            <p className="academy-card-lead">
+              يمكنك إنشاء الموضوع مع أول
+              فيديو أو PDF أو صورة أو رابط،
+              ثم إضافة بقية الأجزاء من تبويب
+              «إضافة جزء / مرفق».
+            </p>
+
+            <div className="academy-grid">
+              <label className="academy-field">
+                <span>نوع المحتوى</span>
+                <select
+                  className="academy-select"
+                  value={contentType}
+                  onChange={(event) =>
+                    setContentType(
+                      event.target.value
+                    )
+                  }
+                >
+                  <option value="video">
+                    🎥 فيديو / رابط تسجيل
+                  </option>
+                  <option value="youtube">
+                    ▶️ YouTube
+                  </option>
+                  <option value="zoom_recording">
+                    🎬 تسجيل Zoom
+                  </option>
+                  <option value="pdf">
+                    📄 PDF
+                  </option>
+                  <option value="image">
+                    🖼️ صورة
+                  </option>
+                  <option value="link">
+                    🔗 رابط
+                  </option>
+                  <option value="qa">
+                    ❓ أسئلة وأجوبة
+                  </option>
+                  <option value="live_zoom">
+                    🔴 Zoom مباشر
+                  </option>
+                  <option value="live_youtube">
+                    🔴 YouTube Live
+                  </option>
+                  <option value="file">
+                    📎 ملف
+                  </option>
+                </select>
+              </label>
+
+              <label className="academy-field">
+                <span>عنوان العنصر</span>
+                <input
+                  className="academy-input"
+                  name="item_title"
+                  placeholder="الجزء الأول: ما هو RSI؟"
+                />
+              </label>
+
+              {isExternalType ? (
+                <label className="academy-field full">
+                  <span>
+                    رابط الفيديو / Zoom /
+                    YouTube
+                  </span>
+                  <input
+                    className="academy-input"
+                    name="external_url"
+                    type="url"
+                    placeholder="https://..."
+                  />
+                </label>
+              ) : null}
+
+              {needsMainFile ? (
+                <div className="academy-field full">
+                  <FilePicker
+                    label={
+                      contentType === "pdf"
+                        ? "📄 رفع ملف PDF"
+                        : contentType ===
+                          "image"
+                        ? "🖼️ رفع الصورة"
+                        : "📎 رفع الملف"
+                    }
+                    accept={mainAccept}
+                    selection={mainFile}
+                    onChange={setMainFile}
+                    hint="بعد الرفع يظهر اسم الملف أو معاينة الصورة ويمكن إزالته قبل الحفظ."
+                  />
+                </div>
+              ) : null}
+
+              <label className="academy-field">
+                <span>مدة هذا الجزء بالدقائق</span>
+                <input
+                  className="academy-input"
+                  name="duration_minutes"
+                  type="number"
+                  min="0"
+                  placeholder="8"
+                />
+              </label>
+
+              {(contentType ===
+                "live_zoom" ||
+                contentType ===
+                  "live_youtube") ? (
+                <>
+                  <label className="academy-field">
+                    <span>
+                      موعد الجلسة
+                    </span>
+                    <input
+                      className="academy-input"
+                      name="scheduled_at"
+                      type="datetime-local"
+                    />
+                  </label>
+
+                  <label className="academy-field">
+                    <span>
+                      كود / كلمة مرور الجلسة
+                    </span>
+                    <input
+                      className="academy-input"
+                      name="meeting_code"
+                      placeholder="اختياري"
+                    />
+                  </label>
+                </>
+              ) : null}
+
+              <label className="academy-field full">
+                <span>وصف العنصر</span>
+                <textarea
+                  className="academy-textarea"
+                  name="item_description"
+                  placeholder="شرح مختصر لهذا الجزء أو الملف..."
+                />
+              </label>
+            </div>
+          </div>
+
+          {uploadStatus ? (
+            <div className="academy-progress-message">
+              {uploadStatus}
+            </div>
+          ) : null}
+
+          <div className="academy-actions">
+            <button
+              type="submit"
+              className="academy-primary"
+              disabled={isSaving}
+            >
+              {isSaving
+                ? uploadStatus ||
+                  "جاري الحفظ..."
+                : "🚀 حفظ / نشر المحتوى"}
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {tab === "part" ? (
+        <form
+          className="academy-card"
+          onSubmit={addPart}
+        >
+          <h2>
+            📎 إضافة جزء أو مرفق لموضوع
+          </h2>
+          <p className="academy-card-lead">
+            هنا تضيفين الجزء الثاني والثالث
+            والرابع، PDF مساعد، صورة ملخصة،
+            أسئلة وأجوبة أو جلسة مباشرة إلى
+            موضوع موجود مثل RSI.
+          </p>
+
+          {initialTopics.length === 0 ? (
+            <div className="academy-empty">
+              أنشئي موضوعًا أولًا قبل إضافة
+              الأجزاء.
+            </div>
+          ) : (
+            <>
+              <div className="academy-grid">
+                <label className="academy-field">
+                  <span>الموضوع *</span>
+                  <select
+                    className="academy-select"
+                    name="topic_id"
+                    required
+                    defaultValue=""
+                  >
+                    <option value="" disabled>
+                      اختاري الموضوع
+                    </option>
+                    {initialTopics.map(
+                      (topic) => (
+                        <option
+                          key={topic.id}
+                          value={topic.id}
+                        >
+                          {topic.title}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </label>
+
+                <label className="academy-field">
+                  <span>نوع الجزء</span>
+                  <select
+                    className="academy-select"
+                    value={
+                      partContentType
+                    }
+                    onChange={(event) =>
+                      setPartContentType(
+                        event.target.value
+                      )
+                    }
+                  >
+                    <option value="video">
+                      🎥 فيديو / رابط تسجيل
+                    </option>
+                    <option value="youtube">
+                      ▶️ YouTube
+                    </option>
+                    <option value="zoom_recording">
+                      🎬 تسجيل Zoom
+                    </option>
+                    <option value="pdf">
+                      📄 PDF
+                    </option>
+                    <option value="image">
+                      🖼️ صورة
+                    </option>
+                    <option value="link">
+                      🔗 رابط
+                    </option>
+                    <option value="qa">
+                      ❓ أسئلة وأجوبة
+                    </option>
+                    <option value="live_zoom">
+                      🔴 Zoom مباشر
+                    </option>
+                    <option value="live_youtube">
+                      🔴 YouTube Live
+                    </option>
+                    <option value="file">
+                      📎 ملف
+                    </option>
+                  </select>
+                </label>
+
+                <label className="academy-field">
+                  <span>عنوان الجزء *</span>
+                  <input
+                    className="academy-input"
+                    name="title"
+                    placeholder="الجزء الثاني: التشبع الشرائي والبيعي"
+                    required
+                  />
+                </label>
+
+                <label className="academy-field">
+                  <span>الترتيب</span>
+                  <input
+                    className="academy-input"
+                    name="sort_order"
+                    type="number"
+                    min="0"
+                    defaultValue="1"
+                  />
+                </label>
+
+                {isPartExternalType ? (
+                  <label className="academy-field full">
+                    <span>
+                      الرابط الخارجي
+                    </span>
+                    <input
+                      className="academy-input"
+                      name="external_url"
+                      type="url"
+                      placeholder="https://..."
+                    />
+                  </label>
+                ) : null}
+
+                {needsPartFile ? (
+                  <div className="academy-field full">
+                    <FilePicker
+                      label={
+                        partContentType ===
+                        "pdf"
+                          ? "📄 رفع PDF"
+                          : partContentType ===
+                            "image"
+                          ? "🖼️ رفع الصورة"
+                          : "📎 رفع الملف"
+                      }
+                      accept={partAccept}
+                      selection={partFile}
+                      onChange={setPartFile}
+                      hint="معاينة الصورة أو اسم الملف يظهر فورًا، ويمكن إزالته بزر ✕."
+                    />
+                  </div>
+                ) : null}
+
+                <label className="academy-field">
+                  <span>مدة الجزء بالدقائق</span>
+                  <input
+                    className="academy-input"
+                    name="duration_minutes"
+                    type="number"
+                    min="0"
+                    placeholder="7"
+                  />
+                </label>
+
+                {(partContentType ===
+                  "live_zoom" ||
+                  partContentType ===
+                    "live_youtube") ? (
+                  <>
+                    <label className="academy-field">
+                      <span>
+                        موعد الجلسة
+                      </span>
+                      <input
+                        className="academy-input"
+                        name="scheduled_at"
+                        type="datetime-local"
+                      />
+                    </label>
+
+                    <label className="academy-field">
+                      <span>
+                        كود / كلمة المرور
+                      </span>
+                      <input
+                        className="academy-input"
+                        name="meeting_code"
+                        placeholder="اختياري"
+                      />
+                    </label>
+                  </>
+                ) : null}
+
+                <label className="academy-field">
+                  <span>الحالة</span>
+                  <select
+                    className="academy-select"
+                    name="status"
+                    defaultValue="published"
+                  >
+                    <option value="published">
+                      منشور
+                    </option>
+                    <option value="draft">
+                      مسودة
+                    </option>
+                    <option value="hidden">
+                      مخفي
+                    </option>
+                  </select>
+                </label>
+
+                <label className="academy-field full">
+                  <span>الوصف</span>
+                  <textarea
+                    className="academy-textarea"
+                    name="description"
+                    placeholder="وصف مختصر للجزء..."
+                  />
+                </label>
+              </div>
+
+              {uploadStatus ? (
+                <div className="academy-progress-message">
+                  {uploadStatus}
+                </div>
+              ) : null}
+
+              <div className="academy-actions">
+                <button
+                  type="submit"
+                  className="academy-primary"
+                  disabled={isSaving}
+                >
+                  {isSaving
+                    ? uploadStatus ||
+                      "جاري الحفظ..."
+                    : "➕ إضافة الجزء"}
+                </button>
+              </div>
+            </>
+          )}
+        </form>
+      ) : null}
+    </section>
+  );
+}
