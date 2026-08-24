@@ -889,6 +889,9 @@ export async function createTrade(
       sendToTelegram,
 
     created_by: user.id,
+
+    updated_at:
+      new Date().toISOString(),
   };
 
   const { error } = await supabase
@@ -1147,6 +1150,9 @@ export async function updateTrade(
 
     send_to_telegram:
       sendToTelegram,
+
+    updated_at:
+      new Date().toISOString(),
   };
 
   const { error } = await supabase
@@ -1349,6 +1355,8 @@ export async function updateTradeStatus(
       .from("trades")
       .update({
         status,
+        updated_at:
+          new Date().toISOString(),
       })
       .eq("id", tradeId);
 
