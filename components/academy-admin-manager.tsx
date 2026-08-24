@@ -296,6 +296,7 @@ export function AcademyAdminManager({
 
   const [tab, setTab] = useState<
     | "overview"
+    | "live"
     | "course"
     | "content"
     | "part"
@@ -381,14 +382,15 @@ export function AcademyAdminManager({
         topic.status === "published"
     ).length;
 
-  const liveItems =
+  const liveItemsCurrent =
     initialContentItems.filter(
       (item) =>
-        item.content_type ===
-          "live_zoom" ||
-        item.content_type ===
-          "live_youtube"
-    ).length;
+        (item.content_type === "live_zoom" ||
+          item.content_type === "live_youtube") &&
+        item.status === "published"
+    );
+
+  const liveItems = liveItemsCurrent.length;
 
   function notify(
     type: Toast["type"],
@@ -520,7 +522,7 @@ export function AcademyAdminManager({
       notify(
         "error",
         error instanceof Error
-          ? error.message
+          ? `تعذر حفظ الدورة: ${error.message}`
           : "تعذر حفظ الدورة."
       );
     } finally {
@@ -883,6 +885,224 @@ export function AcademyAdminManager({
       window.setTimeout(() => {
         setUploadStatus("");
       }, 2500);
+    }
+  }
+
+  async function createQuickLive(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (isSaving) return;
+
+    const form =
+      new FormData(event.currentTarget);
+
+    const externalUrl = String(
+      form.get("external_url") || ""
+    ).trim();
+
+    const customTitle = String(
+      form.get("title") || ""
+    ).trim();
+
+    if (!externalUrl) {
+      notify(
+        "error",
+        "الصقي رابط Zoom أو رابط البث أولًا."
+      );
+      return;
+    }
+
+    let parsedUrl: URL;
+
+    try {
+      parsedUrl = new URL(externalUrl);
+    } catch {
+      notify(
+        "error",
+        "الرابط غير صحيح. الصقي رابط Zoom أو YouTube كاملًا."
+      );
+      return;
+    }
+
+    const isYouTube =
+      parsedUrl.hostname.includes("youtube.com") ||
+      parsedUrl.hostname.includes("youtu.be");
+
+    const itemType = isYouTube
+      ? "live_youtube"
+      : "live_zoom";
+
+    const autoTitle = isYouTube
+      ? "بث YouTube مباشر"
+      : "جلسة Zoom مباشرة";
+
+    const title =
+      customTitle || autoTitle;
+
+    setIsSaving(true);
+    setUploadStatus("");
+
+    let createdTopicId: string | null =
+      null;
+
+    try {
+      const { data: topic, error: topicError } =
+        await supabase
+          .from("academy_topics")
+          .insert({
+            course_id: null,
+            section_id: null,
+            title,
+            description:
+              String(
+                form.get("description") || ""
+              ).trim() || null,
+            cover_image_url: null,
+            category: "live_session",
+            difficulty: "beginner",
+            estimated_minutes: null,
+            access_type: "open",
+            status: "published",
+            sort_order: 0,
+            published_at:
+              new Date().toISOString(),
+          })
+          .select("id")
+          .single();
+
+      if (topicError || !topic) {
+        throw new Error(
+          topicError?.message ||
+            "تعذر إنشاء جلسة البث."
+        );
+      }
+
+      createdTopicId = topic.id;
+
+      const scheduledAt = String(
+        form.get("scheduled_at") || ""
+      );
+
+      const meetingCode = String(
+        form.get("meeting_code") || ""
+      ).trim();
+
+      const { error: itemError } =
+        await supabase
+          .from("academy_content_items")
+          .insert({
+            topic_id: topic.id,
+            title,
+            description:
+              String(
+                form.get("description") || ""
+              ).trim() || null,
+            content_type: itemType,
+            external_url: externalUrl,
+            storage_path: null,
+            file_name: null,
+            mime_type: null,
+            file_size: null,
+            duration_minutes: null,
+            scheduled_at:
+              scheduledAt || null,
+            meeting_code:
+              meetingCode || null,
+            sort_order: 0,
+            status: "published",
+          });
+
+      if (itemError) {
+        throw new Error(
+          itemError.message
+        );
+      }
+
+      notify(
+        "success",
+        "🔴 تم نشر البث المباشر بنجاح."
+      );
+
+      event.currentTarget.reset();
+      router.refresh();
+      setTab("live");
+    } catch (error) {
+      if (createdTopicId) {
+        await supabase
+          .from("academy_topics")
+          .delete()
+          .eq("id", createdTopicId);
+      }
+
+      notify(
+        "error",
+        error instanceof Error
+          ? `تعذر نشر البث: ${error.message}`
+          : "تعذر نشر البث."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function endLiveSession(
+    itemId: string,
+    topicId: string
+  ) {
+    const confirmed = window.confirm(
+      "هل تريدين إنهاء هذا البث وإخفاءه عن المتدربات؟"
+    );
+
+    if (!confirmed || isSaving) return;
+
+    setIsSaving(true);
+
+    try {
+      const { error: itemError } =
+        await supabase
+          .from("academy_content_items")
+          .update({
+            status: "hidden",
+          })
+          .eq("id", itemId);
+
+      if (itemError) {
+        throw new Error(
+          itemError.message
+        );
+      }
+
+      const { error: topicError } =
+        await supabase
+          .from("academy_topics")
+          .update({
+            status: "hidden",
+          })
+          .eq("id", topicId);
+
+      if (topicError) {
+        throw new Error(
+          topicError.message
+        );
+      }
+
+      notify(
+        "success",
+        "⛔ تم إنهاء البث وإخفاؤه."
+      );
+
+      router.refresh();
+    } catch (error) {
+      notify(
+        "error",
+        error instanceof Error
+          ? `تعذر إنهاء البث: ${error.message}`
+          : "تعذر إنهاء البث."
+      );
+    } finally {
+      setIsSaving(false);
     }
   }
 
@@ -1691,6 +1911,18 @@ export function AcademyAdminManager({
         <button
           type="button"
           className={`academy-tab ${
+            tab === "live"
+              ? "active"
+              : ""
+          }`}
+          onClick={() => setTab("live")}
+        >
+          🔴 Zoom / Live
+        </button>
+
+        <button
+          type="button"
+          className={`academy-tab ${
             tab === "course"
               ? "active"
               : ""
@@ -1889,6 +2121,173 @@ export function AcademyAdminManager({
                     );
                   }
                 )}
+              </div>
+            )}
+          </div>
+        </>
+      ) : null}
+
+      {tab === "live" ? (
+        <>
+          <form
+            className="academy-card"
+            onSubmit={createQuickLive}
+          >
+            <h2>🔴 Zoom / Live سريع</h2>
+            <p className="academy-card-lead">
+              إذا كنتِ مستعجلة يكفي لصق الرابط
+              والضغط على «نشر البث الآن».
+              العنوان اختياري تمامًا.
+            </p>
+
+            <div className="academy-grid">
+              <label className="academy-field full">
+                <span>رابط Zoom أو البث *</span>
+                <input
+                  className="academy-input"
+                  name="external_url"
+                  type="url"
+                  placeholder="https://..."
+                  required
+                />
+              </label>
+
+              <label className="academy-field">
+                <span>عنوان اللقاء — اختياري</span>
+                <input
+                  className="academy-input"
+                  name="title"
+                  placeholder="مثال: جلسة التحليل الأسبوعية"
+                />
+              </label>
+
+              <label className="academy-field">
+                <span>موعد اللقاء — اختياري</span>
+                <input
+                  className="academy-input"
+                  name="scheduled_at"
+                  type="datetime-local"
+                />
+              </label>
+
+              <label className="academy-field">
+                <span>كود / كلمة مرور Zoom — اختياري</span>
+                <input
+                  className="academy-input"
+                  name="meeting_code"
+                  placeholder="اختياري"
+                />
+              </label>
+
+              <label className="academy-field">
+                <span>ملاحظة قصيرة — اختياري</span>
+                <input
+                  className="academy-input"
+                  name="description"
+                  placeholder="مثال: تطبيق مباشر على السوق"
+                />
+              </label>
+            </div>
+
+            <p className="academy-inline-note">
+              إذا تركتِ العنوان فارغًا سيظهر
+              تلقائيًا «جلسة Zoom مباشرة» أو
+              «بث YouTube مباشر» حسب الرابط.
+            </p>
+
+            <div className="academy-actions">
+              <button
+                type="submit"
+                className="academy-primary"
+                disabled={isSaving}
+              >
+                {isSaving
+                  ? "جاري نشر البث..."
+                  : "🔴 نشر البث الآن"}
+              </button>
+            </div>
+          </form>
+
+          <div className="academy-card">
+            <h3>📡 البث المباشر الحالي</h3>
+            <p className="academy-card-lead">
+              هذه الجلسات هي التي ستظهر
+              للمتدربات كبث مباشر.
+            </p>
+
+            {liveItemsCurrent.length === 0 ? (
+              <div className="academy-empty">
+                لا يوجد بث مباشر منشور حاليًا.
+              </div>
+            ) : (
+              <div className="academy-library-grid">
+                {liveItemsCurrent.map((item) => {
+                  const topic =
+                    topicMap.get(item.topic_id);
+
+                  return (
+                    <article
+                      className="academy-topic-card"
+                      key={item.id}
+                    >
+                      <h4>
+                        🔴{" "}
+                        {topic?.title ||
+                          item.title ||
+                          "جلسة مباشرة"}
+                      </h4>
+
+                      <p>
+                        {item.description ||
+                          "جلسة مباشرة متاحة الآن."}
+                      </p>
+
+                      <div className="academy-badges">
+                        <span className="academy-badge green">
+                          مباشر
+                        </span>
+                        <span className="academy-badge">
+                          {contentTypeLabel(
+                            item.content_type
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="academy-mini-actions">
+                        {item.external_url ? (
+                          <a
+                            className="academy-secondary"
+                            href={item.external_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{
+                              textDecoration: "none",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            فتح الرابط
+                          </a>
+                        ) : null}
+
+                        <button
+                          type="button"
+                          className="academy-danger"
+                          disabled={isSaving}
+                          onClick={() =>
+                            endLiveSession(
+                              item.id,
+                              item.topic_id
+                            )
+                          }
+                        >
+                          ⛔ إنهاء البث
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             )}
           </div>
