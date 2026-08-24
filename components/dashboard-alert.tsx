@@ -1,102 +1,349 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
+import { createBrowserClient } from "@supabase/ssr";
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+export type PlatformAlertItem = {
+  id: string;
+  symbol: string | null;
+  alert_type: string;
+  title: string | null;
+  message: string;
+  price: number | null;
+  status: string;
+  publish_to_platform: boolean;
+  created_at: string;
+  published_at: string | null;
+};
 
 type DashboardAlertProps = {
-  alertId: string;
-  title?: string | null;
-  message: string;
-  symbol?: string | null;
-  price?: number | null;
-  alertTypeLabel?: string | null;
+  initialAlerts: PlatformAlertItem[];
   href: string;
   hrefLabel?: string;
 };
 
+function alertTypeLabel(type: string) {
+  switch (type) {
+    case "entry":
+      return "🟢 دخول";
+    case "target1":
+      return "🎯 الهدف الأول";
+    case "target2":
+      return "🎯 الهدف الثاني";
+    case "target3":
+      return "🏆 الهدف الثالث";
+    case "exit":
+      return "🟠 خروج";
+    case "stop_loss":
+      return "🛑 وقف خسارة";
+    case "watch":
+      return "👀 مراقبة";
+    case "support_zone":
+      return "🟢 منطقة دعم";
+    case "resistance_zone":
+      return "🔴 منطقة مقاومة";
+    case "average_adjustment":
+      return "⚖️ تعديل المتوسط";
+    case "custom":
+      return "🔔 تنبيه مخصص";
+    default:
+      return "🔔 تنبيه";
+  }
+}
+
+function alertTimeValue(
+  alert: PlatformAlertItem
+) {
+  const value =
+    alert.published_at ||
+    alert.created_at;
+
+  const time = new Date(
+    value
+  ).getTime();
+
+  return Number.isNaN(time)
+    ? 0
+    : time;
+}
+
 export function DashboardAlert({
-  alertId,
-  title,
-  message,
-  symbol,
-  price,
-  alertTypeLabel,
+  initialAlerts,
   href,
   hrefLabel = "عرض التنبيهات",
 }: DashboardAlertProps) {
-  const [visible, setVisible] = useState(false);
+  const [alerts, setAlerts] =
+    useState<PlatformAlertItem[]>(
+      initialAlerts
+    );
+
+  const [
+    dismissedIds,
+    setDismissedIds,
+  ] = useState<Set<string>>(
+    new Set()
+  );
 
   useEffect(() => {
-    const key = `golden-trading-dismissed-alert:${alertId}`;
-    const dismissed = window.localStorage.getItem(key) === "1";
-    setVisible(!dismissed);
-  }, [alertId]);
+    const dismissed =
+      new Set<string>();
 
-  function dismiss() {
-    const key = `golden-trading-dismissed-alert:${alertId}`;
-    window.localStorage.setItem(key, "1");
-    setVisible(false);
+    for (
+      let index = 0;
+      index < window.localStorage.length;
+      index++
+    ) {
+      const key =
+        window.localStorage.key(index);
+
+      if (
+        key?.startsWith(
+          "golden-trading-dismissed-alert:"
+        ) &&
+        window.localStorage.getItem(
+          key
+        ) === "1"
+      ) {
+        dismissed.add(
+          key.replace(
+            "golden-trading-dismissed-alert:",
+            ""
+          )
+        );
+      }
+    }
+
+    setDismissedIds(dismissed);
+  }, []);
+
+  useEffect(() => {
+    const supabase =
+      createBrowserClient(
+        process.env
+          .NEXT_PUBLIC_SUPABASE_URL!,
+        process.env
+          .NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+      );
+
+    const channel = supabase
+      .channel(
+        "platform-alerts-stack"
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "alerts",
+        },
+        (payload) => {
+          if (
+            payload.eventType ===
+            "DELETE"
+          ) {
+            const oldRow =
+              payload.old as {
+                id?: string;
+              };
+
+            if (!oldRow?.id) {
+              return;
+            }
+
+            setAlerts((current) =>
+              current.filter(
+                (item) =>
+                  item.id !== oldRow.id
+              )
+            );
+
+            return;
+          }
+
+          const row =
+            payload.new as PlatformAlertItem;
+
+          if (!row?.id) {
+            return;
+          }
+
+          const shouldShow =
+            row.status ===
+              "published" &&
+            row.publish_to_platform ===
+              true;
+
+          setAlerts((current) => {
+            const withoutCurrent =
+              current.filter(
+                (item) =>
+                  item.id !== row.id
+              );
+
+            if (!shouldShow) {
+              return withoutCurrent;
+            }
+
+            return [
+              row,
+              ...withoutCurrent,
+            ]
+              .sort(
+                (a, b) =>
+                  alertTimeValue(b) -
+                  alertTimeValue(a)
+              )
+              .slice(0, 50);
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(
+        channel
+      );
+    };
+  }, []);
+
+  const visibleAlerts =
+    useMemo(
+      () =>
+        alerts.filter(
+          (alert) =>
+            alert.status ===
+              "published" &&
+            alert.publish_to_platform ===
+              true &&
+            !dismissedIds.has(
+              alert.id
+            )
+        ),
+      [
+        alerts,
+        dismissedIds,
+      ]
+    );
+
+  function dismissAlert(
+    alertId: string
+  ) {
+    const key =
+      `golden-trading-dismissed-alert:${alertId}`;
+
+    window.localStorage.setItem(
+      key,
+      "1"
+    );
+
+    setDismissedIds(
+      (current) => {
+        const next =
+          new Set(current);
+
+        next.add(alertId);
+
+        return next;
+      }
+    );
   }
 
-  if (!visible) return null;
+  if (
+    visibleAlerts.length === 0
+  ) {
+    return null;
+  }
 
   return (
-    <div className="platform-alert-banner" role="alert">
-      <div className="platform-alert-icon" aria-hidden="true">
-        🔴
-      </div>
+    <div className="platform-alert-stack">
+      {visibleAlerts.map(
+        (alert) => (
+          <div
+            key={alert.id}
+            className="platform-alert-banner"
+            role="alert"
+          >
+            <div
+              className="platform-alert-icon"
+              aria-hidden="true"
+            >
+              🔴
+            </div>
 
-      <div className="platform-alert-content">
-        <div className="platform-alert-heading">
-          <strong>
-            {title || "تنبيه عاجل"}
-          </strong>
+            <div className="platform-alert-content">
+              <div className="platform-alert-heading">
+                <strong>
+                  {alert.title ||
+                    "تنبيه عاجل"}
+                </strong>
 
-          {alertTypeLabel ? (
-            <span className="platform-alert-type">
-              {alertTypeLabel}
-            </span>
-          ) : null}
-        </div>
+                <span className="platform-alert-type">
+                  {alertTypeLabel(
+                    alert.alert_type
+                  )}
+                </span>
+              </div>
 
-        <div className="platform-alert-message">
-          {symbol ? (
-            <span className="platform-alert-symbol">
-              {symbol}
-            </span>
-          ) : null}
+              <div className="platform-alert-message">
+                {alert.symbol ? (
+                  <span className="platform-alert-symbol">
+                    {alert.symbol}
+                  </span>
+                ) : null}
 
-          <span>{message}</span>
+                <span>
+                  {alert.message}
+                </span>
 
-          {price !== null &&
-          price !== undefined ? (
-            <span className="platform-alert-price">
-              السعر: {price}
-            </span>
-          ) : null}
-        </div>
-      </div>
+                {alert.price !==
+                  null &&
+                alert.price !==
+                  undefined ? (
+                  <span className="platform-alert-price">
+                    السعر:{" "}
+                    {alert.price}
+                  </span>
+                ) : null}
+              </div>
+            </div>
 
-      <div className="platform-alert-actions">
-        <Link
-          href={href}
-          className="platform-alert-link"
-        >
-          {hrefLabel}
-        </Link>
+            <div className="platform-alert-actions">
+              <Link
+                href={href}
+                className="platform-alert-link"
+              >
+                {hrefLabel}
+              </Link>
 
-        <button
-          type="button"
-          className="platform-alert-close"
-          onClick={dismiss}
-          aria-label="إغلاق التنبيه"
-          title="إغلاق التنبيه"
-        >
-          ×
-        </button>
-      </div>
+              <button
+                type="button"
+                className="platform-alert-close"
+                onClick={() =>
+                  dismissAlert(
+                    alert.id
+                  )
+                }
+                aria-label="إغلاق التنبيه"
+                title="إغلاق التنبيه"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        )
+      )}
 
       <style jsx>{`
+        .platform-alert-stack {
+          display: grid;
+          gap: 9px;
+        }
+
         .platform-alert-banner {
           display: grid;
           grid-template-columns:
@@ -107,7 +354,9 @@ export function DashboardAlert({
           padding: 12px 14px;
           box-sizing: border-box;
           border-radius: 14px;
-          border: 1px solid rgba(255, 92, 92, .55);
+          border:
+            1px solid
+            rgba(255, 92, 92, .55);
           background:
             linear-gradient(
               90deg,
@@ -115,8 +364,27 @@ export function DashboardAlert({
               rgba(48, 17, 21, .96)
             );
           box-shadow:
-            0 12px 28px rgba(0,0,0,.20),
-            inset 0 0 22px rgba(255,75,75,.035);
+            0 12px 28px
+              rgba(0,0,0,.20),
+            inset 0 0 22px
+              rgba(255,75,75,.035);
+          animation:
+            platformAlertIn
+            .24s ease-out;
+        }
+
+        @keyframes platformAlertIn {
+          from {
+            opacity: 0;
+            transform:
+              translateY(-6px);
+          }
+
+          to {
+            opacity: 1;
+            transform:
+              translateY(0);
+          }
         }
 
         .platform-alert-icon {
@@ -146,8 +414,11 @@ export function DashboardAlert({
           padding: 3px 7px;
           border-radius: 999px;
           color: #ffd9dc;
-          background: rgba(255,255,255,.06);
-          border: 1px solid rgba(255,255,255,.10);
+          background:
+            rgba(255,255,255,.06);
+          border:
+            1px solid
+            rgba(255,255,255,.10);
           font-size: 10px;
           font-weight: 900;
         }
@@ -188,8 +459,11 @@ export function DashboardAlert({
           white-space: nowrap;
           padding: 7px 10px;
           border-radius: 8px;
-          border: 1px solid rgba(244,211,94,.30);
-          background: rgba(216,170,25,.065);
+          border:
+            1px solid
+            rgba(244,211,94,.30);
+          background:
+            rgba(216,170,25,.065);
           transition:
             background .18s ease,
             border-color .18s ease,
@@ -197,9 +471,12 @@ export function DashboardAlert({
         }
 
         .platform-alert-link:hover {
-          background: rgba(216,170,25,.13);
-          border-color: rgba(244,211,94,.62);
-          transform: translateY(-1px);
+          background:
+            rgba(216,170,25,.13);
+          border-color:
+            rgba(244,211,94,.62);
+          transform:
+            translateY(-1px);
         }
 
         .platform-alert-close {
@@ -209,8 +486,11 @@ export function DashboardAlert({
           align-items: center;
           justify-content: center;
           border-radius: 9px;
-          border: 1px solid rgba(255,130,137,.36);
-          background: rgba(255,255,255,.04);
+          border:
+            1px solid
+            rgba(255,130,137,.36);
+          background:
+            rgba(255,255,255,.04);
           color: #ffb0b5;
           font-size: 22px;
           line-height: 1;
@@ -222,12 +502,14 @@ export function DashboardAlert({
         }
 
         .platform-alert-close:hover {
-          background: rgba(255,100,110,.12);
+          background:
+            rgba(255,100,110,.12);
           color: #fff;
         }
 
         .platform-alert-close:active {
-          transform: scale(.94);
+          transform:
+            scale(.94);
         }
 
         @media (max-width: 700px) {
@@ -240,7 +522,8 @@ export function DashboardAlert({
           .platform-alert-actions {
             grid-column: 1 / -1;
             width: 100%;
-            justify-content: space-between;
+            justify-content:
+              space-between;
           }
         }
       `}</style>
