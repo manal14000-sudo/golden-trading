@@ -143,7 +143,7 @@ const traineeItems: NavItem[] = [
   },
   {
     key: "trainee-watchlist",
-    href: "/dashboard#watchlist",
+    href: "/dashboard/watchlist",
     icon: "👀",
     label: "قائمة المراقبة",
   },
@@ -442,6 +442,14 @@ export function AppShell({
 
     if (pathname === "/dashboard") {
       setActiveItem("trainee-home");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/watchlist" ||
+      pathname.startsWith("/dashboard/watchlist/")
+    ) {
+      setActiveItem("trainee-watchlist");
       return;
     }
 
