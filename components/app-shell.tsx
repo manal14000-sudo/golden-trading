@@ -203,7 +203,7 @@ const traineeItems: NavItem[] = [
   },
   {
     key: "trainee-attachments",
-    href: "/dashboard#attachments",
+    href: "/dashboard/attachments",
     icon: "🧰",
     label: "الأدوات المساعدة",
   },
@@ -491,6 +491,14 @@ export function AppShell({
       pathname.startsWith("/dashboard/sharia-filter/")
     ) {
       setActiveItem("trainee-sharia");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/attachments" ||
+      pathname.startsWith("/dashboard/attachments/")
+    ) {
+      setActiveItem("trainee-attachments");
       return;
     }
 
