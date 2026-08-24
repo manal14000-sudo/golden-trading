@@ -631,6 +631,7 @@ async function publishTradeStatusToPlatform(
   supabase: Awaited<
     ReturnType<typeof createClient>
   >,
+  createdBy: string,
   trade: PlatformTradeAlert,
   status: string
 ) {
@@ -666,6 +667,8 @@ async function publishTradeStatusToPlatform(
         true,
       publish_to_telegram:
         false,
+      created_by:
+        createdBy,
       published_at:
         new Date().toISOString(),
     });
@@ -1223,6 +1226,7 @@ export async function updateTrade(
   ) {
     await publishTradeStatusToPlatform(
       supabase,
+      user.id,
       {
         ...existingTrade,
         ...updatePayload,
@@ -1251,6 +1255,7 @@ export async function updateTradeStatus(
 ) {
   const {
     supabase,
+    user,
   } = await checkAdmin();
 
   const tradeId = String(
@@ -1370,6 +1375,7 @@ export async function updateTradeStatus(
   ) {
     await publishTradeStatusToPlatform(
       supabase,
+      user.id,
       {
         ...trade,
         status,
