@@ -1994,6 +1994,64 @@ export function AcademyAdminManager({
           </div>
 
           <div className="academy-card">
+            <h2>🎓 الدورات والمستويات</h2>
+            <p className="academy-card-lead">
+              أي دورة أو مستوى تحفظينه سيظهر هنا مباشرة.
+            </p>
+
+            {initialCourses.length === 0 ? (
+              <div className="academy-empty">
+                لا توجد دورات أو مستويات حتى الآن.
+              </div>
+            ) : (
+              <div className="academy-library-grid">
+                {initialCourses.map((course) => (
+                  <article
+                    className="academy-topic-card"
+                    key={course.id}
+                  >
+                    <div className="academy-topic-top">
+                      <div>
+                        <h4>{course.title}</h4>
+                        <p>
+                          {course.description ||
+                            "بدون وصف."}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="academy-badges">
+                      <span className="academy-badge">
+                        {course.course_type === "level"
+                          ? "مستوى"
+                          : course.course_type === "path"
+                          ? "مسار"
+                          : "دورة تدريبية"}
+                      </span>
+
+                      <span
+                        className={`academy-badge ${
+                          course.status === "published"
+                            ? "green"
+                            : "muted"
+                        }`}
+                      >
+                        {statusLabel(course.status)}
+                      </span>
+
+                      <span className="academy-badge">
+                        {course.access_type === "locked"
+                          ? "🔒 مقفل بصلاحية"
+                          : "🔓 مفتوح"}
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="academy-card">
             <h2>📚 مكتبة الأكاديمية</h2>
             <p className="academy-card-lead">
               كل بطاقة تمثل موضوعًا واحدًا،
