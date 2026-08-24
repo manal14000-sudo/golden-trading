@@ -137,7 +137,7 @@ const traineeItems: NavItem[] = [
   },
   {
     key: "trainee-trading",
-    href: "/dashboard#trading",
+    href: "/dashboard/trading",
     icon: "📈",
     label: "التداول",
   },
@@ -442,6 +442,14 @@ export function AppShell({
 
     if (pathname === "/dashboard") {
       setActiveItem("trainee-home");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/trading" ||
+      pathname.startsWith("/dashboard/trading/")
+    ) {
+      setActiveItem("trainee-trading");
       return;
     }
 
