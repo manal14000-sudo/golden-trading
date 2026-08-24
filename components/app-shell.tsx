@@ -161,7 +161,7 @@ const traineeItems: NavItem[] = [
   },
   {
     key: "trainee-insights",
-    href: "/dashboard#insights",
+    href: "/dashboard/lights",
     icon: "✨",
     label: "الإضاءات",
   },
@@ -442,6 +442,14 @@ export function AppShell({
 
     if (pathname === "/dashboard") {
       setActiveItem("trainee-home");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/lights" ||
+      pathname.startsWith("/dashboard/lights/")
+    ) {
+      setActiveItem("trainee-insights");
       return;
     }
 
