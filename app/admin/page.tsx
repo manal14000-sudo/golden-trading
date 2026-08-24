@@ -229,31 +229,48 @@ export default async function AdminPage() {
     switch (status) {
       case "waiting":
         return "قائمة المراقبة";
-
       case "entered":
         return "تم الدخول";
-
       case "open":
         return "مفتوحة";
-
       case "target1":
         return "تحقق الهدف الأول";
-
       case "target2":
         return "تحقق الهدف الثاني";
-
       case "target3":
         return "تحقق الهدف الثالث";
-
       case "stopped":
         return "وقف خسارة";
-
       case "closed":
         return "مغلقة";
-
       default:
         return status || "-";
     }
+  }
+
+  function statusClass(
+    status: string | null
+  ) {
+    if (
+      status === "target1" ||
+      status === "target2" ||
+      status === "target3"
+    ) {
+      return "success";
+    }
+
+    if (status === "stopped") {
+      return "danger";
+    }
+
+    if (
+      status === "entered" ||
+      status === "open"
+    ) {
+      return "active";
+    }
+
+    return "neutral";
   }
 
   const activeTrades =
@@ -355,6 +372,8 @@ export default async function AdminPage() {
             display: grid;
             gap: 18px;
             padding: 24px;
+            width: 100%;
+            box-sizing: border-box;
           }
 
           .admin-header {
@@ -369,18 +388,14 @@ export default async function AdminPage() {
             margin: 0;
             color: #f4d35e;
             font-size:
-              clamp(
-                30px,
-                3vw,
-                40px
-              );
+              clamp(30px, 3vw, 40px);
             font-weight: 1000;
           }
 
           .admin-header p {
             margin: 7px 0 0;
-            color: #aeb3bc;
-            font-size: 14px;
+            color: #b9bdc5;
+            font-size: 15px;
             line-height: 1.8;
           }
 
@@ -399,7 +414,7 @@ export default async function AdminPage() {
               );
             border:
               1px solid #2a6943;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 1000;
           }
 
@@ -417,37 +432,40 @@ export default async function AdminPage() {
             display: grid;
             grid-template-columns:
               repeat(
-                auto-fit,
-                minmax(165px, 1fr)
+                5,
+                minmax(0, 1fr)
               );
             gap: 12px;
           }
 
           .admin-stat {
-            min-height: 105px;
-            padding: 16px;
+            min-height: 118px;
+            padding: 17px 18px;
             box-sizing: border-box;
-            border-radius: 15px;
+            border-radius: 16px;
             border:
               1px solid
-              rgba(216,170,25,.18);
+              rgba(216,170,25,.20);
             background:
               radial-gradient(
                 circle at 85% 10%,
-                rgba(216,170,25,.07),
-                transparent 35%
+                rgba(216,170,25,.075),
+                transparent 36%
               ),
               linear-gradient(
                 180deg,
                 #17191f,
                 #101217
               );
+            box-shadow:
+              0 10px 25px
+              rgba(0,0,0,.16);
           }
 
           .admin-stat span {
             display: block;
-            color: #aab0b9;
-            font-size: 12px;
+            color: #c5c9d0;
+            font-size: 14px;
             font-weight: 900;
             margin-bottom: 10px;
           }
@@ -455,26 +473,24 @@ export default async function AdminPage() {
           .admin-stat strong {
             display: block;
             color: #f4d35e;
-            font-size: 27px;
+            font-size: 29px;
             line-height: 1.1;
             font-weight: 1000;
           }
 
           .admin-stat small {
             display: block;
-            margin-top: 6px;
-            color: #777d86;
-            font-size: 10px;
+            margin-top: 7px;
+            color: #d8dbe0;
+            font-size: 12px;
+            font-weight: 800;
           }
 
           .admin-stat.green strong {
             color: #69e58c;
           }
 
-          .admin-stat.red strong {
-            color: #ff6f7b;
-          }
-
+          .admin-stat.red strong,
           .admin-stat.market-negative strong {
             color: #ff6f7b;
           }
@@ -485,8 +501,8 @@ export default async function AdminPage() {
 
           .admin-market-updated {
             margin-top: 7px;
-            color: #8e949e;
-            font-size: 9px;
+            color: #a7acb5;
+            font-size: 10px;
             line-height: 1.5;
           }
 
@@ -501,7 +517,7 @@ export default async function AdminPage() {
           }
 
           .admin-quick-link {
-            min-height: 52px;
+            min-height: 54px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -511,12 +527,12 @@ export default async function AdminPage() {
             border-radius: 12px;
             border:
               1px solid
-              rgba(216,170,25,.26);
+              rgba(216,170,25,.28);
             background:
-              rgba(216,170,25,.055);
+              rgba(216,170,25,.06);
             color: #f4d35e;
             text-decoration: none;
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 1000;
             transition:
               transform .14s ease,
@@ -528,9 +544,9 @@ export default async function AdminPage() {
             transform:
               translateY(-1px);
             background:
-              rgba(216,170,25,.11);
+              rgba(216,170,25,.12);
             border-color:
-              rgba(244,211,94,.62);
+              rgba(244,211,94,.65);
           }
 
           .admin-summary-grid {
@@ -548,7 +564,7 @@ export default async function AdminPage() {
             border-radius: 17px;
             border:
               1px solid
-              rgba(216,170,25,.18);
+              rgba(216,170,25,.20);
             background:
               radial-gradient(
                 circle at 88% 8%,
@@ -566,13 +582,13 @@ export default async function AdminPage() {
           }
 
           .admin-summary-card {
-            min-height: 220px;
-            padding: 17px;
+            min-height: 232px;
+            padding: 18px;
           }
 
           .admin-summary-card.latest {
             border-color:
-              rgba(244,211,94,.48);
+              rgba(244,211,94,.55);
           }
 
           .admin-summary-head {
@@ -585,20 +601,20 @@ export default async function AdminPage() {
             padding-bottom: 9px;
             border-bottom:
               1px solid
-              rgba(255,255,255,.045);
+              rgba(255,255,255,.055);
           }
 
           .admin-summary-head h3 {
             margin: 0;
             color: #f4d35e;
-            font-size: 17px;
+            font-size: 19px;
             font-weight: 1000;
           }
 
           .admin-view-all {
             color: #f4d35e;
             text-decoration: none;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 1000;
             padding: 5px 8px;
             border-radius: 8px;
@@ -615,7 +631,7 @@ export default async function AdminPage() {
             justify-content:
               space-between;
             gap: 12px;
-            padding: 12px 3px;
+            padding: 13px 3px;
             border-bottom:
               1px solid #272a30;
           }
@@ -625,54 +641,61 @@ export default async function AdminPage() {
           }
 
           .admin-mini-symbol {
-            color: #f7f8fa;
-            font-size: 14px;
+            color: #ffffff;
+            font-size: 16px;
             font-weight: 1000;
+            letter-spacing: .2px;
           }
 
           .admin-mini-value {
-            color: #d9dce2;
-            font-size: 11px;
-            font-weight: 800;
+            color: #eef0f3;
+            font-size: 13px;
+            font-weight: 900;
             text-align: left;
+            line-height: 1.5;
           }
 
           .admin-empty {
-            color: #8e949e;
-            font-size: 12px;
+            color: #b2b6be;
+            font-size: 13px;
             padding: 20px 0;
             text-align: center;
           }
 
           .admin-latest-symbol {
             color: #69e58c;
-            font-size: 23px;
+            font-size: 25px;
             font-weight: 1000;
             margin-top: 9px;
           }
 
           .admin-latest-status {
             margin-top: 11px;
-            color: #e6e8ec;
-            font-weight: 900;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 1000;
           }
 
           .admin-latest-note {
             margin-top: 13px;
-            padding: 10px 11px;
+            padding: 11px 12px;
             border-radius: 10px;
             background:
               rgba(216,170,25,.08);
-            color: #e0c976;
+            color: #eed98a;
             border:
               1px solid
               rgba(216,170,25,.20);
-            font-size: 11px;
+            font-size: 13px;
+            font-weight: 800;
             line-height: 1.7;
           }
 
           .admin-open-card {
-            padding: 17px;
+            padding: 18px;
+          }
+
+          .admin-open-table-wrap {
             overflow-x: auto;
           }
 
@@ -685,20 +708,126 @@ export default async function AdminPage() {
 
           .admin-open-table th,
           .admin-open-table td {
-            padding: 11px 9px;
+            padding: 12px 10px;
             text-align: right;
             border-bottom:
               1px solid #292c31;
-            font-size: 12px;
+            font-size: 13px;
           }
 
           .admin-open-table th {
-            color: #b8bbc2;
-            font-weight: 900;
+            color: #d7dae0;
+            font-weight: 1000;
           }
 
           .admin-open-table td {
-            color: #e8eaed;
+            color: #ffffff;
+            font-weight: 850;
+          }
+
+          .admin-open-table td strong {
+            color: #ffffff;
+            font-size: 14px;
+          }
+
+          .admin-mobile-trades {
+            display: none;
+          }
+
+          .admin-mobile-trade {
+            padding: 14px 0;
+            border-bottom:
+              1px solid #292c31;
+          }
+
+          .admin-mobile-trade:last-child {
+            border-bottom: 0;
+          }
+
+          .admin-mobile-trade-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 11px;
+          }
+
+          .admin-mobile-trade-symbol {
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 1000;
+          }
+
+          .admin-status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 1000;
+            border:
+              1px solid #3a3f47;
+            color: #dfe3e9;
+            background: #171a20;
+          }
+
+          .admin-status-badge.success {
+            color: #84e9a8;
+            border-color: #2d6943;
+            background: #12351f;
+          }
+
+          .admin-status-badge.danger {
+            color: #ff9ca3;
+            border-color: #6a3438;
+            background: #351619;
+          }
+
+          .admin-status-badge.active {
+            color: #ffe07a;
+            border-color: #77611d;
+            background: #34290d;
+          }
+
+          .admin-mobile-trade-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(
+                2,
+                minmax(0, 1fr)
+              );
+            gap: 9px;
+          }
+
+          .admin-mobile-field {
+            padding: 9px 10px;
+            border-radius: 9px;
+            background: #0c0e12;
+            border:
+              1px solid #292d34;
+          }
+
+          .admin-mobile-field span {
+            display: block;
+            color: #9da3ad;
+            font-size: 10px;
+            margin-bottom: 4px;
+          }
+
+          .admin-mobile-field strong {
+            color: #ffffff;
+            font-size: 13px;
+            line-height: 1.5;
+          }
+
+          @media (max-width: 1200px) {
+            .admin-stats {
+              grid-template-columns:
+                repeat(
+                  3,
+                  minmax(0, 1fr)
+                );
+            }
           }
 
           @media (max-width: 980px) {
@@ -726,17 +855,29 @@ export default async function AdminPage() {
             }
 
             .admin-stat {
-              min-height: 96px;
-              padding: 13px;
+              min-height: 102px;
+              padding: 14px;
             }
 
             .admin-stat strong {
-              font-size: 23px;
+              font-size: 24px;
+            }
+
+            .admin-open-table-wrap {
+              display: none;
+            }
+
+            .admin-mobile-trades {
+              display: block;
             }
           }
 
           @media (max-width: 440px) {
             .admin-stats {
+              grid-template-columns: 1fr;
+            }
+
+            .admin-mobile-trade-grid {
               grid-template-columns: 1fr;
             }
           }
@@ -820,7 +961,7 @@ export default async function AdminPage() {
 
           <div className="admin-stat red">
             <span>
-              وقف خسارة
+              صفقات خاسرة
             </span>
 
             <strong>
@@ -828,13 +969,13 @@ export default async function AdminPage() {
             </strong>
 
             <small>
-              صفقات موقوفة
+              مغلقة بوقف خسارة
             </small>
           </div>
 
           <div className="admin-stat">
             <span>
-              صفقات مفتوحة
+              صفقات قائمة
             </span>
 
             <strong>
@@ -842,7 +983,7 @@ export default async function AdminPage() {
             </strong>
 
             <small>
-              قيد المتابعة
+              لا تزال مفتوحة
             </small>
           </div>
 
@@ -856,7 +997,7 @@ export default async function AdminPage() {
             </strong>
 
             <small>
-              للصفقات المحسوبة
+              للصفقات المغلقة
             </small>
           </div>
         </div>
@@ -977,7 +1118,7 @@ export default async function AdminPage() {
           <div className="admin-summary-card latest">
             <div className="admin-summary-head">
               <h3>
-                🕘 آخر تحديث صفقة
+                🕘 آخر تحديث
               </h3>
             </div>
 
@@ -1022,7 +1163,7 @@ export default async function AdminPage() {
               className="admin-view-all"
               href="/admin/manage-trades"
             >
-              إدارة الصفقات
+              عرض الكل
             </Link>
           </div>
 
@@ -1032,84 +1173,174 @@ export default async function AdminPage() {
               حاليًا.
             </div>
           ) : (
-            <table className="admin-open-table">
-              <thead>
-                <tr>
-                  <th>
-                    الشركة / النوع
-                  </th>
+            <>
+              <div className="admin-open-table-wrap">
+                <table className="admin-open-table">
+                  <thead>
+                    <tr>
+                      <th>
+                        الشركة / النوع
+                      </th>
 
-                  <th>
-                    الدخول
-                  </th>
+                      <th>
+                        الدخول
+                      </th>
 
-                  <th>
-                    الوقف
-                  </th>
+                      <th>
+                        الوقف
+                      </th>
 
-                  <th>
-                    الأهداف
-                  </th>
+                      <th>
+                        الأهداف
+                      </th>
 
-                  <th>
-                    الحالة
-                  </th>
-                </tr>
-              </thead>
+                      <th>
+                        الحالة
+                      </th>
+                    </tr>
+                  </thead>
 
-              <tbody>
+                  <tbody>
+                    {openPreview.map(
+                      (trade) => (
+                        <tr key={trade.id}>
+                          <td>
+                            <strong>
+                              {
+                                trade.symbol
+                              }
+
+                              {trade.option_type
+                                ? ` - ${trade.option_type.toUpperCase()}`
+                                : ""}
+                            </strong>
+                          </td>
+
+                          <td>
+                            {trade.entry_price ??
+                              "—"}
+                          </td>
+
+                          <td>
+                            {trade.stop_loss ??
+                              "—"}
+                          </td>
+
+                          <td>
+                            {[
+                              trade.target_1,
+                              trade.target_2,
+                              trade.target_3,
+                            ]
+                              .filter(
+                                (value) =>
+                                  value !==
+                                    null &&
+                                  value !==
+                                    undefined
+                              )
+                              .join(" | ") ||
+                              "—"}
+                          </td>
+
+                          <td>
+                            {statusLabel(
+                              trade.status
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="admin-mobile-trades">
                 {openPreview.map(
                   (trade) => (
-                    <tr key={trade.id}>
-                      <td>
-                        <strong>
-                          {
-                            trade.symbol
-                          }
-
+                    <div
+                      key={trade.id}
+                      className="admin-mobile-trade"
+                    >
+                      <div className="admin-mobile-trade-head">
+                        <div className="admin-mobile-trade-symbol">
+                          {trade.symbol}
                           {trade.option_type
                             ? ` - ${trade.option_type.toUpperCase()}`
                             : ""}
-                        </strong>
-                      </td>
+                        </div>
 
-                      <td>
-                        {trade.entry_price ??
-                          "—"}
-                      </td>
+                        <span
+                          className={`admin-status-badge ${statusClass(
+                            trade.status
+                          )}`}
+                        >
+                          {statusLabel(
+                            trade.status
+                          )}
+                        </span>
+                      </div>
 
-                      <td>
-                        {trade.stop_loss ??
-                          "—"}
-                      </td>
+                      <div className="admin-mobile-trade-grid">
+                        <div className="admin-mobile-field">
+                          <span>
+                            الدخول
+                          </span>
+                          <strong>
+                            {trade.entry_price ??
+                              "—"}
+                          </strong>
+                        </div>
 
-                      <td>
-                        {[
-                          trade.target_1,
-                          trade.target_2,
-                          trade.target_3,
-                        ]
-                          .filter(
-                            (value) =>
-                              value !==
-                                null &&
-                              value !==
-                                undefined
-                          )
-                          .join(" | ") ||
-                          "—"}
-                      </td>
+                        <div className="admin-mobile-field">
+                          <span>
+                            الوقف
+                          </span>
+                          <strong>
+                            {trade.stop_loss ??
+                              "—"}
+                          </strong>
+                        </div>
 
-                      <td>
-                        {statusLabel(
-                          trade.status
-                        )}
-                      </td>
-                    </tr>
+                        <div className="admin-mobile-field">
+                          <span>
+                            الأهداف
+                          </span>
+                          <strong>
+                            {[
+                              trade.target_1,
+                              trade.target_2,
+                              trade.target_3,
+                            ]
+                              .filter(
+                                (value) =>
+                                  value !==
+                                    null &&
+                                  value !==
+                                    undefined
+                              )
+                              .join(" | ") ||
+                              "—"}
+                          </strong>
+                        </div>
+
+                        <div className="admin-mobile-field">
+                          <span>
+                            النوع
+                          </span>
+                          <strong>
+                            {trade.asset_type ===
+                            "option"
+                              ? "أوبشن"
+                              : "سهم"}
+                          </strong>
+                        </div>
+                      </div>
+                    </div>
                   )
                 )}
-              </tbody>
-            </table>
+              </div>
+            </>
           )}
         </div>
       </section>
