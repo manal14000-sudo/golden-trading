@@ -68,7 +68,7 @@ const adminItems: NavItem[] = [
   },
   {
     key: "admin-academy",
-    href: "/admin#academy",
+    href: "/admin/academy",
     icon: "▣",
     label: "إدارة الأكاديمية",
   },
@@ -373,6 +373,14 @@ export function AppShell({
       pathname.startsWith("/admin/tradingview-tools/")
     ) {
       setActiveItem("admin-tradingview");
+      return;
+    }
+
+    if (
+      pathname === "/admin/academy" ||
+      pathname.startsWith("/admin/academy/")
+    ) {
+      setActiveItem("admin-academy");
       return;
     }
 
