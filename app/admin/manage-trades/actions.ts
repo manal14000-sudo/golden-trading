@@ -522,6 +522,163 @@ async function sendStatusTelegram(
   );
 }
 
+type PlatformTradeAlert = {
+  symbol: string;
+  entry_price?: number | null;
+  target_1?: number | null;
+  target_2?: number | null;
+  target_3?: number | null;
+  stop_loss?: number | null;
+};
+
+function platformAlertPayload(
+  trade: PlatformTradeAlert,
+  status: string
+) {
+  const symbol = trade.symbol;
+
+  switch (status) {
+    case "entered":
+      return {
+        alert_type: "entry",
+        title: `تم الدخول — ${symbol}`,
+        message:
+          trade.entry_price !== null &&
+          trade.entry_price !== undefined
+            ? `تم الدخول على ${symbol} عند ${trade.entry_price}`
+            : `تم الدخول على ${symbol}`,
+        price:
+          trade.entry_price ?? null,
+      };
+
+    case "open":
+      return {
+        alert_type: "custom",
+        title: `الصفقة مفتوحة — ${symbol}`,
+        message:
+          `تم تحديث حالة صفقة ${symbol} إلى مفتوحة.`,
+        price:
+          trade.entry_price ?? null,
+      };
+
+    case "target1":
+      return {
+        alert_type: "target1",
+        title: `تحقق الهدف الأول — ${symbol}`,
+        message:
+          trade.target_1 !== null &&
+          trade.target_1 !== undefined
+            ? `تحقق الهدف الأول لـ ${symbol} عند ${trade.target_1}`
+            : `تحقق الهدف الأول لـ ${symbol}`,
+        price:
+          trade.target_1 ?? null,
+      };
+
+    case "target2":
+      return {
+        alert_type: "target2",
+        title: `تحقق الهدف الثاني — ${symbol}`,
+        message:
+          trade.target_2 !== null &&
+          trade.target_2 !== undefined
+            ? `تحقق الهدف الثاني لـ ${symbol} عند ${trade.target_2}`
+            : `تحقق الهدف الثاني لـ ${symbol}`,
+        price:
+          trade.target_2 ?? null,
+      };
+
+    case "target3":
+      return {
+        alert_type: "target3",
+        title: `تحقق الهدف الثالث — ${symbol}`,
+        message:
+          trade.target_3 !== null &&
+          trade.target_3 !== undefined
+            ? `تحقق الهدف الثالث لـ ${symbol} عند ${trade.target_3}`
+            : `تحقق الهدف الثالث لـ ${symbol}`,
+        price:
+          trade.target_3 ?? null,
+      };
+
+    case "stopped":
+      return {
+        alert_type: "stop_loss",
+        title: `وقف خسارة — ${symbol}`,
+        message:
+          trade.stop_loss !== null &&
+          trade.stop_loss !== undefined
+            ? `تم إغلاق صفقة ${symbol} على وقف الخسارة عند ${trade.stop_loss}`
+            : `تم إغلاق صفقة ${symbol} على وقف الخسارة.`,
+        price:
+          trade.stop_loss ?? null,
+      };
+
+    case "closed":
+      return {
+        alert_type: "exit",
+        title: `تم إغلاق الصفقة — ${symbol}`,
+        message:
+          `تم إنهاء تحديثات صفقة ${symbol}.`,
+        price: null,
+      };
+
+    default:
+      return null;
+  }
+}
+
+async function publishTradeStatusToPlatform(
+  supabase: Awaited<
+    ReturnType<typeof createClient>
+  >,
+  trade: PlatformTradeAlert,
+  status: string
+) {
+  const payload =
+    platformAlertPayload(
+      trade,
+      status
+    );
+
+  if (!payload) {
+    return;
+  }
+
+  const {
+    error,
+  } = await supabase
+    .from("alerts")
+    .insert({
+      symbol: trade.symbol,
+      alert_type:
+        payload.alert_type,
+      title:
+        payload.title,
+      message:
+        payload.message,
+      price:
+        payload.price,
+      status:
+        "published",
+      source:
+        "trade",
+      publish_to_platform:
+        true,
+      publish_to_telegram:
+        false,
+      published_at:
+        new Date().toISOString(),
+    });
+
+  if (error) {
+    console.error(
+      "PLATFORM TRADE ALERT ERROR:",
+      error
+    );
+  }
+}
+
+
 export async function createTrade(
   formData: FormData
 ) {
@@ -816,6 +973,7 @@ export async function updateTrade(
       contract_image_path,
       expected_success_rate,
       expected_profit,
+      send_to_site,
       send_to_telegram
     `)
     .eq("id", tradeId)
@@ -1058,6 +1216,21 @@ export async function updateTrade(
     );
   }
 
+  if (
+    updatePayload.send_to_site &&
+    newStatus !==
+      existingTrade.status
+  ) {
+    await publishTradeStatusToPlatform(
+      supabase,
+      {
+        ...existingTrade,
+        ...updatePayload,
+      },
+      newStatus
+    );
+  }
+
   revalidatePath(
     "/admin/manage-trades"
   );
@@ -1067,6 +1240,9 @@ export async function updateTrade(
   );
   revalidatePath(
     "/dashboard/trading"
+  );
+  revalidatePath(
+    "/dashboard/alerts"
   );
 }
 
@@ -1136,6 +1312,7 @@ export async function updateTradeStatus(
       contract_image_path,
       expected_success_rate,
       expected_profit,
+      send_to_site,
       send_to_telegram
     `)
     .eq("id", tradeId)
@@ -1188,6 +1365,19 @@ export async function updateTradeStatus(
     );
   }
 
+  if (
+    trade.send_to_site
+  ) {
+    await publishTradeStatusToPlatform(
+      supabase,
+      {
+        ...trade,
+        status,
+      },
+      status
+    );
+  }
+
   revalidatePath(
     "/admin/manage-trades"
   );
@@ -1197,6 +1387,9 @@ export async function updateTradeStatus(
   );
   revalidatePath(
     "/dashboard/trading"
+  );
+  revalidatePath(
+    "/dashboard/alerts"
   );
 }
 
