@@ -179,6 +179,10 @@ export function AttachmentsTools() {
       <style>{`
         .attachments-tools {
           width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
+          overflow: hidden;
           direction: rtl;
         }
 
@@ -186,6 +190,10 @@ export function AttachmentsTools() {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 14px;
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
         }
 
         .attachment-tool-card {
@@ -193,7 +201,11 @@ export function AttachmentsTools() {
           border-radius: 16px;
           background: linear-gradient(180deg, #14161b, #0e1014);
           padding: 17px;
+          width: 100%;
+          max-width: 100%;
           min-width: 0;
+          box-sizing: border-box;
+          overflow: hidden;
           box-shadow: 0 10px 28px rgba(0,0,0,.16);
         }
 
@@ -201,9 +213,14 @@ export function AttachmentsTools() {
           display: flex;
           align-items: flex-start;
           gap: 11px;
+          min-width: 0;
           padding-bottom: 13px;
           margin-bottom: 13px;
           border-bottom: 1px solid rgba(255,255,255,.06);
+        }
+
+        .attachment-tool-head > div {
+          min-width: 0;
         }
 
         .attachment-tool-icon {
@@ -235,11 +252,17 @@ export function AttachmentsTools() {
         .attachment-tool-body {
           display: grid;
           gap: 10px;
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
         }
 
         .attachment-field {
           display: grid;
           gap: 6px;
+          min-width: 0;
+          max-width: 100%;
           color: #d7dae0;
           font-size: 12px;
           font-weight: 700;
@@ -266,20 +289,32 @@ export function AttachmentsTools() {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 9px;
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
         }
 
         .currency-converter {
           display: grid;
           gap: 10px;
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
         }
 
         .currency-direction {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 8px;
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
         }
 
         .currency-direction-btn {
+          min-width: 0;
+          max-width: 100%;
           min-height: 42px;
           padding: 8px 10px;
           border-radius: 10px;
@@ -323,6 +358,10 @@ export function AttachmentsTools() {
         }
 
         .currency-main-box {
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
           padding: 12px;
           border-radius: 12px;
           border: 1px solid rgba(216,170,25,.16);
@@ -335,6 +374,10 @@ export function AttachmentsTools() {
         }
 
         .currency-output-box {
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
           min-height: 76px;
           padding: 13px 14px;
           border-radius: 12px;
@@ -358,20 +401,30 @@ export function AttachmentsTools() {
         }
 
         .currency-output-value {
+          min-width: 0;
+          max-width: 100%;
           color: #8ff0aa;
-          font-size: 22px;
+          font-size: clamp(17px, 2.1vw, 22px);
           direction: ltr;
           text-align: left;
+          overflow-wrap: anywhere;
+          word-break: break-word;
         }
 
-        @media (max-width: 430px) {
+        @media (max-width: 520px) {
           .currency-direction {
             grid-template-columns: 1fr;
           }
 
-          .currency-output-box {
+          .currency-output-box,
+          .currency-rate {
             align-items: flex-start;
             flex-direction: column;
+          }
+
+          .currency-output-value {
+            width: 100%;
+            text-align: right;
           }
         }
 
@@ -424,7 +477,11 @@ export function AttachmentsTools() {
           display: flex;
           align-items: center;
           gap: 8px;
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
           min-height: 46px;
+          box-sizing: border-box;
           padding: 0 11px;
           border-radius: 10px;
           border: 1px solid #3c3f46;
@@ -487,6 +544,10 @@ export function AttachmentsTools() {
           align-items: center;
           justify-content: space-between;
           gap: 10px;
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
           padding: 10px 11px;
           border-radius: 10px;
           background: rgba(105,229,140,.045);
@@ -499,9 +560,12 @@ export function AttachmentsTools() {
         }
 
         .currency-rate strong {
+          min-width: 0;
+          max-width: 100%;
           color: #8ff0aa;
           font-size: 12px;
           direction: ltr;
+          overflow-wrap: anywhere;
         }
 
         .attachment-result {
