@@ -449,6 +449,12 @@ async function sendStatusTelegram(
       )}`;
       break;
 
+    case "waiting":
+      title = `👀 <b>للمراقبة — ${symbol}</b>`;
+      detail =
+        "الصفقة حاليًا تحت المراقبة. انتظري تأكيد الدخول أو التحديث القادم قبل اتخاذ أي إجراء.";
+      break;
+
     case "open":
       title = `🚀 <b>الصفقة مفتوحة — ${symbol}</b>`;
       detail =
@@ -458,7 +464,7 @@ async function sendStatusTelegram(
     case "average_adjustment":
       title = `⚖️ <b>تعديل المتوسط — ${symbol}</b>`;
       detail =
-        "تم تحديث الصفقة إلى حالة تعديل المتوسط.";
+        "يمكن شراء عقد جديد أو سهم جديد لتعديل متوسط سعر الدخول، وفق خطة الصفقة وإدارة المخاطر.";
       break;
 
     case "target1":
@@ -573,10 +579,17 @@ function platformAlertPayload(
         alert_type: "average_adjustment",
         title: `تعديل المتوسط — ${symbol}`,
         message:
-          trade.entry_price !== null &&
-          trade.entry_price !== undefined
-            ? `تعديل متوسط صفقة ${symbol}. السعر المسجل حاليًا ${trade.entry_price}`
-            : `تم تحديث صفقة ${symbol} إلى تعديل المتوسط.`,
+          "يمكن شراء عقد جديد أو سهم جديد لتعديل متوسط سعر الدخول، وفق خطة الصفقة وإدارة المخاطر.",
+        price:
+          trade.entry_price ?? null,
+      };
+
+    case "waiting":
+      return {
+        alert_type: "custom",
+        title: `للمراقبة — ${symbol}`,
+        message:
+          "الصفقة حاليًا تحت المراقبة. انتظري تأكيد الدخول أو التحديث القادم قبل اتخاذ أي إجراء.",
         price:
           trade.entry_price ?? null,
       };
