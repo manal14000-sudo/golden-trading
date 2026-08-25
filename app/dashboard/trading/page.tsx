@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -231,6 +232,153 @@ export default async function TraineeTradingPage() {
     }
   }
 
+  const {
+    data: favoriteRows,
+    error: favoritesError,
+  } = await supabase
+    .from("favorites")
+    .select("item_id")
+    .eq("user_id", user.id)
+    .eq("item_type", "trade");
+
+  if (favoritesError) {
+    throw new Error(
+      "تعذر قراءة المفضلة: " +
+        favoritesError.message
+    );
+  }
+
+  const favoriteTradeIds = new Set(
+    (favoriteRows || []).map((row) =>
+      String(row.item_id)
+    )
+  );
+
+  async function toggleTradeFavorite(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } = await actionSupabase.auth.getUser();
+
+    if (
+      actionUserError ||
+      !actionUser
+    ) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+      error: actionProfileError,
+    } = await actionSupabase
+      .from("profiles")
+      .select(
+        "role, membership_status, subscription_status"
+      )
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (
+      actionProfileError ||
+      !actionProfile ||
+      actionProfile.role !== "trainee" ||
+      actionProfile.membership_status !== "approved" ||
+      actionProfile.subscription_status !== "active"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية تعديل المفضلة."
+      );
+    }
+
+    const tradeId = String(
+      formData.get("trade_id") || ""
+    ).trim();
+
+    const favoriteAction = String(
+      formData.get("favorite_action") || ""
+    ).trim();
+
+    if (!tradeId) {
+      throw new Error(
+        "معرّف الصفقة غير موجود."
+      );
+    }
+
+    const {
+      data: visibleTrade,
+      error: tradeReadError,
+    } = await actionSupabase
+      .from("trades")
+      .select("id, send_to_site")
+      .eq("id", tradeId)
+      .maybeSingle();
+
+    if (
+      tradeReadError ||
+      !visibleTrade ||
+      !visibleTrade.send_to_site
+    ) {
+      throw new Error(
+        "الصفقة غير متاحة حاليًا."
+      );
+    }
+
+    if (favoriteAction === "remove") {
+      const { error } =
+        await actionSupabase
+          .from("favorites")
+          .delete()
+          .eq("user_id", actionUser.id)
+          .eq("item_type", "trade")
+          .eq("item_id", tradeId);
+
+      if (error) {
+        throw new Error(
+          "تعذر حذف الصفقة من المفضلة: " +
+            error.message
+        );
+      }
+    } else {
+      const { error } =
+        await actionSupabase
+          .from("favorites")
+          .upsert(
+            {
+              user_id: actionUser.id,
+              item_type: "trade",
+              item_id: tradeId,
+            },
+            {
+              onConflict:
+                "user_id,item_type,item_id",
+              ignoreDuplicates: true,
+            }
+          );
+
+      if (error) {
+        throw new Error(
+          "تعذر إضافة الصفقة إلى المفضلة: " +
+            error.message
+        );
+      }
+    }
+
+    revalidatePath(
+      "/dashboard/trading"
+    );
+    revalidatePath(
+      "/dashboard/favorites"
+    );
+    revalidatePath("/dashboard");
+  }
+
   const activeCount =
     trades.filter((trade) =>
       ["entered", "open"].includes(
@@ -257,7 +405,7 @@ export default async function TraineeTradingPage() {
       name={
         profile.full_name ||
         user.email ||
-        "المتدربة"
+        "عضو"
       }
       role="trainee"
     >
@@ -419,6 +567,56 @@ export default async function TraineeTradingPage() {
             color: #c9ccd2;
             font-size: 13px;
             font-weight: 800;
+          }
+
+          .trade-head-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 0 0 auto;
+          }
+
+          .trade-favorite-form {
+            margin: 0;
+          }
+
+          .trade-favorite-button {
+            width: 38px;
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            border: 1px solid rgba(216,170,25,.28);
+            background: rgba(216,170,25,.055);
+            color: #8f939c;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+            transition:
+              transform .14s ease,
+              color .18s ease,
+              background .18s ease,
+              border-color .18s ease,
+              box-shadow .18s ease;
+          }
+
+          .trade-favorite-button:hover {
+            transform: translateY(-1px);
+            color: #f4d35e;
+            border-color: rgba(244,211,94,.62);
+            background: rgba(216,170,25,.12);
+          }
+
+          .trade-favorite-button:active {
+            transform: scale(.95);
+          }
+
+          .trade-favorite-button.active {
+            color: #f4d35e;
+            border-color: rgba(244,211,94,.56);
+            background: rgba(216,170,25,.13);
+            box-shadow: 0 0 16px rgba(216,170,25,.12);
           }
 
           .status-pill {
@@ -744,13 +942,67 @@ export default async function TraineeTradingPage() {
                       ) : null}
                     </div>
 
-                    <span
-                      className={`status-pill ${trade.status || "waiting"}`}
-                    >
-                      {statusLabel(
-                        trade.status
-                      )}
-                    </span>
+                    <div className="trade-head-actions">
+                      <form
+                        action={toggleTradeFavorite}
+                        className="trade-favorite-form"
+                      >
+                        <input
+                          type="hidden"
+                          name="trade_id"
+                          value={trade.id}
+                        />
+                        <input
+                          type="hidden"
+                          name="favorite_action"
+                          value={
+                            favoriteTradeIds.has(
+                              String(trade.id)
+                            )
+                              ? "remove"
+                              : "add"
+                          }
+                        />
+                        <button
+                          type="submit"
+                          className={`trade-favorite-button ${
+                            favoriteTradeIds.has(
+                              String(trade.id)
+                            )
+                              ? "active"
+                              : ""
+                          }`}
+                          title={
+                            favoriteTradeIds.has(
+                              String(trade.id)
+                            )
+                              ? "إزالة من المفضلة"
+                              : "إضافة إلى المفضلة"
+                          }
+                          aria-label={
+                            favoriteTradeIds.has(
+                              String(trade.id)
+                            )
+                              ? "إزالة من المفضلة"
+                              : "إضافة إلى المفضلة"
+                          }
+                        >
+                          {favoriteTradeIds.has(
+                            String(trade.id)
+                          )
+                            ? "★"
+                            : "☆"}
+                        </button>
+                      </form>
+
+                      <span
+                        className={`status-pill ${trade.status || "waiting"}`}
+                      >
+                        {statusLabel(
+                          trade.status
+                        )}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="trade-type-row">
