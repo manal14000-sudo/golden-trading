@@ -58,6 +58,25 @@ function numberOrNull(
     : number;
 }
 
+function roundToTwo(value: number) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function closeReasonLabel(
+  reason: string | null | undefined
+) {
+  switch (reason) {
+    case "target":
+      return "تحقق هدف";
+    case "stop_loss":
+      return "وقف خسارة";
+    case "plan_end":
+      return "انتهاء الخطة";
+    default:
+      return "خروج يدوي";
+  }
+}
+
 function checked(
   formData: FormData,
   field: string
@@ -173,6 +192,12 @@ type TelegramTrade = {
   contract_image_path?: string | null;
   expected_success_rate?: number | null;
   expected_profit?: string | null;
+  option_entry_price?: number | null;
+  actual_exit_price?: number | null;
+  realized_return_percent?: number | null;
+  realized_profit_loss?: number | null;
+  quantity?: number | null;
+  close_reason?: string | null;
 };
 
 async function telegramRequest(
@@ -452,7 +477,7 @@ async function sendStatusTelegram(
     case "waiting":
       title = `👀 <b>للمراقبة — ${symbol}</b>`;
       detail =
-        "الصفقة حاليًا تحت المراقبة. انتظري تأكيد الدخول أو التحديث القادم قبل اتخاذ أي إجراء.";
+        "الصفقة حاليًا تحت المراقبة. يُرجى انتظار تأكيد الدخول أو التحديث القادم قبل اتخاذ أي إجراء.";
       break;
 
     case "open":
@@ -520,6 +545,58 @@ async function sendStatusTelegram(
     lines.push(nextLine);
   }
 
+  if (
+    (status === "closed" ||
+      status === "stopped") &&
+    trade.actual_exit_price !== null &&
+    trade.actual_exit_price !== undefined
+  ) {
+    lines.push(
+      "",
+      `💵 سعر الخروج الفعلي: ${displayValue(
+        trade.actual_exit_price
+      )}`
+    );
+
+    if (
+      trade.realized_return_percent !== null &&
+      trade.realized_return_percent !== undefined
+    ) {
+      const returnPrefix =
+        trade.realized_return_percent > 0
+          ? "+"
+          : "";
+
+      lines.push(
+        `📊 العائد المحقق: ${returnPrefix}${displayValue(
+          trade.realized_return_percent
+        )}%`
+      );
+    }
+
+    if (
+      trade.realized_profit_loss !== null &&
+      trade.realized_profit_loss !== undefined
+    ) {
+      const profitPrefix =
+        trade.realized_profit_loss > 0
+          ? "+"
+          : "";
+
+      lines.push(
+        `💰 الربح/الخسارة الفعلية: ${profitPrefix}$${displayValue(
+          trade.realized_profit_loss
+        )}`
+      );
+    }
+
+    lines.push(
+      `📌 سبب الإغلاق: ${closeReasonLabel(
+        trade.close_reason
+      )}`
+    );
+  }
+
   lines.push(
     "",
     `⏱️ الوقت: ${riyadhTime()}`
@@ -542,6 +619,10 @@ type PlatformTradeAlert = {
   target_2?: number | null;
   target_3?: number | null;
   stop_loss?: number | null;
+  actual_exit_price?: number | null;
+  realized_return_percent?: number | null;
+  realized_profit_loss?: number | null;
+  close_reason?: string | null;
 };
 
 function platformAlertPayload(
@@ -589,7 +670,7 @@ function platformAlertPayload(
         alert_type: "custom",
         title: `للمراقبة — ${symbol}`,
         message:
-          "الصفقة حاليًا تحت المراقبة. انتظري تأكيد الدخول أو التحديث القادم قبل اتخاذ أي إجراء.",
+          "الصفقة حاليًا تحت المراقبة. يُرجى انتظار تأكيد الدخول أو التحديث القادم قبل اتخاذ أي إجراء.",
         price:
           trade.entry_price ?? null,
       };
@@ -633,27 +714,55 @@ function platformAlertPayload(
           trade.target_3 ?? null,
       };
 
-    case "stopped":
+    case "stopped": {
+      const realizedText =
+        trade.realized_return_percent !== null &&
+        trade.realized_return_percent !== undefined
+          ? ` — العائد المحقق ${
+              trade.realized_return_percent > 0
+                ? "+"
+                : ""
+            }${trade.realized_return_percent}%`
+          : "";
+
       return {
         alert_type: "stop_loss",
         title: `وقف خسارة — ${symbol}`,
         message:
-          trade.stop_loss !== null &&
-          trade.stop_loss !== undefined
-            ? `تم إغلاق صفقة ${symbol} على وقف الخسارة عند ${trade.stop_loss}`
-            : `تم إغلاق صفقة ${symbol} على وقف الخسارة.`,
+          trade.actual_exit_price !== null &&
+          trade.actual_exit_price !== undefined
+            ? `تم إغلاق صفقة ${symbol} عند سعر خروج فعلي ${trade.actual_exit_price}${realizedText}`
+            : `تم إغلاق صفقة ${symbol} على وقف الخسارة${realizedText}.`,
         price:
-          trade.stop_loss ?? null,
+          trade.actual_exit_price ??
+          trade.stop_loss ??
+          null,
       };
+    }
 
-    case "closed":
+    case "closed": {
+      const realizedText =
+        trade.realized_return_percent !== null &&
+        trade.realized_return_percent !== undefined
+          ? ` — العائد المحقق ${
+              trade.realized_return_percent > 0
+                ? "+"
+                : ""
+            }${trade.realized_return_percent}%`
+          : "";
+
       return {
         alert_type: "exit",
         title: `تم إغلاق الصفقة — ${symbol}`,
         message:
-          `تم إنهاء تحديثات صفقة ${symbol}.`,
-        price: null,
+          trade.actual_exit_price !== null &&
+          trade.actual_exit_price !== undefined
+            ? `تم الخروج من صفقة ${symbol} عند ${trade.actual_exit_price}${realizedText}`
+            : `تم إنهاء تحديثات صفقة ${symbol}${realizedText}.`,
+        price:
+          trade.actual_exit_price ?? null,
       };
+    }
 
     default:
       return null;
@@ -810,6 +919,37 @@ export async function createTrade(
       ) || ""
     ).trim() || null;
 
+  const optionEntryPrice =
+    assetType === "option"
+      ? numberOrNull(
+          formData.get(
+            "option_entry_price"
+          )
+        )
+      : null;
+
+  if (
+    optionEntryPrice !== null &&
+    optionEntryPrice <= 0
+  ) {
+    throw new Error(
+      "سعر شراء عقد الأوبشن يجب أن يكون أكبر من صفر."
+    );
+  }
+
+  const quantity = numberOrNull(
+    formData.get("quantity")
+  );
+
+  if (
+    quantity !== null &&
+    quantity <= 0
+  ) {
+    throw new Error(
+      "الكمية يجب أن تكون أكبر من صفر."
+    );
+  }
+
   const sendToSite = checked(
     formData,
     "send_to_site"
@@ -858,6 +998,11 @@ export async function createTrade(
         "entry_price"
       )
     ),
+
+    option_entry_price:
+      optionEntryPrice,
+
+    quantity,
 
     entry_zone:
       String(
@@ -1012,6 +1157,13 @@ export async function updateTrade(
       contract_image_path,
       expected_success_rate,
       expected_profit,
+      option_entry_price,
+      actual_exit_price,
+      realized_return_percent,
+      realized_profit_loss,
+      quantity,
+      close_reason,
+      closed_at,
       send_to_site,
       send_to_telegram
     `)
@@ -1111,6 +1263,37 @@ export async function updateTrade(
       ) || ""
     ).trim() || null;
 
+  const optionEntryPrice =
+    existingTrade.asset_type === "option"
+      ? numberOrNull(
+          formData.get(
+            "option_entry_price"
+          )
+        )
+      : null;
+
+  if (
+    optionEntryPrice !== null &&
+    optionEntryPrice <= 0
+  ) {
+    throw new Error(
+      "سعر شراء عقد الأوبشن يجب أن يكون أكبر من صفر."
+    );
+  }
+
+  const quantity = numberOrNull(
+    formData.get("quantity")
+  );
+
+  if (
+    quantity !== null &&
+    quantity <= 0
+  ) {
+    throw new Error(
+      "الكمية يجب أن تكون أكبر من صفر."
+    );
+  }
+
   const newStatus = String(
     formData.get("status") ||
       "waiting"
@@ -1128,6 +1311,11 @@ export async function updateTrade(
         "entry_price"
       )
     ),
+
+    option_entry_price:
+      optionEntryPrice,
+
+    quantity,
 
     target_1: numberOrNull(
       formData.get(
@@ -1439,6 +1627,286 @@ export async function updateTradeStatus(
   );
 }
 
+export async function closeTradeWithResult(
+  formData: FormData
+) {
+  const {
+    supabase,
+    user,
+  } = await checkAdmin();
+
+  const tradeId = String(
+    formData.get("trade_id") || ""
+  );
+
+  const status = String(
+    formData.get("status") || ""
+  );
+
+  if (!tradeId) {
+    throw new Error(
+      "معرّف الصفقة غير موجود."
+    );
+  }
+
+  if (
+    status !== "closed" &&
+    status !== "stopped"
+  ) {
+    throw new Error(
+      "حالة الإغلاق غير صالحة."
+    );
+  }
+
+  const actualExitPrice = numberOrNull(
+    formData.get("actual_exit_price")
+  );
+
+  if (
+    actualExitPrice === null ||
+    actualExitPrice <= 0
+  ) {
+    throw new Error(
+      "سعر الخروج الفعلي مطلوب ويجب أن يكون أكبر من صفر."
+    );
+  }
+
+  const submittedQuantity =
+    numberOrNull(
+      formData.get("quantity")
+    );
+
+  if (
+    submittedQuantity !== null &&
+    submittedQuantity <= 0
+  ) {
+    throw new Error(
+      "الكمية يجب أن تكون أكبر من صفر."
+    );
+  }
+
+  const submittedOptionEntryPrice =
+    numberOrNull(
+      formData.get(
+        "option_entry_price"
+      )
+    );
+
+  if (
+    submittedOptionEntryPrice !== null &&
+    submittedOptionEntryPrice <= 0
+  ) {
+    throw new Error(
+      "سعر شراء العقد يجب أن يكون أكبر من صفر."
+    );
+  }
+
+  const requestedCloseReason = String(
+    formData.get("close_reason") ||
+      (
+        status === "stopped"
+          ? "stop_loss"
+          : "manual_exit"
+      )
+  );
+
+  const allowedCloseReasons = [
+    "target",
+    "manual_exit",
+    "stop_loss",
+    "plan_end",
+  ];
+
+  const closeReason =
+    allowedCloseReasons.includes(
+      requestedCloseReason
+    )
+      ? requestedCloseReason
+      : (
+          status === "stopped"
+            ? "stop_loss"
+            : "manual_exit"
+        );
+
+  const {
+    data: trade,
+    error: tradeError,
+  } = await supabase
+    .from("trades")
+    .select(`
+      symbol,
+      asset_type,
+      trading_style,
+      option_type,
+      strike_price,
+      expiration_date,
+      entry_price,
+      option_entry_price,
+      entry_zone,
+      target_1,
+      target_2,
+      target_3,
+      stop_loss,
+      status,
+      notes,
+      chart_image_path,
+      contract_image_path,
+      expected_success_rate,
+      expected_profit,
+      quantity,
+      send_to_site,
+      send_to_telegram
+    `)
+    .eq("id", tradeId)
+    .maybeSingle();
+
+  if (
+    tradeError ||
+    !trade
+  ) {
+    throw new Error(
+      "تعذر قراءة الصفقة: " +
+        (
+          tradeError?.message ||
+          "الصفقة غير موجودة."
+        )
+    );
+  }
+
+  const optionEntryPrice =
+    trade.asset_type === "option"
+      ? (
+          submittedOptionEntryPrice ??
+          trade.option_entry_price
+        )
+      : null;
+
+  const basisPrice =
+    trade.asset_type === "option"
+      ? optionEntryPrice
+      : trade.entry_price;
+
+  if (
+    basisPrice === null ||
+    basisPrice === undefined ||
+    Number(basisPrice) <= 0
+  ) {
+    throw new Error(
+      trade.asset_type === "option"
+        ? "أدخلي سعر شراء عقد الأوبشن الفعلي حتى يمكن حساب العائد."
+        : "سعر دخول السهم غير موجود، لذلك لا يمكن حساب العائد."
+    );
+  }
+
+  const numericBasis =
+    Number(basisPrice);
+
+  const realizedReturnPercent =
+    roundToTwo(
+      (
+        (
+          actualExitPrice -
+          numericBasis
+        ) /
+        numericBasis
+      ) *
+        100
+    );
+
+  const quantity =
+    submittedQuantity ??
+    trade.quantity ??
+    null;
+
+  const realizedProfitLoss =
+    quantity !== null
+      ? roundToTwo(
+          (
+            actualExitPrice -
+            numericBasis
+          ) *
+            Number(quantity) *
+            (
+              trade.asset_type ===
+              "option"
+                ? 100
+                : 1
+            )
+        )
+      : null;
+
+  const now =
+    new Date().toISOString();
+
+  const updatePayload = {
+    status,
+    option_entry_price:
+      optionEntryPrice,
+    actual_exit_price:
+      actualExitPrice,
+    realized_return_percent:
+      realizedReturnPercent,
+    realized_profit_loss:
+      realizedProfitLoss,
+    quantity,
+    close_reason:
+      closeReason,
+    closed_at: now,
+    updated_at: now,
+  };
+
+  const { error } = await supabase
+    .from("trades")
+    .update(updatePayload)
+    .eq("id", tradeId);
+
+  if (error) {
+    throw new Error(
+      "تعذر حفظ نتيجة الصفقة: " +
+        error.message
+    );
+  }
+
+  const updatedTrade = {
+    ...trade,
+    ...updatePayload,
+  };
+
+  if (trade.send_to_telegram) {
+    await sendStatusTelegram(
+      updatedTrade,
+      status
+    );
+  }
+
+  if (trade.send_to_site) {
+    await publishTradeStatusToPlatform(
+      supabase,
+      user.id,
+      updatedTrade,
+      status
+    );
+  }
+
+  revalidatePath(
+    "/admin/manage-trades"
+  );
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+  revalidatePath(
+    "/dashboard/trading"
+  );
+  revalidatePath(
+    "/dashboard/alerts"
+  );
+  revalidatePath(
+    "/admin/archive"
+  );
+  revalidatePath(
+    "/dashboard/archive"
+  );
+}
+
 export async function toggleTradeVisibility(
   formData: FormData
 ) {
@@ -1492,9 +1960,9 @@ export async function toggleTradeVisibility(
   if (error) {
     throw new Error(
       nextVisibility
-        ? "تعذر إظهار الصفقة للمتدربات: " +
+        ? "تعذر إظهار الصفقة للأعضاء: " +
             error.message
-        : "تعذر إخفاء الصفقة عن المتدربات: " +
+        : "تعذر إخفاء الصفقة عن الأعضاء: " +
             error.message
     );
   }
