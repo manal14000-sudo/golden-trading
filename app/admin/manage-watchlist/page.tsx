@@ -533,10 +533,15 @@ export default async function ManageWatchlistPage() {
           }
 
           .watch-mini-favorite-form {
-            position: absolute;
-            top: 48px;
-            left: 13px;
-            z-index: 2;
+            margin: 0;
+            flex: 0 0 auto;
+          }
+
+          .watch-mini-status-actions {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex: 0 0 auto;
           }
 
           .watch-mini-favorite {
@@ -896,8 +901,12 @@ export default async function ManageWatchlistPage() {
               align-items: stretch;
             }
 
-            .watch-mini-status {
+            .watch-mini-status-actions {
               align-self: flex-start;
+            }
+
+            .watch-mini-status {
+              align-self: auto;
             }
           }
         `}</style>
@@ -1091,46 +1100,6 @@ export default async function ManageWatchlistPage() {
                     }
                   />
 
-                  <form
-                    action={toggleWatchlistFavorite}
-                    className="watch-mini-favorite-form"
-                  >
-                    <input
-                      type="hidden"
-                      name="item_id"
-                      value={item.id}
-                    />
-                    <input
-                      type="hidden"
-                      name="favorite_action"
-                      value={
-                        isFavorite
-                          ? "remove"
-                          : "add"
-                      }
-                    />
-                    <button
-                      type="submit"
-                      className={`watch-mini-favorite ${
-                        isFavorite
-                          ? "active"
-                          : ""
-                      }`}
-                      title={
-                        isFavorite
-                          ? "إزالة من المفضلة"
-                          : "إضافة إلى المفضلة"
-                      }
-                      aria-label={
-                        isFavorite
-                          ? "إزالة من المفضلة"
-                          : "إضافة إلى المفضلة"
-                      }
-                    >
-                      {isFavorite ? "★" : "☆"}
-                    </button>
-                  </form>
-
                   <div className="watch-mini-top">
                     <div>
                       <div className="watch-mini-symbol">
@@ -1141,20 +1110,62 @@ export default async function ManageWatchlistPage() {
                       </div>
                     </div>
 
-                    <span
-                      className={`watch-mini-status ${statusClass(
-                        item.watch_status
-                      )}`}
-                    >
-                      <span>
-                        {statusEmoji(
+                    <div className="watch-mini-status-actions">
+                      <form
+                        action={toggleWatchlistFavorite}
+                        className="watch-mini-favorite-form"
+                      >
+                        <input
+                          type="hidden"
+                          name="item_id"
+                          value={item.id}
+                        />
+                        <input
+                          type="hidden"
+                          name="favorite_action"
+                          value={
+                            isFavorite
+                              ? "remove"
+                              : "add"
+                          }
+                        />
+                        <button
+                          type="submit"
+                          className={`watch-mini-favorite ${
+                            isFavorite
+                              ? "active"
+                              : ""
+                          }`}
+                          title={
+                            isFavorite
+                              ? "إزالة من المفضلة"
+                              : "إضافة إلى المفضلة"
+                          }
+                          aria-label={
+                            isFavorite
+                              ? "إزالة من المفضلة"
+                              : "إضافة إلى المفضلة"
+                          }
+                        >
+                          {isFavorite ? "★" : "☆"}
+                        </button>
+                      </form>
+
+                      <span
+                        className={`watch-mini-status ${statusClass(
+                          item.watch_status
+                        )}`}
+                      >
+                        <span>
+                          {statusEmoji(
+                            item.watch_status
+                          )}
+                        </span>
+                        {statusLabel(
                           item.watch_status
                         )}
                       </span>
-                      {statusLabel(
-                        item.watch_status
-                      )}
-                    </span>
+                    </div>
                   </div>
 
                   <div
