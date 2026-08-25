@@ -23,6 +23,13 @@ type ArchivedTrade = {
   contract_image_path: string | null;
   expected_success_rate: number | null;
   expected_profit: string | null;
+  option_entry_price: number | null;
+  actual_exit_price: number | null;
+  realized_return_percent: number | null;
+  realized_profit_loss: number | null;
+  quantity: number | null;
+  close_reason: string | null;
+  closed_at: string | null;
   send_to_site: boolean | null;
   send_to_telegram: boolean | null;
   created_at: string | null;
@@ -70,6 +77,21 @@ function formatExpiry(value: string | null) {
     return `${day}-${month}-${year}`;
   }
   return value;
+}
+
+function closeReasonLabel(value: string | null) {
+  switch (value) {
+    case "target":
+      return "تحقق هدف";
+    case "stop_loss":
+      return "وقف خسارة";
+    case "plan_end":
+      return "انتهاء الخطة";
+    case "manual_exit":
+      return "خروج يدوي";
+    default:
+      return "—";
+  }
 }
 
 export default async function AdminArchivePage() {
@@ -136,6 +158,13 @@ export default async function AdminArchivePage() {
       contract_image_path,
       expected_success_rate,
       expected_profit,
+      option_entry_price,
+      actual_exit_price,
+      realized_return_percent,
+      realized_profit_loss,
+      quantity,
+      close_reason,
+      closed_at,
       send_to_site,
       send_to_telegram,
       created_at
@@ -433,6 +462,98 @@ export default async function AdminArchivePage() {
             color: #ff858f;
           }
 
+          .archive-result {
+            margin-top: 12px;
+            padding: 14px;
+            border-radius: 13px;
+            border: 1px solid rgba(216,170,25,.22);
+            background:
+              linear-gradient(
+                180deg,
+                rgba(216,170,25,.055),
+                rgba(255,255,255,.018)
+              );
+          }
+
+          .archive-result-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+          }
+
+          .archive-result-head strong {
+            color: #f4d35e;
+            font-size: 14px;
+            font-weight: 1000;
+          }
+
+          .archive-return {
+            min-width: 92px;
+            padding: 7px 11px;
+            border-radius: 999px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 1000;
+            direction: ltr;
+          }
+
+          .archive-return.positive {
+            color: #8affaa;
+            background: rgba(45,175,85,.12);
+            border: 1px solid rgba(105,229,140,.34);
+          }
+
+          .archive-return.negative {
+            color: #ff9b9b;
+            background: rgba(190,50,55,.12);
+            border: 1px solid rgba(255,100,100,.34);
+          }
+
+          .archive-return.neutral {
+            color: #d5d7dc;
+            background: rgba(150,150,150,.08);
+            border: 1px solid rgba(190,190,190,.20);
+          }
+
+          .archive-result-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(3,minmax(0,1fr));
+            gap: 8px;
+          }
+
+          .archive-result-field {
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,.055);
+            background: rgba(0,0,0,.16);
+          }
+
+          .archive-result-field span {
+            display: block;
+            color: #9da3ad;
+            font-size: 10px;
+            font-weight: 800;
+            margin-bottom: 4px;
+          }
+
+          .archive-result-field strong {
+            color: #fff;
+            font-size: 14px;
+            font-weight: 1000;
+          }
+
+          .archive-result-field.profit strong {
+            color: #69e58c;
+          }
+
+          .archive-result-field.loss strong {
+            color: #ff858f;
+          }
+
           .archive-note {
             margin-top: 10px;
             padding: 10px 11px;
@@ -505,7 +626,8 @@ export default async function AdminArchivePage() {
 
             .archive-kpis,
             .archive-grid,
-            .archive-media {
+            .archive-media,
+            .archive-result-grid {
               grid-template-columns: 1fr;
             }
 
@@ -719,6 +841,118 @@ export default async function AdminArchivePage() {
                         </strong>
                       </div>
                     </div>
+
+                    {trade.realized_return_percent !== null &&
+                    trade.realized_return_percent !== undefined ? (
+                      <div className="archive-result">
+                        <div className="archive-result-head">
+                          <strong>
+                            📊 النتيجة الفعلية للصفقة
+                          </strong>
+
+                          <span
+                            className={`archive-return ${
+                              trade.realized_return_percent > 0
+                                ? "positive"
+                                : trade.realized_return_percent < 0
+                                  ? "negative"
+                                  : "neutral"
+                            }`}
+                          >
+                            {trade.realized_return_percent > 0
+                              ? "+"
+                              : ""}
+                            {trade.realized_return_percent}%
+                          </span>
+                        </div>
+
+                        <div className="archive-result-grid">
+                          {trade.asset_type === "option" ? (
+                            <div className="archive-result-field">
+                              <span>سعر شراء العقد الفعلي</span>
+                              <strong>
+                                {trade.option_entry_price ?? "—"}
+                              </strong>
+                            </div>
+                          ) : (
+                            <div className="archive-result-field">
+                              <span>سعر دخول السهم</span>
+                              <strong>
+                                {trade.entry_price ?? "—"}
+                              </strong>
+                            </div>
+                          )}
+
+                          <div className="archive-result-field">
+                            <span>
+                              {trade.asset_type === "option"
+                                ? "سعر بيع العقد الفعلي"
+                                : "سعر الخروج الفعلي"}
+                            </span>
+                            <strong>
+                              {trade.actual_exit_price ?? "—"}
+                            </strong>
+                          </div>
+
+                          <div className="archive-result-field">
+                            <span>سبب الإغلاق</span>
+                            <strong>
+                              {closeReasonLabel(
+                                trade.close_reason
+                              )}
+                            </strong>
+                          </div>
+
+                          {trade.quantity !== null &&
+                          trade.quantity !== undefined ? (
+                            <div className="archive-result-field">
+                              <span>
+                                {trade.asset_type === "option"
+                                  ? "عدد العقود"
+                                  : "عدد الأسهم"}
+                              </span>
+                              <strong>
+                                {trade.quantity}
+                              </strong>
+                            </div>
+                          ) : null}
+
+                          {trade.realized_profit_loss !== null &&
+                          trade.realized_profit_loss !== undefined ? (
+                            <div
+                              className={`archive-result-field ${
+                                trade.realized_profit_loss > 0
+                                  ? "profit"
+                                  : trade.realized_profit_loss < 0
+                                    ? "loss"
+                                    : ""
+                              }`}
+                            >
+                              <span>
+                                الربح / الخسارة الفعلية
+                              </span>
+                              <strong dir="ltr">
+                                {trade.realized_profit_loss > 0
+                                  ? "+"
+                                  : ""}
+                                ${trade.realized_profit_loss}
+                              </strong>
+                            </div>
+                          ) : null}
+
+                          {trade.closed_at ? (
+                            <div className="archive-result-field">
+                              <span>وقت إغلاق الصفقة</span>
+                              <strong>
+                                {formatDate(
+                                  trade.closed_at
+                                )}
+                              </strong>
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : null}
 
                     {trade.notes ? (
                       <div className="archive-note">
