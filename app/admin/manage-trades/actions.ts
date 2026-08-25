@@ -1379,15 +1379,17 @@ export async function updateTradeStatus(
     );
   }
 
-  await publishTradeStatusToPlatform(
-    supabase,
-    user.id,
-    {
-      ...trade,
-      status,
-    },
-    status
-  );
+  if (trade.send_to_site) {
+    await publishTradeStatusToPlatform(
+      supabase,
+      user.id,
+      {
+        ...trade,
+        status,
+      },
+      status
+    );
+  }
 
   revalidatePath(
     "/admin/manage-trades"
@@ -1403,6 +1405,82 @@ export async function updateTradeStatus(
     "/dashboard/alerts"
   );
 }
+
+export async function toggleTradeVisibility(
+  formData: FormData
+) {
+  const {
+    supabase,
+  } = await checkAdmin();
+
+  const tradeId = String(
+    formData.get("trade_id") || ""
+  );
+
+  if (!tradeId) {
+    throw new Error(
+      "معرّف الصفقة غير موجود."
+    );
+  }
+
+  const {
+    data: trade,
+    error: tradeError,
+  } = await supabase
+    .from("trades")
+    .select("send_to_site")
+    .eq("id", tradeId)
+    .maybeSingle();
+
+  if (
+    tradeError ||
+    !trade
+  ) {
+    throw new Error(
+      "تعذر قراءة حالة نشر الصفقة: " +
+        (
+          tradeError?.message ||
+          "الصفقة غير موجودة."
+        )
+    );
+  }
+
+  const nextVisibility =
+    !Boolean(trade.send_to_site);
+
+  const { error } = await supabase
+    .from("trades")
+    .update({
+      send_to_site:
+        nextVisibility,
+    })
+    .eq("id", tradeId);
+
+  if (error) {
+    throw new Error(
+      nextVisibility
+        ? "تعذر إظهار الصفقة للمتدربات: " +
+            error.message
+        : "تعذر إخفاء الصفقة عن المتدربات: " +
+            error.message
+    );
+  }
+
+  revalidatePath(
+    "/admin/manage-trades"
+  );
+  revalidatePath("/admin");
+  revalidatePath(
+    "/dashboard"
+  );
+  revalidatePath(
+    "/dashboard/trading"
+  );
+  revalidatePath(
+    "/dashboard/alerts"
+  );
+}
+
 
 export async function deleteTrade(
   formData: FormData
