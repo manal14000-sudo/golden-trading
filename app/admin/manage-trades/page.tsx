@@ -190,6 +190,9 @@ export default async function ManageTradesPage() {
       case "open":
         return "مفتوحة";
 
+      case "average_adjustment":
+        return "تعديل المتوسط";
+
       case "target1":
         return "تحقق الهدف الأول";
 
@@ -218,6 +221,7 @@ export default async function ManageTradesPage() {
       case "open":
         return "status-green";
 
+      case "average_adjustment":
       case "target1":
       case "target2":
       case "target3":
@@ -912,22 +916,66 @@ export default async function ManageTradesPage() {
             }
           }
 
+          .expiry-field {
+            min-width: 0 !important;
+          }
+
+          .date-input-wrap {
+            position: relative;
+            width: 100%;
+            min-width: 0;
+            margin-top: 6px;
+          }
+
           .contract-expiry-input {
+            display: block;
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
             min-inline-size: 0 !important;
+            height: 43px !important;
+            min-height: 43px !important;
+            margin-top: 0 !important;
+            padding: 11px 42px 11px 11px !important;
+            box-sizing: border-box !important;
+            font: inherit;
+            line-height: 1.2;
+            color: #ffffff !important;
+            background: #0d0f13 !important;
+            border: 1px solid #4a3b20 !important;
+            border-radius: 9px !important;
             color-scheme: dark;
             overflow: hidden;
           }
 
           .contract-expiry-input::-webkit-calendar-picker-indicator {
-            filter:
-              invert(92%)
-              grayscale(100%)
-              brightness(108%);
-            opacity: .92;
+            position: absolute;
+            inset-inline-start: 11px;
+            width: 24px;
+            height: 24px;
+            margin: 0;
+            padding: 0;
+            opacity: 0;
             cursor: pointer;
+          }
+
+          .date-calendar-icon {
+            position: absolute;
+            inset-inline-start: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            color: #e5e7eb;
+            pointer-events: none;
+            opacity: .95;
+          }
+
+          .date-calendar-icon svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+            stroke: currentColor;
           }
 
           .visibility-help {
@@ -1163,16 +1211,36 @@ export default async function ManageTradesPage() {
                 />
               </label>
 
-              <label>
+              <label className="expiry-field">
                 تاريخ الانتهاء
-                <input
-                  name="expiration_date"
-                  type="date"
-                  className="contract-expiry-input"
-                  style={
-                    inputStyle
-                  }
-                />
+
+                <div className="date-input-wrap">
+                  <input
+                    name="expiration_date"
+                    type="date"
+                    className="contract-expiry-input"
+                    style={
+                      inputStyle
+                    }
+                  />
+
+                  <span
+                    className="date-calendar-icon"
+                    aria-hidden="true"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                    >
+                      <path
+                        d="M7 3v3M17 3v3M4.5 9.5h15M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                </div>
               </label>
 
               <label>
@@ -1322,6 +1390,10 @@ export default async function ManageTradesPage() {
 
                   <option value="open">
                     مفتوحة
+                  </option>
+
+                  <option value="average_adjustment">
+                    تعديل المتوسط
                   </option>
 
                   <option value="target1">
@@ -1537,6 +1609,60 @@ export default async function ManageTradesPage() {
                           {trade.send_to_site
                             ? "🙈 إخفاء"
                             : "👁️ نشر"}
+                        </AdminActionButton>
+                      </form>
+
+                      <form
+                        action={
+                          updateTradeStatus
+                        }
+                      >
+                        <input
+                          type="hidden"
+                          name="trade_id"
+                          value={
+                            trade.id
+                          }
+                        />
+
+                        <input
+                          type="hidden"
+                          name="status"
+                          value="waiting"
+                        />
+
+                        <AdminActionButton
+                          variant="warning"
+                          pendingText="جاري التحديث..."
+                        >
+                          👀 مراقبة
+                        </AdminActionButton>
+                      </form>
+
+                      <form
+                        action={
+                          updateTradeStatus
+                        }
+                      >
+                        <input
+                          type="hidden"
+                          name="trade_id"
+                          value={
+                            trade.id
+                          }
+                        />
+
+                        <input
+                          type="hidden"
+                          name="status"
+                          value="average_adjustment"
+                        />
+
+                        <AdminActionButton
+                          variant="gold"
+                          pendingText="جاري التحديث..."
+                        >
+                          ⚖️ تعديل المتوسط
                         </AdminActionButton>
                       </form>
 
@@ -2452,6 +2578,10 @@ export default async function ManageTradesPage() {
 
                                         <option value="open">
                                           مفتوحة
+                                        </option>
+
+                                        <option value="average_adjustment">
+                                          تعديل المتوسط
                                         </option>
 
                                         <option value="target1">
