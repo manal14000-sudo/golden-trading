@@ -9,6 +9,7 @@ import {
   createTrade,
   updateTrade,
   updateTradeStatus,
+  closeTradeWithResult,
   toggleTradeVisibility,
   deleteTrade,
 } from "./actions";
@@ -77,6 +78,13 @@ export default async function ManageTradesPage() {
       contract_image_path,
       expected_success_rate,
       expected_profit,
+      option_entry_price,
+      actual_exit_price,
+      realized_return_percent,
+      realized_profit_loss,
+      quantity,
+      close_reason,
+      closed_at,
       send_to_site,
       send_to_telegram,
       created_at,
@@ -525,6 +533,68 @@ export default async function ManageTradesPage() {
             line-height: 1.6;
           }
 
+          .close-result-panel {
+            position: relative;
+            margin: 0;
+          }
+
+          .close-result-panel > summary {
+            list-style: none;
+          }
+
+          .close-result-panel > summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .close-result-form {
+            position: absolute;
+            z-index: 40;
+            inset-inline-end: 0;
+            top: calc(100% + 8px);
+            width: min(330px, 82vw);
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(216,170,25,.36);
+            background: #111318;
+            box-shadow: 0 14px 34px rgba(0,0,0,.52);
+          }
+
+          .close-result-form h4 {
+            margin: 0 0 10px;
+            color: #f4d35e;
+            font-size: 15px;
+          }
+
+          .close-result-form p {
+            margin: 0 0 10px;
+            color: #aeb2bb;
+            font-size: 11px;
+            line-height: 1.7;
+          }
+
+          .close-result-form label {
+            display: block;
+            margin-top: 9px;
+            color: #f1f2f4;
+            font-size: 12px;
+            font-weight: 800;
+          }
+
+          .result-positive {
+            color: #69e58c;
+            font-weight: 1000;
+          }
+
+          .result-negative {
+            color: #ff8a8a;
+            font-weight: 1000;
+          }
+
+          .result-neutral {
+            color: #c8cbd1;
+            font-weight: 900;
+          }
+
           .quick-actions {
             display: flex;
             flex-wrap: wrap;
@@ -715,7 +785,7 @@ export default async function ManageTradesPage() {
             width: 100%;
             border-collapse:
               collapse;
-            min-width: 1680px;
+            min-width: 1980px;
             text-align: center;
           }
 
@@ -1257,6 +1327,34 @@ export default async function ManageTradesPage() {
               </label>
 
               <label>
+                سعر شراء عقد الأوبشن الفعلي
+                <input
+                  name="option_entry_price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="مثال: 2.00"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
+                الكمية
+                <input
+                  name="quantity"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="عدد الأسهم أو العقود"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
                 منطقة الدخول
                 <input
                   name="entry_zone"
@@ -1448,7 +1546,7 @@ export default async function ManageTradesPage() {
                   />
 
                   <span>
-                    👁️ نشر للمتدربات الآن
+                    👁️ نشر للأعضاء الآن
                   </span>
                 </label>
 
@@ -1464,7 +1562,7 @@ export default async function ManageTradesPage() {
                 </label>
 
                 <p className="visibility-help">
-                  💾 اتركي «نشر للمتدربات الآن»
+                  💾 اتركي «نشر للأعضاء الآن»
                   بدون تحديد إذا كنتِ ما زلتِ
                   تجهزين الصفقة. ستُحفظ عندك
                   كمسودة ويمكن إظهارها لاحقًا
@@ -1774,59 +1872,225 @@ export default async function ManageTradesPage() {
                         </AdminActionButton>
                       </form>
 
-                      <form
-                        action={
-                          updateTradeStatus
-                        }
-                      >
-                        <input
-                          type="hidden"
-                          name="trade_id"
-                          value={
-                            trade.id
-                          }
-                        />
-
-                        <input
-                          type="hidden"
-                          name="status"
-                          value="stopped"
-                        />
-
-                        <AdminActionButton
-                          variant="danger"
-                          pendingText="جاري التحديث..."
+                      <details className="close-result-panel">
+                        <summary
+                          className="admin-action-summary"
+                          style={{
+                            cursor: "pointer",
+                            background: "#3a1216",
+                            color: "#ff9a9a",
+                            border: "1px solid #74323a",
+                            borderRadius: 8,
+                            padding: "8px 11px",
+                            whiteSpace: "nowrap",
+                            fontWeight: 800,
+                          }}
                         >
                           🛑 وقف خسارة
-                        </AdminActionButton>
-                      </form>
+                        </summary>
 
-                      <form
-                        action={
-                          updateTradeStatus
-                        }
-                      >
-                        <input
-                          type="hidden"
-                          name="trade_id"
-                          value={
-                            trade.id
-                          }
-                        />
+                        <form
+                          action={closeTradeWithResult}
+                          className="close-result-form"
+                        >
+                          <h4>🛑 تسجيل نتيجة وقف الخسارة</h4>
+                          <p>
+                            أدخلي سعر الخروج الفعلي، وسيحسب النظام العائد المحقق تلقائيًا.
+                          </p>
 
-                        <input
-                          type="hidden"
-                          name="status"
-                          value="closed"
-                        />
+                          <input
+                            type="hidden"
+                            name="trade_id"
+                            value={trade.id}
+                          />
+                          <input
+                            type="hidden"
+                            name="status"
+                            value="stopped"
+                          />
+                          <input
+                            type="hidden"
+                            name="close_reason"
+                            value="stop_loss"
+                          />
 
-                        <AdminActionButton
-                          variant="warning"
-                          pendingText="جاري الإغلاق..."
+                          {trade.asset_type === "option" ? (
+                            <label>
+                              سعر شراء العقد الفعلي
+                              <input
+                                name="option_entry_price"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                required
+                                defaultValue={
+                                  trade.option_entry_price ??
+                                  ""
+                                }
+                                style={smallInputStyle}
+                              />
+                            </label>
+                          ) : null}
+
+                          <label>
+                            سعر الخروج الفعلي *
+                            <input
+                              name="actual_exit_price"
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              required
+                              style={smallInputStyle}
+                            />
+                          </label>
+
+                          <label>
+                            الكمية
+                            <input
+                              name="quantity"
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              defaultValue={
+                                trade.quantity ??
+                                ""
+                              }
+                              placeholder={
+                                trade.asset_type === "option"
+                                  ? "عدد العقود"
+                                  : "عدد الأسهم"
+                              }
+                              style={smallInputStyle}
+                            />
+                          </label>
+
+                          <AdminActionButton
+                            variant="danger"
+                            pendingText="جاري حساب النتيجة..."
+                            fullWidth
+                            style={{ marginTop: 12 }}
+                          >
+                            🛑 حفظ وقف الخسارة والنتيجة
+                          </AdminActionButton>
+                        </form>
+                      </details>
+
+                      <details className="close-result-panel">
+                        <summary
+                          className="admin-action-summary"
+                          style={{
+                            cursor: "pointer",
+                            background: "#3b3012",
+                            color: "#ffd84d",
+                            border: "1px solid #75601f",
+                            borderRadius: 8,
+                            padding: "8px 11px",
+                            whiteSpace: "nowrap",
+                            fontWeight: 800,
+                          }}
                         >
                           🚪 خروج
-                        </AdminActionButton>
-                      </form>
+                        </summary>
+
+                        <form
+                          action={closeTradeWithResult}
+                          className="close-result-form"
+                        >
+                          <h4>🚪 تسجيل نتيجة الخروج</h4>
+                          <p>
+                            للأسهم نحسب من سعر دخول السهم، وللأوبشن من سعر شراء العقد الفعلي.
+                          </p>
+
+                          <input
+                            type="hidden"
+                            name="trade_id"
+                            value={trade.id}
+                          />
+                          <input
+                            type="hidden"
+                            name="status"
+                            value="closed"
+                          />
+
+                          {trade.asset_type === "option" ? (
+                            <label>
+                              سعر شراء العقد الفعلي
+                              <input
+                                name="option_entry_price"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                required
+                                defaultValue={
+                                  trade.option_entry_price ??
+                                  ""
+                                }
+                                style={smallInputStyle}
+                              />
+                            </label>
+                          ) : null}
+
+                          <label>
+                            سعر الخروج الفعلي *
+                            <input
+                              name="actual_exit_price"
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              required
+                              style={smallInputStyle}
+                            />
+                          </label>
+
+                          <label>
+                            الكمية
+                            <input
+                              name="quantity"
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              defaultValue={
+                                trade.quantity ??
+                                ""
+                              }
+                              placeholder={
+                                trade.asset_type === "option"
+                                  ? "عدد العقود"
+                                  : "عدد الأسهم"
+                              }
+                              style={smallInputStyle}
+                            />
+                          </label>
+
+                          <label>
+                            سبب الإغلاق
+                            <select
+                              name="close_reason"
+                              defaultValue="manual_exit"
+                              style={smallInputStyle}
+                            >
+                              <option value="manual_exit">
+                                خروج يدوي
+                              </option>
+                              <option value="target">
+                                تحقق هدف
+                              </option>
+                              <option value="plan_end">
+                                انتهاء الخطة
+                              </option>
+                            </select>
+                          </label>
+
+                          <AdminActionButton
+                            variant="warning"
+                            pendingText="جاري حساب النتيجة..."
+                            fullWidth
+                            style={{ marginTop: 12 }}
+                          >
+                            🚪 حفظ الخروج والنتيجة
+                          </AdminActionButton>
+                        </form>
+                      </details>
                     </div>
                   </div>
                 ))}
@@ -1887,6 +2151,30 @@ export default async function ManageTradesPage() {
                       }
                     >
                       الدخول
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      دخول العقد
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      العائد المحقق
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      ربح / خسارة $
                     </th>
 
                     <th
@@ -2086,6 +2374,80 @@ export default async function ManageTradesPage() {
                           >
                             {trade.entry_price ??
                               "-"}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.asset_type ===
+                            "option"
+                              ? trade.option_entry_price ??
+                                "—"
+                              : "—"}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.realized_return_percent !==
+                              null &&
+                            trade.realized_return_percent !==
+                              undefined ? (
+                              <span
+                                className={
+                                  trade.realized_return_percent >
+                                  0
+                                    ? "result-positive"
+                                    : trade.realized_return_percent <
+                                        0
+                                      ? "result-negative"
+                                      : "result-neutral"
+                                }
+                              >
+                                {trade.realized_return_percent >
+                                0
+                                  ? "+"
+                                  : ""}
+                                {trade.realized_return_percent}%
+                              </span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.realized_profit_loss !==
+                              null &&
+                            trade.realized_profit_loss !==
+                              undefined ? (
+                              <span
+                                className={
+                                  trade.realized_profit_loss >
+                                  0
+                                    ? "result-positive"
+                                    : trade.realized_profit_loss <
+                                        0
+                                      ? "result-negative"
+                                      : "result-neutral"
+                                }
+                              >
+                                {trade.realized_profit_loss >
+                                0
+                                  ? "+"
+                                  : ""}
+                                ${trade.realized_profit_loss}
+                              </span>
+                            ) : (
+                              "—"
+                            )}
                           </td>
 
                           <td
@@ -2451,6 +2813,45 @@ export default async function ManageTradesPage() {
                                       />
                                     </label>
 
+                                    {trade.asset_type ===
+                                    "option" ? (
+                                      <label>
+                                        سعر شراء العقد الفعلي
+
+                                        <input
+                                          type="number"
+                                          min="0.01"
+                                          step="0.01"
+                                          name="option_entry_price"
+                                          defaultValue={
+                                            trade.option_entry_price ??
+                                            ""
+                                          }
+                                          style={
+                                            smallInputStyle
+                                          }
+                                        />
+                                      </label>
+                                    ) : null}
+
+                                    <label>
+                                      الكمية
+
+                                      <input
+                                        type="number"
+                                        min="0.01"
+                                        step="0.01"
+                                        name="quantity"
+                                        defaultValue={
+                                          trade.quantity ??
+                                          ""
+                                        }
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      />
+                                    </label>
+
                                     <label>
                                       الهدف الأول
 
@@ -2667,7 +3068,7 @@ export default async function ManageTradesPage() {
                                         />
 
                                         <span>
-                                          👁️ ظاهرة للمتدربات
+                                          👁️ ظاهرة للأعضاء
                                         </span>
                                       </label>
 
