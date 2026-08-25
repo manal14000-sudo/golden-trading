@@ -249,6 +249,12 @@ export function AppShell({
       "silver" | "gold" | "diamond" | null
     >(null);
 
+  const [telegramUrl, setTelegramUrl] =
+    useState("");
+
+  const [telegramVisible, setTelegramVisible] =
+    useState(false);
+
   useEffect(() => {
     let mounted = true;
 
@@ -267,6 +273,8 @@ export function AppShell({
         .in("setting_key", [
           "platform_name",
           "platform_logo_path",
+          "telegram_channel_url",
+          "telegram_channel_visible",
         ]);
 
       if (
@@ -292,6 +300,23 @@ export function AppShell({
       setPlatformLogo(
         settingsMap.get("platform_logo_path") ||
           "/tiger-logo.png"
+      );
+
+      const nextTelegramUrl =
+        settingsMap.get("telegram_channel_url") ||
+        "";
+
+      const nextTelegramVisible =
+        settingsMap.get(
+          "telegram_channel_visible"
+        ) !== "false";
+
+      setTelegramUrl(nextTelegramUrl);
+      setTelegramVisible(
+        Boolean(
+          nextTelegramVisible &&
+          nextTelegramUrl
+        )
       );
 
       if (!isAdmin) {
@@ -628,13 +653,13 @@ export function AppShell({
   function membershipTypeDescription() {
     switch (membershipType) {
       case "silver":
-        return "حساب متدربة نشط — عضوية فضية.";
+        return "حساب نشط — عضوية فضية.";
       case "gold":
-        return "حساب متدربة نشط — عضوية ذهبية.";
+        return "حساب نشط — عضوية ذهبية.";
       case "diamond":
-        return "حساب متدربة نشط — عضوية ماسية.";
+        return "حساب نشط — عضوية ماسية.";
       default:
-        return "حساب متدربة نشط في التداول الذهبي.";
+        return "حساب نشط في التداول الذهبي.";
     }
   }
 
@@ -993,6 +1018,46 @@ export function AppShell({
           color: #94979f;
           line-height: 1.7;
           font-size: 12px;
+        }
+
+        .gt-telegram-link {
+          margin-top: 10px;
+          min-height: 43px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 9px 12px;
+          box-sizing: border-box;
+          border-radius: 11px;
+          border: 1px solid rgba(60,170,255,.30);
+          background: rgba(40,145,220,.07);
+          color: #8fd3ff;
+          text-decoration: none;
+          font-size: 13px;
+          font-weight: 900;
+          transition:
+            transform .14s ease,
+            background .18s ease,
+            border-color .18s ease,
+            box-shadow .18s ease;
+        }
+
+        .gt-telegram-link:hover {
+          transform: translateY(-1px);
+          background: rgba(40,145,220,.14);
+          border-color: rgba(100,195,255,.65);
+          box-shadow:
+            0 8px 20px rgba(20,120,200,.10);
+        }
+
+        .gt-telegram-link:active {
+          transform: scale(.98);
+        }
+
+        .gt-telegram-icon {
+          font-size: 17px;
+          line-height: 1;
         }
 
         .gt-content {
@@ -1377,12 +1442,30 @@ export function AppShell({
 
           <p>
             {isAdmin && previewMode
-              ? "تشاهدين الآن الواجهة كما تظهر للمتدربة، بدون تغيير صلاحيات حسابك."
+              ? "تشاهدين الآن الواجهة كما تظهر للمتدربين والمتدربات، بدون تغيير صلاحيات حسابك."
               : isAdmin
                 ? "لديك صلاحيات إدارة المنصة والمحتوى والعضويات."
                 : membershipTypeDescription()}
           </p>
         </div>
+
+        {!isAdmin &&
+        telegramVisible &&
+        telegramUrl ? (
+          <a
+            href={telegramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="gt-telegram-link"
+          >
+            <span className="gt-telegram-icon">
+              ✈️
+            </span>
+            <span>
+              انضمي إلى قناة التنبيهات
+            </span>
+          </a>
+        ) : null}
       </aside>
 
       <main className="gt-content">
@@ -1437,7 +1520,7 @@ export function AppShell({
                 ? "👁️ معاينة واجهة المتدربة"
                 : isAdmin
                   ? "المدربة / الإدارة"
-                  : "عضوة نشطة"}
+                  : "عضو نشط"}
             </div>
           </div>
 
