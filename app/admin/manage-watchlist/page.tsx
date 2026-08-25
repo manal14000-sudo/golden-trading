@@ -917,7 +917,7 @@ export default async function ManageWatchlistPage() {
           </div>
 
           <div className="watch-kpi visible">
-            <span>الظاهرة للمتدربات</span>
+            <span>👁️ الظاهرة للمتدربات</span>
             <strong>{visible}</strong>
           </div>
 
@@ -1026,10 +1026,10 @@ export default async function ManageWatchlistPage() {
                   style={inputStyle}
                 >
                   <option value="true">
-                    ظاهرة
+                    👁️ ظاهرة
                   </option>
                   <option value="false">
-                    مخفية
+                    🙈 مخفية
                   </option>
                 </select>
               </label>
@@ -1409,10 +1409,10 @@ export default async function ManageWatchlistPage() {
                               style={inputStyle}
                             >
                               <option value="true">
-                                ظاهرة
+                                👁️ ظاهرة
                               </option>
                               <option value="false">
-                                مخفية
+                                🙈 مخفية
                               </option>
                             </select>
                           </label>
