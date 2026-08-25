@@ -737,10 +737,14 @@ export default async function ManageZonesPage() {
           }
 
           .zone-item-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
+            display: grid;
+            grid-template-columns: minmax(0,1fr) auto;
+            grid-template-areas:
+              "identity favorite"
+              "badges favorite";
+            align-items: start;
+            gap: 8px 12px;
+            min-height: 92px;
             padding: 11px 12px;
             border-bottom:
               1px solid rgba(255,255,255,.06);
@@ -749,15 +753,40 @@ export default async function ManageZonesPage() {
           }
 
           .zone-symbol-block {
+            display: contents;
+          }
+
+          .zone-identity {
+            grid-area: identity;
             display: flex;
             align-items: center;
-            flex-wrap: wrap;
             gap: 8px;
+            min-width: 0;
+            min-height: 30px;
+          }
+
+          .zone-badges-row {
+            grid-area: badges;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0,1fr));
+            gap: 6px;
+            min-width: 0;
+          }
+
+          .zone-badges-row .zone-badge,
+          .zone-badges-row .zone-visibility-badge {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            white-space: nowrap;
           }
 
           .zone-favorite-form {
+            grid-area: favorite;
+            align-self: start;
+            justify-self: end;
             flex: 0 0 auto;
-            margin-inline-start: auto;
+            margin: 0;
           }
 
           .zone-favorite-button {
@@ -1239,8 +1268,11 @@ export default async function ManageZonesPage() {
             }
 
             .zone-item-header {
-              align-items: flex-start;
-              flex-direction: column;
+              grid-template-columns: minmax(0,1fr) auto;
+              grid-template-areas:
+                "identity favorite"
+                "badges badges";
+              min-height: 0;
             }
 
             .zone-summary-grid {
@@ -1264,6 +1296,10 @@ export default async function ManageZonesPage() {
           @media (max-width: 460px) {
             .zones-kpis,
             .zone-summary-grid {
+              grid-template-columns: 1fr;
+            }
+
+            .zone-badges-row {
               grid-template-columns: 1fr;
             }
           }
@@ -1573,45 +1609,49 @@ export default async function ManageZonesPage() {
                   >
                     <div className="zone-item-header">
                       <div className="zone-symbol-block">
-                        <span className="zone-symbol">
-                          {zone.symbol}
-                        </span>
-
-                        {zone.company_name ? (
-                          <span className="zone-company">
-                            {zone.company_name}
+                        <div className="zone-identity">
+                          <span className="zone-symbol">
+                            {zone.symbol}
                           </span>
-                        ) : null}
 
-                        <span
-                          className={`zone-badge ${zone.zone_type}`}
-                        >
-                          {zone.zone_type ===
-                          "resistance"
-                            ? "🔴 مقاومة"
-                            : "🟢 دعم"}
-                        </span>
+                          {zone.company_name ? (
+                            <span className="zone-company">
+                              {zone.company_name}
+                            </span>
+                          ) : null}
+                        </div>
 
-                        <span
-                          className={`zone-badge ${zone.status}`}
-                        >
-                          {zone.status ===
-                          "active"
-                            ? "نشطة"
-                            : "موقوفة"}
-                        </span>
+                        <div className="zone-badges-row">
+                          <span
+                            className={`zone-badge ${zone.zone_type}`}
+                          >
+                            {zone.zone_type ===
+                            "resistance"
+                              ? "🔴 مقاومة"
+                              : "🟢 دعم"}
+                          </span>
 
-                        <span
-                          className={`zone-visibility-badge ${
-                            zone.is_visible
-                              ? "visible"
-                              : "hidden"
-                          }`}
-                        >
-                          {zone.is_visible
-                            ? "👁 ظاهرة"
-                            : "🙈 مخفية"}
-                        </span>
+                          <span
+                            className={`zone-badge ${zone.status}`}
+                          >
+                            {zone.status ===
+                            "active"
+                              ? "نشطة"
+                              : "موقوفة"}
+                          </span>
+
+                          <span
+                            className={`zone-visibility-badge ${
+                              zone.is_visible
+                                ? "visible"
+                                : "hidden"
+                            }`}
+                          >
+                            {zone.is_visible
+                              ? "👁 ظاهرة"
+                              : "🙈 مخفية"}
+                          </span>
+                        </div>
                       </div>
 
                       <form
