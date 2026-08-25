@@ -174,6 +174,19 @@ export async function updateMagazineIssue(
     );
   }
 
+  const issueNumber = Number(
+    formData.get("issue_number")
+  );
+
+  if (
+    !Number.isInteger(issueNumber) ||
+    issueNumber < 1
+  ) {
+    throw new Error(
+      "رقم الإصدار غير صالح."
+    );
+  }
+
   const title = String(
     formData.get("title") || ""
   ).trim();
@@ -184,11 +197,45 @@ export async function updateMagazineIssue(
     );
   }
 
+  const coverPath =
+    textOrNull(
+      formData.get(
+        "cover_image_path"
+      )
+    );
+
+  const pdfPath =
+    textOrNull(
+      formData.get(
+        "pdf_file_path"
+      )
+    );
+
+  const {
+    data: currentIssue,
+    error: currentIssueError,
+  } = await supabase
+    .from("magazine_issues")
+    .select(
+      "cover_image_path, pdf_file_path"
+    )
+    .eq("id", issueId)
+    .maybeSingle();
+
+  if (currentIssueError) {
+    throw new Error(
+      "تعذر قراءة ملفات الإصدار الحالية: " +
+        currentIssueError.message
+    );
+  }
+
   const {
     error,
   } = await supabase
     .from("magazine_issues")
     .update({
+      issue_number:
+        issueNumber,
       title,
       subtitle: textOrNull(
         formData.get("subtitle")
@@ -196,16 +243,10 @@ export async function updateMagazineIssue(
       description: textOrNull(
         formData.get("description")
       ),
-      cover_image_path: textOrNull(
-        formData.get(
-          "cover_image_path"
-        )
-      ),
-      pdf_file_path: textOrNull(
-        formData.get(
-          "pdf_file_path"
-        )
-      ),
+      cover_image_path:
+        coverPath,
+      pdf_file_path:
+        pdfPath,
     })
     .eq("id", issueId);
 
@@ -214,6 +255,47 @@ export async function updateMagazineIssue(
       "تعذر تعديل الإصدار: " +
         error.message
     );
+  }
+
+  const oldPaths = [
+    currentIssue?.cover_image_path,
+    currentIssue?.pdf_file_path,
+  ].filter(
+    (value): value is string =>
+      Boolean(value)
+  );
+
+  const keptPaths = new Set(
+    [
+      coverPath,
+      pdfPath,
+    ].filter(
+      (value): value is string =>
+        Boolean(value)
+    )
+  );
+
+  const pathsToRemove =
+    oldPaths.filter(
+      (path) =>
+        !keptPaths.has(path)
+    );
+
+  if (
+    pathsToRemove.length > 0
+  ) {
+    const {
+      error: removeError,
+    } = await supabase.storage
+      .from("magazine-files")
+      .remove(pathsToRemove);
+
+    if (removeError) {
+      console.error(
+        "MAGAZINE OLD FILE REMOVE ERROR:",
+        removeError
+      );
+    }
   }
 
   revalidatePath(
