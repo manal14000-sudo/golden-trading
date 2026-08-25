@@ -1351,7 +1351,7 @@ export default async function DashboardPage() {
 
           <div className="session-card">
             <div>
-              <h3>جلسة Zoom القادمة</h3>
+              <h3>🎥 جلسة Zoom القادمة</h3>
 
               {upcomingZoom ? (
                 <>
