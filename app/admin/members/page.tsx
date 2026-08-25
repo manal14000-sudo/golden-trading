@@ -16,6 +16,7 @@ type Member = {
   telegram_username: string | null;
   membership_status: string | null;
   subscription_status: string | null;
+  subscription_start_date: string | null;
   subscription_end_date: string | null;
   membership_type: "silver" | "gold" | "diamond" | null;
 };
@@ -552,6 +553,8 @@ export default async function MembersPage({
             align-items: center;
             justify-content: center;
             gap: 6px;
+            flex-wrap: wrap;
+            min-width: 310px;
           }
 
           .expiry-input {
@@ -690,8 +693,9 @@ export default async function MembersPage({
                     <th>تعديل النوع</th>
                     <th>حالة العضوية</th>
                     <th>الاشتراك</th>
-                    <th>تاريخ الانتهاء</th>
-                    <th>تعديل الانتهاء</th>
+                    <th>بداية العضوية</th>
+                    <th>نهاية العضوية</th>
+                    <th>تعديل فترة العضوية</th>
                     <th>الإجراء</th>
                   </tr>
                 </thead>
@@ -810,6 +814,14 @@ export default async function MembersPage({
                         </td>
 
                         <td>
+                          <span>
+                            {displayDate(
+                              member.subscription_start_date
+                            )}
+                          </span>
+                        </td>
+
+                        <td>
                           <span
                             className={
                               expired
@@ -836,17 +848,28 @@ export default async function MembersPage({
 
                             <input
                               type="date"
+                              name="subscription_start_date"
+                              defaultValue={dateOnly(
+                                member.subscription_start_date
+                              )}
+                              className="expiry-input"
+                              title="بداية العضوية"
+                            />
+
+                            <input
+                              type="date"
                               name="subscription_end_date"
                               defaultValue={dateOnly(
                                 member.subscription_end_date
                               )}
                               className="expiry-input"
+                              title="نهاية العضوية"
                             />
 
                             <button
                               type="submit"
                               className="expiry-save"
-                              title="حفظ تاريخ الانتهاء"
+                              title="حفظ فترة العضوية"
                             >
                               💾
                             </button>
