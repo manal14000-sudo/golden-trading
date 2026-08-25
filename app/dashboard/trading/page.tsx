@@ -24,6 +24,13 @@ type Trade = {
   contract_image_path: string | null;
   expected_success_rate: number | null;
   expected_profit: string | null;
+  option_entry_price: number | null;
+  actual_exit_price: number | null;
+  realized_return_percent: number | null;
+  realized_profit_loss: number | null;
+  quantity: number | null;
+  close_reason: string | null;
+  closed_at: string | null;
   send_to_site: boolean | null;
   created_at: string | null;
 };
@@ -88,6 +95,21 @@ function formatExpiry(value: string | null) {
     return `${day}-${month}-${year}`;
   }
   return value;
+}
+
+function closeReasonLabel(value: string | null) {
+  switch (value) {
+    case "target":
+      return "تحقق هدف";
+    case "stop_loss":
+      return "وقف خسارة";
+    case "plan_end":
+      return "انتهاء الخطة";
+    case "manual_exit":
+      return "خروج يدوي";
+    default:
+      return "—";
+  }
 }
 
 export default async function TraineeTradingPage() {
@@ -174,6 +196,13 @@ export default async function TraineeTradingPage() {
       contract_image_path,
       expected_success_rate,
       expected_profit,
+      option_entry_price,
+      actual_exit_price,
+      realized_return_percent,
+      realized_profit_loss,
+      quantity,
+      close_reason,
+      closed_at,
       send_to_site,
       created_at
     `)
@@ -747,6 +776,100 @@ export default async function TraineeTradingPage() {
             color: #69e58c;
           }
 
+          .trade-result {
+            margin-top: 12px;
+            padding: 14px;
+            border-radius: 13px;
+            border: 1px solid rgba(216,170,25,.24);
+            background:
+              linear-gradient(
+                180deg,
+                rgba(216,170,25,.055),
+                rgba(255,255,255,.018)
+              );
+          }
+
+          .trade-result-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+          }
+
+          .trade-result-title strong {
+            color: #f4d35e;
+            font-size: 14px;
+            font-weight: 1000;
+          }
+
+          .realized-return {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 92px;
+            padding: 7px 11px;
+            border-radius: 999px;
+            font-size: 16px;
+            font-weight: 1000;
+            direction: ltr;
+          }
+
+          .realized-return.positive {
+            color: #8affaa;
+            background: rgba(45,175,85,.12);
+            border: 1px solid rgba(105,229,140,.34);
+          }
+
+          .realized-return.negative {
+            color: #ff9b9b;
+            background: rgba(190,50,55,.12);
+            border: 1px solid rgba(255,100,100,.34);
+          }
+
+          .realized-return.neutral {
+            color: #d5d7dc;
+            background: rgba(150,150,150,.08);
+            border: 1px solid rgba(190,190,190,.20);
+          }
+
+          .trade-result-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(2, minmax(0,1fr));
+            gap: 8px;
+          }
+
+          .trade-result-box {
+            padding: 9px 10px;
+            border-radius: 10px;
+            background: rgba(0,0,0,.16);
+            border: 1px solid rgba(255,255,255,.055);
+          }
+
+          .trade-result-box span {
+            display: block;
+            margin-bottom: 4px;
+            color: #a8acb4;
+            font-size: 11px;
+            font-weight: 800;
+          }
+
+          .trade-result-box strong {
+            color: #fff;
+            font-size: 14px;
+            font-weight: 1000;
+          }
+
+          .trade-result-box.profit strong {
+            color: #69e58c;
+          }
+
+          .trade-result-box.loss strong {
+            color: #ff8a8a;
+          }
+
           .trade-note {
             margin-top: 10px;
             padding: 10px 11px;
@@ -842,7 +965,8 @@ export default async function TraineeTradingPage() {
 
             .trade-kpis,
             .trade-grid,
-            .trade-media {
+            .trade-media,
+            .trade-result-grid {
               grid-template-columns: 1fr;
             }
 
@@ -1122,6 +1246,121 @@ export default async function TraineeTradingPage() {
                         </strong>
                       </div>
                     </div>
+
+                    {["closed", "stopped"].includes(
+                      trade.status || ""
+                    ) &&
+                    trade.realized_return_percent !== null &&
+                    trade.realized_return_percent !== undefined ? (
+                      <div className="trade-result">
+                        <div className="trade-result-title">
+                          <strong>
+                            📊 النتيجة الفعلية للصفقة
+                          </strong>
+
+                          <span
+                            className={`realized-return ${
+                              trade.realized_return_percent > 0
+                                ? "positive"
+                                : trade.realized_return_percent < 0
+                                  ? "negative"
+                                  : "neutral"
+                            }`}
+                          >
+                            {trade.realized_return_percent > 0
+                              ? "+"
+                              : ""}
+                            {trade.realized_return_percent}%
+                          </span>
+                        </div>
+
+                        <div className="trade-result-grid">
+                          {trade.asset_type === "option" ? (
+                            <div className="trade-result-box">
+                              <span>سعر شراء العقد الفعلي</span>
+                              <strong>
+                                {trade.option_entry_price ?? "—"}
+                              </strong>
+                            </div>
+                          ) : (
+                            <div className="trade-result-box">
+                              <span>سعر دخول السهم</span>
+                              <strong>
+                                {trade.entry_price ?? "—"}
+                              </strong>
+                            </div>
+                          )}
+
+                          <div className="trade-result-box">
+                            <span>
+                              {trade.asset_type === "option"
+                                ? "سعر بيع العقد الفعلي"
+                                : "سعر الخروج الفعلي"}
+                            </span>
+                            <strong>
+                              {trade.actual_exit_price ?? "—"}
+                            </strong>
+                          </div>
+
+                          <div className="trade-result-box">
+                            <span>سبب الإغلاق</span>
+                            <strong>
+                              {closeReasonLabel(
+                                trade.close_reason
+                              )}
+                            </strong>
+                          </div>
+
+                          {trade.quantity !== null &&
+                          trade.quantity !== undefined ? (
+                            <div className="trade-result-box">
+                              <span>
+                                {trade.asset_type === "option"
+                                  ? "عدد العقود"
+                                  : "عدد الأسهم"}
+                              </span>
+                              <strong>
+                                {trade.quantity}
+                              </strong>
+                            </div>
+                          ) : null}
+
+                          {trade.realized_profit_loss !== null &&
+                          trade.realized_profit_loss !== undefined ? (
+                            <div
+                              className={`trade-result-box ${
+                                trade.realized_profit_loss > 0
+                                  ? "profit"
+                                  : trade.realized_profit_loss < 0
+                                    ? "loss"
+                                    : ""
+                              }`}
+                            >
+                              <span>
+                                الربح / الخسارة الفعلية
+                              </span>
+                              <strong dir="ltr">
+                                {trade.realized_profit_loss > 0
+                                  ? "+"
+                                  : ""}
+                                ${trade.realized_profit_loss}
+                              </strong>
+                            </div>
+                          ) : null}
+
+                          {trade.closed_at ? (
+                            <div className="trade-result-box">
+                              <span>وقت إغلاق الصفقة</span>
+                              <strong>
+                                {formatDate(
+                                  trade.closed_at
+                                )}
+                              </strong>
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : null}
 
                     {trade.notes ? (
                       <div className="trade-note">
