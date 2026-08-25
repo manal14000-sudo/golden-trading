@@ -25,6 +25,60 @@ type NavItem = {
   label: string;
 };
 
+function resolveActiveItem(
+  pathname: string,
+  isAdmin: boolean
+) {
+  const routes: Array<[string, string]> =
+    isAdmin
+      ? [
+          ["admin-trades", "/admin/manage-trades"],
+          ["admin-members", "/admin/members"],
+          ["admin-zones", "/admin/manage-zones"],
+          ["admin-watchlist", "/admin/manage-watchlist"],
+          ["admin-magazine", "/admin/manage-magazine"],
+          ["admin-insights", "/admin/manage-lights"],
+          ["admin-alerts", "/admin/manage-alerts"],
+          ["admin-tradingview", "/admin/tradingview-tools"],
+          ["admin-academy", "/admin/academy"],
+          ["admin-favorites", "/admin/favorites"],
+          ["admin-elite", "/admin/elite-companies"],
+          ["admin-sharia", "/admin/sharia-filter"],
+          ["admin-archive", "/admin/archive"],
+          ["admin-attachments", "/admin/attachments"],
+          ["admin-reports", "/admin/reports"],
+          ["admin-settings", "/admin/settings"],
+        ]
+      : [
+          ["trainee-trading", "/dashboard/trading"],
+          ["trainee-watchlist", "/dashboard/watchlist"],
+          ["trainee-zones", "/dashboard/zones"],
+          ["trainee-alerts", "/dashboard/alerts"],
+          ["trainee-insights", "/dashboard/lights"],
+          ["trainee-academy", "/dashboard/academy"],
+          ["trainee-magazine", "/dashboard/magazine"],
+          ["trainee-favorites", "/dashboard/favorites"],
+          ["trainee-elite", "/dashboard/elite-companies"],
+          ["trainee-sharia", "/dashboard/sharia-filter"],
+          ["trainee-attachments", "/dashboard/attachments"],
+          ["trainee-archive", "/dashboard/archive"],
+          ["trainee-settings", "/dashboard/settings"],
+        ];
+
+  for (const [key, href] of routes) {
+    if (
+      pathname === href ||
+      pathname.startsWith(`${href}/`)
+    ) {
+      return key;
+    }
+  }
+
+  return isAdmin
+    ? "admin-home"
+    : "trainee-home";
+}
+
 const adminItems: NavItem[] = [
   {
     key: "admin-home",
@@ -237,12 +291,18 @@ export function AppShell({
   const [menuOpen, setMenuOpen] =
     useState(false);
 
-  const [activeItem, setActiveItem] =
-    useState(
+  const [pendingActiveItem, setPendingActiveItem] =
+    useState<string | null>(null);
+
+  const routeActiveItem =
+    resolveActiveItem(
+      pathname,
       isAdmin
-        ? "admin-home"
-        : "trainee-home"
     );
+
+  const activeItem =
+    pendingActiveItem ||
+    routeActiveItem;
 
   const [platformName, setPlatformName] =
     useState("التداول الذهبي");
@@ -382,252 +442,11 @@ export function AppShell({
 
   useEffect(() => {
     setMenuOpen(false);
-
-    if (pathname === "/admin") {
-      setActiveItem("admin-home");
-      return;
-    }
-
-    if (
-      pathname === "/admin/manage-trades" ||
-      pathname.startsWith("/admin/manage-trades/")
-    ) {
-      setActiveItem("admin-trades");
-      return;
-    }
-
-    if (
-      pathname === "/admin/members" ||
-      pathname.startsWith("/admin/members/")
-    ) {
-      setActiveItem("admin-members");
-      return;
-    }
-
-    if (
-      pathname === "/admin/manage-zones" ||
-      pathname.startsWith("/admin/manage-zones/")
-    ) {
-      setActiveItem("admin-zones");
-      return;
-    }
-
-    if (
-      pathname === "/admin/manage-watchlist" ||
-      pathname.startsWith("/admin/manage-watchlist/")
-    ) {
-      setActiveItem("admin-watchlist");
-      return;
-    }
-
-    if (
-      pathname === "/admin/manage-magazine" ||
-      pathname.startsWith("/admin/manage-magazine/")
-    ) {
-      setActiveItem("admin-magazine");
-      return;
-    }
-
-    if (
-      pathname === "/admin/manage-lights" ||
-      pathname.startsWith("/admin/manage-lights/")
-    ) {
-      setActiveItem("admin-insights");
-      return;
-    }
-
-    if (
-      pathname === "/admin/manage-alerts" ||
-      pathname.startsWith("/admin/manage-alerts/")
-    ) {
-      setActiveItem("admin-alerts");
-      return;
-    }
-
-    if (
-      pathname === "/admin/tradingview-tools" ||
-      pathname.startsWith("/admin/tradingview-tools/")
-    ) {
-      setActiveItem("admin-tradingview");
-      return;
-    }
-
-    if (
-      pathname === "/admin/academy" ||
-      pathname.startsWith("/admin/academy/")
-    ) {
-      setActiveItem("admin-academy");
-      return;
-    }
-
-    if (
-      pathname === "/admin/favorites" ||
-      pathname.startsWith("/admin/favorites/")
-    ) {
-      setActiveItem("admin-favorites");
-      return;
-    }
-
-    if (
-      pathname === "/admin/elite-companies" ||
-      pathname.startsWith("/admin/elite-companies/")
-    ) {
-      setActiveItem("admin-elite");
-      return;
-    }
-
-    if (
-      pathname === "/admin/sharia-filter" ||
-      pathname.startsWith("/admin/sharia-filter/")
-    ) {
-      setActiveItem("admin-sharia");
-      return;
-    }
-
-    if (
-      pathname === "/admin/archive" ||
-      pathname.startsWith("/admin/archive/")
-    ) {
-      setActiveItem("admin-archive");
-      return;
-    }
-
-    if (
-      pathname === "/admin/attachments" ||
-      pathname.startsWith("/admin/attachments/")
-    ) {
-      setActiveItem("admin-attachments");
-      return;
-    }
-
-    if (
-      pathname === "/admin/reports" ||
-      pathname.startsWith("/admin/reports/")
-    ) {
-      setActiveItem("admin-reports");
-      return;
-    }
-
-    if (
-      pathname === "/admin/settings" ||
-      pathname.startsWith("/admin/settings/")
-    ) {
-      setActiveItem("admin-settings");
-      return;
-    }
-
-    if (pathname === "/dashboard") {
-      setActiveItem("trainee-home");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/trading" ||
-      pathname.startsWith("/dashboard/trading/")
-    ) {
-      setActiveItem("trainee-trading");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/watchlist" ||
-      pathname.startsWith("/dashboard/watchlist/")
-    ) {
-      setActiveItem("trainee-watchlist");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/zones" ||
-      pathname.startsWith("/dashboard/zones/")
-    ) {
-      setActiveItem("trainee-zones");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/alerts" ||
-      pathname.startsWith("/dashboard/alerts/")
-    ) {
-      setActiveItem("trainee-alerts");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/lights" ||
-      pathname.startsWith("/dashboard/lights/")
-    ) {
-      setActiveItem("trainee-insights");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/academy" ||
-      pathname.startsWith("/dashboard/academy/")
-    ) {
-      setActiveItem("trainee-academy");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/magazine" ||
-      pathname.startsWith("/dashboard/magazine/")
-    ) {
-      setActiveItem("trainee-magazine");
-      return;
-    }
-
-
-    if (
-      pathname === "/dashboard/favorites" ||
-      pathname.startsWith("/dashboard/favorites/")
-    ) {
-      setActiveItem("trainee-favorites");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/elite-companies" ||
-      pathname.startsWith("/dashboard/elite-companies/")
-    ) {
-      setActiveItem("trainee-elite");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/sharia-filter" ||
-      pathname.startsWith("/dashboard/sharia-filter/")
-    ) {
-      setActiveItem("trainee-sharia");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/attachments" ||
-      pathname.startsWith("/dashboard/attachments/")
-    ) {
-      setActiveItem("trainee-attachments");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/archive" ||
-      pathname.startsWith("/dashboard/archive/")
-    ) {
-      setActiveItem("trainee-archive");
-      return;
-    }
-
-    if (
-      pathname === "/dashboard/settings" ||
-      pathname.startsWith("/dashboard/settings/")
-    ) {
-      setActiveItem("trainee-settings");
-    }
+    setPendingActiveItem(null);
   }, [pathname]);
 
   function selectItem(key: string) {
-    setActiveItem(key);
+    setPendingActiveItem(key);
 
     if (
       typeof window !== "undefined" &&
@@ -901,25 +720,43 @@ export function AppShell({
         }
 
         .gt-nav-link:hover {
-          color: #f4d35e;
+          color: #f7e7a2;
 
           background:
-            rgba(216,170,25,.075);
+            rgba(255,255,255,.035);
 
           border-color:
-            rgba(216,170,25,.20);
+            rgba(255,255,255,.08);
 
           transform:
-            translateX(-2px);
+            translateX(-1px);
 
           box-shadow:
             0 5px 18px
-            rgba(0,0,0,.12);
+            rgba(0,0,0,.10);
         }
 
         .gt-nav-link:hover::before {
           background:
-            rgba(244,211,94,.58);
+            rgba(255,255,255,.18);
+        }
+
+        .gt-nav-link.gt-active:hover {
+          color: #f4d35e;
+
+          background:
+            linear-gradient(
+              90deg,
+              rgba(216,170,25,.04),
+              rgba(216,170,25,.14)
+            );
+
+          border-color:
+            rgba(244,211,94,.40);
+        }
+
+        .gt-nav-link.gt-active:hover::before {
+          background: #f4d35e;
         }
 
         .gt-nav-link:active {
