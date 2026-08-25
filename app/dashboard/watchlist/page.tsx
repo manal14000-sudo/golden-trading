@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -140,12 +141,136 @@ export default async function TraineeWatchlistPage() {
   const items =
     (itemsData || []) as WatchlistItem[];
 
+  const {
+    data: favoriteRows,
+    error: favoritesError,
+  } = await supabase
+    .from("favorites")
+    .select("item_id")
+    .eq("user_id", user.id)
+    .eq("item_type", "watchlist");
+
+  if (favoritesError) {
+    throw new Error(
+      "تعذر قراءة المفضلة: " +
+        favoritesError.message
+    );
+  }
+
+  const favoriteIds = new Set(
+    (favoriteRows || []).map((row) =>
+      String(row.item_id)
+    )
+  );
+
+  async function toggleFavorite(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } = await actionSupabase.auth.getUser();
+
+    if (
+      actionUserError ||
+      !actionUser
+    ) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+      error: actionProfileError,
+    } = await actionSupabase
+      .from("profiles")
+      .select("role")
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (
+      actionProfileError ||
+      !actionProfile ||
+      actionProfile.role !== "trainee"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية تعديل المفضلة."
+      );
+    }
+
+    const itemId = String(
+      formData.get("item_id") || ""
+    ).trim();
+
+    const favoriteAction = String(
+      formData.get("favorite_action") || ""
+    ).trim();
+
+    if (!itemId) {
+      throw new Error(
+        "معرّف العنصر غير موجود."
+      );
+    }
+
+    if (favoriteAction === "remove") {
+      const { error } =
+        await actionSupabase
+          .from("favorites")
+          .delete()
+          .eq("user_id", actionUser.id)
+          .eq("item_type", "watchlist")
+          .eq("item_id", itemId);
+
+      if (error) {
+        throw new Error(
+          "تعذر حذف العنصر من المفضلة: " +
+            error.message
+        );
+      }
+    } else {
+      const { error } =
+        await actionSupabase
+          .from("favorites")
+          .upsert(
+            {
+              user_id: actionUser.id,
+              item_type: "watchlist",
+              item_id: itemId,
+            },
+            {
+              onConflict:
+                "user_id,item_type,item_id",
+              ignoreDuplicates: true,
+            }
+          );
+
+      if (error) {
+        throw new Error(
+          "تعذر إضافة العنصر إلى المفضلة: " +
+            error.message
+        );
+      }
+    }
+
+    revalidatePath(
+      "/dashboard/watchlist"
+    );
+    revalidatePath(
+      "/dashboard/favorites"
+    );
+    revalidatePath("/dashboard");
+  }
+
   return (
     <AppShell
       name={
         profile.full_name ||
         user.email ||
-        "المتدربة"
+        "عضو"
       }
       role="trainee"
     >
@@ -310,6 +435,56 @@ export default async function TraineeWatchlistPage() {
             font-size: 11px;
           }
 
+          .trainee-watch-actions {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            flex-shrink: 0;
+          }
+
+          .trainee-favorite-form {
+            margin: 0;
+          }
+
+          .trainee-favorite-button {
+            width: 38px;
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            border: 1px solid rgba(216,170,25,.28);
+            background: rgba(216,170,25,.055);
+            color: #8f939c;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+            transition:
+              transform .14s ease,
+              color .18s ease,
+              background .18s ease,
+              border-color .18s ease,
+              box-shadow .18s ease;
+          }
+
+          .trainee-favorite-button:hover {
+            transform: translateY(-1px);
+            color: #f4d35e;
+            border-color: rgba(244,211,94,.62);
+            background: rgba(216,170,25,.12);
+          }
+
+          .trainee-favorite-button:active {
+            transform: scale(.95);
+          }
+
+          .trainee-favorite-button.active {
+            color: #f4d35e;
+            border-color: rgba(244,211,94,.56);
+            background: rgba(216,170,25,.13);
+            box-shadow: 0 0 16px rgba(216,170,25,.12);
+          }
+
           .trainee-watch-empty {
             padding: 40px 20px;
             border-radius: 15px;
@@ -381,20 +556,74 @@ export default async function TraineeWatchlistPage() {
                     </div>
                   </div>
 
-                  <span
-                    className={`trainee-watch-status ${statusClass(
-                      item.watch_status
-                    )}`}
-                  >
-                    <span>
-                      {statusEmoji(
+                  <div className="trainee-watch-actions">
+                    <form
+                      action={toggleFavorite}
+                      className="trainee-favorite-form"
+                    >
+                      <input
+                        type="hidden"
+                        name="item_id"
+                        value={item.id}
+                      />
+                      <input
+                        type="hidden"
+                        name="favorite_action"
+                        value={
+                          favoriteIds.has(
+                            String(item.id)
+                          )
+                            ? "remove"
+                            : "add"
+                        }
+                      />
+                      <button
+                        type="submit"
+                        className={`trainee-favorite-button ${
+                          favoriteIds.has(
+                            String(item.id)
+                          )
+                            ? "active"
+                            : ""
+                        }`}
+                        title={
+                          favoriteIds.has(
+                            String(item.id)
+                          )
+                            ? "إزالة من المفضلة"
+                            : "إضافة إلى المفضلة"
+                        }
+                        aria-label={
+                          favoriteIds.has(
+                            String(item.id)
+                          )
+                            ? "إزالة من المفضلة"
+                            : "إضافة إلى المفضلة"
+                        }
+                      >
+                        {favoriteIds.has(
+                          String(item.id)
+                        )
+                          ? "★"
+                          : "☆"}
+                      </button>
+                    </form>
+
+                    <span
+                      className={`trainee-watch-status ${statusClass(
+                        item.watch_status
+                      )}`}
+                    >
+                      <span>
+                        {statusEmoji(
+                          item.watch_status
+                        )}
+                      </span>
+                      {statusLabel(
                         item.watch_status
                       )}
                     </span>
-                    {statusLabel(
-                      item.watch_status
-                    )}
-                  </span>
+                  </div>
                 </div>
 
                 {item.important_level ? (
