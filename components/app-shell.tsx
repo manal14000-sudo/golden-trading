@@ -25,6 +25,22 @@ type NavItem = {
   label: string;
 };
 
+type GlobalPlatformAlert = {
+  id: string;
+  symbol: string | null;
+  alert_type: string | null;
+  title: string | null;
+  message: string | null;
+  price: number | null;
+  status: string | null;
+  publish_to_platform: boolean | null;
+  published_at: string | null;
+  created_at: string | null;
+};
+
+const DISMISSED_ALERT_KEY_PREFIX =
+  "golden-trading-dismissed-alert:";
+
 function resolveActiveItem(
   pathname: string,
   isAdmin: boolean
@@ -321,6 +337,12 @@ export function AppShell({
   const [telegramVisible, setTelegramVisible] =
     useState(false);
 
+  const [globalAlerts, setGlobalAlerts] =
+    useState<GlobalPlatformAlert[]>([]);
+
+  const [dismissStateReady, setDismissStateReady] =
+    useState(false);
+
   useEffect(() => {
     let mounted = true;
 
@@ -441,6 +463,145 @@ export function AppShell({
   }, [pathname, isAdmin]);
 
   useEffect(() => {
+    let mounted = true;
+
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+    );
+
+    function isDismissed(alertId: string) {
+      if (typeof window === "undefined") {
+        return false;
+      }
+
+      return (
+        window.localStorage.getItem(
+          `${DISMISSED_ALERT_KEY_PREFIX}${alertId}`
+        ) === "1"
+      );
+    }
+
+    async function loadGlobalAlerts() {
+      const {
+        data,
+        error,
+      } = await supabase
+        .from("alerts")
+        .select(`
+          id,
+          symbol,
+          alert_type,
+          title,
+          message,
+          price,
+          status,
+          publish_to_platform,
+          published_at,
+          created_at
+        `)
+        .eq("status", "published")
+        .eq("publish_to_platform", true)
+        .order("published_at", {
+          ascending: false,
+          nullsFirst: false,
+        })
+        .order("created_at", {
+          ascending: false,
+        })
+        .limit(8);
+
+      if (
+        error ||
+        !mounted
+      ) {
+        return;
+      }
+
+      const visibleAlerts =
+        ((data || []) as GlobalPlatformAlert[])
+          .filter(
+            (alert) =>
+              alert?.id &&
+              !isDismissed(
+                String(alert.id)
+              )
+          );
+
+      setGlobalAlerts(visibleAlerts);
+      setDismissStateReady(true);
+    }
+
+    loadGlobalAlerts();
+
+    const alertsChannel = supabase
+      .channel("app-shell-global-platform-alerts")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "alerts",
+        },
+        () => {
+          loadGlobalAlerts();
+        }
+      )
+      .subscribe();
+
+    const fallbackTimer =
+      window.setInterval(
+        loadGlobalAlerts,
+        30_000
+      );
+
+    const handleFocus = () => {
+      loadGlobalAlerts();
+    };
+
+    const handleVisibility = () => {
+      if (
+        document.visibilityState ===
+        "visible"
+      ) {
+        loadGlobalAlerts();
+      }
+    };
+
+    window.addEventListener(
+      "focus",
+      handleFocus
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibility
+    );
+
+    return () => {
+      mounted = false;
+
+      window.clearInterval(
+        fallbackTimer
+      );
+
+      window.removeEventListener(
+        "focus",
+        handleFocus
+      );
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibility
+      );
+
+      supabase.removeChannel(
+        alertsChannel
+      );
+    };
+  }, []);
+
+  useEffect(() => {
     setMenuOpen(false);
     setPendingActiveItem(null);
   }, [pathname]);
@@ -454,6 +615,28 @@ export function AppShell({
     ) {
       setMenuOpen(false);
     }
+  }
+
+  function dismissGlobalAlert(
+    alertId: string
+  ) {
+    if (
+      typeof window !== "undefined"
+    ) {
+      window.localStorage.setItem(
+        `${DISMISSED_ALERT_KEY_PREFIX}${alertId}`,
+        "1"
+      );
+    }
+
+    setGlobalAlerts(
+      (current) =>
+        current.filter(
+          (alert) =>
+            String(alert.id) !==
+            String(alertId)
+        )
+    );
   }
 
   function getItemHref(item: NavItem) {
@@ -1028,6 +1211,117 @@ export function AppShell({
           min-width: 0;
         }
 
+        .gt-global-alerts {
+          display: grid;
+          gap: 8px;
+          padding: 10px 18px 0;
+        }
+
+        .gt-global-alert {
+          position: relative;
+          display: flex;
+          align-items: flex-start;
+          gap: 12px;
+          padding: 12px 46px 12px 14px;
+          border-radius: 12px;
+          border: 1px solid rgba(255,100,100,.38);
+          background:
+            linear-gradient(
+              135deg,
+              rgba(105,18,24,.97),
+              rgba(58,12,17,.97)
+            );
+          box-shadow:
+            0 10px 24px rgba(0,0,0,.20);
+        }
+
+        .gt-global-alert-icon {
+          flex: 0 0 auto;
+          width: 30px;
+          height: 30px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 9px;
+          background:
+            rgba(255,255,255,.08);
+          font-size: 16px;
+        }
+
+        .gt-global-alert-body {
+          min-width: 0;
+          flex: 1;
+        }
+
+        .gt-global-alert-title {
+          color: #fff;
+          font-size: 14px;
+          font-weight: 1000;
+          line-height: 1.5;
+        }
+
+        .gt-global-alert-message {
+          margin-top: 3px;
+          color: #ffd7d9;
+          font-size: 12px;
+          font-weight: 800;
+          line-height: 1.7;
+          white-space: pre-wrap;
+        }
+
+        .gt-global-alert-symbol {
+          display: inline-flex;
+          align-items: center;
+          margin-inline-start: 6px;
+          padding: 2px 7px;
+          border-radius: 999px;
+          border:
+            1px solid rgba(255,255,255,.18);
+          background:
+            rgba(255,255,255,.06);
+          color: #fff2f2;
+          direction: ltr;
+          font-size: 11px;
+          font-weight: 1000;
+        }
+
+        .gt-global-alert-close {
+          position: absolute;
+          top: 9px;
+          inset-inline-end: 9px;
+          width: 29px;
+          height: 29px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 8px;
+          border:
+            1px solid rgba(255,255,255,.16);
+          background:
+            rgba(0,0,0,.14);
+          color: #fff;
+          font-size: 14px;
+          font-weight: 1000;
+          cursor: pointer;
+          transition:
+            transform .12s ease,
+            background .18s ease,
+            border-color .18s ease;
+        }
+
+        .gt-global-alert-close:hover {
+          background:
+            rgba(255,255,255,.10);
+          border-color:
+            rgba(255,255,255,.32);
+          transform:
+            translateY(-1px);
+        }
+
+        .gt-global-alert-close:active {
+          transform: scale(.94);
+        }
+
         .gt-preview-banner {
           display: flex;
           align-items: center;
@@ -1166,6 +1460,25 @@ export function AppShell({
           .gt-brand-logo {
             width: 58px;
             height: 58px;
+          }
+
+          .gt-global-alerts {
+            padding:
+              8px 10px 0;
+          }
+
+          .gt-global-alert {
+            padding:
+              11px 42px 11px 11px;
+            gap: 9px;
+          }
+
+          .gt-global-alert-title {
+            font-size: 13px;
+          }
+
+          .gt-global-alert-message {
+            font-size: 11px;
           }
 
           .gt-role-switch {
@@ -1398,6 +1711,64 @@ export function AppShell({
             <LogoutButton />
           </div>
         </header>
+
+        {dismissStateReady &&
+        globalAlerts.length > 0 &&
+        pathname !== "/dashboard" ? (
+          <div
+            className="gt-global-alerts"
+            aria-live="polite"
+          >
+            {globalAlerts.map(
+              (alert) => (
+                <div
+                  key={alert.id}
+                  className="gt-global-alert"
+                >
+                  <span
+                    className="gt-global-alert-icon"
+                    aria-hidden="true"
+                  >
+                    🔔
+                  </span>
+
+                  <div className="gt-global-alert-body">
+                    <div className="gt-global-alert-title">
+                      {alert.title ||
+                        "تنبيه جديد"}
+
+                      {alert.symbol ? (
+                        <span className="gt-global-alert-symbol">
+                          {alert.symbol}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {alert.message ? (
+                      <div className="gt-global-alert-message">
+                        {alert.message}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="gt-global-alert-close"
+                    onClick={() =>
+                      dismissGlobalAlert(
+                        String(alert.id)
+                      )
+                    }
+                    aria-label="إخفاء التنبيه"
+                    title="إخفاء التنبيه"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )
+            )}
+          </div>
+        ) : null}
 
         <div className="gt-page-content">
           {children}
