@@ -651,6 +651,66 @@ export default async function ManageLightsPage() {
             margin-top: 14px;
           }
 
+          .light-edit-details {
+            margin-top: 14px;
+            border-radius: 12px;
+          }
+
+          .light-edit-details summary {
+            list-style: none;
+            min-height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(120,183,255,.34);
+            background: rgba(120,183,255,.07);
+            color: #a9d0ff;
+            font-size: 13px;
+            font-weight: 900;
+            cursor: pointer;
+            user-select: none;
+            transition:
+              transform .12s ease,
+              background .18s ease,
+              border-color .18s ease;
+          }
+
+          .light-edit-details summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .light-edit-details summary:hover {
+            transform: translateY(-1px);
+            background: rgba(120,183,255,.12);
+            border-color: rgba(120,183,255,.56);
+          }
+
+          .light-edit-panel {
+            margin-top: 10px;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,.07);
+            background: rgba(0,0,0,.13);
+          }
+
+          .light-edit-image-box {
+            grid-column: 1 / -1;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(216,170,25,.14);
+            background: rgba(216,170,25,.025);
+          }
+
+          .light-edit-image-note {
+            margin-top: 7px;
+            color: #969ba4;
+            font-size: 11px;
+            line-height: 1.75;
+          }
+
           .empty-lights {
             padding: 34px;
             text-align: center;
@@ -931,83 +991,104 @@ export default async function ManageLightsPage() {
                           ) : null}
                         </div>
 
-                        <form
-                          action={updateTradingLight}
-                          className="light-edit-grid"
-                        >
-                          <input
-                            type="hidden"
-                            name="light_id"
-                            value={light.id}
-                          />
+                        <details className="light-edit-details">
+                          <summary>
+                            ✏️ تعديل الإضاءة
+                          </summary>
 
-                          <input
-                            type="hidden"
-                            name="image_path"
-                            value={
-                              light.image_path ||
-                              ""
-                            }
-                          />
-
-                          <label>
-                            <span>
-                              النوع
-                            </span>
-                            <select
-                              name="light_type"
-                              defaultValue={
-                                light.light_type
-                              }
-                              style={inputStyle}
+                          <div className="light-edit-panel">
+                            <form
+                              action={updateTradingLight}
+                              className="light-edit-grid"
                             >
-                              <option value="text">
-                                نص
-                              </option>
-                              <option value="image">
-                                صورة
-                              </option>
-                            </select>
-                          </label>
+                              <input
+                                type="hidden"
+                                name="light_id"
+                                value={light.id}
+                              />
 
-                          <label>
-                            <span>
-                              العنوان
-                            </span>
-                            <input
-                              name="title"
-                              defaultValue={
-                                light.title ||
-                                ""
-                              }
-                              style={inputStyle}
-                            />
-                          </label>
+                              <label>
+                                <span>
+                                  النوع
+                                </span>
+                                <select
+                                  name="light_type"
+                                  defaultValue={
+                                    light.light_type
+                                  }
+                                  style={inputStyle}
+                                >
+                                  <option value="text">
+                                    📝 نص
+                                  </option>
+                                  <option value="image">
+                                    🖼️ صورة
+                                  </option>
+                                </select>
+                              </label>
 
-                          <label className="light-full">
-                            <span>
-                              النص
-                            </span>
-                            <textarea
-                              name="body"
-                              defaultValue={
-                                light.body ||
-                                ""
-                              }
-                              className="light-textarea"
-                              style={inputStyle}
-                            />
-                          </label>
+                              <label>
+                                <span>
+                                  العنوان
+                                </span>
+                                <input
+                                  name="title"
+                                  defaultValue={
+                                    light.title ||
+                                    ""
+                                  }
+                                  style={inputStyle}
+                                />
+                              </label>
 
-                          <div className="light-full light-actions">
-                            <AdminActionButton
-                              variant="success"
-                              pendingText="جاري حفظ التعديل..."
-                            >
-                              💾 حفظ التعديل
-                            </AdminActionButton>
+                              <label className="light-full">
+                                <span>
+                                  النص
+                                </span>
+                                <textarea
+                                  name="body"
+                                  defaultValue={
+                                    light.body ||
+                                    ""
+                                  }
+                                  className="light-textarea"
+                                  style={inputStyle}
+                                />
+                              </label>
+
+                              <div className="light-edit-image-box">
+                                <TradingLightImageUpload
+                                  userId={user.id}
+                                  name="image_path"
+                                  label={
+                                    light.image_path
+                                      ? "🖼️ الصورة الحالية — حذف أو استبدال"
+                                      : "🖼️ إضافة صورة للإضاءة"
+                                  }
+                                  initialPath={
+                                    light.image_path
+                                  }
+                                />
+
+                                <div className="light-edit-image-note">
+                                  إذا كانت هناك صورة محفوظة سيظهر زر ✕ لحذفها،
+                                  ويمكنك اختيار صورة جديدة لاستبدالها. إذا حذفتِ
+                                  الصورة وتركتِ النوع «صورة» فيجب رفع صورة أخرى
+                                  قبل حفظ التعديل.
+                                </div>
+                              </div>
+
+                              <div className="light-full light-actions">
+                                <AdminActionButton
+                                  variant="success"
+                                  pendingText="جاري حفظ التعديل..."
+                                >
+                                  💾 حفظ التعديل
+                                </AdminActionButton>
+                              </div>
+                            </form>
                           </div>
-                        </form>
+                        </details>
 
                         <div className="light-actions">
                           {light.status !==
