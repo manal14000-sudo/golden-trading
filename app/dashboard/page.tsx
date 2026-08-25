@@ -79,10 +79,6 @@ export default async function DashboardPage() {
       ascending: false,
       nullsFirst: false,
     })
-    .order("updated_at", {
-      ascending: false,
-      nullsFirst: false,
-    })
     .order("created_at", {
       ascending: false,
     })
@@ -117,8 +113,7 @@ export default async function DashboardPage() {
       stop_loss,
       status,
       notes,
-      created_at,
-      updated_at
+      created_at
     `)
     .order("created_at", {
       ascending: false,
@@ -129,6 +124,47 @@ export default async function DashboardPage() {
     throw new Error(
       "تعذر قراءة الصفقات: " +
         tradesError.message
+    );
+  }
+
+  const {
+    data: latestUpdatedTrades,
+    error: latestUpdatedTradeError,
+  } = await supabase
+    .from("trades")
+    .select(`
+      id,
+      symbol,
+      company_name,
+      asset_type,
+      trading_style,
+      option_type,
+      strike_price,
+      expiration_date,
+      entry_price,
+      entry_zone,
+      target_1,
+      target_2,
+      target_3,
+      stop_loss,
+      status,
+      notes,
+      created_at,
+      updated_at
+    `)
+    .order("updated_at", {
+      ascending: false,
+      nullsFirst: false,
+    })
+    .order("created_at", {
+      ascending: false,
+    })
+    .limit(1);
+
+  if (latestUpdatedTradeError) {
+    console.error(
+      "تعذر قراءة آخر تحديث للصفقة:",
+      latestUpdatedTradeError.message
     );
   }
 
@@ -485,17 +521,24 @@ export default async function DashboardPage() {
       : 0;
 
   const latestTrade =
-    trades && trades.length > 0
-      ? trades[0]
-      : null;
+    latestUpdatedTrades &&
+    latestUpdatedTrades.length > 0
+      ? latestUpdatedTrades[0]
+      : trades && trades.length > 0
+        ? trades[0]
+        : null;
+
+  const latestTradeUpdatedAt =
+    latestUpdatedTrades &&
+    latestUpdatedTrades.length > 0
+      ? latestUpdatedTrades[0].updated_at ||
+        latestUpdatedTrades[0].created_at
+      : latestTrade?.created_at || null;
 
   const latestTradeUpdatedLabel =
-    latestTrade
-      ? formatTradeUpdateDate(
-          latestTrade.updated_at ||
-            latestTrade.created_at
-        )
-      : "";
+    formatTradeUpdateDate(
+      latestTradeUpdatedAt
+    );
 
   const firstName =
     (
