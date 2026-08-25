@@ -196,6 +196,22 @@ export async function updateTradingLight(
     );
   }
 
+  const {
+    data: currentLight,
+    error: currentLightError,
+  } = await supabase
+    .from("trading_lights")
+    .select("image_path")
+    .eq("id", lightId)
+    .maybeSingle();
+
+  if (currentLightError) {
+    throw new Error(
+      "تعذر قراءة الصورة الحالية للإضاءة: " +
+        currentLightError.message
+    );
+  }
+
   const lightType = String(
     formData.get("light_type") ||
       "text"
@@ -222,6 +238,11 @@ export async function updateTradingLight(
     imagePath,
   });
 
+  const finalImagePath =
+    lightType === "image"
+      ? imagePath
+      : null;
+
   const {
     error,
   } = await supabase
@@ -235,9 +256,7 @@ export async function updateTradingLight(
           ? body
           : null,
       image_path:
-        lightType === "image"
-          ? imagePath
-          : null,
+        finalImagePath,
     })
     .eq("id", lightId);
 
@@ -246,6 +265,27 @@ export async function updateTradingLight(
       "تعذر تعديل الإضاءة: " +
         error.message
     );
+  }
+
+  if (
+    currentLight?.image_path &&
+    currentLight.image_path !==
+      finalImagePath
+  ) {
+    const {
+      error: removeImageError,
+    } = await supabase.storage
+      .from("trading-lights")
+      .remove([
+        currentLight.image_path,
+      ]);
+
+    if (removeImageError) {
+      console.error(
+        "TRADING LIGHT OLD IMAGE REMOVE ERROR:",
+        removeImageError
+      );
+    }
   }
 
   revalidatePath(
