@@ -624,6 +624,73 @@ export default async function ManageMagazinePage() {
             margin-top: 14px;
           }
 
+          .issue-edit-details {
+            margin-top: 14px;
+            border-radius: 12px;
+          }
+
+          .issue-edit-details summary {
+            list-style: none;
+            min-height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(120,183,255,.34);
+            background: rgba(120,183,255,.07);
+            color: #a9d0ff;
+            font-size: 13px;
+            font-weight: 900;
+            cursor: pointer;
+            user-select: none;
+            transition:
+              transform .12s ease,
+              background .18s ease,
+              border-color .18s ease;
+          }
+
+          .issue-edit-details summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .issue-edit-details summary:hover {
+            transform: translateY(-1px);
+            background: rgba(120,183,255,.12);
+            border-color: rgba(120,183,255,.56);
+          }
+
+          .issue-edit-panel {
+            margin-top: 10px;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,.07);
+            background: rgba(0,0,0,.13);
+          }
+
+          .issue-edit-files {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns:
+              repeat(2, minmax(0, 1fr));
+            gap: 10px;
+          }
+
+          .issue-edit-file-box {
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(216,170,25,.14);
+            background: rgba(216,170,25,.025);
+          }
+
+          .issue-edit-file-note {
+            margin-top: 7px;
+            color: #969ba4;
+            font-size: 11px;
+            line-height: 1.75;
+          }
+
           .empty-issues {
             padding: 34px;
             text-align: center;
@@ -669,6 +736,10 @@ export default async function ManageMagazinePage() {
             .magazine-wide,
             .magazine-full {
               grid-column: auto;
+            }
+
+            .issue-edit-files {
+              grid-template-columns: 1fr;
             }
 
             .issue-actions {
@@ -945,85 +1016,136 @@ export default async function ManageMagazinePage() {
                         </a>
                       ) : null}
 
-                      <form
-                        action={updateMagazineIssue}
-                        className="issue-edit-grid"
-                      >
-                        <input
-                          type="hidden"
-                          name="issue_id"
-                          value={issue.id}
-                        />
+                      <details className="issue-edit-details">
+                        <summary>
+                          ✏️ تعديل الإصدار
+                        </summary>
 
-                        <input
-                          type="hidden"
-                          name="cover_image_path"
-                          value={
-                            issue.cover_image_path ||
-                            ""
-                          }
-                        />
-
-                        <input
-                          type="hidden"
-                          name="pdf_file_path"
-                          value={
-                            issue.pdf_file_path ||
-                            ""
-                          }
-                        />
-
-                        <label className="magazine-full">
-                          <span>
-                            العنوان
-                          </span>
-                          <input
-                            name="title"
-                            defaultValue={
-                              issue.title
-                            }
-                            style={inputStyle}
-                          />
-                        </label>
-
-                        <label className="magazine-full">
-                          <span>
-                            العنوان الفرعي
-                          </span>
-                          <input
-                            name="subtitle"
-                            defaultValue={
-                              issue.subtitle ||
-                              ""
-                            }
-                            style={inputStyle}
-                          />
-                        </label>
-
-                        <label className="magazine-full">
-                          <span>
-                            الوصف
-                          </span>
-                          <textarea
-                            name="description"
-                            defaultValue={
-                              issue.description ||
-                              ""
-                            }
-                            className="magazine-textarea"
-                            style={inputStyle}
-                          />
-                        </label>
-
-                        <div className="magazine-full issue-actions">
-                          <AdminActionButton
-                            variant="success"
-                            pendingText="جاري حفظ التعديل..."
+                        <div className="issue-edit-panel">
+                          <form
+                            action={updateMagazineIssue}
+                            className="issue-edit-grid"
                           >
-                            💾 حفظ التعديل
-                          </AdminActionButton>
+                            <input
+                              type="hidden"
+                              name="issue_id"
+                              value={issue.id}
+                            />
+
+                            <label>
+                              <span>
+                                رقم الإصدار
+                              </span>
+                              <input
+                                name="issue_number"
+                                type="number"
+                                min="1"
+                                defaultValue={
+                                  issue.issue_number
+                                }
+                                required
+                                style={inputStyle}
+                              />
+                            </label>
+
+                            <label>
+                              <span>
+                                العنوان *
+                              </span>
+                              <input
+                                name="title"
+                                defaultValue={
+                                  issue.title
+                                }
+                                required
+                                style={inputStyle}
+                              />
+                            </label>
+
+                            <label className="magazine-full">
+                              <span>
+                                العنوان الفرعي
+                              </span>
+                              <input
+                                name="subtitle"
+                                defaultValue={
+                                  issue.subtitle ||
+                                  ""
+                                }
+                                style={inputStyle}
+                              />
+                            </label>
+
+                            <label className="magazine-full">
+                              <span>
+                                الوصف
+                              </span>
+                              <textarea
+                                name="description"
+                                defaultValue={
+                                  issue.description ||
+                                  ""
+                                }
+                                className="magazine-textarea"
+                                style={inputStyle}
+                              />
+                            </label>
+
+                            <div className="issue-edit-files">
+                              <div className="issue-edit-file-box">
+                                <MagazineFileUpload
+                                  userId={user.id}
+                                  kind="cover"
+                                  name="cover_image_path"
+                                  label={
+                                    issue.cover_image_path
+                                      ? "🖼️ الغلاف الحالي — حذف أو استبدال"
+                                      : "🖼️ إضافة غلاف"
+                                  }
+                                  initialPath={
+                                    issue.cover_image_path
+                                  }
+                                />
+
+                                <div className="issue-edit-file-note">
+                                  يمكنك حذف الغلاف الحالي أو اختيار غلاف جديد
+                                  لاستبداله ثم حفظ التعديل.
+                                </div>
+                              </div>
+
+                              <div className="issue-edit-file-box">
+                                <MagazineFileUpload
+                                  userId={user.id}
+                                  kind="pdf"
+                                  name="pdf_file_path"
+                                  label={
+                                    issue.pdf_file_path
+                                      ? "📄 ملف PDF الحالي — حذف أو استبدال"
+                                      : "📄 إضافة ملف PDF"
+                                  }
+                                  initialPath={
+                                    issue.pdf_file_path
+                                  }
+                                />
+
+                                <div className="issue-edit-file-note">
+                                  يمكنك حذف ملف PDF الحالي أو رفع ملف جديد
+                                  بدلًا منه ثم حفظ التعديل.
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="magazine-full issue-actions">
+                              <AdminActionButton
+                                variant="success"
+                                pendingText="جاري حفظ التعديل..."
+                              >
+                                💾 حفظ التعديل
+                              </AdminActionButton>
+                            </div>
+                          </form>
                         </div>
-                      </form>
+                      </details>
 
                       <div className="issue-actions">
                         {issue.status !== "published" ? (
