@@ -110,6 +110,33 @@ export default async function AdminPage() {
   }
 
   const {
+    data: upcomingZoomRows,
+    error: upcomingZoomError,
+  } = await supabase
+    .from("academy_content_items")
+    .select(
+      "id, title, description, external_url, scheduled_at, meeting_code, status, content_type"
+    )
+    .eq("content_type", "live_zoom")
+    .eq("status", "published")
+    .not("scheduled_at", "is", null)
+    .gte(
+      "scheduled_at",
+      new Date().toISOString()
+    )
+    .order("scheduled_at", {
+      ascending: true,
+    })
+    .limit(1);
+
+  if (upcomingZoomError) {
+    console.error(
+      "تعذر قراءة جلسة Zoom القادمة:",
+      upcomingZoomError.message
+    );
+  }
+
+  const {
     data: watchlistItems,
     error: watchlistError,
   } = await supabase
@@ -377,6 +404,33 @@ export default async function AdminPage() {
       ? formatTradeUpdateDate(
           latestTrade.updated_at ||
             latestTrade.created_at
+        )
+      : "";
+
+  const upcomingZoom =
+    upcomingZoomRows &&
+    upcomingZoomRows.length > 0
+      ? upcomingZoomRows[0]
+      : null;
+
+  const upcomingZoomDateLabel =
+    upcomingZoom?.scheduled_at
+      ? new Intl.DateTimeFormat(
+          "ar-SA",
+          {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+            timeZone: "Asia/Riyadh",
+          }
+        ).format(
+          new Date(
+            upcomingZoom.scheduled_at
+          )
         )
       : "";
 
@@ -882,6 +936,14 @@ export default async function AdminPage() {
             border-color: rgba(216,170,25,.34);
           }
 
+          .admin-zoom-title {
+            margin-top: 4px;
+            color: #ffffff;
+            font-size: 17px;
+            line-height: 1.6;
+            font-weight: 1000;
+          }
+
           .admin-zoom-date {
             color: #f4d35e;
             font-size: 22px;
@@ -896,6 +958,50 @@ export default async function AdminPage() {
             font-size: 13px;
             line-height: 1.8;
             font-weight: 800;
+          }
+
+          .admin-zoom-code {
+            margin-top: 11px;
+            padding: 8px 10px;
+            border-radius: 9px;
+            border: 1px solid rgba(255,255,255,.08);
+            background: rgba(255,255,255,.035);
+            color: #e5e7eb;
+            font-size: 12px;
+            font-weight: 900;
+            line-height: 1.6;
+          }
+
+          .admin-zoom-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 13px;
+          }
+
+          .admin-zoom-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 38px;
+            padding: 8px 12px;
+            border-radius: 9px;
+            border: 1px solid rgba(244,211,94,.42);
+            background: rgba(216,170,25,.09);
+            color: #f4d35e;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 1000;
+            transition:
+              transform .12s ease,
+              background .18s ease,
+              border-color .18s ease;
+          }
+
+          .admin-zoom-link:hover {
+            transform: translateY(-1px);
+            background: rgba(216,170,25,.16);
+            border-color: rgba(244,211,94,.75);
           }
 
           .admin-zoom-badge {
@@ -1385,18 +1491,76 @@ export default async function AdminPage() {
               </h3>
             </div>
 
-            <div className="admin-zoom-date">
-              لا توجد جلسة مجدولة حاليًا
-            </div>
+            {upcomingZoom ? (
+              <>
+                <div className="admin-zoom-title">
+                  {upcomingZoom.title ||
+                    "جلسة Zoom مباشرة"}
+                </div>
 
-            <div className="admin-zoom-note">
-              عند ربط الجلسات المباشرة بصفحة الأكاديمية،
-              سيظهر هنا موعد الجلسة ورابط Zoom للمتدربات.
-            </div>
+                <div className="admin-zoom-date">
+                  {upcomingZoomDateLabel}
+                </div>
 
-            <span className="admin-zoom-badge">
-              سيتم الربط مع الأكاديمية
-            </span>
+                {upcomingZoom.description ? (
+                  <div className="admin-zoom-note">
+                    {upcomingZoom.description}
+                  </div>
+                ) : null}
+
+                {upcomingZoom.meeting_code ? (
+                  <div className="admin-zoom-code">
+                    🔐 كود / كلمة مرور الجلسة:{" "}
+                    {upcomingZoom.meeting_code}
+                  </div>
+                ) : null}
+
+                <div className="admin-zoom-actions">
+                  {upcomingZoom.external_url ? (
+                    <a
+                      className="admin-zoom-link"
+                      href={
+                        upcomingZoom.external_url
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      🎥 فتح رابط Zoom
+                    </a>
+                  ) : null}
+
+                  <Link
+                    className="admin-zoom-link"
+                    href="/admin/academy"
+                  >
+                    🎓 إدارة الأكاديمية
+                  </Link>
+                </div>
+
+                <span className="admin-zoom-badge">
+                  ✅ مرتبطة بالأكاديمية
+                </span>
+              </>
+            ) : (
+              <>
+                <div className="admin-zoom-date">
+                  لا توجد جلسة مجدولة حاليًا
+                </div>
+
+                <div className="admin-zoom-note">
+                  عند إضافة جلسة Zoom منشورة
+                  بموعد قادم من إدارة الأكاديمية،
+                  ستظهر هنا تلقائيًا.
+                </div>
+
+                <Link
+                  className="admin-zoom-link"
+                  href="/admin/academy"
+                >
+                  🎓 إضافة جلسة من الأكاديمية
+                </Link>
+              </>
+            )}
           </div>
         </div>
 
