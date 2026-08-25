@@ -24,6 +24,7 @@ const alertTypeLabels: Record<string, string> = {
   exit: "خروج",
   stop_loss: "وقف خسارة",
   watch: "مراقبة",
+  average_adjustment: "تعديل المتوسط",
   support_zone: "منطقة دعم",
   resistance_zone: "منطقة مقاومة",
   custom: "تنبيه مخصص",
@@ -37,6 +38,7 @@ const alertTypeIcons: Record<string, string> = {
   exit: "🟠",
   stop_loss: "🛑",
   watch: "👀",
+  average_adjustment: "⚖️",
   support_zone: "🟢",
   resistance_zone: "🔴",
   custom: "🔔",
@@ -168,7 +170,7 @@ export default async function TraineeAlertsPage() {
     .order("created_at", {
       ascending: false,
     })
-    .limit(100);
+    .limit(15);
 
   if (alertsError) {
     throw new Error(
@@ -484,6 +486,46 @@ export default async function TraineeAlertsPage() {
             color: #9ba1aa;
           }
 
+          .alerts-history-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+          }
+
+          .alerts-history-head h2 {
+            margin: 0;
+            color: #f4d35e;
+            font-size: 20px;
+          }
+
+          .alerts-archive-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            padding: 0 13px;
+            border-radius: 10px;
+            border: 1px solid rgba(244,211,94,.32);
+            background: rgba(216,170,25,.07);
+            color: #f4d35e;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 1000;
+            transition:
+              transform .12s ease,
+              background .18s ease,
+              border-color .18s ease;
+          }
+
+          .alerts-archive-link:hover {
+            transform: translateY(-1px);
+            background: rgba(216,170,25,.13);
+            border-color: rgba(244,211,94,.62);
+          }
+
           .empty-alerts strong {
             display: block;
             margin-bottom: 7px;
@@ -540,7 +582,7 @@ export default async function TraineeAlertsPage() {
         <div className="alerts-kpis">
           <div className="alerts-kpi total">
             <span>
-              إجمالي التنبيهات
+              المعروضة الآن
             </span>
             <strong>
               {alerts.length}
@@ -573,6 +615,19 @@ export default async function TraineeAlertsPage() {
               {stopCount}
             </strong>
           </div>
+        </div>
+
+        <div className="alerts-history-head">
+          <h2>
+            🕘 آخر التنبيهات — أحدث 15
+          </h2>
+
+          <a
+            href="/dashboard/alerts/archive"
+            className="alerts-archive-link"
+          >
+            📚 عرض سجل التنبيهات
+          </a>
         </div>
 
         <div className="alerts-list">
