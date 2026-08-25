@@ -595,43 +595,59 @@ export default async function ManageAlertsPage() {
   }
 
   const {
-    data: alertsData,
-    error: alertsError,
+    data: pendingAlertsData,
+    error: pendingAlertsError,
   } = await supabase
     .from("alerts")
     .select(
       "id, symbol, alert_type, title, message, price, source, status, publish_to_platform, publish_to_telegram, created_at, published_at"
     )
+    .eq("status", "pending")
+    .order(
+      "created_at",
+      { ascending: false }
+    );
+
+  if (pendingAlertsError) {
+    throw new Error(
+      "تعذر قراءة التنبيهات بانتظار المراجعة: " +
+        pendingAlertsError.message
+    );
+  }
+
+  const {
+    data: recentAlertsData,
+    error: recentAlertsError,
+  } = await supabase
+    .from("alerts")
+    .select(
+      "id, symbol, alert_type, title, message, price, source, status, publish_to_platform, publish_to_telegram, created_at, published_at"
+    )
+    .in("status", [
+      "published",
+      "rejected",
+    ])
     .order(
       "created_at",
       { ascending: false }
     )
-    .limit(40);
+    .limit(15);
 
-  if (alertsError) {
+  if (recentAlertsError) {
     throw new Error(
-      "تعذر قراءة التنبيهات: " +
-        alertsError.message
+      "تعذر قراءة آخر التنبيهات: " +
+        recentAlertsError.message
     );
   }
 
   const rules =
     (rulesData || []) as AlertRule[];
 
-  const alerts =
-    (alertsData || []) as AlertRow[];
-
   const pendingAlerts =
-    alerts.filter(
-      (item) =>
-        item.status === "pending"
-    );
+    (pendingAlertsData || []) as AlertRow[];
 
   const recentAlerts =
-    alerts.filter(
-      (item) =>
-        item.status !== "pending"
-    );
+    (recentAlertsData || []) as AlertRow[];
 
   return (
     <AppShell
@@ -1324,7 +1340,7 @@ export default async function ManageAlertsPage() {
 
         <div className="alerts-card">
           <h2>
-            🕘 آخر التنبيهات
+            🕘 آخر التنبيهات — أحدث 15
           </h2>
 
           {recentAlerts.length === 0 ? (
@@ -1335,7 +1351,6 @@ export default async function ManageAlertsPage() {
           ) : (
             <div className="history-list">
               {recentAlerts
-                .slice(0, 15)
                 .map((alert) => (
                   <div
                     key={alert.id}
