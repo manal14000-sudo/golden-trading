@@ -244,6 +244,11 @@ export function AppShell({
   const [platformLogo, setPlatformLogo] =
     useState("/tiger-logo.png");
 
+  const [membershipType, setMembershipType] =
+    useState<
+      "silver" | "gold" | "diamond" | null
+    >(null);
+
   useEffect(() => {
     let mounted = true;
 
@@ -288,6 +293,40 @@ export function AppShell({
         settingsMap.get("platform_logo_path") ||
           "/tiger-logo.png"
       );
+
+      if (!isAdmin) {
+        const {
+          data: {
+            user: currentUser,
+          },
+        } = await supabase.auth.getUser();
+
+        if (
+          currentUser &&
+          mounted
+        ) {
+          const {
+            data: memberProfile,
+          } = await supabase
+            .from("profiles")
+            .select("membership_type")
+            .eq("id", currentUser.id)
+            .maybeSingle();
+
+          if (mounted) {
+            const value =
+              memberProfile?.membership_type;
+
+            setMembershipType(
+              value === "silver" ||
+              value === "gold" ||
+              value === "diamond"
+                ? value
+                : null
+            );
+          }
+        }
+      }
     }
 
     loadBrandSettings();
@@ -308,7 +347,7 @@ export function AppShell({
         handleFocus
       );
     };
-  }, [pathname]);
+  }, [pathname, isAdmin]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -571,6 +610,45 @@ export function AppShell({
     return `/admin/trainee-preview?section=${encodeURIComponent(
       item.key
     )}`;
+  }
+
+  function membershipTypeLabel() {
+    switch (membershipType) {
+      case "silver":
+        return "🥈 العضوية الفضية";
+      case "gold":
+        return "🥇 العضوية الذهبية";
+      case "diamond":
+        return "💎 العضوية الماسية";
+      default:
+        return "⭐ العضوية";
+    }
+  }
+
+  function membershipTypeDescription() {
+    switch (membershipType) {
+      case "silver":
+        return "حساب متدربة نشط — عضوية فضية.";
+      case "gold":
+        return "حساب متدربة نشط — عضوية ذهبية.";
+      case "diamond":
+        return "حساب متدربة نشط — عضوية ماسية.";
+      default:
+        return "حساب متدربة نشط في التداول الذهبي.";
+    }
+  }
+
+  function membershipTypeClass() {
+    switch (membershipType) {
+      case "silver":
+        return "silver";
+      case "gold":
+        return "gold";
+      case "diamond":
+        return "diamond";
+      default:
+        return "unset";
+    }
   }
 
   return (
@@ -877,6 +955,37 @@ export function AppShell({
 
         .gt-side-card strong {
           color: #f4d35e;
+        }
+
+        .gt-side-card.gt-membership.silver {
+          border-color: rgba(210,215,222,.26);
+          background: rgba(210,215,222,.035);
+        }
+
+        .gt-side-card.gt-membership.silver strong {
+          color: #e2e5e9;
+        }
+
+        .gt-side-card.gt-membership.gold {
+          border-color: rgba(244,211,94,.30);
+          background: rgba(216,170,25,.05);
+        }
+
+        .gt-side-card.gt-membership.gold strong {
+          color: #f4d35e;
+        }
+
+        .gt-side-card.gt-membership.diamond {
+          border-color: rgba(120,205,255,.30);
+          background: rgba(80,180,235,.045);
+        }
+
+        .gt-side-card.gt-membership.diamond strong {
+          color: #9fdcff;
+        }
+
+        .gt-side-card.gt-membership.unset strong {
+          color: #c8cbd1;
         }
 
         .gt-side-card p {
@@ -1251,13 +1360,19 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="gt-side-card">
+        <div
+          className={
+            !isAdmin
+              ? `gt-side-card gt-membership ${membershipTypeClass()}`
+              : "gt-side-card"
+          }
+        >
           <strong>
             {isAdmin && previewMode
               ? "👁️ وضع المعاينة"
               : isAdmin
                 ? "🐯 حساب المدربة"
-                : "💎 العضوية الذهبية"}
+                : membershipTypeLabel()}
           </strong>
 
           <p>
@@ -1265,7 +1380,7 @@ export function AppShell({
               ? "تشاهدين الآن الواجهة كما تظهر للمتدربة، بدون تغيير صلاحيات حسابك."
               : isAdmin
                 ? "لديك صلاحيات إدارة المنصة والمحتوى والعضويات."
-                : "حساب متدربة نشط في التداول الذهبي."}
+                : membershipTypeDescription()}
           </p>
         </div>
       </aside>
