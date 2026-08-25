@@ -280,6 +280,34 @@ export default async function AdminPage() {
     }
   }
 
+  function formatTradeUpdateDate(
+    value: string | null | undefined
+  ) {
+    if (!value) {
+      return "الوقت غير متوفر";
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return "الوقت غير متوفر";
+    }
+
+    return new Intl.DateTimeFormat(
+      "ar-SA",
+      {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "Asia/Riyadh",
+      }
+    ).format(date);
+  }
+
   function statusClass(
     status: string | null
   ) {
@@ -343,6 +371,14 @@ export default async function AdminPage() {
     trades && trades.length > 0
       ? trades[0]
       : null;
+
+  const latestTradeUpdatedLabel =
+    latestTrade
+      ? formatTradeUpdateDate(
+          latestTrade.updated_at ||
+            latestTrade.created_at
+        )
+      : "";
 
   const favoriteWatchlistIds =
     new Set(
@@ -706,6 +742,21 @@ export default async function AdminPage() {
             color: #ffffff;
             font-size: 15px;
             font-weight: 1000;
+          }
+
+          .admin-latest-time {
+            margin-top: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 10px;
+            border-radius: 9px;
+            border: 1px solid rgba(255,255,255,.08);
+            background: rgba(255,255,255,.035);
+            color: #d8dbe0;
+            font-size: 12px;
+            font-weight: 900;
+            line-height: 1.6;
           }
 
           .admin-latest-note {
@@ -1303,6 +1354,13 @@ export default async function AdminPage() {
                   {statusLabel(
                     latestTrade.status
                   )}
+                </div>
+
+                <div className="admin-latest-time">
+                  <span aria-hidden="true">🗓️</span>
+                  <span>
+                    {latestTradeUpdatedLabel}
+                  </span>
                 </div>
 
                 <div className="admin-latest-note">
