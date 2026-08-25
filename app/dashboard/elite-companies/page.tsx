@@ -285,25 +285,27 @@ export default async function TraineeEliteCompaniesPage() {
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden;
-            border-radius: 15px;
-            border: 1px solid rgba(244,211,94,.24);
-            background: #fff;
-            box-shadow:
-              0 8px 18px rgba(0,0,0,.18);
+            overflow: visible;
+            border-radius: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
           }
 
           .elite-logo-wrap img {
-            width: 100%;
-            height: 100%;
+            width: 42px;
+            height: 42px;
+            max-width: 42px;
+            max-height: 42px;
             object-fit: contain;
             display: block;
-            padding: 6px;
-            box-sizing: border-box;
+            padding: 0;
+            margin: 0;
+            background: transparent;
           }
 
           .elite-logo-fallback {
-            color: #111318;
+            color: #f4d35e;
             font-size: 22px;
             font-weight: 1000;
             letter-spacing: .5px;
