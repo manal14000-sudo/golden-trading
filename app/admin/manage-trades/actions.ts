@@ -1905,6 +1905,8 @@ export async function closeTradeWithResult(
   revalidatePath(
     "/dashboard/archive"
   );
+
+  redirect("/admin/manage-trades");
 }
 
 export async function toggleTradeVisibility(
