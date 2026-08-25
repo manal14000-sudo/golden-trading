@@ -1056,8 +1056,17 @@ export function AppShell({
         }
 
         .gt-telegram-icon {
-          font-size: 17px;
+          width: 22px;
+          height: 22px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex: 0 0 22px;
           line-height: 1;
+        }
+
+        .gt-telegram-icon svg {
+          display: block;
         }
 
         .gt-content {
@@ -1458,11 +1467,21 @@ export function AppShell({
             rel="noopener noreferrer"
             className="gt-telegram-link"
           >
-            <span className="gt-telegram-icon">
-              ✈️
+            <span
+              className="gt-telegram-icon"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="currentColor"
+              >
+                <path d="M21.7 2.3a1.2 1.2 0 0 0-1.24-.2L2.6 9.2c-.8.32-.78 1.46.03 1.75l4.56 1.64 1.78 5.5c.25.78 1.24.96 1.74.31l2.56-3.3 4.94 3.65c.69.5 1.67.13 1.84-.7l3.36-14.55a1.2 1.2 0 0 0-.71-1.2ZM9.47 12.06l8.62-5.34-6.94 6.57-.27 2.62-1.41-3.85Z"/>
+              </svg>
             </span>
             <span>
-              انضمي إلى قناة التنبيهات
+              الانضمام إلى قناة التنبيهات
             </span>
           </a>
         ) : null}
