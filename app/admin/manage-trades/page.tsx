@@ -9,6 +9,7 @@ import {
   createTrade,
   updateTrade,
   updateTradeStatus,
+  toggleTradeVisibility,
   deleteTrade,
 } from "./actions";
 
@@ -78,8 +79,13 @@ export default async function ManageTradesPage() {
       expected_profit,
       send_to_site,
       send_to_telegram,
-      created_at
+      created_at,
+      updated_at
     `)
+    .order("updated_at", {
+      ascending: false,
+      nullsFirst: false,
+    })
     .order("created_at", {
       ascending: false,
     })
@@ -410,6 +416,10 @@ export default async function ManageTradesPage() {
                 )
               );
             gap: 12px;
+          }
+
+          .trade-form-grid > label {
+            min-width: 0;
           }
 
           .trade-form-grid label,
@@ -903,15 +913,57 @@ export default async function ManageTradesPage() {
           }
 
           .contract-expiry-input {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            min-inline-size: 0 !important;
             color-scheme: dark;
+            overflow: hidden;
           }
 
           .contract-expiry-input::-webkit-calendar-picker-indicator {
             filter:
-              invert(72%)
-              grayscale(100%);
-            opacity: 1;
+              invert(92%)
+              grayscale(100%)
+              brightness(108%);
+            opacity: .92;
             cursor: pointer;
+          }
+
+          .visibility-help {
+            margin: 8px 0 0;
+            color: #c3c7cf;
+            font-size: 11px;
+            line-height: 1.7;
+          }
+
+          .visibility-state {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-width: 118px;
+            padding: 5px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 900;
+            white-space: nowrap;
+          }
+
+          .visibility-state.visible {
+            color: #8ff0aa;
+            background: rgba(60,180,90,.10);
+            border: 1px solid rgba(80,210,115,.22);
+          }
+
+          .visibility-state.hidden {
+            color: #c9ccd2;
+            background: rgba(130,130,130,.07);
+            border: 1px solid rgba(180,180,180,.16);
+          }
+
+          .visibility-action {
+            margin-top: 7px;
           }
 
           @media (
@@ -1005,7 +1057,7 @@ export default async function ManageTradesPage() {
 
         <div className="trade-card">
           <h3>
-            🚀 إضافة صفقة جديدة
+            📝 إعداد صفقة جديدة
           </h3>
 
           <form action={createTrade}>
@@ -1321,12 +1373,10 @@ export default async function ManageTradesPage() {
                   <input
                     type="checkbox"
                     name="send_to_site"
-                    defaultChecked
                   />
 
                   <span>
-                    🌐 الموقع /
-                    المنصة
+                    👁️ نشر للمتدربات الآن
                   </span>
                 </label>
 
@@ -1341,13 +1391,17 @@ export default async function ManageTradesPage() {
                   </span>
                 </label>
 
+                <p className="visibility-help">
+                  💾 اتركي «نشر للمتدربات الآن»
+                  بدون تحديد إذا كنتِ ما زلتِ
+                  تجهزين الصفقة. ستُحفظ عندك
+                  كمسودة ويمكن إظهارها لاحقًا
+                  بزر 👁️ من جدول الصفقات.
+                </p>
+
                 <p className="telegram-note">
-                  اختيار Telegram
-                  يُحفظ الآن مع
-                  الصفقة، والإرسال
-                  الفعلي سنربطه
-                  بالبوت في الخطوة
-                  القادمة.
+                  ✈️ Telegram مستقل عن ظهور
+                  الصفقة داخل المنصة.
                 </p>
               </div>
             </div>
@@ -1455,6 +1509,37 @@ export default async function ManageTradesPage() {
                     </div>
 
                     <div className="quick-actions">
+                      <form
+                        action={
+                          toggleTradeVisibility
+                        }
+                      >
+                        <input
+                          type="hidden"
+                          name="trade_id"
+                          value={
+                            trade.id
+                          }
+                        />
+
+                        <AdminActionButton
+                          variant={
+                            trade.send_to_site
+                              ? "warning"
+                              : "success"
+                          }
+                          pendingText={
+                            trade.send_to_site
+                              ? "جاري الإخفاء..."
+                              : "جاري النشر..."
+                          }
+                        >
+                          {trade.send_to_site
+                            ? "🙈 إخفاء"
+                            : "👁️ نشر"}
+                        </AdminActionButton>
+                      </form>
+
                       <form
                         action={
                           updateTradeStatus
@@ -2031,25 +2116,56 @@ export default async function ManageTradesPage() {
                             }
                           >
                             <div className="channel-badges">
-                              {trade.send_to_site ? (
-                                <span className="channel-badge channel-site">
-                                  🌐 الموقع
-                                </span>
-                              ) : null}
+                              <span
+                                className={`visibility-state ${
+                                  trade.send_to_site
+                                    ? "visible"
+                                    : "hidden"
+                                }`}
+                              >
+                                {trade.send_to_site
+                                  ? "👁️ ظاهرة"
+                                  : "🙈 مسودة / مخفية"}
+                              </span>
 
                               {trade.send_to_telegram ? (
                                 <span className="channel-badge channel-telegram">
                                   ✈️ Telegram
                                 </span>
                               ) : null}
-
-                              {!trade.send_to_site &&
-                              !trade.send_to_telegram ? (
-                                <span className="channel-badge channel-off">
-                                  غير منشورة
-                                </span>
-                              ) : null}
                             </div>
+
+                            <form
+                              className="visibility-action"
+                              action={
+                                toggleTradeVisibility
+                              }
+                            >
+                              <input
+                                type="hidden"
+                                name="trade_id"
+                                value={
+                                  trade.id
+                                }
+                              />
+
+                              <AdminActionButton
+                                variant={
+                                  trade.send_to_site
+                                    ? "warning"
+                                    : "success"
+                                }
+                                pendingText={
+                                  trade.send_to_site
+                                    ? "جاري الإخفاء..."
+                                    : "جاري النشر..."
+                                }
+                              >
+                                {trade.send_to_site
+                                  ? "🙈 إخفاء"
+                                  : "👁️ إظهار"}
+                              </AdminActionButton>
+                            </form>
                           </td>
 
                           <td
@@ -2421,8 +2537,7 @@ export default async function ManageTradesPage() {
                                         />
 
                                         <span>
-                                          🌐 الموقع /
-                                          المنصة
+                                          👁️ ظاهرة للمتدربات
                                         </span>
                                       </label>
 
