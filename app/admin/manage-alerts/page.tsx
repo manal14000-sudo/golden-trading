@@ -35,6 +35,7 @@ const alertTypeLabels: Record<string, string> = {
   exit: "خروج",
   stop_loss: "وقف خسارة",
   watch: "مراقبة",
+  average_adjustment: "تعديل المتوسط",
   support_zone: "منطقة دعم",
   resistance_zone: "منطقة مقاومة",
   custom: "تنبيه مخصص",
@@ -48,6 +49,7 @@ const alertTypeIcons: Record<string, string> = {
   exit: "🟠",
   stop_loss: "🔴",
   watch: "👀",
+  average_adjustment: "⚖️",
   support_zone: "🟢",
   resistance_zone: "🔴",
   custom: "🔔",
@@ -82,6 +84,9 @@ function telegramAlertTypeLabel(type: string) {
 
     case "watch":
       return "👀 مراقبة";
+
+    case "average_adjustment":
+      return "⚖️ تعديل المتوسط";
 
     case "support_zone":
       return "🟢 ملامسة منطقة دعم";
@@ -689,6 +694,44 @@ export default async function ManageAlertsPage() {
             margin:0 0 15px;
             color:#f4d35e;
             font-size:20px
+          }
+
+          .alerts-card-head{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+            flex-wrap:wrap;
+            margin-bottom:15px
+          }
+
+          .alerts-card-head h2{
+            margin:0
+          }
+
+          .alerts-archive-link{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            min-height:38px;
+            padding:0 13px;
+            border-radius:9px;
+            border:1px solid rgba(244,211,94,.34);
+            background:rgba(216,170,25,.07);
+            color:#f4d35e;
+            text-decoration:none;
+            font-size:12px;
+            font-weight:1000;
+            transition:
+              transform .12s ease,
+              background .18s ease,
+              border-color .18s ease
+          }
+
+          .alerts-archive-link:hover{
+            transform:translateY(-1px);
+            background:rgba(216,170,25,.13);
+            border-color:rgba(244,211,94,.65)
           }
 
           .alerts-grid{
@@ -1339,9 +1382,18 @@ export default async function ManageAlertsPage() {
         </div>
 
         <div className="alerts-card">
-          <h2>
-            🕘 آخر التنبيهات — أحدث 15
-          </h2>
+          <div className="alerts-card-head">
+            <h2>
+              🕘 آخر التنبيهات — أحدث 15
+            </h2>
+
+            <a
+              href="/admin/manage-alerts/archive"
+              className="alerts-archive-link"
+            >
+              📚 عرض أرشيف التنبيهات
+            </a>
+          </div>
 
           {recentAlerts.length === 0 ? (
             <div className="alerts-note">
