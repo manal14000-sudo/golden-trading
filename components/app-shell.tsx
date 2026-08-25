@@ -209,6 +209,12 @@ const traineeItems: NavItem[] = [
     icon: "🧰",
     label: "الأدوات المساعدة",
   },
+  {
+    key: "trainee-settings",
+    href: "/dashboard/settings",
+    icon: "⚙️",
+    label: "الإعدادات",
+  },
 ];
 
 export function AppShell({
@@ -609,6 +615,14 @@ export function AppShell({
       pathname.startsWith("/dashboard/archive/")
     ) {
       setActiveItem("trainee-archive");
+      return;
+    }
+
+    if (
+      pathname === "/dashboard/settings" ||
+      pathname.startsWith("/dashboard/settings/")
+    ) {
+      setActiveItem("trainee-settings");
     }
   }, [pathname]);
 
