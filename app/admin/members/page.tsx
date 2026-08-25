@@ -5,6 +5,7 @@ import { AdminActionButton } from "@/components/admin-action-button";
 import {
   updateMembership,
   updateMemberExpiry,
+  updateMembershipType,
 } from "./actions";
 
 type Member = {
@@ -16,6 +17,7 @@ type Member = {
   membership_status: string | null;
   subscription_status: string | null;
   subscription_end_date: string | null;
+  membership_type: "silver" | "gold" | "diamond" | null;
 };
 
 type PageProps = {
@@ -88,6 +90,36 @@ function membershipClass(status: string | null) {
       return "member-status suspended";
     default:
       return "member-status pending";
+  }
+}
+
+function membershipTypeLabel(
+  type: Member["membership_type"]
+) {
+  switch (type) {
+    case "silver":
+      return "🥈 فضية";
+    case "gold":
+      return "🥇 ذهبية";
+    case "diamond":
+      return "💎 ماسية";
+    default:
+      return "— غير محددة";
+  }
+}
+
+function membershipTypeClass(
+  type: Member["membership_type"]
+) {
+  switch (type) {
+    case "silver":
+      return "membership-type silver";
+    case "gold":
+      return "membership-type gold";
+    case "diamond":
+      return "membership-type diamond";
+    default:
+      return "membership-type unset";
   }
 }
 
@@ -347,7 +379,7 @@ export default async function MembersPage({
 
           .members-table {
             width: 100%;
-            min-width: 1280px;
+            min-width: 1460px;
             border-collapse: collapse;
             text-align: center;
           }
@@ -435,6 +467,76 @@ export default async function MembersPage({
           .member-expired {
             color: #ff8a8a;
             font-weight: 800;
+          }
+
+          .membership-type {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 92px;
+            padding: 6px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 900;
+            white-space: nowrap;
+          }
+
+          .membership-type.silver {
+            color: #e2e5e9;
+            background: rgba(210,215,222,.08);
+            border: 1px solid rgba(210,215,222,.24);
+          }
+
+          .membership-type.gold {
+            color: #f4d35e;
+            background: rgba(216,170,25,.08);
+            border: 1px solid rgba(244,211,94,.28);
+          }
+
+          .membership-type.diamond {
+            color: #9fdcff;
+            background: rgba(80,180,235,.08);
+            border: 1px solid rgba(120,205,255,.28);
+          }
+
+          .membership-type.unset {
+            color: #9ea2aa;
+            background: rgba(255,255,255,.03);
+            border: 1px solid rgba(255,255,255,.09);
+          }
+
+          .membership-type-form {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+          }
+
+          .membership-type-select {
+            min-width: 112px;
+            padding: 8px 9px;
+            border-radius: 8px;
+            border: 1px solid #4a3b20;
+            background: #0d0f13;
+            color: #fff;
+            font-size: 12px;
+            outline: none;
+          }
+
+          .membership-type-save {
+            min-width: 36px;
+            min-height: 36px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1px solid #6d5b26;
+            background: #28210f;
+            color: #f4d35e;
+            cursor: pointer;
+            font-weight: 900;
+          }
+
+          .membership-type-save:hover {
+            filter: brightness(1.15);
           }
 
           .member-actions {
@@ -584,6 +686,8 @@ export default async function MembersPage({
                     <th>الجوال</th>
                     <th>الإيميل</th>
                     <th>Telegram</th>
+                    <th>نوع العضوية</th>
+                    <th>تعديل النوع</th>
                     <th>حالة العضوية</th>
                     <th>الاشتراك</th>
                     <th>تاريخ الانتهاء</th>
@@ -622,6 +726,61 @@ export default async function MembersPage({
                           <span className="member-contact">
                             {member.telegram_username || "—"}
                           </span>
+                        </td>
+
+                        <td>
+                          <span
+                            className={membershipTypeClass(
+                              member.membership_type
+                            )}
+                          >
+                            {membershipTypeLabel(
+                              member.membership_type
+                            )}
+                          </span>
+                        </td>
+
+                        <td>
+                          <form
+                            action={updateMembershipType}
+                            className="membership-type-form"
+                          >
+                            <input
+                              type="hidden"
+                              name="member_id"
+                              value={member.id}
+                            />
+
+                            <select
+                              name="membership_type"
+                              defaultValue={
+                                member.membership_type ||
+                                ""
+                              }
+                              className="membership-type-select"
+                            >
+                              <option value="">
+                                غير محددة
+                              </option>
+                              <option value="silver">
+                                🥈 فضية
+                              </option>
+                              <option value="gold">
+                                🥇 ذهبية
+                              </option>
+                              <option value="diamond">
+                                💎 ماسية
+                              </option>
+                            </select>
+
+                            <button
+                              type="submit"
+                              className="membership-type-save"
+                              title="حفظ نوع العضوية"
+                            >
+                              💾
+                            </button>
+                          </form>
                         </td>
 
                         <td>
