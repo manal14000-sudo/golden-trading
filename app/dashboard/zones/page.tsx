@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -280,6 +281,134 @@ export default async function TraineeZonesPage() {
     }
   }
 
+  const {
+    data: favoriteRows,
+    error: favoritesError,
+  } = await supabase
+    .from("favorites")
+    .select("item_id")
+    .eq("user_id", user.id)
+    .eq("item_type", "zone");
+
+  if (favoritesError) {
+    throw new Error(
+      "تعذر قراءة المفضلة: " +
+        favoritesError.message
+    );
+  }
+
+  const favoriteZoneIds = new Set(
+    (favoriteRows || []).map(
+      (row) => String(row.item_id)
+    )
+  );
+
+  async function toggleZoneFavorite(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } = await actionSupabase.auth.getUser();
+
+    if (
+      actionUserError ||
+      !actionUser
+    ) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+      error: actionProfileError,
+    } = await actionSupabase
+      .from("profiles")
+      .select(
+        "role, membership_status, subscription_status"
+      )
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (
+      actionProfileError ||
+      !actionProfile ||
+      actionProfile.role !== "trainee" ||
+      actionProfile.membership_status !== "approved" ||
+      actionProfile.subscription_status !== "active"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية تعديل المفضلة."
+      );
+    }
+
+    const zoneId = String(
+      formData.get("zone_id") || ""
+    ).trim();
+
+    const favoriteAction = String(
+      formData.get("favorite_action") || ""
+    ).trim();
+
+    if (!zoneId) {
+      throw new Error(
+        "معرّف المنطقة غير موجود."
+      );
+    }
+
+    if (favoriteAction === "remove") {
+      const { error } =
+        await actionSupabase
+          .from("favorites")
+          .delete()
+          .eq("user_id", actionUser.id)
+          .eq("item_type", "zone")
+          .eq("item_id", zoneId);
+
+      if (error) {
+        throw new Error(
+          "تعذر حذف المنطقة من المفضلة: " +
+            error.message
+        );
+      }
+    } else {
+      const { error } =
+        await actionSupabase
+          .from("favorites")
+          .upsert(
+            {
+              user_id: actionUser.id,
+              item_type: "zone",
+              item_id: zoneId,
+            },
+            {
+              onConflict:
+                "user_id,item_type,item_id",
+              ignoreDuplicates: true,
+            }
+          );
+
+      if (error) {
+        throw new Error(
+          "تعذر إضافة المنطقة إلى المفضلة: " +
+            error.message
+        );
+      }
+    }
+
+    revalidatePath(
+      "/dashboard/zones"
+    );
+    revalidatePath(
+      "/dashboard/favorites"
+    );
+    revalidatePath("/dashboard");
+  }
+
   const supportCount =
     zones.filter(
       (zone) =>
@@ -303,7 +432,7 @@ export default async function TraineeZonesPage() {
       name={
         profile.full_name ||
         user.email ||
-        "المتدربة"
+        "عضو"
       }
       role="trainee"
     >
@@ -470,6 +599,56 @@ export default async function TraineeZonesPage() {
             color: #bfc3cb;
             font-size: 12px;
             font-weight: 800;
+          }
+
+          .zone-head-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 0 0 auto;
+          }
+
+          .zone-favorite-form {
+            margin: 0;
+          }
+
+          .zone-favorite-button {
+            width: 38px;
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            border: 1px solid rgba(216,170,25,.28);
+            background: rgba(216,170,25,.055);
+            color: #8f939c;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+            transition:
+              transform .14s ease,
+              color .18s ease,
+              background .18s ease,
+              border-color .18s ease,
+              box-shadow .18s ease;
+          }
+
+          .zone-favorite-button:hover {
+            transform: translateY(-1px);
+            color: #f4d35e;
+            border-color: rgba(244,211,94,.62);
+            background: rgba(216,170,25,.12);
+          }
+
+          .zone-favorite-button:active {
+            transform: scale(.95);
+          }
+
+          .zone-favorite-button.active {
+            color: #f4d35e;
+            border-color: rgba(244,211,94,.56);
+            background: rgba(216,170,25,.13);
+            box-shadow: 0 0 16px rgba(216,170,25,.12);
           }
 
           .zone-type {
@@ -819,13 +998,67 @@ export default async function TraineeZonesPage() {
                       ) : null}
                     </div>
 
-                    <span
-                      className={`zone-type ${zone.zone_type}`}
-                    >
-                      {zone.zone_type === "support"
-                        ? "🟢 دعم"
-                        : "🔴 مقاومة"}
-                    </span>
+                    <div className="zone-head-actions">
+                      <form
+                        action={toggleZoneFavorite}
+                        className="zone-favorite-form"
+                      >
+                        <input
+                          type="hidden"
+                          name="zone_id"
+                          value={zone.id}
+                        />
+                        <input
+                          type="hidden"
+                          name="favorite_action"
+                          value={
+                            favoriteZoneIds.has(
+                              String(zone.id)
+                            )
+                              ? "remove"
+                              : "add"
+                          }
+                        />
+                        <button
+                          type="submit"
+                          className={`zone-favorite-button ${
+                            favoriteZoneIds.has(
+                              String(zone.id)
+                            )
+                              ? "active"
+                              : ""
+                          }`}
+                          title={
+                            favoriteZoneIds.has(
+                              String(zone.id)
+                            )
+                              ? "إزالة من المفضلة"
+                              : "إضافة إلى المفضلة"
+                          }
+                          aria-label={
+                            favoriteZoneIds.has(
+                              String(zone.id)
+                            )
+                              ? "إزالة من المفضلة"
+                              : "إضافة إلى المفضلة"
+                          }
+                        >
+                          {favoriteZoneIds.has(
+                            String(zone.id)
+                          )
+                            ? "★"
+                            : "☆"}
+                        </button>
+                      </form>
+
+                      <span
+                        className={`zone-type ${zone.zone_type}`}
+                      >
+                        {zone.zone_type === "support"
+                          ? "🟢 دعم"
+                          : "🔴 مقاومة"}
+                      </span>
+                    </div>
                   </div>
 
                   <div
