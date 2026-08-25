@@ -772,23 +772,26 @@ export default async function EliteCompaniesPage() {
             width: 48px;
             height: 48px;
             flex: 0 0 48px;
-            border-radius: 13px;
-            overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
-            border: 1px solid rgba(244,211,94,.22);
-            background: rgba(255,255,255,.04);
+            overflow: visible;
+            border-radius: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
           }
 
           .elite-logo-wrap img {
-            width: 100%;
-            height: 100%;
+            width: 38px;
+            height: 38px;
+            max-width: 38px;
+            max-height: 38px;
             object-fit: contain;
             display: block;
-            padding: 5px;
-            box-sizing: border-box;
-            background: #fff;
+            padding: 0;
+            margin: 0;
+            background: transparent;
           }
 
           .elite-logo-fallback {
