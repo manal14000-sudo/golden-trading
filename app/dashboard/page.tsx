@@ -598,7 +598,7 @@ export default async function DashboardPage() {
     (
       profile.full_name ||
       user.email ||
-      "المتدربة"
+      "عضو"
     )
       .trim()
       .split(" ")[0];
@@ -644,7 +644,7 @@ export default async function DashboardPage() {
       name={
         profile.full_name ||
         user.email ||
-        "المتدربة"
+        "عضو"
       }
       role="trainee"
     >
@@ -1087,7 +1087,7 @@ export default async function DashboardPage() {
 
           <span className="member-active">
             <span className="member-dot" />
-            مرحبًا {firstName} • عضوة نشطة
+            مرحبًا {firstName} • عضو نشط
           </span>
         </div>
 
