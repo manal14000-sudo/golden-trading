@@ -6,6 +6,7 @@ type EliteCompany = {
   id: string;
   symbol: string;
   sector: string | null;
+  logo_path: string | null;
   priority: number;
   created_at: string;
   updated_at: string;
@@ -84,6 +85,7 @@ export default async function TraineeEliteCompaniesPage() {
       id,
       symbol,
       sector,
+      logo_path,
       priority,
       created_at,
       updated_at
@@ -268,8 +270,46 @@ export default async function TraineeEliteCompaniesPage() {
             font-size: 24px;
           }
 
-          .elite-symbol {
+          .elite-company-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
             padding-left: 45px;
+            margin-top: 2px;
+          }
+
+          .elite-logo-wrap {
+            width: 54px;
+            height: 54px;
+            flex: 0 0 54px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 15px;
+            border: 1px solid rgba(244,211,94,.24);
+            background: #fff;
+            box-shadow:
+              0 8px 18px rgba(0,0,0,.18);
+          }
+
+          .elite-logo-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            padding: 6px;
+            box-sizing: border-box;
+          }
+
+          .elite-logo-fallback {
+            color: #111318;
+            font-size: 22px;
+            font-weight: 1000;
+            letter-spacing: .5px;
+          }
+
+          .elite-symbol {
             color: #fff;
             font-size: 27px;
             font-weight: 1000;
@@ -430,8 +470,31 @@ export default async function TraineeEliteCompaniesPage() {
                     {medal}
                   </div>
 
-                  <div className="elite-symbol">
-                    {company.symbol}
+                  <div className="elite-company-head">
+                    <div className="elite-logo-wrap">
+                      {company.logo_path ? (
+                        <img
+                          src={
+                            supabase.storage
+                              .from("elite-company-logos")
+                              .getPublicUrl(
+                                company.logo_path
+                              ).data.publicUrl
+                          }
+                          alt={`شعار ${company.symbol}`}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span className="elite-logo-fallback">
+                          {company.symbol
+                            .slice(0, 1)}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="elite-symbol">
+                      {company.symbol}
+                    </div>
                   </div>
 
                   <div
