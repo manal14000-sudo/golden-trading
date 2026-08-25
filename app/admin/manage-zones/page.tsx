@@ -849,10 +849,12 @@ export default async function ManageZonesPage() {
             margin: 0 12px 10px;
             padding: 13px 14px;
             border-radius: 12px;
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+            grid-template-areas: "zone option spacer";
             align-items: center;
-            justify-content: space-between;
             gap: 10px;
+            min-height: 56px;
             font-size: 18px;
             font-weight: 1000;
             letter-spacing: .2px;
@@ -883,17 +885,29 @@ export default async function ManageZonesPage() {
           }
 
           .zone-type-banner strong {
+            grid-area: zone;
+            justify-self: start;
             font-size: 20px;
             font-weight: 1000;
+            white-space: nowrap;
+          }
+
+          .zone-type-banner::after {
+            content: "";
+            grid-area: spacer;
           }
 
           .option-bias-badge {
+            grid-area: option;
+            justify-self: center;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 86px;
-            padding: 7px 10px;
+            min-width: 104px;
+            min-height: 34px;
+            padding: 7px 12px;
             border-radius: 999px;
+            text-align: center;
             font-size: 12px;
             font-weight: 1000;
             border: 1px solid transparent;
@@ -1273,6 +1287,21 @@ export default async function ManageZonesPage() {
                 "identity favorite"
                 "badges badges";
               min-height: 0;
+            }
+
+            .zone-type-banner {
+              grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+              gap: 6px;
+              padding: 11px 10px;
+            }
+
+            .zone-type-banner strong {
+              font-size: 16px;
+            }
+
+            .option-bias-badge {
+              min-width: 92px;
+              font-size: 11px;
             }
 
             .zone-summary-grid {
