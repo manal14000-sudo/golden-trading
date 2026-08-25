@@ -931,6 +931,8 @@ export default async function ManageTradesPage() {
             max-width: 100% !important;
             min-width: 0 !important;
             min-inline-size: 0 !important;
+            height: 41px !important;
+            min-height: 41px !important;
             margin-top: 6px !important;
             padding: 11px !important;
             padding-inline-end: 42px !important;
