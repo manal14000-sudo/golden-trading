@@ -2,11 +2,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import { EliteCompanyLogoUpload } from "@/components/elite-company-logo-upload";
 
 type EliteCompany = {
   id: string;
   symbol: string;
   sector: string | null;
+  logo_path: string | null;
   priority: number;
   created_at: string;
   updated_at: string;
@@ -64,6 +66,7 @@ export default async function EliteCompaniesPage() {
       id,
       symbol,
       sector,
+      logo_path,
       priority,
       created_at,
       updated_at
@@ -105,6 +108,11 @@ export default async function EliteCompaniesPage() {
     const priority = Number(
       formData.get("priority")
     );
+
+    const logoPath =
+      String(
+        formData.get("logo_path") || ""
+      ).trim() || null;
 
     if (!symbol) {
       throw new Error(
@@ -155,6 +163,7 @@ export default async function EliteCompaniesPage() {
       .insert({
         symbol,
         sector,
+        logo_path: logoPath,
         priority,
         updated_at:
           new Date().toISOString(),
@@ -203,6 +212,11 @@ export default async function EliteCompaniesPage() {
       formData.get("priority")
     );
 
+    const logoPath =
+      String(
+        formData.get("logo_path") || ""
+      ).trim() || null;
+
     if (!companyId || !symbol) {
       throw new Error(
         "بيانات الشركة غير مكتملة."
@@ -224,7 +238,7 @@ export default async function EliteCompaniesPage() {
       error: currentError,
     } = await supabase
       .from("elite_companies")
-      .select("id, symbol, priority")
+      .select("id, symbol, priority, logo_path")
       .eq("id", companyId)
       .maybeSingle();
 
@@ -296,6 +310,7 @@ export default async function EliteCompaniesPage() {
             .update({
               symbol,
               sector,
+              logo_path: logoPath,
               priority: newPriority,
               updated_at:
                 new Date().toISOString(),
@@ -347,6 +362,7 @@ export default async function EliteCompaniesPage() {
             .update({
               symbol,
               sector,
+              logo_path: logoPath,
               priority: newPriority,
               updated_at:
                 new Date().toISOString(),
@@ -366,6 +382,7 @@ export default async function EliteCompaniesPage() {
         .update({
           symbol,
           sector,
+          logo_path: logoPath,
           updated_at:
             new Date().toISOString(),
         })
@@ -375,6 +392,26 @@ export default async function EliteCompaniesPage() {
         throw new Error(
           "تعذر تعديل الشركة: " +
             error.message
+        );
+      }
+    }
+
+    if (
+      currentCompany.logo_path &&
+      currentCompany.logo_path !== logoPath
+    ) {
+      const {
+        error: removeOldLogoError,
+      } = await supabase.storage
+        .from("elite-company-logos")
+        .remove([
+          currentCompany.logo_path,
+        ]);
+
+      if (removeOldLogoError) {
+        console.error(
+          "ELITE COMPANY OLD LOGO REMOVE ERROR:",
+          removeOldLogoError
         );
       }
     }
@@ -406,6 +443,22 @@ export default async function EliteCompaniesPage() {
       );
     }
 
+    const {
+      data: companyToDelete,
+      error: readCompanyError,
+    } = await supabase
+      .from("elite_companies")
+      .select("logo_path")
+      .eq("id", companyId)
+      .maybeSingle();
+
+    if (readCompanyError) {
+      throw new Error(
+        "تعذر قراءة شعار الشركة قبل الحذف: " +
+          readCompanyError.message
+      );
+    }
+
     const { error } = await supabase
       .from("elite_companies")
       .delete()
@@ -416,6 +469,23 @@ export default async function EliteCompaniesPage() {
         "تعذر حذف الشركة: " +
           error.message
       );
+    }
+
+    if (companyToDelete?.logo_path) {
+      const {
+        error: removeLogoError,
+      } = await supabase.storage
+        .from("elite-company-logos")
+        .remove([
+          companyToDelete.logo_path,
+        ]);
+
+      if (removeLogoError) {
+        console.error(
+          "ELITE COMPANY LOGO REMOVE ERROR:",
+          removeLogoError
+        );
+      }
     }
 
     revalidatePath(
@@ -544,9 +614,10 @@ export default async function EliteCompaniesPage() {
           .elite-form {
             display: grid;
             grid-template-columns:
-              minmax(180px, 1fr)
-              minmax(220px, 1.4fr)
+              minmax(160px, .8fr)
+              minmax(210px, 1.2fr)
               minmax(150px, .65fr)
+              minmax(240px, 1.2fr)
               auto;
             gap: 12px;
             align-items: end;
@@ -690,8 +761,43 @@ export default async function EliteCompaniesPage() {
             font-weight: 900;
           }
 
-          .elite-symbol {
+          .elite-company-head {
+            display: flex;
+            align-items: center;
+            gap: 11px;
             padding-left: 42px;
+          }
+
+          .elite-logo-wrap {
+            width: 48px;
+            height: 48px;
+            flex: 0 0 48px;
+            border-radius: 13px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(244,211,94,.22);
+            background: rgba(255,255,255,.04);
+          }
+
+          .elite-logo-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            padding: 5px;
+            box-sizing: border-box;
+            background: #fff;
+          }
+
+          .elite-logo-fallback {
+            color: #f4d35e;
+            font-size: 21px;
+            font-weight: 950;
+          }
+
+          .elite-symbol {
             color: #fff;
             font-size: 25px;
             font-weight: 950;
@@ -965,6 +1071,15 @@ export default async function EliteCompaniesPage() {
               />
             </label>
 
+            <div className="elite-field">
+              شعار الشركة — اختياري
+              <EliteCompanyLogoUpload
+                userId={user.id}
+                name="logo_path"
+                label="🖼️ رفع شعار الشركة"
+              />
+            </div>
+
             <button
               type="submit"
               className="elite-add"
@@ -1002,8 +1117,31 @@ export default async function EliteCompaniesPage() {
                       #{company.priority}
                     </span>
 
-                    <div className="elite-symbol">
-                      {company.symbol}
+                    <div className="elite-company-head">
+                      <div className="elite-logo-wrap">
+                        {company.logo_path ? (
+                          <img
+                            src={
+                              supabase.storage
+                                .from("elite-company-logos")
+                                .getPublicUrl(
+                                  company.logo_path
+                                ).data.publicUrl
+                            }
+                            alt={`شعار ${company.symbol}`}
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="elite-logo-fallback">
+                            {company.symbol
+                              .slice(0, 1)}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="elite-symbol">
+                        {company.symbol}
+                      </div>
                     </div>
 
                     <div
@@ -1073,6 +1211,22 @@ export default async function EliteCompaniesPage() {
                                   company.priority
                                 }
                                 className="elite-input"
+                              />
+                            </label>
+
+                            <label>
+                              شعار الشركة
+                              <EliteCompanyLogoUpload
+                                userId={user.id}
+                                name="logo_path"
+                                label={
+                                  company.logo_path
+                                    ? "🖼️ الشعار الحالي — حذف أو استبدال"
+                                    : "🖼️ إضافة شعار"
+                                }
+                                initialPath={
+                                  company.logo_path
+                                }
                               />
                             </label>
 
