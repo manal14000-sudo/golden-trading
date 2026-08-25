@@ -455,6 +455,12 @@ async function sendStatusTelegram(
         "تم تحديث حالة الصفقة التدريبية إلى مفتوحة.";
       break;
 
+    case "average_adjustment":
+      title = `⚖️ <b>تعديل المتوسط — ${symbol}</b>`;
+      detail =
+        "تم تحديث الصفقة إلى حالة تعديل المتوسط.";
+      break;
+
     case "target1":
       title = `✅ <b>تحقق الهدف الأول — ${symbol}</b>`;
       detail = `🎯 الهدف 1: ${displayValue(
@@ -558,6 +564,19 @@ function platformAlertPayload(
         title: `الصفقة مفتوحة — ${symbol}`,
         message:
           `تم تحديث حالة صفقة ${symbol} إلى مفتوحة.`,
+        price:
+          trade.entry_price ?? null,
+      };
+
+    case "average_adjustment":
+      return {
+        alert_type: "average_adjustment",
+        title: `تعديل المتوسط — ${symbol}`,
+        message:
+          trade.entry_price !== null &&
+          trade.entry_price !== undefined
+            ? `تعديل متوسط صفقة ${symbol}. السعر المسجل حاليًا ${trade.entry_price}`
+            : `تم تحديث صفقة ${symbol} إلى تعديل المتوسط.`,
         price:
           trade.entry_price ?? null,
       };
@@ -1277,6 +1296,7 @@ export async function updateTradeStatus(
     "waiting",
     "entered",
     "open",
+    "average_adjustment",
     "target1",
     "target2",
     "target3",
