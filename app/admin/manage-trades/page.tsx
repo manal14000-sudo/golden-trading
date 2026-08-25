@@ -924,35 +924,33 @@ export default async function ManageTradesPage() {
             position: relative;
             width: 100%;
             min-width: 0;
-            margin-top: 6px;
           }
 
           .contract-expiry-input {
-            display: block;
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
             min-inline-size: 0 !important;
-            height: 43px !important;
-            min-height: 43px !important;
-            margin-top: 0 !important;
-            padding: 11px 42px 11px 11px !important;
+            margin-top: 6px !important;
+            padding: 11px !important;
+            padding-inline-end: 42px !important;
             box-sizing: border-box !important;
-            font: inherit;
-            line-height: 1.2;
-            color: #ffffff !important;
             background: #0d0f13 !important;
+            color: #ffffff !important;
             border: 1px solid #4a3b20 !important;
             border-radius: 9px !important;
+            font: inherit !important;
+            line-height: normal !important;
+            appearance: none;
+            -webkit-appearance: none;
             color-scheme: dark;
-            overflow: hidden;
           }
 
           .contract-expiry-input::-webkit-calendar-picker-indicator {
             position: absolute;
-            inset-inline-start: 11px;
-            width: 24px;
-            height: 24px;
+            inset-inline-end: 10px;
+            width: 22px;
+            height: 22px;
             margin: 0;
             padding: 0;
             opacity: 0;
@@ -961,11 +959,11 @@ export default async function ManageTradesPage() {
 
           .date-calendar-icon {
             position: absolute;
-            inset-inline-start: 12px;
-            top: 50%;
+            inset-inline-end: 12px;
+            top: calc(50% + 3px);
             transform: translateY(-50%);
-            width: 20px;
-            height: 20px;
+            width: 19px;
+            height: 19px;
             color: #e5e7eb;
             pointer-events: none;
             opacity: .95;
