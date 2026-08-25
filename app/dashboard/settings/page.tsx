@@ -106,6 +106,7 @@ export default async function TraineeSettingsPage({
       membership_type,
       membership_status,
       subscription_status,
+      subscription_start_date,
       subscription_end_date,
       created_at
     `)
@@ -588,7 +589,7 @@ export default async function TraineeSettingsPage({
 
               <div className="membership-row">
                 <span>
-                  تاريخ التسجيل في المنصة
+                  تاريخ الانضمام للمنصة
                 </span>
                 <strong>
                   {formatDate(
@@ -599,7 +600,18 @@ export default async function TraineeSettingsPage({
 
               <div className="membership-row">
                 <span>
-                  تاريخ انتهاء الاشتراك
+                  بداية العضوية الحالية
+                </span>
+                <strong>
+                  {formatDate(
+                    profile.subscription_start_date
+                  )}
+                </strong>
+              </div>
+
+              <div className="membership-row">
+                <span>
+                  نهاية العضوية الحالية
                 </span>
                 <strong>
                   {formatDate(
@@ -611,9 +623,9 @@ export default async function TraineeSettingsPage({
 
             <div className="settings-lock-note">
               🔒 نوع العضوية وحالة الاشتراك
-              وتاريخ الانتهاء يتم التحكم بها
-              من الإدارة ولا يمكن تعديلها
-              من هذا الحساب.
+              وبداية ونهاية فترة العضوية
+              يتم التحكم بها من الإدارة
+              ولا يمكن تعديلها من هذا الحساب.
             </div>
           </div>
         </div>
