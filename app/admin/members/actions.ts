@@ -108,6 +108,13 @@ export async function updateMemberExpiry(
     formData.get("member_id") || ""
   );
 
+  const startDate =
+    String(
+      formData.get(
+        "subscription_start_date"
+      ) || ""
+    ).trim() || null;
+
   const expiryDate =
     String(
       formData.get(
@@ -121,9 +128,21 @@ export async function updateMemberExpiry(
     );
   }
 
+  if (
+    startDate &&
+    expiryDate &&
+    startDate > expiryDate
+  ) {
+    throw new Error(
+      "تاريخ بداية العضوية لا يمكن أن يكون بعد تاريخ الانتهاء."
+    );
+  }
+
   const { error } = await supabase
     .from("profiles")
     .update({
+      subscription_start_date:
+        startDate,
       subscription_end_date:
         expiryDate,
       updated_at:
@@ -134,7 +153,7 @@ export async function updateMemberExpiry(
 
   if (error) {
     throw new Error(
-      "تعذر تحديث تاريخ الانتهاء: " +
+      "تعذر تحديث فترة العضوية: " +
         error.message
     );
   }
@@ -142,6 +161,7 @@ export async function updateMemberExpiry(
   revalidatePath("/admin/members");
   revalidatePath("/admin");
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/settings");
 }
 
 export async function updateMembershipType(
