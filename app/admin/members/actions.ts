@@ -143,3 +143,63 @@ export async function updateMemberExpiry(
   revalidatePath("/admin");
   revalidatePath("/dashboard");
 }
+
+export async function updateMembershipType(
+  formData: FormData
+) {
+  const supabase = await checkAdmin();
+
+  const memberId = String(
+    formData.get("member_id") || ""
+  );
+
+  const rawType = String(
+    formData.get("membership_type") || ""
+  ).trim();
+
+  if (!memberId) {
+    throw new Error(
+      "معرّف العضو غير موجود."
+    );
+  }
+
+  const membershipType =
+    rawType === ""
+      ? null
+      : rawType;
+
+  if (
+    membershipType !== null &&
+    ![
+      "silver",
+      "gold",
+      "diamond",
+    ].includes(membershipType)
+  ) {
+    throw new Error(
+      "نوع العضوية غير صالح."
+    );
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      membership_type:
+        membershipType,
+      updated_at:
+        new Date().toISOString(),
+    })
+    .eq("id", memberId)
+    .eq("role", "trainee");
+
+  if (error) {
+    throw new Error(
+      "تعذر تحديث نوع العضوية: " +
+        error.message
+    );
+  }
+
+  revalidatePath("/admin/members");
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+}
