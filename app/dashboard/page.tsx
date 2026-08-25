@@ -169,6 +169,33 @@ export default async function DashboardPage() {
   }
 
   const {
+    data: upcomingZoomRows,
+    error: upcomingZoomError,
+  } = await supabase
+    .from("academy_content_items")
+    .select(
+      "id, title, description, external_url, scheduled_at, meeting_code, status, content_type"
+    )
+    .eq("content_type", "live_zoom")
+    .eq("status", "published")
+    .not("scheduled_at", "is", null)
+    .gte(
+      "scheduled_at",
+      new Date().toISOString()
+    )
+    .order("scheduled_at", {
+      ascending: true,
+    })
+    .limit(1);
+
+  if (upcomingZoomError) {
+    console.error(
+      "تعذر قراءة جلسة Zoom القادمة:",
+      upcomingZoomError.message
+    );
+  }
+
+  const {
     data: watchlistItems,
     error: watchlistError,
   } = await supabase
@@ -540,6 +567,33 @@ export default async function DashboardPage() {
       latestTradeUpdatedAt
     );
 
+  const upcomingZoom =
+    upcomingZoomRows &&
+    upcomingZoomRows.length > 0
+      ? upcomingZoomRows[0]
+      : null;
+
+  const upcomingZoomDateLabel =
+    upcomingZoom?.scheduled_at
+      ? new Intl.DateTimeFormat(
+          "ar-SA",
+          {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+            timeZone: "Asia/Riyadh",
+          }
+        ).format(
+          new Date(
+            upcomingZoom.scheduled_at
+          )
+        )
+      : "";
+
   const firstName =
     (
       profile.full_name ||
@@ -910,11 +964,65 @@ export default async function DashboardPage() {
           font-size: 16px;
         }
 
+        .session-title {
+          margin-top: 2px;
+          color: #ffffff;
+          font-size: 16px;
+          font-weight: 1000;
+          line-height: 1.6;
+        }
+
+        .session-date {
+          margin-top: 10px;
+          color: #f4d35e;
+          font-size: 14px;
+          font-weight: 1000;
+          line-height: 1.7;
+        }
+
         .session-body {
           margin-top: 10px;
           color: #d8d9dd;
           line-height: 1.7;
           font-size: 13px;
+        }
+
+        .session-code {
+          margin-top: 10px;
+          padding: 8px 10px;
+          border-radius: 9px;
+          border: 1px solid rgba(255,255,255,.08);
+          background: rgba(255,255,255,.035);
+          color: #e7e9ed;
+          font-size: 11px;
+          font-weight: 900;
+          line-height: 1.6;
+        }
+
+        .session-link {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 40px;
+          margin-top: 13px;
+          padding: 8px 12px;
+          border-radius: 9px;
+          border: 1px solid rgba(244,211,94,.42);
+          background: rgba(216,170,25,.09);
+          color: #f4d35e;
+          text-decoration: none;
+          font-size: 12px;
+          font-weight: 1000;
+          transition:
+            transform .12s ease,
+            background .18s ease,
+            border-color .18s ease;
+        }
+
+        .session-link:hover {
+          transform: translateY(-1px);
+          background: rgba(216,170,25,.16);
+          border-color: rgba(244,211,94,.75);
         }
 
         .session-tag {
@@ -1245,15 +1353,54 @@ export default async function DashboardPage() {
             <div>
               <h3>جلسة Zoom القادمة</h3>
 
-              <div className="session-body">
-                جلسة التحليل الأسبوعية / بث مباشر.
-                عند إضافة جلسة من الأكاديمية
-                ستظهر تفاصيلها هنا.
-              </div>
+              {upcomingZoom ? (
+                <>
+                  <div className="session-title">
+                    {upcomingZoom.title ||
+                      "جلسة Zoom مباشرة"}
+                  </div>
+
+                  <div className="session-date">
+                    🗓️ {upcomingZoomDateLabel}
+                  </div>
+
+                  {upcomingZoom.description ? (
+                    <div className="session-body">
+                      {upcomingZoom.description}
+                    </div>
+                  ) : null}
+
+                  {upcomingZoom.meeting_code ? (
+                    <div className="session-code">
+                      🔐 كود / كلمة مرور الجلسة:{" "}
+                      {upcomingZoom.meeting_code}
+                    </div>
+                  ) : null}
+
+                  {upcomingZoom.external_url ? (
+                    <a
+                      className="session-link"
+                      href={
+                        upcomingZoom.external_url
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      🎥 دخول جلسة Zoom
+                    </a>
+                  ) : null}
+                </>
+              ) : (
+                <div className="session-body">
+                  لا توجد جلسة Zoom مجدولة حاليًا.
+                </div>
+              )}
             </div>
 
             <span className="session-tag">
-              قريبًا
+              {upcomingZoom
+                ? "جلسة مجدولة"
+                : "لا توجد جلسة"}
             </span>
           </div>
         </div>
