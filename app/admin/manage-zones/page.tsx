@@ -849,12 +849,13 @@ export default async function ManageZonesPage() {
             margin: 0 12px 10px;
             padding: 13px 14px;
             border-radius: 12px;
-            display: grid;
-            grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
-            grid-template-areas: "zone option spacer";
+            display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 10px;
-            min-height: 56px;
+            justify-content: center;
+            gap: 9px;
+            min-height: 86px;
+            text-align: center;
             font-size: 18px;
             font-weight: 1000;
             letter-spacing: .2px;
@@ -885,21 +886,16 @@ export default async function ManageZonesPage() {
           }
 
           .zone-type-banner strong {
-            grid-area: zone;
-            justify-self: start;
+            display: block;
+            width: 100%;
             font-size: 20px;
             font-weight: 1000;
+            line-height: 1.2;
             white-space: nowrap;
-          }
-
-          .zone-type-banner::after {
-            content: "";
-            grid-area: spacer;
+            text-align: center;
           }
 
           .option-bias-badge {
-            grid-area: option;
-            justify-self: center;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -1290,8 +1286,8 @@ export default async function ManageZonesPage() {
             }
 
             .zone-type-banner {
-              grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
-              gap: 6px;
+              gap: 8px;
+              min-height: 80px;
               padding: 11px 10px;
             }
 
