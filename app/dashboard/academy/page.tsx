@@ -77,7 +77,29 @@ export default async function AcademyPage() {
 
     supabase
       .from("academy_content_items")
-      .select("id,topic_id,title,description,content_type,external_url,storage_path,file_name,mime_type,file_size,thumbnail_url,duration_minutes,scheduled_at,meeting_code,sort_order,status,created_at")
+      .select(`
+        id,
+        topic_id,
+        title,
+        description,
+        content_type,
+        external_url,
+        storage_path,
+        file_name,
+        mime_type,
+        file_size,
+        thumbnail_url,
+        duration_minutes,
+        scheduled_at,
+        meeting_code,
+        live_kind,
+        live_state,
+        live_started_at,
+        live_ended_at,
+        sort_order,
+        status,
+        created_at
+      `)
       .eq("status", "published")
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true }),
@@ -165,7 +187,7 @@ export default async function AcademyPage() {
 
   return (
     <AppShell
-      name={profile.full_name || user.email || "المتدربة"}
+      name={profile.full_name || user.email || "عضو"}
       role="trainee"
     >
       <AcademyTraineeClient
