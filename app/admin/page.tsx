@@ -919,7 +919,8 @@ export default async function AdminPage() {
                 4,
                 minmax(0, 1fr)
               );
-            gap: 14px;
+            gap: 12px;
+            align-items: stretch;
           }
 
           .admin-summary-card,
@@ -945,8 +946,12 @@ export default async function AdminPage() {
           }
 
           .admin-summary-card {
-            min-height: 210px;
-            padding: 16px;
+            min-height: 0;
+            height: 250px;
+            padding: 15px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
           }
 
           .admin-summary-card.latest {
@@ -960,8 +965,8 @@ export default async function AdminPage() {
               space-between;
             align-items: center;
             gap: 10px;
-            margin-bottom: 12px;
-            padding-bottom: 9px;
+            margin-bottom: 9px;
+            padding-bottom: 8px;
             border-bottom:
               1px solid
               rgba(255,255,255,.055);
@@ -993,8 +998,8 @@ export default async function AdminPage() {
             align-items: center;
             justify-content:
               space-between;
-            gap: 12px;
-            padding: 13px 3px;
+            gap: 10px;
+            padding: 9px 2px;
             border-bottom:
               1px solid #272a30;
           }
@@ -1027,20 +1032,20 @@ export default async function AdminPage() {
 
           .admin-latest-symbol {
             color: #69e58c;
-            font-size: 25px;
+            font-size: 22px;
             font-weight: 1000;
-            margin-top: 9px;
+            margin-top: 4px;
           }
 
           .admin-latest-status {
-            margin-top: 11px;
+            margin-top: 7px;
             color: #ffffff;
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 1000;
           }
 
           .admin-latest-time {
-            margin-top: 10px;
+            margin-top: 7px;
             display: inline-flex;
             align-items: center;
             gap: 7px;
@@ -1055,8 +1060,8 @@ export default async function AdminPage() {
           }
 
           .admin-latest-note {
-            margin-top: 13px;
-            padding: 11px 12px;
+            margin-top: 8px;
+            padding: 8px 10px;
             border-radius: 10px;
             background:
               rgba(216,170,25,.08);
@@ -1195,6 +1200,18 @@ export default async function AdminPage() {
               0 0 28px rgba(180,35,45,.12);
           }
 
+          .admin-live-compact-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            min-width: 0;
+          }
+
+          .admin-live-compact-main {
+            min-width: 0;
+            flex: 1;
+          }
+
           .admin-live-status {
             display: inline-flex;
             align-items: center;
@@ -1241,8 +1258,8 @@ export default async function AdminPage() {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-height: 38px;
-            padding: 8px 12px;
+            min-height: 34px;
+            padding: 6px 10px;
             border-radius: 9px;
             cursor: pointer;
             font-size: 12px;
@@ -1270,20 +1287,23 @@ export default async function AdminPage() {
           }
 
           .admin-live-image-link {
-            display: block;
-            margin-top: 12px;
-            border-radius: 12px;
+            display: inline-flex;
+            width: 78px;
+            height: 58px;
+            margin-top: 8px;
+            border-radius: 9px;
             overflow: hidden;
             border:
-              1px solid rgba(244,211,94,.26);
+              1px solid rgba(244,211,94,.30);
             background: #090a0d;
             cursor: zoom-in;
+            flex: 0 0 auto;
           }
 
           .admin-live-image {
             display: block;
             width: 100%;
-            max-height: 230px;
+            height: 100%;
             object-fit: cover;
             transition:
               transform .18s ease,
@@ -1297,43 +1317,43 @@ export default async function AdminPage() {
           }
 
           .admin-live-image-hint {
-            display: block;
-            padding: 7px 10px;
-            color: #aeb3bc;
-            font-size: 10px;
-            font-weight: 800;
-            text-align: center;
-            border-top:
-              1px solid rgba(255,255,255,.06);
+            display: none;
           }
 
           .admin-zoom-title {
-            margin-top: 4px;
+            margin-top: 2px;
             color: #ffffff;
-            font-size: 17px;
-            line-height: 1.6;
+            font-size: 15px;
+            line-height: 1.45;
             font-weight: 1000;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
           }
 
           .admin-zoom-date {
             color: #f4d35e;
-            font-size: 22px;
-            line-height: 1.4;
+            font-size: 14px;
+            line-height: 1.5;
             font-weight: 1000;
-            margin-top: 10px;
+            margin-top: 7px;
           }
 
           .admin-zoom-note {
-            margin-top: 12px;
+            margin-top: 7px;
             color: #d9dce2;
-            font-size: 13px;
-            line-height: 1.8;
+            font-size: 11px;
+            line-height: 1.55;
             font-weight: 800;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
           }
 
           .admin-zoom-code {
-            margin-top: 11px;
-            padding: 8px 10px;
+            margin-top: 7px;
+            padding: 6px 8px;
             border-radius: 9px;
             border: 1px solid rgba(255,255,255,.08);
             background: rgba(255,255,255,.035);
@@ -1346,16 +1366,16 @@ export default async function AdminPage() {
           .admin-zoom-actions {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 13px;
+            gap: 6px;
+            margin-top: 8px;
           }
 
           .admin-zoom-link {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-height: 38px;
-            padding: 8px 12px;
+            min-height: 34px;
+            padding: 6px 10px;
             border-radius: 9px;
             border: 1px solid rgba(244,211,94,.42);
             background: rgba(216,170,25,.09);
@@ -1377,7 +1397,7 @@ export default async function AdminPage() {
 
           .admin-zoom-badge {
             display: inline-flex;
-            margin-top: 13px;
+            margin-top: 7px;
             padding: 6px 9px;
             border-radius: 999px;
             color: #a9f3c4;
@@ -1477,6 +1497,16 @@ export default async function AdminPage() {
             line-height: 1.5;
           }
 
+          @media (max-width: 1280px) {
+            .admin-summary-grid {
+              grid-template-columns:
+                repeat(
+                  2,
+                  minmax(0,1fr)
+                );
+            }
+          }
+
           @media (max-width: 1200px) {
             .admin-stats {
               grid-template-columns:
@@ -1486,18 +1516,15 @@ export default async function AdminPage() {
                 );
             }
 
-            .admin-summary-grid {
-              grid-template-columns:
-                repeat(
-                  2,
-                  minmax(0, 1fr)
-                );
-            }
           }
 
           @media (max-width: 980px) {
             .admin-summary-grid {
-              grid-template-columns: 1fr;
+              grid-template-columns:
+                repeat(
+                  2,
+                  minmax(0,1fr)
+                );
             }
 
             .admin-quick-actions {
@@ -1525,6 +1552,15 @@ export default async function AdminPage() {
           }
 
           @media (max-width: 700px) {
+            .admin-summary-grid {
+              grid-template-columns: 1fr;
+            }
+
+            .admin-summary-card {
+              height: auto;
+              min-height: 210px;
+            }
+
             .admin-alert-banner {
               grid-template-columns: 1fr;
               align-items: start;
@@ -1881,38 +1917,39 @@ export default async function AdminPage() {
                   {dashboardMeetingDateLabel}
                 </div>
 
-                <div className="admin-zoom-note">
-                  {dashboardMeeting.description ||
-                    liveKindLabel(
-                      dashboardMeeting.live_kind
-                    )}
-                </div>
+                <div className="admin-live-compact-row">
+                  <div className="admin-live-compact-main">
+                    <div className="admin-zoom-note">
+                      {dashboardMeeting.description ||
+                        liveKindLabel(
+                          dashboardMeeting.live_kind
+                        )}
+                    </div>
 
-                <div className="admin-zoom-code">
-                  🏷️ نوع اللقاء:{" "}
-                  {liveKindLabel(
-                    dashboardMeeting.live_kind
-                  )}
-                </div>
+                    <div className="admin-zoom-code">
+                      🏷️ نوع اللقاء:{" "}
+                      {liveKindLabel(
+                        dashboardMeeting.live_kind
+                      )}
+                    </div>
+                  </div>
 
-                {dashboardMeetingImageUrl ? (
-                  <a
-                    className="admin-live-image-link"
-                    href={dashboardMeetingImageUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    title="فتح الصورة بحجم كبير"
-                  >
-                    <img
-                      className="admin-live-image"
-                      src={dashboardMeetingImageUrl}
-                      alt={`أهداف ${dashboardMeeting.title || "اللقاء"}`}
-                    />
-                    <span className="admin-live-image-hint">
-                      🔍 اضغطي على الصورة لعرضها بحجم كبير
-                    </span>
-                  </a>
-                ) : null}
+                  {dashboardMeetingImageUrl ? (
+                    <a
+                      className="admin-live-image-link"
+                      href={dashboardMeetingImageUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="اضغطي لعرض الصورة بحجم كبير"
+                    >
+                      <img
+                        className="admin-live-image"
+                        src={dashboardMeetingImageUrl}
+                        alt={`أهداف ${dashboardMeeting.title || "اللقاء"}`}
+                      />
+                    </a>
+                  ) : null}
+                </div>
 
                 {dashboardMeeting.meeting_code ? (
                   <div className="admin-zoom-code">
