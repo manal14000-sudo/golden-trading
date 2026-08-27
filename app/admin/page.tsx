@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -52,8 +53,8 @@ export default async function AdminPage() {
       error: tradesError,
     },
     {
-      data: upcomingZoomRows,
-      error: upcomingZoomError,
+      data: liveMeetingRows,
+      error: liveMeetingError,
     },
     {
       data: watchlistItems,
@@ -118,19 +119,18 @@ export default async function AdminPage() {
     supabase
       .from("academy_content_items")
       .select(
-        "id, title, description, external_url, scheduled_at, meeting_code, status, content_type"
+        "id, title, description, external_url, scheduled_at, meeting_code, status, content_type, live_kind, live_state, live_started_at, live_ended_at"
       )
-      .eq("content_type", "live_zoom")
+      .in("content_type", [
+        "live_zoom",
+        "live_youtube",
+      ])
       .eq("status", "published")
-      .not("scheduled_at", "is", null)
-      .gte(
-        "scheduled_at",
-        new Date().toISOString()
-      )
       .order("scheduled_at", {
         ascending: true,
+        nullsFirst: false,
       })
-      .limit(1),
+      .limit(20),
 
     supabase
       .from("watchlist_items")
@@ -191,10 +191,10 @@ export default async function AdminPage() {
     );
   }
 
-  if (upcomingZoomError) {
+  if (liveMeetingError) {
     console.error(
-      "تعذر قراءة جلسة Zoom القادمة:",
-      upcomingZoomError.message
+      "تعذر قراءة اللقاءات المباشرة:",
+      liveMeetingError.message
     );
   }
 
@@ -416,32 +416,182 @@ export default async function AdminPage() {
         )
       : "";
 
-  const upcomingZoom =
-    upcomingZoomRows &&
-    upcomingZoomRows.length > 0
-      ? upcomingZoomRows[0]
-      : null;
+  function liveKindLabel(
+    value: string | null | undefined
+  ) {
+    const map: Record<string, string> = {
+      trade_review: "مراجعة صفقات",
+      educational: "لقاء تعليمي",
+      course: "دورة",
+      workshop: "ورشة",
+      qa: "أسئلة وأجوبة",
+      other: "لقاء مباشر",
+    };
 
-  const upcomingZoomDateLabel =
-    upcomingZoom?.scheduled_at
-      ? new Intl.DateTimeFormat(
-          "ar-SA",
-          {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-            timeZone: "Asia/Riyadh",
-          }
-        ).format(
-          new Date(
-            upcomingZoom.scheduled_at
-          )
+    return map[value || ""] || "لقاء مباشر";
+  }
+
+  function formatLiveDate(
+    value: string | null | undefined
+  ) {
+    if (!value) {
+      return "لم يتم تحديد الموعد";
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return "لم يتم تحديد الموعد";
+    }
+
+    return new Intl.DateTimeFormat(
+      "ar-SA-u-ca-gregory",
+      {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "Asia/Riyadh",
+      }
+    ).format(date);
+  }
+
+  const liveNowMeeting =
+    (liveMeetingRows || []).find(
+      (item) => item.live_state === "live"
+    ) || null;
+
+  const upcomingMeeting =
+    (liveMeetingRows || []).find((item) => {
+      const state =
+        item.live_state || "scheduled";
+
+      if (state !== "scheduled") {
+        return false;
+      }
+
+      if (!item.scheduled_at) {
+        return true;
+      }
+
+      return (
+        new Date(item.scheduled_at).getTime() >=
+        Date.now()
+      );
+    }) ||
+    (liveMeetingRows || []).find(
+      (item) =>
+        (item.live_state || "scheduled") ===
+        "scheduled"
+    ) ||
+    null;
+
+  const dashboardMeeting =
+    liveNowMeeting || upcomingMeeting;
+
+  const dashboardMeetingState =
+    dashboardMeeting?.live_state ||
+    "scheduled";
+
+  const dashboardMeetingDateLabel =
+    dashboardMeeting
+      ? formatLiveDate(
+          dashboardMeeting.scheduled_at
         )
       : "";
+
+  async function updateDashboardLiveState(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } =
+      await actionSupabase.auth.getUser();
+
+    if (actionUserError || !actionUser) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+      error: actionProfileError,
+    } = await actionSupabase
+      .from("profiles")
+      .select("role")
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (
+      actionProfileError ||
+      !actionProfile ||
+      actionProfile.role !== "admin"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية إدارة اللقاءات."
+      );
+    }
+
+    const itemId = String(
+      formData.get("item_id") || ""
+    ).trim();
+
+    const nextState = String(
+      formData.get("next_state") || ""
+    ).trim();
+
+    if (
+      !itemId ||
+      !["live", "ended"].includes(nextState)
+    ) {
+      throw new Error(
+        "بيانات تحديث اللقاء غير مكتملة."
+      );
+    }
+
+    const nowIso =
+      new Date().toISOString();
+
+    const payload =
+      nextState === "live"
+        ? {
+            live_state: "live",
+            live_started_at: nowIso,
+            live_ended_at: null,
+            status: "published",
+          }
+        : {
+            live_state: "ended",
+            live_ended_at: nowIso,
+            status: "published",
+          };
+
+    const { error } =
+      await actionSupabase
+        .from("academy_content_items")
+        .update(payload)
+        .eq("id", itemId);
+
+    if (error) {
+      throw new Error(
+        "تعذر تحديث حالة اللقاء: " +
+          error.message
+      );
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/academy");
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/academy");
+  }
 
   const favoriteWatchlistIds =
     new Set(
@@ -943,6 +1093,98 @@ export default async function AdminPage() {
 
           .admin-summary-card.zoom {
             border-color: rgba(216,170,25,.34);
+          }
+
+          .admin-summary-card.zoom.is-live {
+            border-color: rgba(255,92,102,.68);
+            background:
+              radial-gradient(
+                circle at 88% 8%,
+                rgba(180,35,45,.18),
+                transparent 35%
+              ),
+              linear-gradient(
+                180deg,
+                #1b1518,
+                #100f13
+              );
+            box-shadow:
+              0 12px 30px rgba(0,0,0,.18),
+              0 0 28px rgba(180,35,45,.12);
+          }
+
+          .admin-live-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin-top: 12px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 1000;
+          }
+
+          .admin-live-status.scheduled {
+            color: #f4d35e;
+            border: 1px solid rgba(244,211,94,.32);
+            background: rgba(216,170,25,.07);
+          }
+
+          .admin-live-status.live {
+            color: #fff;
+            border: 1px solid rgba(255,110,120,.7);
+            background: #a92f38;
+            box-shadow:
+              0 0 0 0 rgba(255,78,89,.42);
+            animation:
+              adminLivePulse 1.45s ease-out infinite;
+          }
+
+          @keyframes adminLivePulse {
+            0% {
+              box-shadow:
+                0 0 0 0 rgba(255,78,89,.42);
+            }
+            70% {
+              box-shadow:
+                0 0 0 9px rgba(255,78,89,0);
+            }
+            100% {
+              box-shadow:
+                0 0 0 0 rgba(255,78,89,0);
+            }
+          }
+
+          .admin-live-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 38px;
+            padding: 8px 12px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 1000;
+            transition:
+              transform .12s ease,
+              filter .18s ease;
+          }
+
+          .admin-live-action:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.12);
+          }
+
+          .admin-live-action.start {
+            border: 1px solid #ff737b;
+            background: #a92f38;
+            color: #fff;
+          }
+
+          .admin-live-action.end {
+            border: 1px solid rgba(255,110,120,.48);
+            background: rgba(130,25,32,.24);
+            color: #ff9da4;
           }
 
           .admin-zoom-title {
@@ -1492,49 +1734,140 @@ export default async function AdminPage() {
 
           <div
             id="academy"
-            className="admin-summary-card zoom"
+            className={`admin-summary-card zoom ${
+              dashboardMeetingState === "live"
+                ? "is-live"
+                : ""
+            }`}
           >
             <div className="admin-summary-head">
               <h3>
-                🎥 جلسة Zoom القادمة
+                📡 اللقاءات المباشرة
               </h3>
+
+              <Link
+                className="admin-view-all"
+                href="/admin/academy"
+              >
+                إدارة
+              </Link>
             </div>
 
-            {upcomingZoom ? (
+            {dashboardMeeting ? (
               <>
                 <div className="admin-zoom-title">
-                  {upcomingZoom.title ||
-                    "جلسة Zoom مباشرة"}
+                  {dashboardMeeting.title ||
+                    "لقاء مباشر"}
                 </div>
+
+                <span
+                  className={`admin-live-status ${
+                    dashboardMeetingState ===
+                    "live"
+                      ? "live"
+                      : "scheduled"
+                  }`}
+                >
+                  {dashboardMeetingState ===
+                  "live"
+                    ? "🔴 مباشر الآن"
+                    : "📅 لقاء قادم"}
+                </span>
 
                 <div className="admin-zoom-date">
-                  {upcomingZoomDateLabel}
+                  {dashboardMeetingDateLabel}
                 </div>
 
-                {upcomingZoom.description ? (
-                  <div className="admin-zoom-note">
-                    {upcomingZoom.description}
-                  </div>
-                ) : null}
+                <div className="admin-zoom-note">
+                  {dashboardMeeting.description ||
+                    liveKindLabel(
+                      dashboardMeeting.live_kind
+                    )}
+                </div>
 
-                {upcomingZoom.meeting_code ? (
+                <div className="admin-zoom-code">
+                  🏷️ نوع اللقاء:{" "}
+                  {liveKindLabel(
+                    dashboardMeeting.live_kind
+                  )}
+                </div>
+
+                {dashboardMeeting.meeting_code ? (
                   <div className="admin-zoom-code">
-                    🔐 كود / كلمة مرور الجلسة:{" "}
-                    {upcomingZoom.meeting_code}
+                    🔐 كود / كلمة المرور:{" "}
+                    {
+                      dashboardMeeting.meeting_code
+                    }
                   </div>
                 ) : null}
 
                 <div className="admin-zoom-actions">
-                  {upcomingZoom.external_url ? (
+                  {dashboardMeetingState ===
+                  "scheduled" ? (
+                    <form
+                      action={
+                        updateDashboardLiveState
+                      }
+                    >
+                      <input
+                        type="hidden"
+                        name="item_id"
+                        value={
+                          dashboardMeeting.id
+                        }
+                      />
+                      <input
+                        type="hidden"
+                        name="next_state"
+                        value="live"
+                      />
+                      <button
+                        type="submit"
+                        className="admin-live-action start"
+                      >
+                        🔴 تفعيل اللقاء الآن
+                      </button>
+                    </form>
+                  ) : null}
+
+                  {dashboardMeetingState ===
+                  "live" ? (
+                    <form
+                      action={
+                        updateDashboardLiveState
+                      }
+                    >
+                      <input
+                        type="hidden"
+                        name="item_id"
+                        value={
+                          dashboardMeeting.id
+                        }
+                      />
+                      <input
+                        type="hidden"
+                        name="next_state"
+                        value="ended"
+                      />
+                      <button
+                        type="submit"
+                        className="admin-live-action end"
+                      >
+                        ⛔ إنهاء اللقاء
+                      </button>
+                    </form>
+                  ) : null}
+
+                  {dashboardMeeting.external_url ? (
                     <a
                       className="admin-zoom-link"
                       href={
-                        upcomingZoom.external_url
+                        dashboardMeeting.external_url
                       }
                       target="_blank"
                       rel="noreferrer"
                     >
-                      🎥 فتح رابط Zoom
+                      🔗 فتح رابط اللقاء
                     </a>
                   ) : null}
 
@@ -1553,20 +1886,20 @@ export default async function AdminPage() {
             ) : (
               <>
                 <div className="admin-zoom-date">
-                  لا توجد جلسة مجدولة حاليًا
+                  لا يوجد لقاء قادم حاليًا
                 </div>
 
                 <div className="admin-zoom-note">
-                  عند إضافة جلسة Zoom منشورة
-                  بموعد قادم من إدارة الأكاديمية،
-                  ستظهر هنا تلقائيًا.
+                  عند جدولة لقاء من الأكاديمية
+                  سيظهر هنا تلقائيًا، ويمكنك
+                  تفعيله مباشرة من الرئيسية.
                 </div>
 
                 <Link
                   className="admin-zoom-link"
                   href="/admin/academy"
                 >
-                  🎓 إضافة جلسة من الأكاديمية
+                  📅 جدولة لقاء
                 </Link>
               </>
             )}
