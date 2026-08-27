@@ -19,6 +19,21 @@ const allowedAlertTypes = new Set([
   "custom",
 ]);
 
+const tradeStatusByAlertType: Record<
+  string,
+  string
+> = {
+  entry: "entered",
+  target1: "target1",
+  target2: "target2",
+  target3: "target3",
+  exit: "closed",
+  stop_loss: "stopped",
+  watch: "waiting",
+  average_adjustment:
+    "average_adjustment",
+};
+
 function escapeHtml(value: unknown) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -72,6 +87,16 @@ function riyadhDateTime() {
       timeStyle: "short",
     }
   ).format(new Date());
+}
+
+function normalizeTradeId(
+  value: unknown
+) {
+  const text = String(
+    value ?? ""
+  ).trim();
+
+  return text || null;
 }
 
 async function sendTelegram(params: {
@@ -165,6 +190,244 @@ async function sendTelegram(params: {
   return true;
 }
 
+async function updateTradeFromAlert(params: {
+  supabase: ReturnType<
+    typeof createClient
+  >;
+  tradeId: string | null;
+  symbol: string;
+  alertType: string;
+}) {
+  const nextTradeStatus =
+    tradeStatusByAlertType[
+      params.alertType
+    ];
+
+  if (!nextTradeStatus) {
+    return {
+      updated: false,
+      reason:
+        "Alert type does not change trade status.",
+      tradeId: null as string | null,
+      status: null as string | null,
+    };
+  }
+
+  const now =
+    new Date().toISOString();
+
+  /*
+    الأفضل دائمًا إرسال trade_id من TradingView.
+    إذا لم يُرسل، نستخدم الرمز فقط عندما توجد
+    صفقة نشطة واحدة فقط بهذا الرمز، حتى لا
+    نحدث صفقة خاطئة إذا كان لديك أكثر من صفقة
+    على نفس الشركة.
+  */
+  let matchedTradeId =
+    params.tradeId;
+
+  if (!matchedTradeId) {
+    const {
+      data: matchingTrades,
+      error: matchingError,
+    } = await params.supabase
+      .from("trades")
+      .select(
+        "id, symbol, status, created_at"
+      )
+      .eq(
+        "symbol",
+        params.symbol
+      )
+      .not(
+        "status",
+        "in",
+        '("closed","stopped")'
+      )
+      .order(
+        "created_at",
+        {
+          ascending: false,
+        }
+      )
+      .limit(2);
+
+    if (matchingError) {
+      console.error(
+        "TRADINGVIEW TRADE MATCH ERROR:",
+        matchingError
+      );
+
+      return {
+        updated: false,
+        reason:
+          "Could not match trade.",
+        tradeId: null,
+        status: null,
+      };
+    }
+
+    if (
+      !matchingTrades ||
+      matchingTrades.length === 0
+    ) {
+      return {
+        updated: false,
+        reason:
+          "No active trade matched this symbol.",
+        tradeId: null,
+        status: null,
+      };
+    }
+
+    if (
+      matchingTrades.length > 1
+    ) {
+      console.warn(
+        "TRADINGVIEW TRADE MATCH SKIPPED: Multiple active trades found for symbol:",
+        params.symbol
+      );
+
+      return {
+        updated: false,
+        reason:
+          "Multiple active trades matched this symbol. Send trade_id to update safely.",
+        tradeId: null,
+        status: null,
+      };
+    }
+
+    matchedTradeId =
+      String(
+        matchingTrades[0].id
+      );
+  }
+
+  const {
+    data: trade,
+    error: tradeReadError,
+  } = await params.supabase
+    .from("trades")
+    .select(
+      "id, symbol, status"
+    )
+    .eq(
+      "id",
+      matchedTradeId
+    )
+    .maybeSingle();
+
+  if (tradeReadError) {
+    console.error(
+      "TRADINGVIEW TRADE READ ERROR:",
+      tradeReadError
+    );
+
+    return {
+      updated: false,
+      reason:
+        "Could not read trade.",
+      tradeId:
+        matchedTradeId,
+      status: null,
+    };
+  }
+
+  if (!trade) {
+    return {
+      updated: false,
+      reason:
+        "trade_id was not found.",
+      tradeId:
+        matchedTradeId,
+      status: null,
+    };
+  }
+
+  if (
+    String(
+      trade.symbol || ""
+    )
+      .trim()
+      .toUpperCase() !==
+    params.symbol
+  ) {
+    return {
+      updated: false,
+      reason:
+        "trade_id does not match symbol.",
+      tradeId:
+        matchedTradeId,
+      status:
+        trade.status || null,
+    };
+  }
+
+  if (
+    trade.status ===
+    nextTradeStatus
+  ) {
+    return {
+      updated: false,
+      reason:
+        "Trade already has this status.",
+      tradeId:
+        matchedTradeId,
+      status:
+        nextTradeStatus,
+    };
+  }
+
+  const {
+    data: updatedTrade,
+    error: updateError,
+  } = await params.supabase
+    .from("trades")
+    .update({
+      status:
+        nextTradeStatus,
+      updated_at: now,
+    })
+    .eq(
+      "id",
+      matchedTradeId
+    )
+    .select(
+      "id, status, updated_at"
+    )
+    .single();
+
+  if (updateError) {
+    console.error(
+      "TRADINGVIEW TRADE STATUS UPDATE ERROR:",
+      updateError
+    );
+
+    return {
+      updated: false,
+      reason:
+        "Could not update trade status.",
+      tradeId:
+        matchedTradeId,
+      status:
+        trade.status || null,
+    };
+  }
+
+  return {
+    updated: true,
+    reason: null,
+    tradeId:
+      String(
+        updatedTrade.id
+      ),
+    status:
+      String(
+        updatedTrade.status
+      ),
+  };
+}
+
 export async function POST(
   request: NextRequest
 ) {
@@ -222,7 +485,8 @@ export async function POST(
       return NextResponse.json(
         {
           ok: false,
-          error: "Unauthorized.",
+          error:
+            "Unauthorized.",
         },
         {
           status: 401,
@@ -237,8 +501,16 @@ export async function POST(
       .toUpperCase();
 
     const alertType = String(
-      body.alert_type || "custom"
-    ).trim();
+      body.alert_type ||
+        "custom"
+    )
+      .trim()
+      .toLowerCase();
+
+    const tradeId =
+      normalizeTradeId(
+        body.trade_id
+      );
 
     const message = String(
       body.message || ""
@@ -256,7 +528,9 @@ export async function POST(
 
     const price =
       parsedPrice !== null &&
-      Number.isFinite(parsedPrice)
+      Number.isFinite(
+        parsedPrice
+      )
         ? parsedPrice
         : null;
 
@@ -324,8 +598,10 @@ export async function POST(
         serviceRoleKey,
         {
           auth: {
-            persistSession: false,
-            autoRefreshToken: false,
+            persistSession:
+              false,
+            autoRefreshToken:
+              false,
           },
         }
       );
@@ -384,6 +660,20 @@ export async function POST(
         }
       );
     }
+
+    /*
+      تحديث حالة الصفقة يتم قبل إنشاء التنبيه،
+      وبذلك يظهر التغيير في بطاقات التداول،
+      صفحة إدارة الصفقات، وأي واجهة تعتمد على
+      trades.status / trades.updated_at.
+    */
+    const tradeUpdate =
+      await updateTradeFromAlert({
+        supabase,
+        tradeId,
+        symbol,
+        alertType,
+      });
 
     const shouldPublish =
       Boolean(
@@ -510,6 +800,17 @@ export async function POST(
 
         telegram_sent:
           telegramSent,
+
+        trade_update: {
+          updated:
+            tradeUpdate.updated,
+          trade_id:
+            tradeUpdate.tradeId,
+          trade_status:
+            tradeUpdate.status,
+          reason:
+            tradeUpdate.reason,
+        },
       },
       {
         status: 200,
