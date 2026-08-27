@@ -55,6 +55,8 @@ type ContentItem = {
   live_state: string | null;
   live_started_at: string | null;
   live_ended_at: string | null;
+  live_image_path: string | null;
+  live_image_url: string | null;
   sort_order: number;
   status: string;
   created_at: string;
@@ -177,6 +179,8 @@ export function AcademyTraineeClient({
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [progressRows, setProgressRows] = useState(initialProgress);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
+  const [expandedImageUrl, setExpandedImageUrl] =
+    useState<string | null>(null);
 
   const progressMap = useMemo(
     () =>
@@ -385,6 +389,13 @@ export function AcademyTraineeClient({
         .lesson-open{border:1px solid rgba(244,211,94,.35);background:#211c10;color:#f4d35e}
         .complete-btn{border:1px solid rgba(80,210,115,.3);background:rgba(60,180,90,.1);color:#7fe3a0}
         .empty{padding:26px;text-align:center;color:#9ca1aa;border:1px dashed #40434a;border-radius:13px}
+        .live-goals-image-button{display:block;width:100%;margin-top:11px;padding:0;border:0;background:transparent;cursor:zoom-in;border-radius:12px;overflow:hidden}
+        .live-goals-image{display:block;width:100%;max-height:230px;object-fit:cover;border-radius:12px;border:1px solid rgba(244,211,94,.25);transition:transform .18s ease,filter .18s ease}
+        .live-goals-image-button:hover .live-goals-image{transform:scale(1.01);filter:brightness(1.06)}
+        .image-modal{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.88);backdrop-filter:blur(5px)}
+        .image-modal-card{position:relative;width:min(1100px,96vw);max-height:92vh;display:flex;align-items:center;justify-content:center}
+        .image-modal-card img{display:block;max-width:100%;max-height:88vh;object-fit:contain;border-radius:14px;border:1px solid rgba(244,211,94,.32);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+        .image-modal-close{position:absolute;top:-12px;left:-12px;width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:#17191e;color:#fff;font-size:20px;font-weight:1000;cursor:pointer}
         @media(max-width:720px){.academy-page{padding:12px}.lesson{flex-direction:column;align-items:stretch}.lesson-actions{display:grid}.lesson-actions button{width:100%}}
       `}</style>
 
@@ -442,6 +453,27 @@ export function AcademyTraineeClient({
                         item.scheduled_at
                       )}
                     </div>
+
+                    {item.live_image_url ? (
+                      <button
+                        type="button"
+                        className="live-goals-image-button"
+                        onClick={() =>
+                          setExpandedImageUrl(
+                            item.live_image_url
+                          )
+                        }
+                        aria-label="تكبير صورة أهداف اللقاء"
+                        title="اضغط لعرض الصورة بحجم كبير"
+                      >
+                        <img
+                          className="live-goals-image"
+                          src={item.live_image_url}
+                          alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
+                        />
+                      </button>
+                    ) : null}
+
 
                     {item.meeting_code ? (
                       <p className="live-note">
@@ -522,6 +554,27 @@ export function AcademyTraineeClient({
                       )}
                     </div>
 
+                    {item.live_image_url ? (
+                      <button
+                        type="button"
+                        className="live-goals-image-button"
+                        onClick={() =>
+                          setExpandedImageUrl(
+                            item.live_image_url
+                          )
+                        }
+                        aria-label="تكبير صورة أهداف اللقاء"
+                        title="اضغط لعرض الصورة بحجم كبير"
+                      >
+                        <img
+                          className="live-goals-image"
+                          src={item.live_image_url}
+                          alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
+                        />
+                      </button>
+                    ) : null}
+
+
                     <p className="live-note">
                       🔒 رابط الدخول غير متاح
                       حاليًا.
@@ -572,6 +625,27 @@ export function AcademyTraineeClient({
                         item.scheduled_at
                       )}
                     </div>
+
+                    {item.live_image_url ? (
+                      <button
+                        type="button"
+                        className="live-goals-image-button"
+                        onClick={() =>
+                          setExpandedImageUrl(
+                            item.live_image_url
+                          )
+                        }
+                        aria-label="تكبير صورة أهداف اللقاء"
+                        title="اضغط لعرض الصورة بحجم كبير"
+                      >
+                        <img
+                          className="live-goals-image"
+                          src={item.live_image_url}
+                          alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
+                        />
+                      </button>
+                    ) : null}
+
                   </div>
                 </div>
               );
@@ -715,6 +789,40 @@ export function AcademyTraineeClient({
           </div>
         </div>
       )}
+      {expandedImageUrl ? (
+        <div
+          className="image-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="عرض صورة أهداف اللقاء"
+          onClick={() =>
+            setExpandedImageUrl(null)
+          }
+        >
+          <div
+            className="image-modal-card"
+            onClick={(event) =>
+              event.stopPropagation()
+            }
+          >
+            <button
+              type="button"
+              className="image-modal-close"
+              onClick={() =>
+                setExpandedImageUrl(null)
+              }
+              aria-label="إغلاق الصورة"
+            >
+              ✕
+            </button>
+
+            <img
+              src={expandedImageUrl}
+              alt="صورة أهداف اللقاء بحجم كبير"
+            />
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
