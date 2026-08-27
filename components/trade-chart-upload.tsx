@@ -24,7 +24,7 @@ const ALLOWED_TYPES = new Set([
   "image/webp",
 ]);
 
-const SITE_LOGO_SRC = "/tiger-logo.jpeg";
+const SITE_LOGO_SRC = "/tiger-logo.png";
 
 function extensionFor(file: File) {
   const fromName = file.name
