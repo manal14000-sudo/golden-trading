@@ -758,13 +758,13 @@ export default async function DashboardPage() {
         .stats-grid {
           display: grid;
           grid-template-columns:
-            repeat(auto-fit,minmax(170px,1fr));
+            repeat(4,minmax(0,1fr));
           gap: 10px;
         }
 
         .stat-card {
-          min-height: 112px;
-          padding: 15px 16px;
+          min-height: 104px;
+          padding: 13px 14px;
           border-radius: 14px;
           border: 1px solid #30333a;
           background:
@@ -773,6 +773,9 @@ export default async function DashboardPage() {
               rgba(22,24,29,.98),
               rgba(15,17,21,.98)
             );
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
         }
 
         .stat-card span {
@@ -818,14 +821,66 @@ export default async function DashboardPage() {
           line-height: 1.5;
         }
 
+        .market-strip {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
+          min-height: 48px;
+          padding: 9px 13px;
+          border-radius: 12px;
+          border: 1px solid rgba(244,211,94,.18);
+          background: rgba(216,170,25,.045);
+        }
+
+        .market-strip-main {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          flex-wrap: wrap;
+        }
+
+        .market-strip-label {
+          color: #9ea3ac;
+          font-size: 11px;
+          font-weight: 900;
+        }
+
+        .market-strip-value {
+          color: #69e58c;
+          font-size: 14px;
+          font-weight: 1000;
+        }
+
+        .market-strip-value.negative {
+          color: #ff6f7b;
+        }
+
+        .market-strip-value.neutral {
+          color: #f4d35e;
+        }
+
+        .market-strip-meta {
+          color: #b8bbc2;
+          font-size: 11px;
+          font-weight: 800;
+        }
+
+        .market-strip-time {
+          color: #858b95;
+          font-size: 10px;
+        }
+
         .stat-card.red strong {
           color: #ff6f7b;
         }
 
         .dashboard-grid {
           display: grid;
-          grid-template-columns: repeat(3,minmax(0,1fr));
+          grid-template-columns: repeat(4,minmax(0,1fr));
           gap: 12px;
+          align-items: stretch;
         }
 
         .summary-card {
@@ -939,9 +994,7 @@ export default async function DashboardPage() {
 
         .bottom-dashboard-grid {
           display: grid;
-          grid-template-columns:
-            minmax(0,2fr)
-            minmax(240px,.65fr);
+          grid-template-columns: 1fr;
           gap: 12px;
         }
 
@@ -1075,19 +1128,11 @@ export default async function DashboardPage() {
 
         @media (max-width:1180px) {
           .stats-grid {
-            grid-template-columns: repeat(3,minmax(0,1fr));
+            grid-template-columns: repeat(4,minmax(0,1fr));
           }
 
           .dashboard-grid {
             grid-template-columns: repeat(2,minmax(0,1fr));
-          }
-
-          .dashboard-grid > div:last-child {
-            grid-column: 1 / -1;
-          }
-
-          .bottom-dashboard-grid {
-            grid-template-columns: 1fr;
           }
         }
 
@@ -1102,10 +1147,6 @@ export default async function DashboardPage() {
 
           .dashboard-grid {
             grid-template-columns: 1fr;
-          }
-
-          .dashboard-grid > div:last-child {
-            grid-column: auto;
           }
 
           .summary-card {
@@ -1135,35 +1176,39 @@ export default async function DashboardPage() {
           hrefLabel="عرض التنبيهات"
         />
 
-        <div className="stats-grid">
-          {marketDirectionVisible && (
-            <div
-              className={`stat-card market ${
-                marketDirection === "negative"
-                  ? "negative"
-                  : marketDirection === "neutral"
-                    ? "neutral"
-                    : ""
-              }`}
-            >
-              <span>اتجاه السوق</span>
+        {marketDirectionVisible && (
+          <div className="market-strip">
+            <div className="market-strip-main">
+              <span className="market-strip-label">
+                اتجاه السوق
+              </span>
 
-              <strong>
+              <strong
+                className={`market-strip-value ${
+                  marketDirection === "negative"
+                    ? "negative"
+                    : marketDirection === "neutral"
+                      ? "neutral"
+                      : ""
+                }`}
+              >
                 {marketDirectionLabel}
               </strong>
 
-              <small>
-                {marketMomentumTypeLabel}{" "}
+              <span className="market-strip-meta">
+                {marketMomentumTypeLabel} •{" "}
                 {marketMomentumStrengthLabel}
-              </small>
-
-              <div className="market-updated">
-                آخر تحديث:{" "}
-                {marketDirectionUpdatedLabel}
-              </div>
+              </span>
             </div>
-          )}
 
+            <span className="market-strip-time">
+              آخر تحديث:{" "}
+              {marketDirectionUpdatedLabel}
+            </span>
+          </div>
+        )}
+
+        <div className="stats-grid">
           <div className="stat-card green">
             <span>صفقات رابحة</span>
             <strong>{successfulTrades}</strong>
@@ -1305,6 +1350,10 @@ export default async function DashboardPage() {
               </div>
             )}
           </div>
+
+          <DashboardLiveMeeting
+            initialItems={liveMeetingsWithImages}
+          />
         </div>
 
         <div className="bottom-dashboard-grid">
@@ -1385,9 +1434,6 @@ export default async function DashboardPage() {
             )}
           </div>
 
-          <DashboardLiveMeeting
-            initialItems={liveMeetingsWithImages}
-          />
         </div>
       </section>
     </AppShell>
