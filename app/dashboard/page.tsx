@@ -172,7 +172,7 @@ export default async function DashboardPage() {
     supabase
       .from("academy_content_items")
       .select(
-        "id, title, description, external_url, scheduled_at, meeting_code, status, content_type, live_kind, live_state, live_started_at, live_ended_at"
+        "id, title, description, external_url, scheduled_at, meeting_code, status, content_type, live_kind, live_state, live_started_at, live_ended_at, live_image_path"
       )
       .in("content_type", [
         "live_zoom",
@@ -621,6 +621,59 @@ export default async function DashboardPage() {
           trade.status === "open"
       )
       .slice(0, 4) || [];
+
+  const liveImagePaths = Array.from(
+    new Set(
+      (liveMeetingRows || [])
+        .map(
+          (item) => item.live_image_path
+        )
+        .filter(
+          (path): path is string =>
+            Boolean(path)
+        )
+    )
+  );
+
+  const liveImageUrlMap =
+    new Map<string, string>();
+
+  if (liveImagePaths.length > 0) {
+    const { data: signedLiveImages } =
+      await supabase.storage
+        .from("academy-files")
+        .createSignedUrls(
+          liveImagePaths,
+          60 * 60
+        );
+
+    (signedLiveImages || []).forEach(
+      (item, index) => {
+        if (
+          item?.signedUrl &&
+          liveImagePaths[index]
+        ) {
+          liveImageUrlMap.set(
+            liveImagePaths[index],
+            item.signedUrl
+          );
+        }
+      }
+    );
+  }
+
+  const liveMeetingsWithImages =
+    (liveMeetingRows || []).map(
+      (item) => ({
+        ...item,
+        live_image_url:
+          item.live_image_path
+            ? liveImageUrlMap.get(
+                item.live_image_path
+              ) || null
+            : null,
+      })
+    );
 
   return (
     <AppShell
@@ -1333,7 +1386,7 @@ export default async function DashboardPage() {
           </div>
 
           <DashboardLiveMeeting
-            initialItems={liveMeetingRows || []}
+            initialItems={liveMeetingsWithImages}
           />
         </div>
       </section>
