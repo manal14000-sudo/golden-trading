@@ -200,6 +200,7 @@ export function AcademyTraineeClient({
     useState<Topic[]>(topics);
   const [progressRows, setProgressRows] = useState(initialProgress);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
+  const [openingItemId, setOpeningItemId] = useState<string | null>(null);
   const [expandedImageUrl, setExpandedImageUrl] =
     useState<string | null>(null);
 
@@ -663,41 +664,51 @@ export function AcademyTraineeClient({
       return;
     }
 
-    await saveProgress(item, "opened");
+    if (openingItemId) return;
 
-    let target =
-      item.external_url ||
-      item.signed_url;
+    setOpeningItemId(item.id);
 
-    if (!target && item.storage_path) {
-      const { data, error } =
-        await supabase.storage
-          .from("academy-files")
-          .createSignedUrl(
-            item.storage_path,
-            60 * 60
+    try {
+      await saveProgress(item, "opened");
+
+      let target =
+        item.external_url ||
+        item.signed_url;
+
+      if (!target && item.storage_path) {
+        const { data, error } =
+          await supabase.storage
+            .from("academy-files")
+            .createSignedUrl(
+              item.storage_path,
+              60 * 60
+            );
+
+        if (error || !data?.signedUrl) {
+          window.alert(
+            "تعذر فتح الملف الآن. يرجى المحاولة مرة أخرى."
           );
+          return;
+        }
 
-      if (error || !data?.signedUrl) {
-        window.alert(
-          "تعذر فتح الملف الآن. يرجى المحاولة مرة أخرى."
-        );
-        return;
+        target = data.signedUrl;
       }
 
-      target = data.signedUrl;
-    }
-
-    if (target) {
-      window.open(
-        target,
-        "_blank",
-        "noopener,noreferrer"
-      );
-    } else {
-      window.alert(
-        "لا يوجد ملف أو رابط متاح لهذا المحتوى."
-      );
+      if (target) {
+        window.open(
+          target,
+          "_blank",
+          "noopener,noreferrer"
+        );
+      } else {
+        window.alert(
+          "لا يوجد ملف أو رابط متاح لهذا المحتوى."
+        );
+      }
+    } finally {
+      window.setTimeout(() => {
+        setOpeningItemId(null);
+      }, 700);
     }
   }
 
@@ -731,7 +742,7 @@ export function AcademyTraineeClient({
         @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(255,78,89,.48)}70%{box-shadow:0 0 0 10px rgba(255,78,89,0)}100%{box-shadow:0 0 0 0 rgba(255,78,89,0)}}
         .live-grid,.course-grid,.topic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
         .course-card-actions{display:flex;gap:8px;margin-top:13px}
-        .course-open-btn{width:100%;min-height:42px;border-radius:10px;border:1px solid #f4d35e;background:linear-gradient(135deg,#b88a12,#f4d35e);color:#171208;font-weight:1000;cursor:pointer}
+        .course-open-btn{width:100%;min-height:42px;border-radius:10px;border:1px solid #f4d35e;background:linear-gradient(135deg,#b88a12,#f4d35e);color:#171208;font-weight:1000;cursor:pointer;transition:transform .12s ease,filter .18s ease,box-shadow .18s ease}.course-open-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 8px 20px rgba(216,170,25,.15)}.course-open-btn:active:not(:disabled){transform:scale(.97)}
         .course-open-btn:disabled{opacity:.48;cursor:not-allowed}
         .course-panel{margin-top:18px;border:1px solid rgba(244,211,94,.28);border-radius:16px;padding:16px;background:#0d0f13;scroll-margin-top:96px}
         .course-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
@@ -744,8 +755,16 @@ export function AcademyTraineeClient({
         .course-material-info{min-width:0}
         .course-material-info strong{display:block;color:#fff;font-size:14px}
         .course-material-info p{margin:5px 0 0;color:#aeb3bc;font-size:12px;line-height:1.65;white-space:pre-line}
-        .course-material-open{min-height:38px;padding:8px 11px;border-radius:9px;border:1px solid rgba(244,211,94,.4);background:rgba(216,170,25,.08);color:#f4d35e;font-weight:1000;cursor:pointer;white-space:nowrap}
-        .course-material-open:disabled{opacity:.48;cursor:not-allowed}
+        .course-material-open{min-height:38px;padding:8px 11px;border-radius:9px;border:1px solid rgba(244,211,94,.4);background:rgba(216,170,25,.08);color:#f4d35e;font-weight:1000;cursor:pointer;white-space:nowrap;transition:transform .12s ease,filter .18s ease,background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
+        .course-material-open:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.12);border-color:#f4d35e;background:rgba(216,170,25,.14)}
+        .course-material-open:active:not(:disabled){transform:scale(.97)}
+        .course-material-open.loading{background:linear-gradient(135deg,#8a6a0f,#f4d35e);color:#171208;border-color:#f4d35e;box-shadow:0 0 0 3px rgba(244,211,94,.09)}
+        .course-material-open:disabled{opacity:.62;cursor:not-allowed}
+        .lesson-open{transition:transform .12s ease,filter .18s ease,background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
+        .lesson-open:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.12);border-color:#f4d35e}
+        .lesson-open:active:not(:disabled){transform:scale(.97)}
+        .lesson-open.loading{background:linear-gradient(135deg,#8a6a0f,#f4d35e)!important;color:#171208!important;border-color:#f4d35e!important;box-shadow:0 0 0 3px rgba(244,211,94,.09)}
+        .live-btn.loading{background:linear-gradient(135deg,#7d1d25,#ff7b83)!important;border-color:#ff9ca3!important;box-shadow:0 0 0 3px rgba(255,100,110,.10)}
         .live-card{border-color:rgba(255,95,105,.38)}
         .live-card.live-active{border-color:#ff5e68;box-shadow:0 0 26px rgba(180,35,45,.18)}
         .live-card.upcoming-card{border-color:rgba(244,211,94,.3)}
@@ -798,7 +817,7 @@ export function AcademyTraineeClient({
           white-space:nowrap;
         }
         .tab:hover,.tab.active{border-color:#f4d35e;color:#171208;background:linear-gradient(135deg,#b88a12,#f4d35e)}
-        .gold-btn{width:100%;margin-top:12px;border:1px solid rgba(244,211,94,.36);background:#211c10;color:#f4d35e}
+        .gold-btn{width:100%;margin-top:12px;border:1px solid rgba(244,211,94,.36);background:#211c10;color:#f4d35e;transition:transform .12s ease,filter .18s ease,background .18s ease,border-color .18s ease}.gold-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.12);border-color:#f4d35e;background:#2c2512}.gold-btn:active:not(:disabled){transform:scale(.97)}
         .live-btn{display:inline-flex;margin-top:10px;min-height:42px;align-items:center;padding:8px 14px;border-radius:10px;border:1px solid #ff7777;background:#ad3038;color:#fff;font-weight:900;cursor:pointer}
         .progress{height:8px;background:#24272d;border-radius:999px;overflow:hidden;margin-top:7px}
         .progress span{display:block;height:100%;background:linear-gradient(90deg,#b88a12,#f4d35e)}
@@ -1010,16 +1029,21 @@ export function AcademyTraineeClient({
                     ) : null}
 
                     <button
-                      className="live-btn"
+                      className={`live-btn ${
+                        openingItemId === item.id
+                          ? "loading"
+                          : ""
+                      }`}
                       onClick={() =>
-                        openItem(item)
+                        void openItem(item)
                       }
                       disabled={
-                        busyItemId === item.id
+                        busyItemId === item.id ||
+                        Boolean(openingItemId)
                       }
                     >
-                      {busyItemId === item.id
-                        ? "جاري فتح اللقاء..."
+                      {openingItemId === item.id
+                        ? "⏳ جارٍ فتح اللقاء..."
                         : "🔴 دخول اللقاء"}
                     </button>
                   </div>
@@ -1367,8 +1391,17 @@ export function AcademyTraineeClient({
                     >
                       <button
                         type="button"
-                        className="course-material-open"
-                        disabled={!primaryItem}
+                        className={`course-material-open ${
+                          primaryItem &&
+                          openingItemId ===
+                            primaryItem.id
+                            ? "loading"
+                            : ""
+                        }`}
+                        disabled={
+                          !primaryItem ||
+                          Boolean(openingItemId)
+                        }
                         onClick={() => {
                           if (topicItems.length > 1) {
                             setSelectedTopicId(
@@ -1384,15 +1417,19 @@ export function AcademyTraineeClient({
                           }
                         }}
                       >
-                        {topic.category ===
-                        "training_bag"
-                          ? "📄 فتح الحقيبة"
+                        {primaryItem &&
+                        openingItemId ===
+                          primaryItem.id
+                          ? "⏳ جارٍ الفتح..."
                           : topic.category ===
-                              "visual_summary"
-                            ? "🖼️ فتح الصورة"
-                            : topicItems.length > 1
-                              ? "عرض المحتوى"
-                              : "فتح"}
+                              "training_bag"
+                            ? "📄 فتح الحقيبة"
+                            : topic.category ===
+                                "visual_summary"
+                              ? "🖼️ فتح الصورة"
+                              : topicItems.length > 1
+                                ? "عرض المحتوى"
+                                : "فتح"}
                       </button>
 
                       {primaryItem &&
@@ -1465,8 +1502,15 @@ export function AcademyTraineeClient({
                       </div>
                     </>
                   )}
-                  <button className="gold-btn" onClick={() => setSelectedTopicId(topic.id)}>
-                    {items.length > 1 ? "مشاهدة الأجزاء" : "فتح المحتوى"}
+                  <button
+                    className="gold-btn"
+                    onClick={() =>
+                      setSelectedTopicId(topic.id)
+                    }
+                  >
+                    {items.length > 1
+                      ? "مشاهدة الأجزاء"
+                      : "فتح المحتوى"}
                   </button>
                 </div>
               </article>
@@ -1501,11 +1545,26 @@ export function AcademyTraineeClient({
                     </div>
                     <div className="lesson-actions">
                       <button
-                        className="lesson-open"
-                        disabled={busyItemId === item.id}
-                        onClick={() => openItem(item)}
+                        className={`lesson-open ${
+                          openingItemId === item.id
+                            ? "loading"
+                            : ""
+                        }`}
+                        disabled={
+                          busyItemId === item.id ||
+                          Boolean(openingItemId)
+                        }
+                        onClick={() =>
+                          void openItem(item)
+                        }
                       >
-                        {status === "completed" ? "فتح مرة أخرى" : actionLabel(item.content_type)}
+                        {openingItemId === item.id
+                          ? "⏳ جارٍ الفتح..."
+                          : status === "completed"
+                            ? "فتح مرة أخرى"
+                            : actionLabel(
+                                item.content_type
+                              )}
                       </button>
                       <button
                         className="complete-btn"
