@@ -460,7 +460,7 @@ export function AppShell({
         handleFocus
       );
     };
-  }, [pathname, isAdmin]);
+  }, [isAdmin]);
 
   useEffect(() => {
     let mounted = true;
