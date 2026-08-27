@@ -1093,12 +1093,14 @@ export default async function DashboardPage() {
         .member-live-enter,
         .dashboard-grid
         .member-live-link {
-          width: auto !important;
+          width: calc(100% - 146px) !important;
           min-width: 0 !important;
           max-width: calc(100% - 146px) !important;
           margin-left: 146px !important;
           margin-right: 0 !important;
-          align-self: flex-end !important;
+          align-self: stretch !important;
+          justify-content: center !important;
+          text-align: center !important;
           padding-inline: 14px !important;
           box-sizing: border-box !important;
         }
