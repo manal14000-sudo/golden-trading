@@ -96,6 +96,7 @@ export default async function AcademyPage() {
         live_state,
         live_started_at,
         live_ended_at,
+        live_image_path,
         sort_order,
         status,
         created_at
@@ -167,6 +168,7 @@ export default async function AcademyPage() {
         ...courses.map((course) => course.cover_image_url),
         ...visibleTopics.map((topic) => topic.cover_image_url),
         ...visibleContentItems.map((item) => item.storage_path),
+        ...visibleContentItems.map((item) => item.live_image_path),
       ].filter((path): path is string => Boolean(path))
     )
   );
@@ -209,6 +211,12 @@ export default async function AcademyPage() {
           signed_url: item.storage_path
             ? signedUrlMap.get(item.storage_path) || null
             : null,
+          live_image_url:
+            item.live_image_path
+              ? signedUrlMap.get(
+                  item.live_image_path
+                ) || null
+              : null,
         }))}
         initialProgress={progressResult.data || []}
       />
