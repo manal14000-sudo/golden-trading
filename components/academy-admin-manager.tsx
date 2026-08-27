@@ -69,6 +69,8 @@ type ContentItem = {
   live_state: string | null;
   live_started_at: string | null;
   live_ended_at: string | null;
+  live_image_path: string | null;
+  live_image_url?: string | null;
   sort_order: number;
   status: string;
   created_at: string;
@@ -392,6 +394,12 @@ export function AcademyAdminManager({
     });
 
   const [partFile, setPartFile] =
+    useState<FileSelection>({
+      file: null,
+      previewUrl: null,
+    });
+
+  const [liveImage, setLiveImage] =
     useState<FileSelection>({
       file: null,
       previewUrl: null,
@@ -1071,7 +1079,17 @@ export function AcademyAdminManager({
     let createdTopicId: string | null =
       null;
 
+    let liveImagePath: string | null =
+      null;
+
     try {
+      if (liveImage.file) {
+        liveImagePath = await uploadFile(
+          liveImage.file,
+          "live-images"
+        );
+      }
+
       const { data: topic, error: topicError } =
         await supabase
           .from("academy_topics")
@@ -1133,6 +1151,8 @@ export function AcademyAdminManager({
             live_state: "scheduled",
             live_started_at: null,
             live_ended_at: null,
+            live_image_path:
+              liveImagePath,
             sort_order: 0,
             status: "published",
           });
@@ -1149,9 +1169,19 @@ export function AcademyAdminManager({
       );
 
       formElement.reset();
+      setLiveImage({
+        file: null,
+        previewUrl: null,
+      });
       router.refresh();
       setTab("live");
     } catch (error) {
+      if (liveImagePath) {
+        await supabase.storage
+          .from("academy-files")
+          .remove([liveImagePath]);
+      }
+
       if (createdTopicId) {
         await supabase
           .from("academy_topics")
@@ -1375,6 +1405,8 @@ export function AcademyAdminManager({
             live_state: "scheduled",
             live_started_at: null,
             live_ended_at: null,
+            live_image_path:
+              item.live_image_path || null,
             sort_order:
               item.sort_order || 0,
             status: "published",
@@ -2704,6 +2736,16 @@ export function AcademyAdminManager({
                   اكتبي هنا باختصار ما موضوع اللقاء وما الذي سيستفيده الأعضاء منه. ويمكن كتابة أكثر من هدف في أسطر منفصلة.
                 </p>
               </label>
+
+              <div className="academy-field full">
+                <FilePicker
+                  label="🖼️ صورة أهداف اللقاء / البرنامج — اختياري"
+                  accept="image/*"
+                  selection={liveImage}
+                  onChange={setLiveImage}
+                  hint="ارفعي صورة صممتِها مسبقًا لأهداف اللقاء أو البرنامج. ستظهر للأعضاء ويمكنهم الضغط عليها لعرضها بحجم كبير."
+                />
+              </div>
             </div>
 
             <p className="academy-inline-note">
@@ -2804,6 +2846,31 @@ export function AcademyAdminManager({
                           item.scheduled_at
                         )}
                       </div>
+
+                      {item.live_image_url ? (
+                        <a
+                          href={item.live_image_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            display: "block",
+                            marginTop: 10,
+                          }}
+                        >
+                          <img
+                            src={item.live_image_url}
+                            alt={`صورة أهداف ${item.title}`}
+                            style={{
+                              width: "100%",
+                              maxHeight: 220,
+                              objectFit: "cover",
+                              borderRadius: 12,
+                              border:
+                                "1px solid rgba(244,211,94,.24)",
+                            }}
+                          />
+                        </a>
+                      ) : null}
 
                       {item.meeting_code ? (
                         <div className="academy-live-link-note">
@@ -2938,8 +3005,8 @@ export function AcademyAdminManager({
                           <p className="academy-live-link-note">
                             سيُنسخ نفس الاسم والهدف العام
                             والأهداف والوصف والرابط والكود
-                            ونوع اللقاء. اللقاء القديم سيبقى
-                            محفوظًا كمنتهي.
+                            ونوع اللقاء والصورة. اللقاء القديم
+                            سيبقى محفوظًا كمنتهي.
                           </p>
                         </div>
                       ) : null}
