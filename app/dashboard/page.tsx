@@ -775,11 +775,15 @@ export default async function DashboardPage() {
             );
           display: flex;
           flex-direction: column;
+          align-items: center;
           justify-content: center;
+          text-align: center;
         }
 
         .stat-card span {
           display: block;
+          width: 100%;
+          text-align: center;
           color: #9fa5ae;
           font-size: 12px;
           margin-bottom: 10px;
@@ -788,6 +792,8 @@ export default async function DashboardPage() {
 
         .stat-card strong {
           display: block;
+          width: 100%;
+          text-align: center;
           color: #f1cf69;
           font-size: 26px;
           line-height: 1.1;
@@ -796,6 +802,8 @@ export default async function DashboardPage() {
 
         .stat-card small {
           display: block;
+          width: 100%;
+          text-align: center;
           margin-top: 7px;
           color: #7f858f;
           font-size: 10px;
@@ -884,8 +892,12 @@ export default async function DashboardPage() {
         }
 
         .summary-card {
-          min-height: 235px;
+          min-height: 0;
+          height: 250px;
           padding: 15px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
           border-radius: 15px;
           border: 1px solid #30333a;
           background:
@@ -926,8 +938,8 @@ export default async function DashboardPage() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
-          padding: 11px 0;
+          gap: 10px;
+          padding: 9px 0;
           border-bottom: 1px solid #272a30;
         }
 
@@ -954,21 +966,21 @@ export default async function DashboardPage() {
         }
 
         .latest-symbol {
-          margin-top: 6px;
+          margin-top: 3px;
           color: #6fe0a0;
           font-size: 21px;
           font-weight: 1000;
         }
 
         .latest-action {
-          margin-top: 12px;
+          margin-top: 7px;
           color: #e6e8ec;
           font-size: 15px;
           font-weight: 900;
         }
 
         .latest-time {
-          margin-top: 10px;
+          margin-top: 7px;
           display: inline-flex;
           align-items: center;
           gap: 7px;
@@ -983,13 +995,76 @@ export default async function DashboardPage() {
         }
 
         .latest-note {
-          margin-top: 10px;
+          margin-top: 7px;
           padding: 8px 10px;
           border-radius: 9px;
           background: rgba(216,170,25,.08);
           color: #d8bd67;
           border: 1px solid rgba(216,170,25,.14);
           font-size: 11px;
+        }
+
+        .dashboard-grid > .member-live-card {
+          height: 250px;
+          min-height: 0 !important;
+          overflow: hidden;
+        }
+
+        .dashboard-grid
+        .member-live-image-button {
+          display: inline-flex !important;
+          width: 78px !important;
+          height: 58px !important;
+          margin-top: 8px !important;
+          border-radius: 9px !important;
+          overflow: hidden !important;
+        }
+
+        .dashboard-grid
+        .member-live-image {
+          width: 78px !important;
+          height: 58px !important;
+          max-height: 58px !important;
+          object-fit: cover !important;
+          border-radius: 9px !important;
+        }
+
+        .dashboard-grid
+        .member-live-image-hint {
+          display: none !important;
+        }
+
+        .dashboard-grid
+        .member-live-title {
+          margin-top: 8px !important;
+          font-size: 15px !important;
+          line-height: 1.45 !important;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .dashboard-grid
+        .member-live-date {
+          margin-top: 7px !important;
+          font-size: 12px !important;
+          line-height: 1.5 !important;
+        }
+
+        .dashboard-grid
+        .member-live-body {
+          margin-top: 7px !important;
+          font-size: 11px !important;
+          line-height: 1.55 !important;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+
+        .dashboard-grid
+        .member-live-kind {
+          margin-top: 7px !important;
         }
 
         .bottom-dashboard-grid {
@@ -1023,17 +1098,35 @@ export default async function DashboardPage() {
         }
 
         .open-trades-table th {
-          color: #b8bbc2;
-          font-size: 11px;
-          padding: 10px 8px;
-          text-align: right;
-          border-bottom: 1px solid #2c2f35;
+          color: #171208;
+          font-size: 12px;
+          padding: 11px 9px;
+          text-align: center;
+          font-weight: 1000;
+          white-space: nowrap;
+          background:
+            linear-gradient(
+              180deg,
+              #f4d35e,
+              #c99f25
+            );
+          border-bottom:
+            1px solid #f4d35e;
+        }
+
+        .open-trades-table th:first-child {
+          border-top-right-radius: 9px;
+        }
+
+        .open-trades-table th:last-child {
+          border-top-left-radius: 9px;
         }
 
         .open-trades-table td {
           color: #e8eaed;
           font-size: 12px;
           padding: 11px 8px;
+          text-align: center;
           border-bottom: 1px solid #25282d;
         }
 
@@ -1149,8 +1242,10 @@ export default async function DashboardPage() {
             grid-template-columns: 1fr;
           }
 
-          .summary-card {
-            min-height: 0;
+          .summary-card,
+          .dashboard-grid > .member-live-card {
+            height: auto;
+            min-height: 210px !important;
           }
         }
       `}</style>
