@@ -733,15 +733,15 @@ export default async function AdminPage() {
             display: grid;
             grid-template-columns:
               repeat(
-                5,
+                4,
                 minmax(0, 1fr)
               );
-            gap: 12px;
+            gap: 10px;
           }
 
           .admin-stat {
-            min-height: 118px;
-            padding: 17px 18px;
+            min-height: 104px;
+            padding: 14px 15px;
             box-sizing: border-box;
             border-radius: 16px;
             border:
@@ -766,24 +766,24 @@ export default async function AdminPage() {
           .admin-stat span {
             display: block;
             color: #c5c9d0;
-            font-size: 14px;
+            font-size: 12px;
             font-weight: 900;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
           }
 
           .admin-stat strong {
             display: block;
             color: #f4d35e;
-            font-size: 29px;
-            line-height: 1.1;
+            font-size: 27px;
+            line-height: 1.05;
             font-weight: 1000;
           }
 
           .admin-stat small {
             display: block;
-            margin-top: 7px;
-            color: #d8dbe0;
-            font-size: 12px;
+            margin-top: 6px;
+            color: #aeb3bc;
+            font-size: 10px;
             font-weight: 800;
           }
 
@@ -804,6 +804,68 @@ export default async function AdminPage() {
             margin-top: 7px;
             color: #a7acb5;
             font-size: 10px;
+            line-height: 1.5;
+          }
+
+          .admin-market-strip {
+            display: grid;
+            grid-template-columns:
+              auto minmax(0,1fr) auto;
+            align-items: center;
+            gap: 12px;
+            min-height: 58px;
+            padding: 10px 14px;
+            border-radius: 13px;
+            border:
+              1px solid rgba(216,170,25,.22);
+            background:
+              linear-gradient(
+                90deg,
+                rgba(216,170,25,.055),
+                rgba(255,255,255,.018)
+              );
+          }
+
+          .admin-market-strip-title {
+            color: #d7b34b;
+            font-size: 12px;
+            font-weight: 1000;
+            white-space: nowrap;
+          }
+
+          .admin-market-strip-main {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            min-width: 0;
+          }
+
+          .admin-market-direction {
+            font-size: 18px;
+            font-weight: 1000;
+            color: #69e58c;
+          }
+
+          .admin-market-direction.negative {
+            color: #ff6f7b;
+          }
+
+          .admin-market-direction.neutral {
+            color: #f4d35e;
+          }
+
+          .admin-market-momentum {
+            color: #d8dbe0;
+            font-size: 12px;
+            font-weight: 900;
+          }
+
+          .admin-market-time {
+            color: #9ea4ae;
+            font-size: 10px;
+            font-weight: 800;
+            text-align: left;
             line-height: 1.5;
           }
 
@@ -883,8 +945,8 @@ export default async function AdminPage() {
           }
 
           .admin-summary-card {
-            min-height: 232px;
-            padding: 18px;
+            min-height: 210px;
+            padding: 16px;
           }
 
           .admin-summary-card.latest {
@@ -1419,7 +1481,7 @@ export default async function AdminPage() {
             .admin-stats {
               grid-template-columns:
                 repeat(
-                  3,
+                  4,
                   minmax(0, 1fr)
                 );
             }
@@ -1440,6 +1502,25 @@ export default async function AdminPage() {
 
             .admin-quick-actions {
               grid-template-columns: 1fr;
+            }
+          }
+
+          @media (max-width: 860px) {
+            .admin-stats {
+              grid-template-columns:
+                repeat(
+                  2,
+                  minmax(0,1fr)
+                );
+            }
+
+            .admin-market-strip {
+              grid-template-columns: 1fr;
+              align-items: start;
+            }
+
+            .admin-market-time {
+              text-align: right;
             }
           }
 
@@ -1486,7 +1567,11 @@ export default async function AdminPage() {
 
           @media (max-width: 440px) {
             .admin-stats {
-              grid-template-columns: 1fr;
+              grid-template-columns:
+                repeat(
+                  2,
+                  minmax(0,1fr)
+                );
             }
 
             .admin-mobile-trade-grid {
@@ -1519,101 +1604,61 @@ export default async function AdminPage() {
           hrefLabel="عرض التنبيهات"
         />
 
-        <div className="admin-stats">
-          {marketDirectionVisible && (
-            <div
-              className={`admin-stat ${
-                marketDirection ===
-                "negative"
-                  ? "market-negative"
-                  : marketDirection ===
-                      "neutral"
-                    ? "market-neutral"
-                    : "green"
-              }`}
-            >
-              <span>
-                اتجاه السوق
+        {marketDirectionVisible ? (
+          <div className="admin-market-strip">
+            <div className="admin-market-strip-title">
+              اتجاه السوق
+            </div>
+
+            <div className="admin-market-strip-main">
+              <span
+                className={`admin-market-direction ${
+                  marketDirection === "negative"
+                    ? "negative"
+                    : marketDirection === "neutral"
+                      ? "neutral"
+                      : ""
+                }`}
+              >
+                {marketDirectionLabel}
               </span>
 
-              <strong>
-                {
-                  marketDirectionLabel
-                }
-              </strong>
-
-              <small>
-                {
-                  marketMomentumTypeLabel
-                }{" "}
-                {
-                  marketMomentumStrengthLabel
-                }
-              </small>
-
-              <div className="admin-market-updated">
-                آخر تحديث:{" "}
-                {
-                  marketDirectionUpdatedLabel
-                }
-              </div>
+              <span className="admin-market-momentum">
+                {marketMomentumTypeLabel}{" "}
+                {marketMomentumStrengthLabel}
+              </span>
             </div>
-          )}
 
+            <div className="admin-market-time">
+              آخر تحديث:{" "}
+              {marketDirectionUpdatedLabel}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="admin-stats">
           <div className="admin-stat green">
-            <span>
-              صفقات رابحة
-            </span>
-
-            <strong>
-              {successfulTrades}
-            </strong>
-
-            <small>
-              نتائج محققة
-            </small>
+            <span>صفقات رابحة</span>
+            <strong>{successfulTrades}</strong>
+            <small>نتائج محققة</small>
           </div>
 
           <div className="admin-stat red">
-            <span>
-              صفقات خاسرة
-            </span>
-
-            <strong>
-              {stoppedTrades}
-            </strong>
-
-            <small>
-              مغلقة بوقف خسارة
-            </small>
+            <span>صفقات خاسرة</span>
+            <strong>{stoppedTrades}</strong>
+            <small>مغلقة بوقف خسارة</small>
           </div>
 
           <div className="admin-stat">
-            <span>
-              صفقات قائمة
-            </span>
-
-            <strong>
-              {activeTrades}
-            </strong>
-
-            <small>
-              لا تزال مفتوحة
-            </small>
+            <span>صفقات قائمة</span>
+            <strong>{activeTrades}</strong>
+            <small>لا تزال مفتوحة</small>
           </div>
 
           <div className="admin-stat">
-            <span>
-              نسبة النجاح
-            </span>
-
-            <strong>
-              {successRate}%
-            </strong>
-
-            <small>
-              للصفقات المغلقة
-            </small>
+            <span>نسبة النجاح</span>
+            <strong>{successRate}%</strong>
+            <small>للصفقات المغلقة</small>
           </div>
         </div>
 
