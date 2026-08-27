@@ -1552,30 +1552,54 @@ export function AcademyAdminManager({
           "🔓 تم فتح الدورة للعضو."
         );
       } else {
-        const { error } =
-          await supabase
-            .from("academy_course_access")
-            .update({
-              is_active: false,
-            })
-            .eq("user_id", memberId)
-            .eq("course_id", courseId);
+        const confirmed = window.confirm(
+          "هل تريدين إغلاق هذه الدورة عن هذا العضو؟"
+        );
 
-        if (error) {
-          throw new Error(error.message);
+        if (!confirmed) {
+          setAccessBusyKey(null);
+          return;
         }
 
-        setCourseAccessRows((current) =>
-          current.map((row) =>
-            row.user_id === memberId &&
-            row.course_id === courseId
-              ? {
-                  ...row,
-                  is_active: false,
-                }
-              : row
-          )
-        );
+        const { data, error } =
+          await supabase
+            .from("academy_course_access")
+            .upsert(
+              {
+                user_id: memberId,
+                course_id: courseId,
+                is_active: false,
+                granted_at:
+                  new Date().toISOString(),
+                expires_at: null,
+              },
+              {
+                onConflict:
+                  "user_id,course_id",
+              }
+            )
+            .select(
+              "id,user_id,course_id,is_active,granted_at,expires_at"
+            )
+            .single();
+
+        if (error || !data) {
+          throw new Error(
+            error?.message ||
+              "تعذر إغلاق الدورة."
+          );
+        }
+
+        setCourseAccessRows((current) => [
+          data,
+          ...current.filter(
+            (row) =>
+              !(
+                row.user_id === memberId &&
+                row.course_id === courseId
+              )
+          ),
+        ]);
 
         notify(
           "success",
@@ -3440,6 +3464,11 @@ export function AcademyAdminManager({
                                   ? "open"
                                   : "locked"
                               }`}
+                              title={
+                                hasAccess
+                                  ? "إغلاق الدورة عن هذا العضو"
+                                  : "فتح الدورة لهذا العضو"
+                              }
                               onClick={() =>
                                 setMemberCourseAccess(
                                   member.id,
@@ -3452,8 +3481,8 @@ export function AcademyAdminManager({
                               busyKey
                                 ? "جاري..."
                                 : hasAccess
-                                  ? "🔓 مفتوحة"
-                                  : "🔒 مقفلة"}
+                                  ? "🔒 إغلاق"
+                                  : "🔓 فتح"}
                             </button>
                           )}
                         </div>
