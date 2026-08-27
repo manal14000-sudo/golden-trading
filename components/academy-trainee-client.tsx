@@ -194,6 +194,9 @@ export function AcademyTraineeClient({
   const coursePanelRef =
     useRef<HTMLDivElement | null>(null);
 
+  const topicPanelRef =
+    useRef<HTMLDivElement | null>(null);
+
   const [tab, setTab] = useState<Tab>("all");
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
@@ -206,6 +209,8 @@ export function AcademyTraineeClient({
   const [openingItemId, setOpeningItemId] = useState<string | null>(null);
   const [openingCourseId, setOpeningCourseId] = useState<string | null>(null);
   const [coursePanelFlash, setCoursePanelFlash] = useState(false);
+  const [openingTopicId, setOpeningTopicId] = useState<string | null>(null);
+  const [topicPanelFlash, setTopicPanelFlash] = useState(false);
   const [expandedImageUrl, setExpandedImageUrl] =
     useState<string | null>(null);
 
@@ -508,6 +513,44 @@ export function AcademyTraineeClient({
     };
   }, [selectedCourseId, openingCourseId]);
 
+  useEffect(() => {
+    if (!selectedTopicId || !openingTopicId) {
+      return;
+    }
+
+    let flashTimer: number | null = null;
+    let finishTimer: number | null = null;
+
+    const frame = window.requestAnimationFrame(() => {
+      topicPanelRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+
+      setTopicPanelFlash(true);
+
+      flashTimer = window.setTimeout(() => {
+        setTopicPanelFlash(false);
+      }, 1400);
+
+      finishTimer = window.setTimeout(() => {
+        setOpeningTopicId(null);
+      }, 700);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+
+      if (flashTimer !== null) {
+        window.clearTimeout(flashTimer);
+      }
+
+      if (finishTimer !== null) {
+        window.clearTimeout(finishTimer);
+      }
+    };
+  }, [selectedTopicId, openingTopicId]);
+
   const progressMap = useMemo(
     () =>
       new Map(
@@ -640,6 +683,15 @@ export function AcademyTraineeClient({
         block: "start",
       });
     });
+  }
+
+  function openTopicPanel(topicId: string) {
+    if (openingTopicId) {
+      return;
+    }
+
+    setOpeningTopicId(topicId);
+    setSelectedTopicId(topicId);
   }
 
   async function saveProgress(
@@ -862,11 +914,14 @@ export function AcademyTraineeClient({
           white-space:nowrap;
         }
         .tab:hover,.tab.active{border-color:#f4d35e;color:#171208;background:linear-gradient(135deg,#b88a12,#f4d35e)}
-        .gold-btn{width:100%;margin-top:12px;border:1px solid rgba(244,211,94,.36);background:#211c10;color:#f4d35e;transition:transform .12s ease,filter .18s ease,background .18s ease,border-color .18s ease}.gold-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.12);border-color:#f4d35e;background:#2c2512}.gold-btn:active:not(:disabled){transform:scale(.97)}
+        .gold-btn{width:100%;margin-top:12px;border:1px solid rgba(244,211,94,.36);background:#211c10;color:#f4d35e;transition:transform .12s ease,filter .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}.gold-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.12);border-color:#f4d35e;background:#2c2512}.gold-btn:active:not(:disabled){transform:scale(.97)}
+        .gold-btn.loading{background:linear-gradient(135deg,#8a6a0f,#f4d35e)!important;color:#171208!important;border-color:#f4d35e!important;box-shadow:0 0 0 3px rgba(244,211,94,.09)}
+        .gold-btn:disabled{opacity:.62;cursor:not-allowed}
         .live-btn{display:inline-flex;margin-top:10px;min-height:42px;align-items:center;padding:8px 14px;border-radius:10px;border:1px solid #ff7777;background:#ad3038;color:#fff;font-weight:900;cursor:pointer}
         .progress{height:8px;background:#24272d;border-radius:999px;overflow:hidden;margin-top:7px}
         .progress span{display:block;height:100%;background:linear-gradient(90deg,#b88a12,#f4d35e)}
-        .topic-panel{margin-top:18px;border:1px solid rgba(244,211,94,.3);border-radius:15px;background:#0f1115}
+        .topic-panel{margin-top:18px;border:1px solid rgba(244,211,94,.3);border-radius:15px;background:#0f1115;scroll-margin-top:96px;transition:border-color .22s ease,box-shadow .22s ease,background .22s ease}
+        .topic-panel.flash{border-color:#f4d35e;box-shadow:0 0 0 3px rgba(244,211,94,.10),0 16px 38px rgba(0,0,0,.28);background:linear-gradient(180deg,rgba(216,170,25,.08),#0f1115 42%)}
         .topic-panel-head{padding:14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2c2f35}
         .topic-panel-head h2{margin:0;color:#f4d35e}
         .close-btn{width:38px;border:1px solid #665321;background:#211c10;color:#f4d35e}
@@ -1464,17 +1519,19 @@ export function AcademyTraineeClient({
                           openingItemId ===
                             primaryItem.id
                             ? "loading"
-                            : ""
+                            : topicItems.length > 1 &&
+                                openingTopicId === topic.id
+                              ? "loading"
+                              : ""
                         }`}
                         disabled={
                           !primaryItem ||
-                          Boolean(openingItemId)
+                          Boolean(openingItemId) ||
+                          Boolean(openingTopicId)
                         }
                         onClick={() => {
                           if (topicItems.length > 1) {
-                            setSelectedTopicId(
-                              topic.id
-                            );
+                            openTopicPanel(topic.id);
                             return;
                           }
 
@@ -1485,11 +1542,14 @@ export function AcademyTraineeClient({
                           }
                         }}
                       >
-                        {primaryItem &&
-                        openingItemId ===
-                          primaryItem.id
-                          ? "⏳ جارٍ الفتح..."
-                          : topic.category ===
+                        {topicItems.length > 1 &&
+                        openingTopicId === topic.id
+                          ? "⏳ جارٍ فتح المحتوى..."
+                          : primaryItem &&
+                              openingItemId ===
+                                primaryItem.id
+                            ? "⏳ جارٍ الفتح..."
+                            : topic.category ===
                               "training_bag"
                             ? "📄 فتح الحقيبة"
                             : topic.category ===
@@ -1571,14 +1631,23 @@ export function AcademyTraineeClient({
                     </>
                   )}
                   <button
-                    className="gold-btn"
+                    className={`gold-btn ${
+                      openingTopicId === topic.id
+                        ? "loading"
+                        : ""
+                    }`}
+                    disabled={Boolean(openingTopicId)}
                     onClick={() =>
-                      setSelectedTopicId(topic.id)
+                      openTopicPanel(topic.id)
                     }
                   >
-                    {items.length > 1
-                      ? "مشاهدة الأجزاء"
-                      : "فتح المحتوى"}
+                    {openingTopicId === topic.id
+                      ? "⏳ جارٍ فتح المحتوى..."
+                      : selectedTopicId === topic.id
+                        ? "✅ المحتوى مفتوح"
+                        : items.length > 1
+                          ? "مشاهدة الأجزاء"
+                          : "فتح المحتوى"}
                   </button>
                 </div>
               </article>
@@ -1588,10 +1657,24 @@ export function AcademyTraineeClient({
       )}
 
       {selectedTopic && (
-        <div className="topic-panel">
+        <div
+          ref={topicPanelRef}
+          className={`topic-panel ${
+            topicPanelFlash ? "flash" : ""
+          }`}
+        >
           <div className="topic-panel-head">
             <h2>{selectedTopic.title}</h2>
-            <button className="close-btn" onClick={() => setSelectedTopicId(null)}>✕</button>
+            <button
+              className="close-btn"
+              onClick={() => {
+                setSelectedTopicId(null);
+                setOpeningTopicId(null);
+                setTopicPanelFlash(false);
+              }}
+            >
+              ✕
+            </button>
           </div>
           <div className="lesson-list">
             {selectedItems.length === 0 ? (
