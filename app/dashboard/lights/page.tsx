@@ -523,11 +523,22 @@ export default async function TraineeLightsPage() {
             position: relative;
             display: block;
             width: 100%;
-            cursor: zoom-in;
+            cursor: pointer;
             text-decoration: none;
           }
 
-          .light-image-zoom-hint {
+          .light-image-link:hover .light-image {
+            filter: brightness(1.04);
+            transform: scale(1.01);
+          }
+
+          .light-image {
+            transition:
+              transform .18s ease,
+              filter .18s ease;
+          }
+
+          .light-image-open-hint {
             position: absolute;
             left: 10px;
             bottom: 10px;
@@ -544,80 +555,6 @@ export default async function TraineeLightsPage() {
             font-weight: 1000;
             backdrop-filter: blur(8px);
             pointer-events: none;
-          }
-
-          .lightbox {
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 28px;
-            box-sizing: border-box;
-            background: rgba(0,0,0,.90);
-            backdrop-filter: blur(8px);
-          }
-
-          .lightbox:target {
-            display: flex;
-          }
-
-          .lightbox-backdrop {
-            position: absolute;
-            inset: 0;
-            cursor: zoom-out;
-          }
-
-          .lightbox-content {
-            position: relative;
-            z-index: 2;
-            max-width: min(1200px,94vw);
-            max-height: 90vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-          }
-
-          .lightbox-image {
-            display: block;
-            max-width: 100%;
-            max-height: 82vh;
-            width: auto;
-            height: auto;
-            object-fit: contain;
-            border-radius: 14px;
-            border: 1px solid rgba(244,211,94,.28);
-            background: #07090c;
-            box-shadow: 0 24px 70px rgba(0,0,0,.48);
-          }
-
-          .lightbox-caption {
-            color: #f0f1f4;
-            font-size: 14px;
-            font-weight: 900;
-            text-align: center;
-            line-height: 1.7;
-          }
-
-          .lightbox-close {
-            position: fixed;
-            top: 18px;
-            left: 18px;
-            z-index: 3;
-            width: 44px;
-            height: 44px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 12px;
-            border: 1px solid rgba(255,255,255,.22);
-            background: rgba(15,17,21,.84);
-            color: #fff;
-            font-size: 20px;
-            font-weight: 1000;
-            text-decoration: none;
           }
 
           .light-image-missing {
@@ -719,21 +656,6 @@ export default async function TraineeLightsPage() {
               padding: 10px;
             }
 
-            .lightbox {
-              padding: 16px 10px;
-            }
-
-            .lightbox-image {
-              max-height: 78vh;
-              border-radius: 10px;
-            }
-
-            .lightbox-close {
-              top: 10px;
-              left: 10px;
-              width: 40px;
-              height: 40px;
-            }
           }
 
           @media (
@@ -870,71 +792,30 @@ export default async function TraineeLightsPage() {
                     <div className="light-image-area">
                       <div className="light-image-frame">
                         {imageUrl ? (
-                          <>
-                            <a
-                              href={`#lightbox-${light.id}`}
-                              className="light-image-link"
-                              title="اضغط لتكبير الصورة"
-                            >
-                              <img
-                                src={imageUrl}
-                                alt={
-                                  light.title ||
-                                  "إضاءة تداول"
-                                }
-                                className="light-image"
-                                loading="lazy"
-                              />
-                              <span
-                                className="light-image-zoom-hint"
-                                aria-hidden="true"
-                              >
-                                🔍 تكبير
-                              </span>
-                            </a>
-
-                            <div
-                              id={`lightbox-${light.id}`}
-                              className="lightbox"
-                              role="dialog"
-                              aria-modal="true"
-                              aria-label={
+                          <a
+                            href={imageUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="light-image-link"
+                            title="فتح الصورة في صفحة مستقلة"
+                          >
+                            <img
+                              src={imageUrl}
+                              alt={
                                 light.title ||
-                                "عرض صورة إضاءة التداول"
+                                "إضاءة تداول"
                               }
+                              className="light-image"
+                              loading="lazy"
+                            />
+
+                            <span
+                              className="light-image-open-hint"
+                              aria-hidden="true"
                             >
-                              <a
-                                href="#"
-                                className="lightbox-backdrop"
-                                aria-label="إغلاق الصورة"
-                              />
-
-                              <a
-                                href="#"
-                                className="lightbox-close"
-                                aria-label="إغلاق الصورة"
-                                title="إغلاق"
-                              >
-                                ✕
-                              </a>
-
-                              <div className="lightbox-content">
-                                <img
-                                  src={imageUrl}
-                                  alt={
-                                    light.title ||
-                                    "إضاءة تداول"
-                                  }
-                                  className="lightbox-image"
-                                />
-
-                                <div className="lightbox-caption">
-                                  {light.title ||
-                                    "إضاءة تداول"}
-                                </div>
-                              </div>
-                            </div>
-                          </>
+                              ↗ فتح الصورة
+                            </span>
+                          </a>
                         ) : (
                           <div className="light-image-missing">
                             تعذر عرض صورة
