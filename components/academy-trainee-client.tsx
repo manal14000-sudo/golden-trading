@@ -194,6 +194,10 @@ export function AcademyTraineeClient({
   const [tab, setTab] = useState<Tab>("all");
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [displayCourses, setDisplayCourses] =
+    useState<Course[]>(courses);
+  const [displayTopics, setDisplayTopics] =
+    useState<Topic[]>(topics);
   const [progressRows, setProgressRows] = useState(initialProgress);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [expandedImageUrl, setExpandedImageUrl] =
@@ -205,6 +209,160 @@ export function AcademyTraineeClient({
   useEffect(() => {
     setDisplayContentItems(contentItems);
   }, [contentItems]);
+
+  useEffect(() => {
+    setDisplayCourses(courses);
+  }, [courses]);
+
+  useEffect(() => {
+    setDisplayTopics(topics);
+  }, [topics]);
+
+  useEffect(() => {
+    const missingPaths = Array.from(
+      new Set(
+        [
+          ...displayCourses
+            .filter(
+              (course) =>
+                course.cover_image_url &&
+                !course.cover_url
+            )
+            .map(
+              (course) =>
+                course.cover_image_url
+            ),
+          ...displayTopics
+            .filter(
+              (topic) =>
+                topic.cover_image_url &&
+                !topic.cover_url
+            )
+            .map(
+              (topic) =>
+                topic.cover_image_url
+            ),
+        ].filter(
+          (path): path is string =>
+            Boolean(path)
+        )
+      )
+    );
+
+    if (missingPaths.length === 0) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function hydrateCovers() {
+      const { data } =
+        await supabase.storage
+          .from("academy-files")
+          .createSignedUrls(
+            missingPaths,
+            60 * 60
+          );
+
+      if (cancelled) return;
+
+      const urlMap =
+        new Map<string, string>();
+
+      (data || []).forEach(
+        (item, index) => {
+          if (
+            item?.signedUrl &&
+            missingPaths[index]
+          ) {
+            urlMap.set(
+              missingPaths[index],
+              item.signedUrl
+            );
+          }
+        }
+      );
+
+      if (urlMap.size === 0) {
+        return;
+      }
+
+      setDisplayCourses((current) =>
+        current.map((course) => ({
+          ...course,
+          cover_url:
+            course.cover_url ||
+            (course.cover_image_url
+              ? urlMap.get(
+                  course.cover_image_url
+                ) || null
+              : null),
+        }))
+      );
+
+      setDisplayTopics((current) =>
+        current.map((topic) => ({
+          ...topic,
+          cover_url:
+            topic.cover_url ||
+            (topic.cover_image_url
+              ? urlMap.get(
+                  topic.cover_image_url
+                ) || null
+              : null),
+        }))
+      );
+    }
+
+    void hydrateCovers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [displayCourses, displayTopics]);
+
+  useEffect(() => {
+    function applySectionFromUrl() {
+      const section =
+        new URL(
+          window.location.href
+        ).searchParams.get("section");
+
+      const allowedTabs: Tab[] = [
+        "all",
+        "courses",
+        "quick",
+        "recordings",
+        "bags",
+        "visuals",
+      ];
+
+      if (
+        section &&
+        allowedTabs.includes(
+          section as Tab
+        )
+      ) {
+        setTab(section as Tab);
+      } else {
+        setTab("all");
+      }
+    }
+
+    applySectionFromUrl();
+
+    window.addEventListener(
+      "popstate",
+      applySectionFromUrl
+    );
+
+    return () => {
+      window.removeEventListener(
+        "popstate",
+        applySectionFromUrl
+      );
+    };
+  }, []);
 
   useEffect(() => {
     function scheduleRefresh() {
@@ -344,7 +502,7 @@ export function AcademyTraineeClient({
     (item) => item.live_state === "ended"
   );
 
-  const filteredTopics = topics.filter((topic) => {
+  const filteredTopics = displayTopics.filter((topic) => {
     if (topic.category === "live_session") {
       return false;
     }
@@ -387,11 +545,11 @@ export function AcademyTraineeClient({
   });
 
   const selectedCourse = selectedCourseId
-    ? courses.find((course) => course.id === selectedCourseId) || null
+    ? displayCourses.find((course) => course.id === selectedCourseId) || null
     : null;
 
   const selectedCourseTopics = selectedCourseId
-    ? topics
+    ? displayTopics
         .filter((topic) => topic.course_id === selectedCourseId)
         .sort(
           (a, b) =>
@@ -401,7 +559,7 @@ export function AcademyTraineeClient({
     : [];
 
   const selectedTopic = selectedTopicId
-    ? topics.find((topic) => topic.id === selectedTopicId) || null
+    ? displayTopics.find((topic) => topic.id === selectedTopicId) || null
     : null;
 
   const selectedItems = selectedTopic
@@ -410,6 +568,27 @@ export function AcademyTraineeClient({
 
   function changeTab(nextTab: Tab) {
     setTab(nextTab);
+    setSelectedCourseId(null);
+    setSelectedTopicId(null);
+
+    const url = new URL(
+      window.location.href
+    );
+
+    if (nextTab === "all") {
+      url.searchParams.delete("section");
+    } else {
+      url.searchParams.set(
+        "section",
+        nextTab
+      );
+    }
+
+    window.history.pushState(
+      {},
+      "",
+      `${url.pathname}${url.search}`
+    );
 
     window.requestAnimationFrame(() => {
       contentTopRef.current?.scrollIntoView({
@@ -486,9 +665,39 @@ export function AcademyTraineeClient({
 
     await saveProgress(item, "opened");
 
-    const target = item.external_url || item.signed_url;
+    let target =
+      item.external_url ||
+      item.signed_url;
+
+    if (!target && item.storage_path) {
+      const { data, error } =
+        await supabase.storage
+          .from("academy-files")
+          .createSignedUrl(
+            item.storage_path,
+            60 * 60
+          );
+
+      if (error || !data?.signedUrl) {
+        window.alert(
+          "تعذر فتح الملف الآن. يرجى المحاولة مرة أخرى."
+        );
+        return;
+      }
+
+      target = data.signedUrl;
+    }
+
     if (target) {
-      window.open(target, "_blank", "noopener,noreferrer");
+      window.open(
+        target,
+        "_blank",
+        "noopener,noreferrer"
+      );
+    } else {
+      window.alert(
+        "لا يوجد ملف أو رابط متاح لهذا المحتوى."
+      );
     }
   }
 
@@ -610,6 +819,9 @@ export function AcademyTraineeClient({
         .empty{padding:26px;text-align:center;color:#9ca1aa;border:1px dashed #40434a;border-radius:13px}
         .live-section-label{display:flex;align-items:center;gap:8px;margin:2px 0 8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(244,211,94,.15);background:rgba(216,170,25,.04);color:#f4d35e;font-size:12px}
         .academy-content-top{scroll-margin-top:92px}
+        .section-page-head{margin:4px 0 15px;padding:15px 16px;border:1px solid rgba(244,211,94,.18);border-radius:14px;background:linear-gradient(180deg,rgba(216,170,25,.055),rgba(255,255,255,.012))}
+        .section-page-head h2{margin:0;color:#f4d35e;font-size:21px}
+        .section-page-head p{margin:7px 0 0;color:#aeb3bc;font-size:13px;line-height:1.7}
         .live-goals-text{margin-top:11px;padding:11px 12px;border-radius:11px;border:1px solid rgba(244,211,94,.18);background:rgba(216,170,25,.055)}
         .live-goals-text strong{display:block;margin-bottom:6px;color:#f4d35e;font-size:12px;font-weight:1000}
         .live-goals-text p{margin:0;color:#e4e6ea;font-size:13px;line-height:1.85;white-space:pre-line}
@@ -660,7 +872,40 @@ export function AcademyTraineeClient({
         ))}
       </div>
 
-      {(liveNowItems.length > 0 ||
+      <div
+        ref={contentTopRef}
+        className="academy-content-top"
+      />
+
+      {tab !== "all" ? (
+        <div className="section-page-head">
+          <h2>
+            {tab === "courses"
+              ? "🎓 الدورات"
+              : tab === "quick"
+                ? "⚡ الشروحات السريعة"
+                : tab === "recordings"
+                  ? "🎥 التسجيلات"
+                  : tab === "bags"
+                    ? "📚 الحقائب التدريبية"
+                    : "🖼️ الملخصات البصرية"}
+          </h2>
+          <p>
+            {tab === "courses"
+              ? "كل الدورات المتاحة لك في مكان واحد."
+              : tab === "quick"
+                ? "الشروحات التعليمية السريعة فقط."
+                : tab === "recordings"
+                  ? "التسجيلات المنشورة فقط."
+                  : tab === "bags"
+                    ? "الحقائب والملفات التدريبية فقط."
+                    : "الصور والملخصات البصرية فقط."}
+          </p>
+        </div>
+      ) : null}
+
+      {tab === "all" &&
+      (liveNowItems.length > 0 ||
         upcomingLiveItems.length > 0) && (
         <div className="live-section-label">
           <span>
@@ -676,7 +921,8 @@ export function AcademyTraineeClient({
         </div>
       )}
 
-      {liveNowItems.length > 0 && (
+      {tab === "all" &&
+      liveNowItems.length > 0 && (
         <div className="live-box">
           <div className="live-now-head">
             <span className="live-dot" />
@@ -685,7 +931,7 @@ export function AcademyTraineeClient({
 
           <div className="live-grid">
             {liveNowItems.map((item) => {
-              const topic = topics.find(
+              const topic = displayTopics.find(
                 (x) => x.id === item.topic_id
               );
 
@@ -784,7 +1030,8 @@ export function AcademyTraineeClient({
         </div>
       )}
 
-      {upcomingLiveItems.length > 0 && (
+      {tab === "all" &&
+      upcomingLiveItems.length > 0 && (
         <div className="live-box upcoming">
           <h2>📅 اللقاءات القادمة</h2>
           <p className="live-note">
@@ -794,7 +1041,7 @@ export function AcademyTraineeClient({
 
           <div className="live-grid">
             {upcomingLiveItems.map((item) => {
-              const topic = topics.find(
+              const topic = displayTopics.find(
                 (x) => x.id === item.topic_id
               );
 
@@ -879,13 +1126,14 @@ export function AcademyTraineeClient({
         </div>
       )}
 
-      {endedLiveItems.length > 0 && (
+      {tab === "all" &&
+      endedLiveItems.length > 0 && (
         <div className="live-box ended">
           <h2>✅ اللقاءات المنتهية</h2>
 
           <div className="live-grid">
             {endedLiveItems.map((item) => {
-              const topic = topics.find(
+              const topic = displayTopics.find(
                 (x) => x.id === item.topic_id
               );
 
@@ -963,16 +1211,11 @@ export function AcademyTraineeClient({
         </div>
       )}
 
-      <div
-        ref={contentTopRef}
-        className="academy-content-top"
-      />
-
       {(tab === "all" ||
         tab === "courses") &&
-      courses.length > 0 && (
+      displayCourses.length > 0 && (
         <div className="course-grid">
-          {courses.map((course) => (
+          {displayCourses.map((course) => (
             <article className="card" key={course.id}>
               {course.cover_url ? (
                 <img src={course.cover_url} alt={course.title} className="cover" />
@@ -1133,13 +1376,11 @@ export function AcademyTraineeClient({
         </div>
       ) : null}
 
-      {filteredTopics.length === 0 ? (
-        tab === "courses" &&
-        courses.length > 0 ? null : (
-          <div className="empty">
-            لا يوجد محتوى منشور في هذا القسم حاليًا.
-          </div>
-        )
+      {tab === "courses" ? null :
+      filteredTopics.length === 0 ? (
+        <div className="empty">
+          لا يوجد محتوى منشور في هذا القسم حاليًا.
+        </div>
       ) : (
         <div className="topic-grid">
           {filteredTopics.map((topic) => {
