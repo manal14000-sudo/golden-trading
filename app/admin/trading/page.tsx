@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import { toggleTradeFavorite } from "@/app/admin/manage-trades/favorite-actions";
 
 type Trade = {
   id: string;
@@ -294,120 +295,6 @@ export default async function AdminTradingPage() {
     )
   );
 
-  async function toggleTradeFavorite(
-    formData: FormData
-  ) {
-    "use server";
-
-    const actionSupabase =
-      await createClient();
-
-    const {
-      data: { user: actionUser },
-      error: actionUserError,
-    } = await actionSupabase.auth.getUser();
-
-    if (
-      actionUserError ||
-      !actionUser
-    ) {
-      redirect("/login");
-    }
-
-    const {
-      data: actionProfile,
-      error: actionProfileError,
-    } = await actionSupabase
-      .from("profiles")
-      .select("role")
-      .eq("id", actionUser.id)
-      .maybeSingle();
-
-    if (
-      actionProfileError ||
-      !actionProfile ||
-      actionProfile.role !== "admin"
-    ) {
-      throw new Error(
-        "ليس لديك صلاحية تعديل المفضلة."
-      );
-    }
-
-    const tradeId = String(
-      formData.get("trade_id") || ""
-    ).trim();
-
-    const favoriteAction = String(
-      formData.get("favorite_action") || ""
-    ).trim();
-
-    if (!tradeId) {
-      throw new Error(
-        "معرّف الصفقة غير موجود."
-      );
-    }
-
-    const {
-      data: visibleTrade,
-      error: tradeReadError,
-    } = await actionSupabase
-      .from("trades")
-      .select("id, send_to_site")
-      .eq("id", tradeId)
-      .maybeSingle();
-
-    if (
-      tradeReadError ||
-      !visibleTrade ||
-      !visibleTrade.send_to_site
-    ) {
-      throw new Error(
-        "الصفقة غير متاحة حاليًا."
-      );
-    }
-
-    if (favoriteAction === "remove") {
-      const { error } =
-        await actionSupabase
-          .from("favorites")
-          .delete()
-          .eq("user_id", actionUser.id)
-          .eq("item_type", "trade")
-          .eq("item_id", tradeId);
-
-      if (error) {
-        throw new Error(
-          "تعذر حذف الصفقة من المفضلة: " +
-            error.message
-        );
-      }
-    } else {
-      const { error } =
-        await actionSupabase
-          .from("favorites")
-          .upsert(
-            {
-              user_id: actionUser.id,
-              item_type: "trade",
-              item_id: tradeId,
-            },
-            {
-              onConflict:
-                "user_id,item_type,item_id",
-              ignoreDuplicates: true,
-            }
-          );
-
-      if (error) {
-        throw new Error(
-          "تعذر إضافة الصفقة إلى المفضلة: " +
-            error.message
-        );
-      }
-    }
-
-    redirect("/admin/trading");
-  }
 
   const activeCount =
     trades.filter((trade) =>
