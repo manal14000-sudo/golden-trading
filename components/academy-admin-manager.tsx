@@ -409,6 +409,30 @@ export function AcademyAdminManager({
   const [accessBusyKey, setAccessBusyKey] =
     useState<string | null>(null);
 
+  const [editingCourseId, setEditingCourseId] =
+    useState<string | null>(null);
+
+  const [editingTopicId, setEditingTopicId] =
+    useState<string | null>(null);
+
+  const [editCourseCover, setEditCourseCover] =
+    useState<FileSelection>({
+      file: null,
+      previewUrl: null,
+    });
+
+  const [editTopicCover, setEditTopicCover] =
+    useState<FileSelection>({
+      file: null,
+      previewUrl: null,
+    });
+
+  const [editPrimaryFile, setEditPrimaryFile] =
+    useState<FileSelection>({
+      file: null,
+      previewUrl: null,
+    });
+
   const [courseCover, setCourseCover] =
     useState<FileSelection>({
       file: null,
@@ -506,6 +530,23 @@ export function AcademyAdminManager({
 
       return map;
     }, [initialContentItems]);
+
+  function primaryItemForTopic(
+    topicId: string
+  ) {
+    return (
+      initialContentItems
+        .filter(
+          (item) =>
+            item.topic_id === topicId
+        )
+        .sort(
+          (a, b) =>
+            (a.sort_order || 0) -
+            (b.sort_order || 0)
+        )[0] || null
+    );
+  }
 
   const publishedTopics =
     initialTopics.filter(
@@ -630,6 +671,388 @@ export function AcademyAdminManager({
     );
 
     return path;
+  }
+
+  async function updateCourseDetails(
+    event: FormEvent<HTMLFormElement>,
+    course: Course
+  ) {
+    event.preventDefault();
+
+    if (isSaving) return;
+
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+
+    const title = String(
+      form.get("edit_course_title") || ""
+    ).trim();
+
+    if (!title) {
+      notify(
+        "error",
+        "اكتبي اسم الدورة."
+      );
+      return;
+    }
+
+    setIsSaving(true);
+    setUploadStatus("");
+
+    let newCoverPath:
+      | string
+      | null = null;
+
+    try {
+      if (editCourseCover.file) {
+        newCoverPath = await uploadFile(
+          editCourseCover.file,
+          "course-covers"
+        );
+      }
+
+      const payload: Record<
+        string,
+        string | number | null
+      > = {
+        title,
+        description:
+          String(
+            form.get(
+              "edit_course_description"
+            ) || ""
+          ).trim() || null,
+        course_type: String(
+          form.get(
+            "edit_course_type"
+          ) || course.course_type
+        ),
+        access_type: String(
+          form.get(
+            "edit_course_access_type"
+          ) || course.access_type
+        ),
+        status: String(
+          form.get(
+            "edit_course_status"
+          ) || course.status
+        ),
+        sort_order:
+          Number(
+            form.get(
+              "edit_course_sort_order"
+            ) || 0
+          ) || 0,
+      };
+
+      if (newCoverPath) {
+        payload.cover_image_url =
+          newCoverPath;
+      }
+
+      const { error } = await supabase
+        .from("academy_courses")
+        .update(payload)
+        .eq("id", course.id);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      notify(
+        "success",
+        "✅ تم تعديل الدورة بنجاح."
+      );
+
+      setEditingCourseId(null);
+      setEditCourseCover({
+        file: null,
+        previewUrl: null,
+      });
+
+      router.refresh();
+    } catch (error) {
+      if (newCoverPath) {
+        await supabase.storage
+          .from("academy-files")
+          .remove([newCoverPath]);
+      }
+
+      notify(
+        "error",
+        error instanceof Error
+          ? `تعذر تعديل الدورة: ${error.message}`
+          : "تعذر تعديل الدورة."
+      );
+    } finally {
+      setIsSaving(false);
+
+      window.setTimeout(() => {
+        setUploadStatus("");
+      }, 2500);
+    }
+  }
+
+  async function updateTopicDetails(
+    event: FormEvent<HTMLFormElement>,
+    topic: Topic
+  ) {
+    event.preventDefault();
+
+    if (isSaving) return;
+
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+
+    const title = String(
+      form.get("edit_topic_title") || ""
+    ).trim();
+
+    if (!title) {
+      notify(
+        "error",
+        "اكتبي عنوان المحتوى."
+      );
+      return;
+    }
+
+    const primaryItem =
+      primaryItemForTopic(topic.id);
+
+    setIsSaving(true);
+    setUploadStatus("");
+
+    let newCoverPath:
+      | string
+      | null = null;
+
+    let newPrimaryFilePath:
+      | string
+      | null = null;
+
+    try {
+      if (editTopicCover.file) {
+        newCoverPath = await uploadFile(
+          editTopicCover.file,
+          "topic-covers"
+        );
+      }
+
+      if (editPrimaryFile.file) {
+        newPrimaryFilePath =
+          await uploadFile(
+            editPrimaryFile.file,
+            "content"
+          );
+      }
+
+      const topicPayload: Record<
+        string,
+        string | number | null
+      > = {
+        title,
+        description:
+          String(
+            form.get(
+              "edit_topic_description"
+            ) || ""
+          ).trim() || null,
+        course_id:
+          String(
+            form.get(
+              "edit_topic_course_id"
+            ) || ""
+          ) || null,
+        category: String(
+          form.get(
+            "edit_topic_category"
+          ) || topic.category
+        ),
+        access_type: String(
+          form.get(
+            "edit_topic_access_type"
+          ) || topic.access_type
+        ),
+        status: String(
+          form.get(
+            "edit_topic_status"
+          ) || topic.status
+        ),
+        sort_order:
+          Number(
+            form.get(
+              "edit_topic_sort_order"
+            ) || 0
+          ) || 0,
+        published_at:
+          String(
+            form.get(
+              "edit_topic_status"
+            ) || topic.status
+          ) === "published"
+            ? new Date().toISOString()
+            : null,
+      };
+
+      if (newCoverPath) {
+        topicPayload.cover_image_url =
+          newCoverPath;
+      }
+
+      const { error: topicError } =
+        await supabase
+          .from("academy_topics")
+          .update(topicPayload)
+          .eq("id", topic.id);
+
+      if (topicError) {
+        throw new Error(
+          topicError.message
+        );
+      }
+
+      if (primaryItem) {
+        const itemPayload: Record<
+          string,
+          string | number | null
+        > = {
+          title:
+            String(
+              form.get(
+                "edit_item_title"
+              ) || ""
+            ).trim() || title,
+          description:
+            String(
+              form.get(
+                "edit_item_description"
+              ) || ""
+            ).trim() || null,
+          external_url:
+            String(
+              form.get(
+                "edit_external_url"
+              ) || ""
+            ).trim() || null,
+          content_type: String(
+            form.get(
+              "edit_content_type"
+            ) ||
+              primaryItem.content_type
+          ),
+          duration_minutes:
+            Number(
+              form.get(
+                "edit_duration_minutes"
+              ) || 0
+            ) || null,
+          status:
+            String(
+              form.get(
+                "edit_topic_status"
+              ) || topic.status
+            ) === "published"
+              ? "published"
+              : "draft",
+        };
+
+        if (
+          newPrimaryFilePath &&
+          editPrimaryFile.file
+        ) {
+          itemPayload.storage_path =
+            newPrimaryFilePath;
+          itemPayload.file_name =
+            editPrimaryFile.file.name;
+          itemPayload.mime_type =
+            editPrimaryFile.file.type ||
+            null;
+          itemPayload.file_size =
+            editPrimaryFile.file.size;
+        }
+
+        const { error: itemError } =
+          await supabase
+            .from(
+              "academy_content_items"
+            )
+            .update(itemPayload)
+            .eq("id", primaryItem.id);
+
+        if (itemError) {
+          throw new Error(
+            itemError.message
+          );
+        }
+      }
+
+      notify(
+        "success",
+        "✅ تم تعديل المحتوى بنجاح."
+      );
+
+      setEditingTopicId(null);
+      setEditTopicCover({
+        file: null,
+        previewUrl: null,
+      });
+      setEditPrimaryFile({
+        file: null,
+        previewUrl: null,
+      });
+
+      router.refresh();
+    } catch (error) {
+      if (newCoverPath) {
+        await supabase.storage
+          .from("academy-files")
+          .remove([newCoverPath]);
+      }
+
+      if (newPrimaryFilePath) {
+        await supabase.storage
+          .from("academy-files")
+          .remove([
+            newPrimaryFilePath,
+          ]);
+      }
+
+      notify(
+        "error",
+        error instanceof Error
+          ? `تعذر تعديل المحتوى: ${error.message}`
+          : "تعذر تعديل المحتوى."
+      );
+    } finally {
+      setIsSaving(false);
+
+      window.setTimeout(() => {
+        setUploadStatus("");
+      }, 2500);
+    }
+  }
+
+  function openTopicEditor(
+    topicId: string
+  ) {
+    setEditingTopicId(topicId);
+    setEditingCourseId(null);
+    setEditTopicCover({
+      file: null,
+      previewUrl: null,
+    });
+    setEditPrimaryFile({
+      file: null,
+      previewUrl: null,
+    });
+    setTab("overview");
+
+    window.requestAnimationFrame(() => {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    });
   }
 
   async function createCourse(
@@ -2708,6 +3131,40 @@ export function AcademyAdminManager({
           background: rgba(150,150,150,.05);
         }
 
+        .academy-edit-panel {
+          margin-top: 13px;
+          padding: 14px;
+          border-radius: 13px;
+          border:
+            1px solid rgba(244,211,94,.28);
+          background:
+            rgba(216,170,25,.035);
+        }
+
+        .academy-edit-panel h5 {
+          margin: 0 0 12px;
+          color: #f4d35e;
+          font-size: 15px;
+        }
+
+        .academy-edit-grid {
+          display: grid;
+          grid-template-columns:
+            repeat(2, minmax(0,1fr));
+          gap: 11px;
+        }
+
+        .academy-edit-grid .full {
+          grid-column: 1 / -1;
+        }
+
+        .academy-edit-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-top: 12px;
+        }
+
         .academy-mini-actions {
           display: flex;
           flex-wrap: wrap;
@@ -3348,6 +3805,195 @@ export function AcademyAdminManager({
                           : "🔓 مفتوح"}
                       </span>
                     </div>
+
+                    <div className="academy-mini-actions">
+                      <button
+                        type="button"
+                        className="academy-secondary"
+                        disabled={isSaving}
+                        onClick={() => {
+                          setEditingCourseId(
+                            editingCourseId ===
+                              course.id
+                              ? null
+                              : course.id
+                          );
+                          setEditingTopicId(null);
+                          setEditCourseCover({
+                            file: null,
+                            previewUrl: null,
+                          });
+                        }}
+                      >
+                        ✏️ تعديل الدورة
+                      </button>
+                    </div>
+
+                    {editingCourseId ===
+                    course.id ? (
+                      <form
+                        className="academy-edit-panel"
+                        onSubmit={(event) =>
+                          updateCourseDetails(
+                            event,
+                            course
+                          )
+                        }
+                      >
+                        <h5>
+                          ✏️ تعديل بيانات الدورة
+                        </h5>
+
+                        <div className="academy-edit-grid">
+                          <label className="academy-field">
+                            <span>
+                              اسم الدورة
+                            </span>
+                            <input
+                              className="academy-input"
+                              name="edit_course_title"
+                              defaultValue={
+                                course.title
+                              }
+                              required
+                            />
+                          </label>
+
+                          <label className="academy-field">
+                            <span>
+                              النوع
+                            </span>
+                            <select
+                              className="academy-select"
+                              name="edit_course_type"
+                              defaultValue={
+                                course.course_type
+                              }
+                            >
+                              <option value="level">
+                                مستوى
+                              </option>
+                              <option value="course">
+                                دورة تدريبية
+                              </option>
+                              <option value="path">
+                                مسار
+                              </option>
+                            </select>
+                          </label>
+
+                          <label className="academy-field">
+                            <span>
+                              الوصول
+                            </span>
+                            <select
+                              className="academy-select"
+                              name="edit_course_access_type"
+                              defaultValue={
+                                course.access_type
+                              }
+                            >
+                              <option value="locked">
+                                🔒 مقفل بصلاحية
+                              </option>
+                              <option value="open">
+                                🔓 مفتوح
+                              </option>
+                            </select>
+                          </label>
+
+                          <label className="academy-field">
+                            <span>
+                              الحالة
+                            </span>
+                            <select
+                              className="academy-select"
+                              name="edit_course_status"
+                              defaultValue={
+                                course.status
+                              }
+                            >
+                              <option value="draft">
+                                مسودة
+                              </option>
+                              <option value="published">
+                                منشور
+                              </option>
+                              <option value="hidden">
+                                مخفي
+                              </option>
+                            </select>
+                          </label>
+
+                          <label className="academy-field">
+                            <span>
+                              الترتيب
+                            </span>
+                            <input
+                              className="academy-input"
+                              name="edit_course_sort_order"
+                              type="number"
+                              defaultValue={
+                                course.sort_order
+                              }
+                            />
+                          </label>
+
+                          <label className="academy-field full">
+                            <span>
+                              وصف الدورة
+                            </span>
+                            <textarea
+                              className="academy-textarea"
+                              name="edit_course_description"
+                              defaultValue={
+                                course.description ||
+                                ""
+                              }
+                            />
+                          </label>
+
+                          <div className="academy-field full">
+                            <FilePicker
+                              label="🖼️ استبدال صورة غلاف الدورة — اختياري"
+                              accept="image/*"
+                              selection={
+                                editCourseCover
+                              }
+                              onChange={
+                                setEditCourseCover
+                              }
+                              hint="إذا لم تختاري صورة جديدة سيبقى الغلاف الحالي كما هو."
+                            />
+                          </div>
+                        </div>
+
+                        <div className="academy-edit-actions">
+                          <button
+                            type="submit"
+                            className="academy-primary"
+                            disabled={isSaving}
+                          >
+                            {isSaving
+                              ? "جاري الحفظ..."
+                              : "💾 حفظ التعديلات"}
+                          </button>
+
+                          <button
+                            type="button"
+                            className="academy-secondary"
+                            disabled={isSaving}
+                            onClick={() =>
+                              setEditingCourseId(
+                                null
+                              )
+                            }
+                          >
+                            إلغاء
+                          </button>
+                        </div>
+                      </form>
+                    ) : null}
                   </article>
                 ))}
               </div>
@@ -3471,6 +4117,22 @@ export function AcademyAdminManager({
 
                           <button
                             type="button"
+                            className="academy-secondary"
+                            disabled={isSaving}
+                            onClick={() =>
+                              setEditingTopicId(
+                                editingTopicId ===
+                                  topic.id
+                                  ? null
+                                  : topic.id
+                              )
+                            }
+                          >
+                            ✏️ تعديل
+                          </button>
+
+                          <button
+                            type="button"
                             className="academy-danger"
                             disabled={isSaving}
                             onClick={() =>
@@ -3482,6 +4144,352 @@ export function AcademyAdminManager({
                             🗑 حذف
                           </button>
                         </div>
+
+                        {editingTopicId ===
+                        topic.id ? (
+                          <form
+                            className="academy-edit-panel"
+                            onSubmit={(event) =>
+                              updateTopicDetails(
+                                event,
+                                topic
+                              )
+                            }
+                          >
+                            <h5>
+                              ✏️ تعديل المحتوى
+                            </h5>
+
+                            {(() => {
+                              const primaryItem =
+                                primaryItemForTopic(
+                                  topic.id
+                                );
+
+                              return (
+                                <div className="academy-edit-grid">
+                                  <label className="academy-field">
+                                    <span>
+                                      العنوان
+                                    </span>
+                                    <input
+                                      className="academy-input"
+                                      name="edit_topic_title"
+                                      defaultValue={
+                                        topic.title
+                                      }
+                                      required
+                                    />
+                                  </label>
+
+                                  <label className="academy-field">
+                                    <span>
+                                      القسم
+                                    </span>
+                                    <select
+                                      className="academy-select"
+                                      name="edit_topic_category"
+                                      defaultValue={
+                                        topic.category
+                                      }
+                                    >
+                                      <option value="quick_lesson">
+                                        ⚡ شرح مبسط
+                                      </option>
+                                      <option value="course_lesson">
+                                        🎓 درس دورة
+                                      </option>
+                                      <option value="recording">
+                                        🎥 تسجيل
+                                      </option>
+                                      <option value="training_bag">
+                                        📚 حقيبة
+                                      </option>
+                                      <option value="visual_summary">
+                                        🖼️ ملخص بصري
+                                      </option>
+                                      <option value="attachment">
+                                        📎 ملحق
+                                      </option>
+                                      <option value="other">
+                                        أخرى
+                                      </option>
+                                    </select>
+                                  </label>
+
+                                  <label className="academy-field">
+                                    <span>
+                                      الدورة التابعة لها
+                                    </span>
+                                    <select
+                                      className="academy-select"
+                                      name="edit_topic_course_id"
+                                      defaultValue={
+                                        topic.course_id ||
+                                        ""
+                                      }
+                                    >
+                                      <option value="">
+                                        مستقل
+                                      </option>
+                                      {initialCourses.map(
+                                        (
+                                          courseOption
+                                        ) => (
+                                          <option
+                                            key={
+                                              courseOption.id
+                                            }
+                                            value={
+                                              courseOption.id
+                                            }
+                                          >
+                                            {
+                                              courseOption.title
+                                            }
+                                          </option>
+                                        )
+                                      )}
+                                    </select>
+                                  </label>
+
+                                  <label className="academy-field">
+                                    <span>
+                                      الحالة
+                                    </span>
+                                    <select
+                                      className="academy-select"
+                                      name="edit_topic_status"
+                                      defaultValue={
+                                        topic.status
+                                      }
+                                    >
+                                      <option value="published">
+                                        منشور
+                                      </option>
+                                      <option value="draft">
+                                        مسودة
+                                      </option>
+                                      <option value="hidden">
+                                        مخفي
+                                      </option>
+                                    </select>
+                                  </label>
+
+                                  <label className="academy-field">
+                                    <span>
+                                      الوصول
+                                    </span>
+                                    <select
+                                      className="academy-select"
+                                      name="edit_topic_access_type"
+                                      defaultValue={
+                                        topic.access_type
+                                      }
+                                    >
+                                      <option value="open">
+                                        مفتوح
+                                      </option>
+                                      <option value="course">
+                                        يتبع صلاحية الدورة
+                                      </option>
+                                      <option value="locked">
+                                        مقفل
+                                      </option>
+                                    </select>
+                                  </label>
+
+                                  <label className="academy-field">
+                                    <span>
+                                      الترتيب
+                                    </span>
+                                    <input
+                                      className="academy-input"
+                                      name="edit_topic_sort_order"
+                                      type="number"
+                                      defaultValue={
+                                        topic.sort_order
+                                      }
+                                    />
+                                  </label>
+
+                                  <label className="academy-field full">
+                                    <span>
+                                      الوصف / الملخص
+                                    </span>
+                                    <textarea
+                                      className="academy-textarea"
+                                      name="edit_topic_description"
+                                      defaultValue={
+                                        topic.description ||
+                                        ""
+                                      }
+                                    />
+                                  </label>
+
+                                  <div className="academy-field full">
+                                    <FilePicker
+                                      label="🖼️ استبدال صورة الغلاف / الملخص — اختياري"
+                                      accept="image/*"
+                                      selection={
+                                        editTopicCover
+                                      }
+                                      onChange={
+                                        setEditTopicCover
+                                      }
+                                      hint="إذا لم تختاري صورة جديدة ستبقى الصورة الحالية."
+                                    />
+                                  </div>
+
+                                  {primaryItem ? (
+                                    <>
+                                      <label className="academy-field">
+                                        <span>
+                                          عنوان العنصر
+                                        </span>
+                                        <input
+                                          className="academy-input"
+                                          name="edit_item_title"
+                                          defaultValue={
+                                            primaryItem.title
+                                          }
+                                        />
+                                      </label>
+
+                                      <label className="academy-field">
+                                        <span>
+                                          نوع المحتوى
+                                        </span>
+                                        <select
+                                          className="academy-select"
+                                          name="edit_content_type"
+                                          defaultValue={
+                                            primaryItem.content_type
+                                          }
+                                        >
+                                          <option value="video">
+                                            فيديو / رابط
+                                          </option>
+                                          <option value="youtube">
+                                            YouTube
+                                          </option>
+                                          <option value="zoom_recording">
+                                            تسجيل Zoom
+                                          </option>
+                                          <option value="pdf">
+                                            PDF
+                                          </option>
+                                          <option value="image">
+                                            صورة
+                                          </option>
+                                          <option value="link">
+                                            رابط
+                                          </option>
+                                          <option value="file">
+                                            ملف
+                                          </option>
+                                        </select>
+                                      </label>
+
+                                      <label className="academy-field full">
+                                        <span>
+                                          الرابط الخارجي
+                                        </span>
+                                        <input
+                                          className="academy-input"
+                                          name="edit_external_url"
+                                          type="url"
+                                          defaultValue={
+                                            primaryItem.external_url ||
+                                            ""
+                                          }
+                                          placeholder="https://..."
+                                        />
+                                      </label>
+
+                                      <label className="academy-field">
+                                        <span>
+                                          المدة بالدقائق
+                                        </span>
+                                        <input
+                                          className="academy-input"
+                                          name="edit_duration_minutes"
+                                          type="number"
+                                          min="0"
+                                          defaultValue={
+                                            primaryItem.duration_minutes ||
+                                            ""
+                                          }
+                                        />
+                                      </label>
+
+                                      <label className="academy-field full">
+                                        <span>
+                                          وصف العنصر
+                                        </span>
+                                        <textarea
+                                          className="academy-textarea"
+                                          name="edit_item_description"
+                                          defaultValue={
+                                            primaryItem.description ||
+                                            ""
+                                          }
+                                        />
+                                      </label>
+
+                                      <div className="academy-field full">
+                                        <FilePicker
+                                          label="📎 استبدال الملف / PDF / الصورة — اختياري"
+                                          accept="*/*"
+                                          selection={
+                                            editPrimaryFile
+                                          }
+                                          onChange={
+                                            setEditPrimaryFile
+                                          }
+                                          hint="مفيد إذا رفعتِ حقيبة أو صورة خاطئة. عدم اختيار ملف جديد يعني الاحتفاظ بالملف الحالي."
+                                        />
+                                      </div>
+                                    </>
+                                  ) : null}
+                                </div>
+                              );
+                            })()}
+
+                            <div className="academy-edit-actions">
+                              <button
+                                type="submit"
+                                className="academy-primary"
+                                disabled={isSaving}
+                              >
+                                {isSaving
+                                  ? "جاري الحفظ..."
+                                  : "💾 حفظ التعديل"}
+                              </button>
+
+                              <button
+                                type="button"
+                                className="academy-secondary"
+                                disabled={isSaving}
+                                onClick={() => {
+                                  setEditingTopicId(
+                                    null
+                                  );
+                                  setEditTopicCover({
+                                    file: null,
+                                    previewUrl: null,
+                                  });
+                                  setEditPrimaryFile({
+                                    file: null,
+                                    previewUrl: null,
+                                  });
+                                }}
+                              >
+                                إلغاء
+                              </button>
+                            </div>
+                          </form>
+                        ) : null}
                       </article>
                     );
                   }
@@ -4558,10 +5566,45 @@ export function AcademyAdminManager({
                                 </small>
                               </div>
 
-                              <span className="academy-course-material-order">
-                                {lecture.sort_order ||
-                                  "•"}
-                              </span>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  gap: 7,
+                                  flexWrap: "wrap",
+                                  alignItems: "center",
+                                }}
+                              >
+                                <span className="academy-course-material-order">
+                                  {lecture.sort_order ||
+                                    "•"}
+                                </span>
+
+                                <button
+                                  type="button"
+                                  className="academy-secondary"
+                                  disabled={isSaving}
+                                  onClick={() =>
+                                    openTopicEditor(
+                                      lecture.id
+                                    )
+                                  }
+                                >
+                                  ✏️ تعديل
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className="academy-danger"
+                                  disabled={isSaving}
+                                  onClick={() =>
+                                    deleteTopic(
+                                      lecture.id
+                                    )
+                                  }
+                                >
+                                  🗑 حذف
+                                </button>
+                              </div>
                             </div>
                           )
                         )}
@@ -4582,9 +5625,44 @@ export function AcademyAdminManager({
                                 </small>
                               </div>
 
-                              <span className="academy-badge green">
-                                ملف
-                              </span>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  gap: 7,
+                                  flexWrap: "wrap",
+                                  alignItems: "center",
+                                }}
+                              >
+                                <span className="academy-badge green">
+                                  ملف
+                                </span>
+
+                                <button
+                                  type="button"
+                                  className="academy-secondary"
+                                  disabled={isSaving}
+                                  onClick={() =>
+                                    openTopicEditor(
+                                      bag.id
+                                    )
+                                  }
+                                >
+                                  ✏️ تعديل
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className="academy-danger"
+                                  disabled={isSaving}
+                                  onClick={() =>
+                                    deleteTopic(
+                                      bag.id
+                                    )
+                                  }
+                                >
+                                  🗑 حذف
+                                </button>
+                              </div>
                             </div>
                           )
                         )}
