@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -170,52 +170,73 @@ export default async function TraineeTradingPage() {
     redirect(`/login?membership=${reason}`);
   }
 
-  const {
-    data: tradesData,
-    error: tradesError,
-  } = await supabase
-    .from("trades")
-    .select(`
-      id,
-      symbol,
-      company_name,
-      asset_type,
-      trading_style,
-      option_type,
-      strike_price,
-      expiration_date,
-      entry_price,
-      entry_zone,
-      target_1,
-      target_2,
-      target_3,
-      stop_loss,
-      status,
-      notes,
-      chart_image_path,
-      contract_image_path,
-      expected_success_rate,
-      expected_profit,
-      option_entry_price,
-      actual_exit_price,
-      realized_return_percent,
-      realized_profit_loss,
-      quantity,
-      close_reason,
-      closed_at,
-      send_to_site,
-      created_at
-    `)
-    .eq("send_to_site", true)
-    .order("created_at", {
-      ascending: false,
-    })
-    .limit(50);
+  const [
+    {
+      data: tradesData,
+      error: tradesError,
+    },
+    {
+      data: favoriteRows,
+      error: favoritesError,
+    },
+  ] = await Promise.all([
+    supabase
+      .from("trades")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        asset_type,
+        trading_style,
+        option_type,
+        strike_price,
+        expiration_date,
+        entry_price,
+        entry_zone,
+        target_1,
+        target_2,
+        target_3,
+        stop_loss,
+        status,
+        notes,
+        chart_image_path,
+        contract_image_path,
+        expected_success_rate,
+        expected_profit,
+        option_entry_price,
+        actual_exit_price,
+        realized_return_percent,
+        realized_profit_loss,
+        quantity,
+        close_reason,
+        closed_at,
+        send_to_site,
+        created_at
+      `)
+      .eq("send_to_site", true)
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(50),
+
+    supabase
+      .from("favorites")
+      .select("item_id")
+      .eq("user_id", user.id)
+      .eq("item_type", "trade"),
+  ]);
 
   if (tradesError) {
     throw new Error(
       "تعذر قراءة الصفقات: " +
         tradesError.message
+    );
+  }
+
+  if (favoritesError) {
+    throw new Error(
+      "تعذر قراءة المفضلة: " +
+        favoritesError.message
     );
   }
 
@@ -259,22 +280,6 @@ export default async function TraineeTradingPage() {
         }
       });
     }
-  }
-
-  const {
-    data: favoriteRows,
-    error: favoritesError,
-  } = await supabase
-    .from("favorites")
-    .select("item_id")
-    .eq("user_id", user.id)
-    .eq("item_type", "trade");
-
-  if (favoritesError) {
-    throw new Error(
-      "تعذر قراءة المفضلة: " +
-        favoritesError.message
-    );
   }
 
   const favoriteTradeIds = new Set(
