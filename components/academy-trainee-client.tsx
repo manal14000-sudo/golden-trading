@@ -180,6 +180,9 @@ export function AcademyTraineeClient({
   const refreshTimerRef =
     useRef<number | null>(null);
 
+  const contentTopRef =
+    useRef<HTMLDivElement | null>(null);
+
   const [tab, setTab] = useState<Tab>("all");
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [progressRows, setProgressRows] = useState(initialProgress);
@@ -338,11 +341,40 @@ export function AcademyTraineeClient({
     }
 
     if (tab === "all") return true;
-    if (tab === "courses") return Boolean(topic.course_id);
-    if (tab === "quick") return topic.category === "quick_lesson";
-    if (tab === "recordings") return topic.category === "recording";
-    if (tab === "bags") return topic.category === "training_bag";
-    return topic.category === "visual_summary";
+
+    if (tab === "courses") {
+      return (
+        Boolean(topic.course_id) ||
+        topic.category === "course_lesson"
+      );
+    }
+
+    if (tab === "quick") {
+      return (
+        topic.category === "quick_lesson" ||
+        topic.category === "quick" ||
+        topic.category === "short_lesson"
+      );
+    }
+
+    if (tab === "recordings") {
+      return (
+        topic.category === "recording" ||
+        topic.category === "zoom_recording"
+      );
+    }
+
+    if (tab === "bags") {
+      return (
+        topic.category === "training_bag" ||
+        topic.category === "bag"
+      );
+    }
+
+    return (
+      topic.category === "visual_summary" ||
+      topic.category === "summary"
+    );
   });
 
   const selectedTopic = selectedTopicId
@@ -352,6 +384,17 @@ export function AcademyTraineeClient({
   const selectedItems = selectedTopic
     ? itemsByTopic.get(selectedTopic.id) || []
     : [];
+
+  function changeTab(nextTab: Tab) {
+    setTab(nextTab);
+
+    window.requestAnimationFrame(() => {
+      contentTopRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  }
 
   async function saveProgress(
     item: ContentItem,
@@ -526,6 +569,8 @@ export function AcademyTraineeClient({
         .lesson-open{border:1px solid rgba(244,211,94,.35);background:#211c10;color:#f4d35e}
         .complete-btn{border:1px solid rgba(80,210,115,.3);background:rgba(60,180,90,.1);color:#7fe3a0}
         .empty{padding:26px;text-align:center;color:#9ca1aa;border:1px dashed #40434a;border-radius:13px}
+        .live-section-label{display:flex;align-items:center;gap:8px;margin:2px 0 8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(244,211,94,.15);background:rgba(216,170,25,.04);color:#f4d35e;font-size:12px}
+        .academy-content-top{scroll-margin-top:92px}
         .live-goals-text{margin-top:11px;padding:11px 12px;border-radius:11px;border:1px solid rgba(244,211,94,.18);background:rgba(216,170,25,.055)}
         .live-goals-text strong{display:block;margin-bottom:6px;color:#f4d35e;font-size:12px;font-weight:1000}
         .live-goals-text p{margin:0;color:#e4e6ea;font-size:13px;line-height:1.85;white-space:pre-line}
@@ -566,12 +611,28 @@ export function AcademyTraineeClient({
           <button
             key={key}
             className={`tab ${tab === key ? "active" : ""}`}
-            onClick={() => setTab(key as Tab)}
+            onClick={() => changeTab(key as Tab)}
           >
             {label}
           </button>
         ))}
       </div>
+
+      {(liveNowItems.length > 0 ||
+        upcomingLiveItems.length > 0) && (
+        <div className="live-section-label">
+          <span>
+            {liveNowItems.length > 0
+              ? "🔴"
+              : "📡"}
+          </span>
+          <strong>
+            {liveNowItems.length > 0
+              ? "البث المباشر الآن"
+              : "اللقاء القادم"}
+          </strong>
+        </div>
+      )}
 
       {liveNowItems.length > 0 && (
         <div className="live-box">
@@ -860,7 +921,14 @@ export function AcademyTraineeClient({
         </div>
       )}
 
-      {courses.length > 0 && (
+      <div
+        ref={contentTopRef}
+        className="academy-content-top"
+      />
+
+      {(tab === "all" ||
+        tab === "courses") &&
+      courses.length > 0 && (
         <div className="course-grid">
           {courses.map((course) => (
             <article className="card" key={course.id}>
@@ -887,7 +955,12 @@ export function AcademyTraineeClient({
       )}
 
       {filteredTopics.length === 0 ? (
-        <div className="empty">لا يوجد محتوى منشور في هذا القسم حاليًا.</div>
+        tab === "courses" &&
+        courses.length > 0 ? null : (
+          <div className="empty">
+            لا يوجد محتوى منشور في هذا القسم حاليًا.
+          </div>
+        )
       ) : (
         <div className="topic-grid">
           {filteredTopics.map((topic) => {
