@@ -1010,6 +1010,8 @@ export default async function DashboardPage() {
           overflow: hidden;
           display: flex !important;
           flex-direction: column !important;
+          position: relative !important;
+          padding-bottom: 12px !important;
         }
 
         .dashboard-grid
@@ -1017,12 +1019,15 @@ export default async function DashboardPage() {
           display: inline-flex !important;
           width: 112px !important;
           height: 82px !important;
-          margin-top: auto !important;
-          margin-right: auto !important;
-          margin-left: 0 !important;
-          align-self: flex-start !important;
+          position: absolute !important;
+          left: 14px !important;
+          bottom: 14px !important;
+          margin: 0 !important;
+          z-index: 4 !important;
           border-radius: 10px !important;
           overflow: hidden !important;
+          box-shadow: 0 8px 20px rgba(0,0,0,.30);
+          background: #090a0d;
         }
 
         .dashboard-grid
@@ -1070,6 +1075,16 @@ export default async function DashboardPage() {
         .dashboard-grid
         .member-live-kind {
           margin-top: 7px !important;
+          max-width: calc(100% - 128px) !important;
+          margin-left: 128px !important;
+          box-sizing: border-box !important;
+        }
+
+        .dashboard-grid
+        .member-live-code {
+          max-width: calc(100% - 128px) !important;
+          margin-left: 128px !important;
+          box-sizing: border-box !important;
         }
 
         .bottom-dashboard-grid {
@@ -1251,6 +1266,24 @@ export default async function DashboardPage() {
           .dashboard-grid > .member-live-card {
             height: auto;
             min-height: 210px !important;
+          }
+
+          .dashboard-grid
+          .member-live-image-button {
+            position: static !important;
+            width: 112px !important;
+            height: 82px !important;
+            margin-top: 10px !important;
+            margin-right: auto !important;
+            margin-left: 0 !important;
+          }
+
+          .dashboard-grid
+          .member-live-kind,
+          .dashboard-grid
+          .member-live-code {
+            max-width: 100% !important;
+            margin-left: 0 !important;
           }
         }
       `}</style>
