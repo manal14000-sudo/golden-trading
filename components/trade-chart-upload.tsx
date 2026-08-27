@@ -149,17 +149,14 @@ async function addLogoToImage(file: File) {
 
     context.save();
 
-    context.globalAlpha = 0.46;
-    context.shadowColor =
-      "rgba(0,0,0,.35)";
-    context.shadowBlur =
-      Math.max(
-        10,
-        Math.round(
-          Math.min(width, height) *
-            0.012
-        )
-      );
+    /*
+      شعار الموقع الحالي يحتوي خلفية سوداء.
+      وضع "screen" يجعل الأسود غير ظاهر على الصورة
+      ويُبقي الأجزاء الذهبية من الشعار بدون مربع خلفه.
+    */
+    context.globalCompositeOperation =
+      "screen";
+    context.globalAlpha = 0.58;
 
     context.drawImage(
       logoImage,
