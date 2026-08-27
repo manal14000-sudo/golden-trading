@@ -403,6 +403,12 @@ export function AcademyAdminManager({
   const [partContentType, setPartContentType] =
     useState("video");
 
+  const [repeatLiveItemId, setRepeatLiveItemId] =
+    useState<string | null>(null);
+
+  const [repeatScheduledAt, setRepeatScheduledAt] =
+    useState("");
+
   const courseMap = useMemo(() => {
     return new Map(
       initialCourses.map((course) => [
@@ -1260,6 +1266,154 @@ export function AcademyAdminManager({
     }
   }
 
+  async function repeatEndedLiveSession(
+    item: ContentItem
+  ) {
+    if (isSaving) return;
+
+    if (!repeatScheduledAt) {
+      notify(
+        "error",
+        "حددي التاريخ والوقت الجديد للقاء."
+      );
+      return;
+    }
+
+    const scheduledAt =
+      toIsoFromLocalInput(
+        repeatScheduledAt
+      );
+
+    if (!scheduledAt) {
+      notify(
+        "error",
+        "موعد اللقاء الجديد غير صالح."
+      );
+      return;
+    }
+
+    const originalTopic =
+      topicMap.get(item.topic_id);
+
+    const title =
+      originalTopic?.title ||
+      item.title ||
+      "لقاء مباشر";
+
+    const description =
+      item.description ||
+      originalTopic?.description ||
+      null;
+
+    setIsSaving(true);
+
+    let createdTopicId: string | null =
+      null;
+
+    try {
+      const {
+        data: newTopic,
+        error: topicError,
+      } = await supabase
+        .from("academy_topics")
+        .insert({
+          course_id: null,
+          section_id: null,
+          title,
+          description,
+          cover_image_url: null,
+          category: "live_session",
+          difficulty:
+            originalTopic?.difficulty ||
+            "beginner",
+          estimated_minutes:
+            originalTopic?.estimated_minutes ||
+            null,
+          access_type: "open",
+          status: "published",
+          sort_order:
+            originalTopic?.sort_order || 0,
+          published_at:
+            new Date().toISOString(),
+        })
+        .select("id")
+        .single();
+
+      if (topicError || !newTopic) {
+        throw new Error(
+          topicError?.message ||
+            "تعذر إنشاء نسخة اللقاء."
+        );
+      }
+
+      createdTopicId = newTopic.id;
+
+      const { error: itemError } =
+        await supabase
+          .from("academy_content_items")
+          .insert({
+            topic_id: newTopic.id,
+            title: item.title || title,
+            description,
+            content_type:
+              item.content_type,
+            external_url:
+              item.external_url,
+            storage_path: null,
+            file_name: null,
+            mime_type: null,
+            file_size: null,
+            thumbnail_url:
+              item.thumbnail_url || null,
+            duration_minutes:
+              item.duration_minutes || null,
+            scheduled_at: scheduledAt,
+            meeting_code:
+              item.meeting_code,
+            live_kind:
+              item.live_kind || "other",
+            live_state: "scheduled",
+            live_started_at: null,
+            live_ended_at: null,
+            sort_order:
+              item.sort_order || 0,
+            status: "published",
+          });
+
+      if (itemError) {
+        throw new Error(
+          itemError.message
+        );
+      }
+
+      notify(
+        "success",
+        "♻️ تم إنشاء لقاء جديد بنفس البيانات والموعد الجديد."
+      );
+
+      setRepeatLiveItemId(null);
+      setRepeatScheduledAt("");
+      router.refresh();
+      setTab("live");
+    } catch (error) {
+      if (createdTopicId) {
+        await supabase
+          .from("academy_topics")
+          .delete()
+          .eq("id", createdTopicId);
+      }
+
+      notify(
+        "error",
+        error instanceof Error
+          ? `تعذر تكرار اللقاء: ${error.message}`
+          : "تعذر تكرار اللقاء."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   async function updateTopicStatus(
     topicId: string,
     status: string
@@ -1996,6 +2150,43 @@ export function AcademyAdminManager({
           line-height: 1.7;
         }
 
+        .academy-repeat-panel {
+          width: 100%;
+          margin-top: 12px;
+          padding: 12px;
+          border-radius: 11px;
+          border: 1px solid rgba(244,211,94,.28);
+          background: rgba(216,170,25,.045);
+        }
+
+        .academy-repeat-panel strong {
+          display: block;
+          margin-bottom: 9px;
+          color: #f4d35e;
+          font-size: 13px;
+        }
+
+        .academy-repeat-grid {
+          display: grid;
+          grid-template-columns:
+            minmax(0,1fr) auto;
+          gap: 8px;
+          align-items: end;
+        }
+
+        .academy-repeat-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 7px;
+          margin-top: 9px;
+        }
+
+        @media (max-width: 720px) {
+          .academy-repeat-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+
         .academy-empty {
           padding: 24px;
           text-align: center;
@@ -2648,6 +2839,22 @@ export function AcademyAdminManager({
                           </button>
                         ) : null}
 
+                        {state === "ended" ? (
+                          <button
+                            type="button"
+                            className="academy-secondary"
+                            disabled={isSaving}
+                            onClick={() => {
+                              setRepeatLiveItemId(
+                                item.id
+                              );
+                              setRepeatScheduledAt("");
+                            }}
+                          >
+                            ♻️ تكرار اللقاء
+                          </button>
+                        ) : null}
+
                         {item.external_url ? (
                           <a
                             className="academy-secondary"
@@ -2665,6 +2872,72 @@ export function AcademyAdminManager({
                           </a>
                         ) : null}
                       </div>
+
+                      {state === "ended" &&
+                      repeatLiveItemId === item.id ? (
+                        <div className="academy-repeat-panel">
+                          <strong>
+                            ♻️ تكرار نفس اللقاء بموعد جديد
+                          </strong>
+
+                          <div className="academy-repeat-grid">
+                            <label className="academy-field">
+                              <span>
+                                التاريخ والوقت الجديد *
+                              </span>
+                              <input
+                                className="academy-input"
+                                type="datetime-local"
+                                value={repeatScheduledAt}
+                                onChange={(event) =>
+                                  setRepeatScheduledAt(
+                                    event.target.value
+                                  )
+                                }
+                              />
+                            </label>
+
+                            <button
+                              type="button"
+                              className="academy-primary"
+                              disabled={
+                                isSaving ||
+                                !repeatScheduledAt
+                              }
+                              onClick={() =>
+                                repeatEndedLiveSession(
+                                  item
+                                )
+                              }
+                            >
+                              {isSaving
+                                ? "جاري إنشاء اللقاء..."
+                                : "📅 إنشاء الموعد الجديد"}
+                            </button>
+                          </div>
+
+                          <div className="academy-repeat-actions">
+                            <button
+                              type="button"
+                              className="academy-secondary"
+                              disabled={isSaving}
+                              onClick={() => {
+                                setRepeatLiveItemId(null);
+                                setRepeatScheduledAt("");
+                              }}
+                            >
+                              إلغاء
+                            </button>
+                          </div>
+
+                          <p className="academy-live-link-note">
+                            سيُنسخ نفس الاسم والوصف
+                            والرابط والكود ونوع اللقاء.
+                            اللقاء القديم سيبقى محفوظًا
+                            كمنتهي.
+                          </p>
+                        </div>
+                      ) : null}
 
                       <p className="academy-live-link-note">
                         {state === "scheduled"
