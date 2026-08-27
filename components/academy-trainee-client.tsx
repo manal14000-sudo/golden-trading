@@ -1292,10 +1292,28 @@ export function AcademyTraineeClient({
                 const primaryItem =
                   topicItems[0] || null;
 
+                const isPrimaryCompleted =
+                  primaryItem
+                    ? progressMap.get(
+                        primaryItem.id
+                      )?.progress_status ===
+                      "completed"
+                    : false;
+
                 return (
                   <div
                     key={topic.id}
                     className="course-material-card"
+                    style={
+                      isPrimaryCompleted
+                        ? {
+                            borderColor:
+                              "rgba(80,210,115,.42)",
+                            background:
+                              "rgba(60,180,90,.075)",
+                          }
+                        : undefined
+                    }
                   >
                     {topic.cover_url ? (
                       <img
@@ -1341,33 +1359,65 @@ export function AcademyTraineeClient({
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      className="course-material-open"
-                      disabled={!primaryItem}
-                      onClick={() => {
-                        if (topicItems.length > 1) {
-                          setSelectedTopicId(
-                            topic.id
-                          );
-                          return;
-                        }
-
-                        if (primaryItem) {
-                          void openItem(primaryItem);
-                        }
+                    <div
+                      style={{
+                        display: "grid",
+                        gap: 7,
                       }}
                     >
-                      {topic.category ===
-                      "training_bag"
-                        ? "📄 فتح الحقيبة"
-                        : topic.category ===
-                            "visual_summary"
-                          ? "🖼️ فتح الصورة"
-                          : topicItems.length > 1
-                            ? "عرض المحتوى"
-                            : "فتح"}
-                    </button>
+                      <button
+                        type="button"
+                        className="course-material-open"
+                        disabled={!primaryItem}
+                        onClick={() => {
+                          if (topicItems.length > 1) {
+                            setSelectedTopicId(
+                              topic.id
+                            );
+                            return;
+                          }
+
+                          if (primaryItem) {
+                            void openItem(
+                              primaryItem
+                            );
+                          }
+                        }}
+                      >
+                        {topic.category ===
+                        "training_bag"
+                          ? "📄 فتح الحقيبة"
+                          : topic.category ===
+                              "visual_summary"
+                            ? "🖼️ فتح الصورة"
+                            : topicItems.length > 1
+                              ? "عرض المحتوى"
+                              : "فتح"}
+                      </button>
+
+                      {primaryItem &&
+                      topicItems.length === 1 ? (
+                        <button
+                          type="button"
+                          className="complete-btn"
+                          disabled={
+                            busyItemId ===
+                              primaryItem.id ||
+                            isPrimaryCompleted
+                          }
+                          onClick={() =>
+                            saveProgress(
+                              primaryItem,
+                              "completed"
+                            )
+                          }
+                        >
+                          {isPrimaryCompleted
+                            ? "✅ مكتمل"
+                            : "✓ تم الإكمال"}
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
                 );
               })}
