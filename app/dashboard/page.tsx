@@ -1,11 +1,10 @@
-import Link from "next/link";
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { DashboardAlert } from "@/components/dashboard-alert";
+import { DashboardLiveMeeting } from "@/components/dashboard-live-meeting";
 
-export default async function AdminPage() {
+export default async function DashboardPage() {
   const supabase = await createClient();
 
   const {
@@ -22,25 +21,49 @@ export default async function AdminPage() {
     error: profileError,
   } = await supabase
     .from("profiles")
-    .select("full_name, role")
+    .select("full_name, role, subscription_status, membership_status")
     .eq("id", user.id)
     .maybeSingle();
 
   if (profileError) {
     throw new Error(
-      "خطأ قراءة ملف الإدارة: " +
+      "خطأ قراءة ملف المستخدم: " +
         profileError.message
     );
   }
 
   if (!profile) {
     throw new Error(
-      "لم يتم العثور على ملف الإدارة."
+      "لم يتم العثور على ملف المستخدم."
     );
   }
 
-  if (profile.role !== "admin") {
-    redirect("/dashboard");
+  if (profile.role === "admin") {
+    redirect("/admin");
+  }
+
+  const membershipStatus =
+    profile.membership_status || "pending";
+
+  const subscriptionStatus =
+    profile.subscription_status || "inactive";
+
+  if (
+    membershipStatus !== "approved" ||
+    subscriptionStatus !== "active"
+  ) {
+    await supabase.auth.signOut();
+
+    const reason =
+      membershipStatus === "pending"
+        ? "pending"
+        : membershipStatus === "rejected"
+        ? "rejected"
+        : membershipStatus === "suspended"
+        ? "suspended"
+        : "inactive";
+
+    redirect(`/login?membership=${reason}`);
   }
 
   const [
@@ -51,6 +74,10 @@ export default async function AdminPage() {
     {
       data: trades,
       error: tradesError,
+    },
+    {
+      data: latestUpdatedTrades,
+      error: latestUpdatedTradeError,
     },
     {
       data: liveMeetingRows,
@@ -104,6 +131,32 @@ export default async function AdminPage() {
         stop_loss,
         status,
         notes,
+        created_at
+      `)
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(50),
+
+    supabase
+      .from("trades")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        asset_type,
+        trading_style,
+        option_type,
+        strike_price,
+        expiration_date,
+        entry_price,
+        entry_zone,
+        target_1,
+        target_2,
+        target_3,
+        stop_loss,
+        status,
+        notes,
         created_at,
         updated_at
       `)
@@ -114,7 +167,7 @@ export default async function AdminPage() {
       .order("created_at", {
         ascending: false,
       })
-      .limit(20),
+      .limit(1),
 
     supabase
       .from("academy_content_items")
@@ -146,6 +199,7 @@ export default async function AdminPage() {
         display_order,
         created_at
       `)
+      .eq("is_visible", true)
       .order("display_order", {
         ascending: true,
       })
@@ -165,9 +219,7 @@ export default async function AdminPage() {
 
     supabase
       .from("app_settings")
-      .select(
-        "setting_key, setting_value"
-      )
+      .select("setting_key, setting_value")
       .in("setting_key", [
         "market_direction",
         "market_momentum_type",
@@ -188,6 +240,13 @@ export default async function AdminPage() {
     throw new Error(
       "تعذر قراءة الصفقات: " +
         tradesError.message
+    );
+  }
+
+  if (latestUpdatedTradeError) {
+    console.error(
+      "تعذر قراءة آخر تحديث للصفقة:",
+      latestUpdatedTradeError.message
     );
   }
 
@@ -221,12 +280,12 @@ export default async function AdminPage() {
 
   const marketSettingsMap =
     new Map(
-      (
-        marketSettingsRows || []
-      ).map((item) => [
-        item.setting_key,
-        item.setting_value,
-      ])
+      (marketSettingsRows || []).map(
+        (item) => [
+          item.setting_key,
+          item.setting_value,
+        ]
+      )
     );
 
   const marketDirection =
@@ -297,20 +356,28 @@ export default async function AdminPage() {
     switch (status) {
       case "waiting":
         return "قائمة المراقبة";
+
       case "entered":
         return "تم الدخول";
+
       case "open":
         return "مفتوحة";
+
       case "target1":
         return "تحقق الهدف الأول";
+
       case "target2":
         return "تحقق الهدف الثاني";
+
       case "target3":
         return "تحقق الهدف الثالث";
+
       case "stopped":
         return "وقف خسارة";
+
       case "closed":
         return "مغلقة";
+
       default:
         return status || "-";
     }
@@ -344,30 +411,86 @@ export default async function AdminPage() {
     ).format(date);
   }
 
-  function statusClass(
+  function tradingStyleLabel(
+    style: string | null
+  ) {
+    switch (style) {
+      case "scalp":
+        return "مضاربة لحظية";
+
+      case "weekly":
+        return "مضاربة أسبوعية";
+
+      case "swing":
+        return "مضاربة شهرية";
+
+      case "investment":
+        return "استثمار";
+
+      default:
+        return style || "-";
+    }
+  }
+
+  function statusColors(
     status: string | null
   ) {
-    if (
-      status === "target1" ||
-      status === "target2" ||
-      status === "target3"
-    ) {
-      return "success";
-    }
+    switch (status) {
+      case "waiting":
+        return {
+          color: "#f1cf69",
+          background: "#2a2413",
+          border: "#59491f",
+        };
 
-    if (status === "stopped") {
-      return "danger";
-    }
+      case "entered":
+      case "open":
+        return {
+          color: "#ffd966",
+          background: "#302712",
+          border: "#725b1b",
+        };
 
-    if (
-      status === "entered" ||
-      status === "open"
-    ) {
-      return "active";
-    }
+      case "target1":
+      case "target2":
+      case "target3":
+        return {
+          color: "#72e7a0",
+          background: "#10291b",
+          border: "#235b3b",
+        };
 
-    return "neutral";
+      case "stopped":
+        return {
+          color: "#ff8a92",
+          background: "#321517",
+          border: "#6c2c31",
+        };
+
+      case "closed":
+        return {
+          color: "#c5c9d0",
+          background: "#1b1e23",
+          border: "#3a3f48",
+        };
+
+      default:
+        return {
+          color: "#d5d8de",
+          background: "#1b1e23",
+          border: "#3a3f48",
+        };
+    }
   }
+
+  const totalTrades =
+    trades?.length || 0;
+
+  const waitingTrades =
+    trades?.filter(
+      (trade) =>
+        trade.status === "waiting"
+    ).length || 0;
 
   const activeTrades =
     trades?.filter(
@@ -390,248 +513,99 @@ export default async function AdminPage() {
         trade.status === "stopped"
     ).length || 0;
 
+  const tableHeaderStyle = {
+    textAlign: "center" as const,
+    verticalAlign: "middle" as const,
+    padding: "13px 9px",
+    color: "#d7b34b",
+    background: "#17150f",
+    borderBottom: "1px solid #584719",
+    whiteSpace: "nowrap" as const,
+    fontSize: 13,
+    fontWeight: 700,
+  };
+
+  const tableCellStyle = {
+    textAlign: "center" as const,
+    verticalAlign: "middle" as const,
+    padding: "13px 9px",
+    color: "#e3e5e8",
+    borderBottom: "1px solid #292b30",
+    fontSize: 13,
+  };
+
+  const fieldLabelStyle = {
+    color: "#c9a94e",
+    fontSize: 12,
+    fontWeight: 700,
+  };
+
+  const fieldValueStyle = {
+    color: "#eceef1",
+    fontSize: 14,
+    fontWeight: 600,
+    marginTop: 3,
+  };
+
   const closedTrades =
-    successfulTrades +
-    stoppedTrades;
+    successfulTrades + stoppedTrades;
 
   const successRate =
     closedTrades > 0
       ? Math.round(
-          (successfulTrades /
-            closedTrades) *
-            100
+          (successfulTrades / closedTrades) * 100
         )
       : 0;
 
   const latestTrade =
-    trades && trades.length > 0
-      ? trades[0]
-      : null;
+    latestUpdatedTrades &&
+    latestUpdatedTrades.length > 0
+      ? latestUpdatedTrades[0]
+      : trades && trades.length > 0
+        ? trades[0]
+        : null;
+
+  const latestTradeUpdatedAt =
+    latestUpdatedTrades &&
+    latestUpdatedTrades.length > 0
+      ? latestUpdatedTrades[0].updated_at ||
+        latestUpdatedTrades[0].created_at
+      : latestTrade?.created_at || null;
 
   const latestTradeUpdatedLabel =
-    latestTrade
-      ? formatTradeUpdateDate(
-          latestTrade.updated_at ||
-            latestTrade.created_at
-        )
-      : "";
+    formatTradeUpdateDate(
+      latestTradeUpdatedAt
+    );
 
-  function liveKindLabel(
-    value: string | null | undefined
-  ) {
-    const map: Record<string, string> = {
-      trade_review: "مراجعة صفقات",
-      educational: "لقاء تعليمي",
-      course: "دورة",
-      workshop: "ورشة",
-      qa: "أسئلة وأجوبة",
-      other: "لقاء مباشر",
-    };
-
-    return map[value || ""] || "لقاء مباشر";
-  }
-
-  function formatLiveDate(
-    value: string | null | undefined
-  ) {
-    if (!value) {
-      return "لم يتم تحديد الموعد";
-    }
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return "لم يتم تحديد الموعد";
-    }
-
-    return new Intl.DateTimeFormat(
-      "ar-SA-u-ca-gregory",
-      {
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true,
-        timeZone: "Asia/Riyadh",
-      }
-    ).format(date);
-  }
-
-  const liveNowMeeting =
-    (liveMeetingRows || []).find(
-      (item) => item.live_state === "live"
-    ) || null;
-
-  const upcomingMeeting =
-    (liveMeetingRows || []).find((item) => {
-      const state =
-        item.live_state || "scheduled";
-
-      if (state !== "scheduled") {
-        return false;
-      }
-
-      if (!item.scheduled_at) {
-        return true;
-      }
-
-      return (
-        new Date(item.scheduled_at).getTime() >=
-        Date.now()
-      );
-    }) ||
-    (liveMeetingRows || []).find(
-      (item) =>
-        (item.live_state || "scheduled") ===
-        "scheduled"
-    ) ||
-    null;
-
-  const dashboardMeeting =
-    liveNowMeeting || upcomingMeeting;
-
-  const dashboardMeetingState =
-    dashboardMeeting?.live_state ||
-    "scheduled";
-
-  const dashboardMeetingDateLabel =
-    dashboardMeeting
-      ? formatLiveDate(
-          dashboardMeeting.scheduled_at
-        )
-      : "";
-
-  let dashboardMeetingImageUrl:
-    string | null = null;
-
-  if (dashboardMeeting?.live_image_path) {
-    const {
-      data: signedImageData,
-      error: signedImageError,
-    } = await supabase.storage
-      .from("academy-files")
-      .createSignedUrl(
-        dashboardMeeting.live_image_path,
-        60 * 60
-      );
-
-    if (!signedImageError) {
-      dashboardMeetingImageUrl =
-        signedImageData?.signedUrl || null;
-    }
-  }
-
-  async function updateDashboardLiveState(
-    formData: FormData
-  ) {
-    "use server";
-
-    const actionSupabase =
-      await createClient();
-
-    const {
-      data: { user: actionUser },
-      error: actionUserError,
-    } =
-      await actionSupabase.auth.getUser();
-
-    if (actionUserError || !actionUser) {
-      redirect("/login");
-    }
-
-    const {
-      data: actionProfile,
-      error: actionProfileError,
-    } = await actionSupabase
-      .from("profiles")
-      .select("role")
-      .eq("id", actionUser.id)
-      .maybeSingle();
-
-    if (
-      actionProfileError ||
-      !actionProfile ||
-      actionProfile.role !== "admin"
-    ) {
-      throw new Error(
-        "ليس لديك صلاحية إدارة اللقاءات."
-      );
-    }
-
-    const itemId = String(
-      formData.get("item_id") || ""
-    ).trim();
-
-    const nextState = String(
-      formData.get("next_state") || ""
-    ).trim();
-
-    if (
-      !itemId ||
-      !["live", "ended"].includes(nextState)
-    ) {
-      throw new Error(
-        "بيانات تحديث اللقاء غير مكتملة."
-      );
-    }
-
-    const nowIso =
-      new Date().toISOString();
-
-    const payload =
-      nextState === "live"
-        ? {
-            live_state: "live",
-            live_started_at: nowIso,
-            live_ended_at: null,
-            status: "published",
-          }
-        : {
-            live_state: "ended",
-            live_ended_at: nowIso,
-            status: "published",
-          };
-
-    const { error } =
-      await actionSupabase
-        .from("academy_content_items")
-        .update(payload)
-        .eq("id", itemId);
-
-    if (error) {
-      throw new Error(
-        "تعذر تحديث حالة اللقاء: " +
-          error.message
-      );
-    }
-
-    revalidatePath("/admin");
-    revalidatePath("/admin/academy");
-    revalidatePath("/dashboard");
-    revalidatePath("/dashboard/academy");
-  }
+  const firstName =
+    (
+      profile.full_name ||
+      user.email ||
+      "عضو"
+    )
+      .trim()
+      .split(" ")[0];
 
   const favoriteWatchlistIds =
     new Set(
       (favoriteRows || [])
         .filter(
           (item) =>
-            item.item_type ===
-            "watchlist"
+            item.item_type === "watchlist"
         )
-        .map((item) =>
-          String(item.item_id)
+        .map(
+          (item) =>
+            String(item.item_id)
         )
     );
 
   const favoritePreview =
     (watchlistItems || [])
-      .filter((item) =>
-        favoriteWatchlistIds.has(
-          String(item.id)
-        )
+      .filter(
+        (item) =>
+          favoriteWatchlistIds.has(
+            String(item.id)
+          )
       )
       .slice(0, 5);
 
@@ -643,1009 +617,554 @@ export default async function AdminPage() {
     trades
       ?.filter(
         (trade) =>
-          trade.status ===
-            "entered" ||
+          trade.status === "entered" ||
           trade.status === "open"
       )
       .slice(0, 4) || [];
 
-  const firstName =
-    (
-      profile.full_name ||
-      user.email ||
-      "المدربة"
+  const liveImagePaths = Array.from(
+    new Set(
+      (liveMeetingRows || [])
+        .map(
+          (item) => item.live_image_path
+        )
+        .filter(
+          (path): path is string =>
+            Boolean(path)
+        )
     )
-      .trim()
-      .split(" ")[0];
+  );
+
+  const liveImageUrlMap =
+    new Map<string, string>();
+
+  if (liveImagePaths.length > 0) {
+    const { data: signedLiveImages } =
+      await supabase.storage
+        .from("academy-files")
+        .createSignedUrls(
+          liveImagePaths,
+          60 * 60
+        );
+
+    (signedLiveImages || []).forEach(
+      (item, index) => {
+        if (
+          item?.signedUrl &&
+          liveImagePaths[index]
+        ) {
+          liveImageUrlMap.set(
+            liveImagePaths[index],
+            item.signedUrl
+          );
+        }
+      }
+    );
+  }
+
+  const liveMeetingsWithImages =
+    (liveMeetingRows || []).map(
+      (item) => ({
+        ...item,
+        live_image_url:
+          item.live_image_path
+            ? liveImageUrlMap.get(
+                item.live_image_path
+              ) || null
+            : null,
+      })
+    );
 
   return (
     <AppShell
       name={
         profile.full_name ||
         user.email ||
-        "الإدارة"
+        "عضو"
       }
-      role="admin"
+      role="trainee"
     >
-      <section className="admin-dashboard">
-        <style>{`
-          .admin-dashboard {
-            display: grid;
-            gap: 18px;
-            padding: 24px;
-            width: 100%;
-            box-sizing: border-box;
+      <style>{`
+        .home-dashboard {
+          display: grid;
+          gap: 14px;
+          padding: 18px;
+        }
+
+        .home-title-row {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 16px;
+          flex-wrap: wrap;
+        }
+
+        .home-title-row h1 {
+          margin: 0;
+          color: #f4d35e;
+          font-size: clamp(28px,3vw,38px);
+          font-weight: 1000;
+        }
+
+        .home-title-row p {
+          margin: 6px 0 0;
+          color: #9fa4ad;
+          font-size: 14px;
+        }
+
+        .member-active {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 7px 11px;
+          border-radius: 999px;
+          color: #9cf0bd;
+          background: rgba(16,41,27,.82);
+          border: 1px solid #235b3b;
+          font-size: 12px;
+          font-weight: 900;
+        }
+
+        .member-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #72e7a0;
+          box-shadow: 0 0 12px rgba(114,231,160,.55);
+        }
+
+        .academy-alert {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          min-height: 58px;
+          padding: 12px 16px;
+          border: 1px solid rgba(255,119,83,.38);
+          border-radius: 13px;
+          background:
+            linear-gradient(
+              90deg,
+              rgba(81,28,21,.70),
+              rgba(43,22,16,.72)
+            );
+          color: #f3ded5;
+        }
+
+        .academy-alert strong {
+          color: #ff8a7a;
+          font-weight: 1000;
+        }
+
+        .stats-grid {
+          display: grid;
+          grid-template-columns:
+            repeat(4,minmax(0,1fr));
+          gap: 10px;
+        }
+
+        .stat-card {
+          min-height: 104px;
+          padding: 13px 14px;
+          border-radius: 14px;
+          border: 1px solid #30333a;
+          background:
+            linear-gradient(
+              180deg,
+              rgba(22,24,29,.98),
+              rgba(15,17,21,.98)
+            );
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+        }
+
+        .stat-card span {
+          display: block;
+          color: #9fa5ae;
+          font-size: 12px;
+          margin-bottom: 10px;
+          font-weight: 800;
+        }
+
+        .stat-card strong {
+          display: block;
+          color: #f1cf69;
+          font-size: 26px;
+          line-height: 1.1;
+          font-weight: 1000;
+        }
+
+        .stat-card small {
+          display: block;
+          margin-top: 7px;
+          color: #7f858f;
+          font-size: 10px;
+        }
+
+        .stat-card.market strong,
+        .stat-card.green strong {
+          color: #69e58c;
+        }
+
+        .stat-card.market.negative strong {
+          color: #ff6f7b;
+        }
+
+        .stat-card.market.neutral strong {
+          color: #f4d35e;
+        }
+
+        .market-updated {
+          margin-top: 8px;
+          color: #8e949e;
+          font-size: 9px;
+          line-height: 1.5;
+        }
+
+        .market-strip {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
+          min-height: 48px;
+          padding: 9px 13px;
+          border-radius: 12px;
+          border: 1px solid rgba(244,211,94,.18);
+          background: rgba(216,170,25,.045);
+        }
+
+        .market-strip-main {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          flex-wrap: wrap;
+        }
+
+        .market-strip-label {
+          color: #9ea3ac;
+          font-size: 11px;
+          font-weight: 900;
+        }
+
+        .market-strip-value {
+          color: #69e58c;
+          font-size: 14px;
+          font-weight: 1000;
+        }
+
+        .market-strip-value.negative {
+          color: #ff6f7b;
+        }
+
+        .market-strip-value.neutral {
+          color: #f4d35e;
+        }
+
+        .market-strip-meta {
+          color: #b8bbc2;
+          font-size: 11px;
+          font-weight: 800;
+        }
+
+        .market-strip-time {
+          color: #858b95;
+          font-size: 10px;
+        }
+
+        .stat-card.red strong {
+          color: #ff6f7b;
+        }
+
+        .dashboard-grid {
+          display: grid;
+          grid-template-columns: repeat(4,minmax(0,1fr));
+          gap: 12px;
+          align-items: stretch;
+        }
+
+        .summary-card {
+          min-height: 235px;
+          padding: 15px;
+          border-radius: 15px;
+          border: 1px solid #30333a;
+          background:
+            linear-gradient(
+              180deg,
+              rgba(22,24,29,.98),
+              rgba(14,16,20,.98)
+            );
+        }
+
+        .summary-card.latest {
+          border-color: rgba(244,211,94,.52);
+        }
+
+        .summary-card-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 11px;
+        }
+
+        .summary-card-head h3 {
+          margin: 0;
+          color: #f4d35e;
+          font-size: 17px;
+          font-weight: 1000;
+        }
+
+        .view-all {
+          color: #d7b34b;
+          text-decoration: none;
+          font-size: 11px;
+          font-weight: 900;
+        }
+
+        .mini-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 11px 0;
+          border-bottom: 1px solid #272a30;
+        }
+
+        .mini-row:last-child {
+          border-bottom: 0;
+        }
+
+        .mini-symbol {
+          color: #f0f2f4;
+          font-weight: 1000;
+        }
+
+        .mini-value {
+          color: #d7d9de;
+          font-size: 12px;
+          text-align: left;
+        }
+
+        .empty-mini {
+          color: #8e949e;
+          font-size: 13px;
+          padding: 22px 0;
+          text-align: center;
+        }
+
+        .latest-symbol {
+          margin-top: 6px;
+          color: #6fe0a0;
+          font-size: 21px;
+          font-weight: 1000;
+        }
+
+        .latest-action {
+          margin-top: 12px;
+          color: #e6e8ec;
+          font-size: 15px;
+          font-weight: 900;
+        }
+
+        .latest-time {
+          margin-top: 10px;
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 7px 10px;
+          border-radius: 9px;
+          border: 1px solid rgba(255,255,255,.08);
+          background: rgba(255,255,255,.035);
+          color: #cfd3da;
+          font-size: 11px;
+          font-weight: 900;
+          line-height: 1.6;
+        }
+
+        .latest-note {
+          margin-top: 10px;
+          padding: 8px 10px;
+          border-radius: 9px;
+          background: rgba(216,170,25,.08);
+          color: #d8bd67;
+          border: 1px solid rgba(216,170,25,.14);
+          font-size: 11px;
+        }
+
+        .bottom-dashboard-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+
+        .open-trades-card,
+        .session-card {
+          padding: 15px;
+          border-radius: 15px;
+          border: 1px solid #30333a;
+          background:
+            linear-gradient(
+              180deg,
+              rgba(22,24,29,.98),
+              rgba(14,16,20,.98)
+            );
+        }
+
+        .open-trades-card {
+          overflow-x: auto;
+        }
+
+        .open-trades-table {
+          width: 100%;
+          min-width: 680px;
+          border-collapse: collapse;
+          margin-top: 8px;
+        }
+
+        .open-trades-table th {
+          color: #b8bbc2;
+          font-size: 11px;
+          padding: 10px 8px;
+          text-align: right;
+          border-bottom: 1px solid #2c2f35;
+        }
+
+        .open-trades-table td {
+          color: #e8eaed;
+          font-size: 12px;
+          padding: 11px 8px;
+          border-bottom: 1px solid #25282d;
+        }
+
+        .trade-call {
+          color: #69e58c;
+          font-weight: 1000;
+        }
+
+        .trade-put {
+          color: #ff7a86;
+          font-weight: 1000;
+        }
+
+        .session-card h3 {
+          margin: 0;
+          color: #f4d35e;
+          font-size: 16px;
+        }
+
+        .session-title {
+          margin-top: 2px;
+          color: #ffffff;
+          font-size: 16px;
+          font-weight: 1000;
+          line-height: 1.6;
+        }
+
+        .session-date {
+          margin-top: 10px;
+          color: #f4d35e;
+          font-size: 14px;
+          font-weight: 1000;
+          line-height: 1.7;
+        }
+
+        .session-body {
+          margin-top: 10px;
+          color: #d8d9dd;
+          line-height: 1.7;
+          font-size: 13px;
+        }
+
+        .session-code {
+          margin-top: 10px;
+          padding: 8px 10px;
+          border-radius: 9px;
+          border: 1px solid rgba(255,255,255,.08);
+          background: rgba(255,255,255,.035);
+          color: #e7e9ed;
+          font-size: 11px;
+          font-weight: 900;
+          line-height: 1.6;
+        }
+
+        .session-link {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 40px;
+          margin-top: 13px;
+          padding: 8px 12px;
+          border-radius: 9px;
+          border: 1px solid rgba(244,211,94,.42);
+          background: rgba(216,170,25,.09);
+          color: #f4d35e;
+          text-decoration: none;
+          font-size: 12px;
+          font-weight: 1000;
+          transition:
+            transform .12s ease,
+            background .18s ease,
+            border-color .18s ease;
+        }
+
+        .session-link:hover {
+          transform: translateY(-1px);
+          background: rgba(216,170,25,.16);
+          border-color: rgba(244,211,94,.75);
+        }
+
+        .session-tag {
+          display: inline-flex;
+          margin-top: 15px;
+          padding: 6px 10px;
+          border-radius: 999px;
+          color: #f4d35e;
+          background: rgba(216,170,25,.08);
+          border: 1px solid rgba(216,170,25,.24);
+          font-size: 11px;
+          font-weight: 900;
+        }
+
+        @media (max-width:1180px) {
+          .stats-grid {
+            grid-template-columns: repeat(4,minmax(0,1fr));
           }
 
-          .admin-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            gap: 16px;
-            flex-wrap: wrap;
+          .dashboard-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+          }
+        }
+
+        @media (max-width:760px) {
+          .home-dashboard {
+            padding: 12px;
           }
 
-          .admin-header h1 {
-            margin: 0;
-            color: #f4d35e;
-            font-size:
-              clamp(30px, 3vw, 40px);
-            font-weight: 1000;
+          .stats-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
           }
 
-          .admin-header p {
-            margin: 7px 0 0;
-            color: #b9bdc5;
-            font-size: 15px;
-            line-height: 1.8;
+          .dashboard-grid {
+            grid-template-columns: 1fr;
           }
 
-          .admin-welcome {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 13px;
-            border-radius: 999px;
-            color: #a9f3c4;
-            background:
-              linear-gradient(
-                180deg,
-                #14311f,
-                #10271a
-              );
-            border:
-              1px solid #2a6943;
-            font-size: 13px;
-            font-weight: 1000;
-          }
-
-          .admin-welcome-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #72e7a0;
-            box-shadow:
-              0 0 12px
-              rgba(114,231,160,.55);
-          }
-
-          .admin-stats {
-            display: grid;
-            grid-template-columns:
-              repeat(
-                4,
-                minmax(0, 1fr)
-              );
-            gap: 10px;
-          }
-
-          .admin-stat {
-            min-height: 104px;
-            padding: 14px 15px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            box-sizing: border-box;
-            border-radius: 16px;
-            border:
-              1px solid
-              rgba(216,170,25,.20);
-            background:
-              radial-gradient(
-                circle at 85% 10%,
-                rgba(216,170,25,.075),
-                transparent 36%
-              ),
-              linear-gradient(
-                180deg,
-                #17191f,
-                #101217
-              );
-            box-shadow:
-              0 10px 25px
-              rgba(0,0,0,.16);
-          }
-
-          .admin-stat span {
-            display: block;
-            width: 100%;
-            text-align: center;
-            color: #c5c9d0;
-            font-size: 12px;
-            font-weight: 900;
-            margin-bottom: 8px;
-          }
-
-          .admin-stat strong {
-            display: block;
-            width: 100%;
-            text-align: center;
-            color: #f4d35e;
-            font-size: 27px;
-            line-height: 1.05;
-            font-weight: 1000;
-          }
-
-          .admin-stat small {
-            display: block;
-            width: 100%;
-            text-align: center;
-            margin-top: 6px;
-            color: #aeb3bc;
-            font-size: 10px;
-            font-weight: 800;
-          }
-
-          .admin-stat.green strong {
-            color: #69e58c;
-          }
-
-          .admin-stat.red strong,
-          .admin-stat.market-negative strong {
-            color: #ff6f7b;
-          }
-
-          .admin-stat.market-neutral strong {
-            color: #f4d35e;
-          }
-
-          .admin-market-updated {
-            margin-top: 7px;
-            color: #a7acb5;
-            font-size: 10px;
-            line-height: 1.5;
-          }
-
-          .admin-market-strip {
-            display: grid;
-            grid-template-columns:
-              auto minmax(0,1fr) auto;
-            align-items: center;
-            gap: 12px;
-            min-height: 58px;
-            padding: 10px 14px;
-            border-radius: 13px;
-            border:
-              1px solid rgba(216,170,25,.22);
-            background:
-              linear-gradient(
-                90deg,
-                rgba(216,170,25,.055),
-                rgba(255,255,255,.018)
-              );
-          }
-
-          .admin-market-strip-title {
-            color: #d7b34b;
-            font-size: 12px;
-            font-weight: 1000;
-            white-space: nowrap;
-          }
-
-          .admin-market-strip-main {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            min-width: 0;
-          }
-
-          .admin-market-direction {
-            font-size: 18px;
-            font-weight: 1000;
-            color: #69e58c;
-          }
-
-          .admin-market-direction.negative {
-            color: #ff6f7b;
-          }
-
-          .admin-market-direction.neutral {
-            color: #f4d35e;
-          }
-
-          .admin-market-momentum {
-            color: #d8dbe0;
-            font-size: 12px;
-            font-weight: 900;
-          }
-
-          .admin-market-time {
-            color: #9ea4ae;
-            font-size: 10px;
-            font-weight: 800;
-            text-align: left;
-            line-height: 1.5;
-          }
-
-          .admin-quick-actions {
-            display: grid;
-            grid-template-columns:
-              repeat(
-                3,
-                minmax(0, 1fr)
-              );
-            gap: 10px;
-          }
-
-          .admin-quick-link {
-            min-height: 54px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 9px 12px;
-            box-sizing: border-box;
-            border-radius: 12px;
-            border:
-              1px solid
-              rgba(216,170,25,.28);
-            background:
-              rgba(216,170,25,.06);
-            color: #f4d35e;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: 1000;
-            transition:
-              transform .14s ease,
-              background .18s ease,
-              border-color .18s ease;
-          }
-
-          .admin-quick-link:hover {
-            transform:
-              translateY(-1px);
-            background:
-              rgba(216,170,25,.12);
-            border-color:
-              rgba(244,211,94,.65);
-          }
-
-          .admin-summary-grid {
-            display: grid;
-            grid-template-columns:
-              repeat(
-                4,
-                minmax(0, 1fr)
-              );
-            gap: 12px;
-            align-items: stretch;
-          }
-
-          .admin-summary-card,
-          .admin-open-card {
-            border-radius: 17px;
-            border:
-              1px solid
-              rgba(216,170,25,.20);
-            background:
-              radial-gradient(
-                circle at 88% 8%,
-                rgba(216,170,25,.055),
-                transparent 32%
-              ),
-              linear-gradient(
-                180deg,
-                #17191f,
-                #0e1014
-              );
-            box-shadow:
-              0 12px 30px
-              rgba(0,0,0,.18);
-          }
-
-          .admin-summary-card {
+          .summary-card {
             min-height: 0;
-            height: 250px;
-            padding: 15px;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
           }
+        }
+      `}</style>
 
-          .admin-summary-card.latest {
-            border-color:
-              rgba(244,211,94,.55);
-          }
-
-          .admin-summary-head {
-            display: flex;
-            justify-content:
-              space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 9px;
-            padding-bottom: 8px;
-            border-bottom:
-              1px solid
-              rgba(255,255,255,.055);
-          }
-
-          .admin-summary-head h3 {
-            margin: 0;
-            color: #f4d35e;
-            font-size: 19px;
-            font-weight: 1000;
-          }
-
-          .admin-view-all {
-            color: #f4d35e;
-            text-decoration: none;
-            font-size: 12px;
-            font-weight: 1000;
-            padding: 5px 8px;
-            border-radius: 8px;
-          }
-
-          .admin-view-all:hover {
-            background:
-              rgba(216,170,25,.09);
-          }
-
-          .admin-mini-row {
-            display: flex;
-            align-items: center;
-            justify-content:
-              space-between;
-            gap: 10px;
-            padding: 9px 2px;
-            border-bottom:
-              1px solid #272a30;
-          }
-
-          .admin-mini-row:last-child {
-            border-bottom: 0;
-          }
-
-          .admin-mini-symbol {
-            color: #ffffff;
-            font-size: 16px;
-            font-weight: 1000;
-            letter-spacing: .2px;
-          }
-
-          .admin-mini-value {
-            color: #eef0f3;
-            font-size: 13px;
-            font-weight: 900;
-            text-align: left;
-            line-height: 1.5;
-          }
-
-          .admin-empty {
-            color: #b2b6be;
-            font-size: 13px;
-            padding: 20px 0;
-            text-align: center;
-          }
-
-          .admin-latest-symbol {
-            color: #69e58c;
-            font-size: 22px;
-            font-weight: 1000;
-            margin-top: 4px;
-          }
-
-          .admin-latest-status {
-            margin-top: 7px;
-            color: #ffffff;
-            font-size: 14px;
-            font-weight: 1000;
-          }
-
-          .admin-latest-time {
-            margin-top: 7px;
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            padding: 7px 10px;
-            border-radius: 9px;
-            border: 1px solid rgba(255,255,255,.08);
-            background: rgba(255,255,255,.035);
-            color: #d8dbe0;
-            font-size: 12px;
-            font-weight: 900;
-            line-height: 1.6;
-          }
-
-          .admin-latest-note {
-            margin-top: 8px;
-            padding: 8px 10px;
-            border-radius: 10px;
-            background:
-              rgba(216,170,25,.08);
-            color: #eed98a;
-            border:
-              1px solid
-              rgba(216,170,25,.20);
-            font-size: 13px;
-            font-weight: 800;
-            line-height: 1.7;
-          }
-
-          .admin-open-card {
-            padding: 18px;
-          }
-
-          .admin-open-table-wrap {
-            overflow-x: auto;
-          }
-
-          .admin-open-table {
-            width: 100%;
-            min-width: 650px;
-            border-collapse: collapse;
-            margin-top: 5px;
-          }
-
-          .admin-open-table th,
-          .admin-open-table td {
-            padding: 12px 10px;
-            text-align: right;
-            border-bottom:
-              1px solid #292c31;
-            font-size: 13px;
-          }
-
-          .admin-open-table th {
-            color: #171208;
-            font-weight: 1000;
-            font-size: 14px;
-            background:
-              linear-gradient(
-                180deg,
-                #f4d35e,
-                #c99f25
-              );
-            border-bottom:
-              1px solid #f4d35e;
-          }
-
-          .admin-open-table td {
-            color: #ffffff;
-            font-weight: 850;
-          }
-
-          .admin-open-table td strong {
-            color: #ffffff;
-            font-size: 14px;
-          }
-
-          .trade-call {
-            color: #69e58c !important;
-            font-weight: 1000 !important;
-          }
-
-          .trade-put {
-            color: #ff6f7b !important;
-            font-weight: 1000 !important;
-          }
-
-          .admin-alert-banner {
-            display: grid;
-            grid-template-columns: auto minmax(0, 1fr) auto;
-            align-items: center;
-            gap: 12px;
-            min-height: 58px;
-            padding: 11px 14px;
-            box-sizing: border-box;
-            border-radius: 13px;
-            border: 1px solid rgba(255, 92, 92, .48);
-            background:
-              linear-gradient(
-                90deg,
-                rgba(78, 24, 24, .90),
-                rgba(46, 19, 19, .88)
-              );
-            box-shadow:
-              0 10px 24px rgba(0,0,0,.16),
-              inset 0 0 20px rgba(255,75,75,.025);
-          }
-
-          .admin-alert-title {
-            color: #ff777f;
-            font-size: 15px;
-            font-weight: 1000;
-            white-space: nowrap;
-          }
-
-          .admin-alert-message {
-            color: #f3e5e5;
-            font-size: 13px;
-            font-weight: 850;
-            line-height: 1.7;
-          }
-
-          .admin-alert-link {
-            color: #f4d35e;
-            text-decoration: none;
-            font-size: 12px;
-            font-weight: 1000;
-            white-space: nowrap;
-            padding: 7px 10px;
-            border-radius: 8px;
-            border: 1px solid rgba(244,211,94,.28);
-            background: rgba(216,170,25,.055);
-          }
-
-          .admin-alert-link:hover {
-            background: rgba(216,170,25,.12);
-            border-color: rgba(244,211,94,.58);
-          }
-
-          .admin-summary-card.zoom {
-            border-color: rgba(216,170,25,.34);
-          }
-
-          .admin-summary-card.zoom.is-live {
-            border-color: rgba(255,92,102,.68);
-            background:
-              radial-gradient(
-                circle at 88% 8%,
-                rgba(180,35,45,.18),
-                transparent 35%
-              ),
-              linear-gradient(
-                180deg,
-                #1b1518,
-                #100f13
-              );
-            box-shadow:
-              0 12px 30px rgba(0,0,0,.18),
-              0 0 28px rgba(180,35,45,.12);
-          }
-
-          .admin-live-compact-row {
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            min-width: 0;
-          }
-
-          .admin-live-compact-main {
-            min-width: 0;
-            flex: 1;
-          }
-
-          .admin-live-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            margin-top: 12px;
-            padding: 6px 10px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 1000;
-          }
-
-          .admin-live-status.scheduled {
-            color: #f4d35e;
-            border: 1px solid rgba(244,211,94,.32);
-            background: rgba(216,170,25,.07);
-          }
-
-          .admin-live-status.live {
-            color: #fff;
-            border: 1px solid rgba(255,110,120,.7);
-            background: #a92f38;
-            box-shadow:
-              0 0 0 0 rgba(255,78,89,.42);
-            animation:
-              adminLivePulse 1.45s ease-out infinite;
-          }
-
-          @keyframes adminLivePulse {
-            0% {
-              box-shadow:
-                0 0 0 0 rgba(255,78,89,.42);
-            }
-            70% {
-              box-shadow:
-                0 0 0 9px rgba(255,78,89,0);
-            }
-            100% {
-              box-shadow:
-                0 0 0 0 rgba(255,78,89,0);
-            }
-          }
-
-          .admin-live-action {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 34px;
-            padding: 6px 10px;
-            border-radius: 9px;
-            cursor: pointer;
-            font-size: 12px;
-            font-weight: 1000;
-            transition:
-              transform .12s ease,
-              filter .18s ease;
-          }
-
-          .admin-live-action:hover {
-            transform: translateY(-1px);
-            filter: brightness(1.12);
-          }
-
-          .admin-live-action.start {
-            border: 1px solid #ff737b;
-            background: #a92f38;
-            color: #fff;
-          }
-
-          .admin-live-action.end {
-            border: 1px solid rgba(255,110,120,.48);
-            background: rgba(130,25,32,.24);
-            color: #ff9da4;
-          }
-
-          .admin-live-image-link {
-            display: inline-flex;
-            width: 78px;
-            height: 58px;
-            margin-top: 8px;
-            border-radius: 9px;
-            overflow: hidden;
-            border:
-              1px solid rgba(244,211,94,.30);
-            background: #090a0d;
-            cursor: zoom-in;
-            flex: 0 0 auto;
-          }
-
-          .admin-live-image {
-            display: block;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition:
-              transform .18s ease,
-              filter .18s ease;
-          }
-
-          .admin-live-image-link:hover
-          .admin-live-image {
-            transform: scale(1.04);
-            filter: brightness(1.10);
-          }
-
-          .admin-live-image-hint {
-            display: none;
-          }
-
-          .admin-zoom-title {
-            margin-top: 2px;
-            color: #ffffff;
-            font-size: 15px;
-            line-height: 1.45;
-            font-weight: 1000;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-          }
-
-          .admin-zoom-date {
-            color: #f4d35e;
-            font-size: 14px;
-            line-height: 1.5;
-            font-weight: 1000;
-            margin-top: 7px;
-          }
-
-          .admin-zoom-note {
-            margin-top: 7px;
-            color: #d9dce2;
-            font-size: 11px;
-            line-height: 1.55;
-            font-weight: 800;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-          }
-
-          .admin-zoom-code {
-            margin-top: 7px;
-            padding: 6px 8px;
-            border-radius: 9px;
-            border: 1px solid rgba(255,255,255,.08);
-            background: rgba(255,255,255,.035);
-            color: #e5e7eb;
-            font-size: 12px;
-            font-weight: 900;
-            line-height: 1.6;
-          }
-
-          .admin-zoom-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 8px;
-          }
-
-          .admin-zoom-link {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 34px;
-            padding: 6px 10px;
-            border-radius: 9px;
-            border: 1px solid rgba(244,211,94,.42);
-            background: rgba(216,170,25,.09);
-            color: #f4d35e;
-            text-decoration: none;
-            font-size: 12px;
-            font-weight: 1000;
-            transition:
-              transform .12s ease,
-              background .18s ease,
-              border-color .18s ease;
-          }
-
-          .admin-zoom-link:hover {
-            transform: translateY(-1px);
-            background: rgba(216,170,25,.16);
-            border-color: rgba(244,211,94,.75);
-          }
-
-          .admin-zoom-badge {
-            display: inline-flex;
-            margin-top: 7px;
-            padding: 6px 9px;
-            border-radius: 999px;
-            color: #a9f3c4;
-            border: 1px solid #2a6943;
-            background: #10271a;
-            font-size: 11px;
-            font-weight: 1000;
-          }
-
-          .admin-mobile-trades {
-            display: none;
-          }
-
-          .admin-mobile-trade {
-            padding: 14px 0;
-            border-bottom:
-              1px solid #292c31;
-          }
-
-          .admin-mobile-trade:last-child {
-            border-bottom: 0;
-          }
-
-          .admin-mobile-trade-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 11px;
-          }
-
-          .admin-mobile-trade-symbol {
-            color: #ffffff;
-            font-size: 16px;
-            font-weight: 1000;
-          }
-
-          .admin-status-badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 5px 9px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 1000;
-            border:
-              1px solid #3a3f47;
-            color: #dfe3e9;
-            background: #171a20;
-          }
-
-          .admin-status-badge.success {
-            color: #84e9a8;
-            border-color: #2d6943;
-            background: #12351f;
-          }
-
-          .admin-status-badge.danger {
-            color: #ff9ca3;
-            border-color: #6a3438;
-            background: #351619;
-          }
-
-          .admin-status-badge.active {
-            color: #ffe07a;
-            border-color: #77611d;
-            background: #34290d;
-          }
-
-          .admin-mobile-trade-grid {
-            display: grid;
-            grid-template-columns:
-              repeat(
-                2,
-                minmax(0, 1fr)
-              );
-            gap: 9px;
-          }
-
-          .admin-mobile-field {
-            padding: 9px 10px;
-            border-radius: 9px;
-            background: #0c0e12;
-            border:
-              1px solid #292d34;
-          }
-
-          .admin-mobile-field span {
-            display: block;
-            color: #9da3ad;
-            font-size: 10px;
-            margin-bottom: 4px;
-          }
-
-          .admin-mobile-field strong {
-            color: #ffffff;
-            font-size: 13px;
-            line-height: 1.5;
-          }
-
-          @media (max-width: 1280px) {
-            .admin-summary-grid {
-              grid-template-columns:
-                repeat(
-                  2,
-                  minmax(0,1fr)
-                );
-            }
-          }
-
-          @media (max-width: 1200px) {
-            .admin-stats {
-              grid-template-columns:
-                repeat(
-                  4,
-                  minmax(0, 1fr)
-                );
-            }
-
-          }
-
-          @media (max-width: 980px) {
-            .admin-summary-grid {
-              grid-template-columns:
-                repeat(
-                  2,
-                  minmax(0,1fr)
-                );
-            }
-
-            .admin-quick-actions {
-              grid-template-columns: 1fr;
-            }
-          }
-
-          @media (max-width: 860px) {
-            .admin-stats {
-              grid-template-columns:
-                repeat(
-                  2,
-                  minmax(0,1fr)
-                );
-            }
-
-            .admin-market-strip {
-              grid-template-columns: 1fr;
-              align-items: start;
-            }
-
-            .admin-market-time {
-              text-align: right;
-            }
-          }
-
-          @media (max-width: 700px) {
-            .admin-summary-grid {
-              grid-template-columns: 1fr;
-            }
-
-            .admin-summary-card {
-              height: auto;
-              min-height: 210px;
-            }
-
-            .admin-alert-banner {
-              grid-template-columns: 1fr;
-              align-items: start;
-            }
-
-            .admin-alert-link {
-              width: fit-content;
-            }
-
-            .admin-dashboard {
-              padding: 14px;
-              gap: 14px;
-            }
-
-            .admin-stats {
-              grid-template-columns:
-                repeat(
-                  2,
-                  minmax(0,1fr)
-                );
-            }
-
-            .admin-stat {
-              min-height: 102px;
-              padding: 14px;
-            }
-
-            .admin-stat strong {
-              font-size: 24px;
-            }
-
-            .admin-open-table-wrap {
-              display: none;
-            }
-
-            .admin-mobile-trades {
-              display: block;
-            }
-          }
-
-          @media (max-width: 440px) {
-            .admin-stats {
-              grid-template-columns:
-                repeat(
-                  2,
-                  minmax(0,1fr)
-                );
-            }
-
-            .admin-mobile-trade-grid {
-              grid-template-columns: 1fr;
-            }
-          }
-        `}</style>
-
-        <div className="admin-header">
+      <section className="page home-dashboard">
+        <div className="home-title-row">
           <div>
             <h1>الرئيسية</h1>
-
-            <p>
-              ملخص سريع لأهم ما يحدث
-              في منصة التداول الذهبي.
-            </p>
+            <p>ملخص بسيط لأهم ما يهمك اليوم.</p>
           </div>
 
-          <span className="admin-welcome">
-            <span className="admin-welcome-dot" />
-            مرحبًا {firstName} • مدربة
+          <span className="member-active">
+            <span className="member-dot" />
+            مرحبًا {firstName} • عضو نشط
           </span>
         </div>
 
@@ -1653,19 +1172,19 @@ export default async function AdminPage() {
           initialAlerts={
             latestPlatformAlerts || []
           }
-          href="/admin/manage-alerts"
+          href="/dashboard/alerts"
           hrefLabel="عرض التنبيهات"
         />
 
-        {marketDirectionVisible ? (
-          <div className="admin-market-strip">
-            <div className="admin-market-strip-title">
-              اتجاه السوق
-            </div>
+        {marketDirectionVisible && (
+          <div className="market-strip">
+            <div className="market-strip-main">
+              <span className="market-strip-label">
+                اتجاه السوق
+              </span>
 
-            <div className="admin-market-strip-main">
-              <span
-                className={`admin-market-direction ${
+              <strong
+                className={`market-strip-value ${
                   marketDirection === "negative"
                     ? "negative"
                     : marketDirection === "neutral"
@@ -1674,619 +1193,247 @@ export default async function AdminPage() {
                 }`}
               >
                 {marketDirectionLabel}
-              </span>
+              </strong>
 
-              <span className="admin-market-momentum">
-                {marketMomentumTypeLabel}{" "}
+              <span className="market-strip-meta">
+                {marketMomentumTypeLabel} •{" "}
                 {marketMomentumStrengthLabel}
               </span>
             </div>
 
-            <div className="admin-market-time">
+            <span className="market-strip-time">
               آخر تحديث:{" "}
               {marketDirectionUpdatedLabel}
-            </div>
+            </span>
           </div>
-        ) : null}
+        )}
 
-        <div className="admin-stats">
-          <div className="admin-stat green">
+        <div className="stats-grid">
+          <div className="stat-card green">
             <span>صفقات رابحة</span>
             <strong>{successfulTrades}</strong>
-            <small>نتائج محققة</small>
+            <small>مغلقة</small>
           </div>
 
-          <div className="admin-stat red">
+          <div className="stat-card red">
             <span>صفقات خاسرة</span>
             <strong>{stoppedTrades}</strong>
-            <small>مغلقة بوقف خسارة</small>
+            <small>مغلقة</small>
           </div>
 
-          <div className="admin-stat">
+          <div className="stat-card">
             <span>صفقات قائمة</span>
             <strong>{activeTrades}</strong>
             <small>لا تزال مفتوحة</small>
           </div>
 
-          <div className="admin-stat">
+          <div className="stat-card">
             <span>نسبة النجاح</span>
             <strong>{successRate}%</strong>
             <small>للصفقات المغلقة</small>
           </div>
         </div>
 
-        <div className="admin-quick-actions">
-          <Link
-            href="/admin/manage-trades"
-            className="admin-quick-link"
-          >
-            🚀 إدارة الصفقات
-          </Link>
-
-          <Link
-            href="/admin/manage-alerts"
-            className="admin-quick-link"
-          >
-            🔔 إرسال التنبيهات
-          </Link>
-
-          <Link
-            href="/admin/tradingview-tools"
-            className="admin-quick-link"
-          >
-            🧩 TradingView
-          </Link>
-        </div>
-
-        <div className="admin-summary-grid">
-          <div className="admin-summary-card">
-            <div className="admin-summary-head">
-              <h3>
-                ⭐ المفضلة
-              </h3>
-
-              <Link
-                className="admin-view-all"
-                href="/admin/favorites"
+        <div className="dashboard-grid">
+          <div className="summary-card">
+            <div className="summary-card-head">
+              <h3>⭐ المفضلة</h3>
+              <a
+                className="view-all"
+                href="/dashboard/favorites"
               >
                 عرض الكل
-              </Link>
+              </a>
             </div>
 
-            {favoritePreview.length ===
-            0 ? (
-              <div className="admin-empty">
-                لا توجد عناصر مفضلة
-                حاليًا.
+            {favoritePreview.length === 0 ? (
+              <div className="empty-mini">
+                لا توجد عناصر مفضلة حاليًا.
               </div>
             ) : (
-              favoritePreview.map(
-                (item) => (
-                  <div
-                    className="admin-mini-row"
-                    key={item.id}
-                  >
-                    <span className="admin-mini-symbol">
-                      {item.symbol}
-                    </span>
+              favoritePreview.map((item) => (
+                <div
+                  className="mini-row"
+                  key={item.id}
+                >
+                  <span className="mini-symbol">
+                    {item.symbol}
+                  </span>
 
-                    <span
-                      className={`admin-mini-value ${
-                        item.option_bias === "call"
-                          ? "trade-call"
-                          : item.option_bias === "put"
-                            ? "trade-put"
-                            : ""
-                      }`}
-                    >
-                      {item.option_bias ===
-                      "call"
-                        ? "CALL"
-                        : item.option_bias ===
-                            "put"
-                          ? "PUT"
-                          : "👀 مراقبة"}
-                    </span>
-                  </div>
-                )
-              )
+                  <span className="mini-value">
+                    {item.option_bias === "call"
+                      ? "CALL"
+                      : item.option_bias === "put"
+                        ? "PUT"
+                        : item.watch_status === "near_support"
+                          ? "قرب الدعم"
+                          : item.watch_status === "near_resistance"
+                            ? "قرب المقاومة"
+                            : "تحت المراقبة"}
+                  </span>
+                </div>
+              ))
             )}
           </div>
 
-          <div className="admin-summary-card">
-            <div className="admin-summary-head">
-              <h3>
-                👀 قائمة المراقبة
-              </h3>
-
-              <Link
-                className="admin-view-all"
-                href="/admin/manage-watchlist"
+          <div className="summary-card">
+            <div className="summary-card-head">
+              <h3>👀 قائمة المراقبة</h3>
+              <a
+                className="view-all"
+                href="/dashboard#watchlist"
               >
                 عرض الكل
-              </Link>
+              </a>
             </div>
 
-            {watchPreview.length ===
-            0 ? (
-              <div className="admin-empty">
-                لا توجد شركات تحت
-                المراقبة حاليًا.
+            {watchPreview.length === 0 ? (
+              <div className="empty-mini">
+                لا توجد شركات تحت المراقبة حاليًا.
               </div>
             ) : (
-              watchPreview.map(
-                (item) => (
-                  <div
-                    className="admin-mini-row"
-                    key={item.id}
-                  >
-                    <span className="admin-mini-symbol">
-                      {item.symbol}
-                    </span>
+              watchPreview.map((item) => (
+                <div
+                  className="mini-row"
+                  key={item.id}
+                >
+                  <span className="mini-symbol">
+                    {item.symbol}
+                  </span>
 
-                    <span className="admin-mini-value">
-                      👀{" "}
-                      {item.important_level ||
-                        item.note ||
-                        "تحت المراقبة"}
-                    </span>
-                  </div>
-                )
-              )
+                  <span className="mini-value">
+                    👀{" "}
+                    {item.important_level ||
+                      item.note ||
+                      "تحت المراقبة"}
+                  </span>
+                </div>
+              ))
             )}
           </div>
 
-          <div className="admin-summary-card latest">
-            <div className="admin-summary-head">
-              <h3>
-                🕘 آخر تحديث
-              </h3>
+          <div className="summary-card latest">
+            <div className="summary-card-head">
+              <h3>🕘 آخر تحديث</h3>
             </div>
 
             {latestTrade ? (
               <>
-                <div
-                  className={`admin-latest-symbol ${
-                    latestTrade.option_type === "call"
-                      ? "trade-call"
-                      : latestTrade.option_type === "put"
-                        ? "trade-put"
-                        : ""
-                  }`}
-                >
-                  {
-                    latestTrade.symbol
-                  }
-
+                <div className="latest-symbol">
+                  {latestTrade.symbol}
                   {latestTrade.option_type
                     ? ` — ${latestTrade.option_type.toUpperCase()}`
                     : ""}
                 </div>
 
-                <div className="admin-latest-status">
+                <div className="latest-action">
                   {statusLabel(
                     latestTrade.status
                   )}
                 </div>
 
-                <div className="admin-latest-time">
+                <div className="latest-time">
                   <span aria-hidden="true">🗓️</span>
                   <span>
                     {latestTradeUpdatedLabel}
                   </span>
                 </div>
 
-                <div className="admin-latest-note">
+                <div className="latest-note">
                   {latestTrade.notes ||
                     "تم تحديث بيانات الصفقة مؤخرًا."}
                 </div>
               </>
             ) : (
-              <div className="admin-empty">
+              <div className="empty-mini">
                 لا توجد تحديثات حاليًا.
               </div>
             )}
           </div>
 
-          <div
-            id="academy"
-            className={`admin-summary-card zoom ${
-              dashboardMeetingState === "live"
-                ? "is-live"
-                : ""
-            }`}
-          >
-            <div className="admin-summary-head">
-              <h3>
-                📡 اللقاءات المباشرة
-              </h3>
-
-              <Link
-                className="admin-view-all"
-                href="/admin/academy"
-              >
-                إدارة
-              </Link>
-            </div>
-
-            {dashboardMeeting ? (
-              <>
-                <div className="admin-zoom-title">
-                  {dashboardMeeting.title ||
-                    "لقاء مباشر"}
-                </div>
-
-                <span
-                  className={`admin-live-status ${
-                    dashboardMeetingState ===
-                    "live"
-                      ? "live"
-                      : "scheduled"
-                  }`}
-                >
-                  {dashboardMeetingState ===
-                  "live"
-                    ? "🔴 مباشر الآن"
-                    : "📅 لقاء قادم"}
-                </span>
-
-                <div className="admin-zoom-date">
-                  {dashboardMeetingDateLabel}
-                </div>
-
-                <div className="admin-live-compact-row">
-                  <div className="admin-live-compact-main">
-                    <div className="admin-zoom-note">
-                      {dashboardMeeting.description ||
-                        liveKindLabel(
-                          dashboardMeeting.live_kind
-                        )}
-                    </div>
-
-                    <div className="admin-zoom-code">
-                      🏷️ نوع اللقاء:{" "}
-                      {liveKindLabel(
-                        dashboardMeeting.live_kind
-                      )}
-                    </div>
-                  </div>
-
-                  {dashboardMeetingImageUrl ? (
-                    <a
-                      className="admin-live-image-link"
-                      href={dashboardMeetingImageUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      title="اضغطي لعرض الصورة بحجم كبير"
-                    >
-                      <img
-                        className="admin-live-image"
-                        src={dashboardMeetingImageUrl}
-                        alt={`أهداف ${dashboardMeeting.title || "اللقاء"}`}
-                      />
-                    </a>
-                  ) : null}
-                </div>
-
-                {dashboardMeeting.meeting_code ? (
-                  <div className="admin-zoom-code">
-                    🔐 كود / كلمة المرور:{" "}
-                    {
-                      dashboardMeeting.meeting_code
-                    }
-                  </div>
-                ) : null}
-
-                <div className="admin-zoom-actions">
-                  {dashboardMeetingState ===
-                  "scheduled" ? (
-                    <form
-                      action={
-                        updateDashboardLiveState
-                      }
-                    >
-                      <input
-                        type="hidden"
-                        name="item_id"
-                        value={
-                          dashboardMeeting.id
-                        }
-                      />
-                      <input
-                        type="hidden"
-                        name="next_state"
-                        value="live"
-                      />
-                      <button
-                        type="submit"
-                        className="admin-live-action start"
-                      >
-                        🔴 تفعيل اللقاء الآن
-                      </button>
-                    </form>
-                  ) : null}
-
-                  {dashboardMeetingState ===
-                  "live" ? (
-                    <form
-                      action={
-                        updateDashboardLiveState
-                      }
-                    >
-                      <input
-                        type="hidden"
-                        name="item_id"
-                        value={
-                          dashboardMeeting.id
-                        }
-                      />
-                      <input
-                        type="hidden"
-                        name="next_state"
-                        value="ended"
-                      />
-                      <button
-                        type="submit"
-                        className="admin-live-action end"
-                      >
-                        ⛔ إنهاء اللقاء
-                      </button>
-                    </form>
-                  ) : null}
-
-                  {dashboardMeeting.external_url ? (
-                    <a
-                      className="admin-zoom-link"
-                      href={
-                        dashboardMeeting.external_url
-                      }
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      🔗 فتح رابط اللقاء
-                    </a>
-                  ) : null}
-
-                  <Link
-                    className="admin-zoom-link"
-                    href="/admin/academy"
-                  >
-                    🎓 إدارة الأكاديمية
-                  </Link>
-                </div>
-
-                <span className="admin-zoom-badge">
-                  ✅ مرتبطة بالأكاديمية
-                </span>
-              </>
-            ) : (
-              <>
-                <div className="admin-zoom-date">
-                  لا يوجد لقاء قادم حاليًا
-                </div>
-
-                <div className="admin-zoom-note">
-                  عند جدولة لقاء من الأكاديمية
-                  سيظهر هنا تلقائيًا، ويمكنك
-                  تفعيله مباشرة من الرئيسية.
-                </div>
-
-                <Link
-                  className="admin-zoom-link"
-                  href="/admin/academy"
-                >
-                  📅 جدولة لقاء
-                </Link>
-              </>
-            )}
-          </div>
+          <DashboardLiveMeeting
+            initialItems={liveMeetingsWithImages}
+          />
         </div>
 
-        <div className="admin-open-card">
-          <div className="admin-summary-head">
-            <h3>
-              🚀 الصفقات المفتوحة
-            </h3>
-
-            <Link
-              className="admin-view-all"
-              href="/admin/manage-trades"
-            >
-              عرض الكل
-            </Link>
-          </div>
-
-          {openPreview.length === 0 ? (
-            <div className="admin-empty">
-              لا توجد صفقات مفتوحة
-              حاليًا.
+        <div className="bottom-dashboard-grid">
+          <div className="open-trades-card">
+            <div className="summary-card-head">
+              <h3>الصفقات المفتوحة</h3>
+              <a
+                className="view-all"
+                href="/dashboard#trades"
+              >
+                عرض الكل
+              </a>
             </div>
-          ) : (
-            <>
-              <div className="admin-open-table-wrap">
-                <table className="admin-open-table">
-                  <thead>
-                    <tr>
-                      <th>
-                        الشركة / النوع
-                      </th>
 
-                      <th>
-                        الدخول
-                      </th>
-
-                      <th>
-                        الوقف
-                      </th>
-
-                      <th>
-                        الأهداف
-                      </th>
-
-                      <th>
-                        الحالة
-                      </th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {openPreview.map(
-                      (trade) => (
-                        <tr key={trade.id}>
-                          <td>
-                            <strong
-                              className={
-                                trade.option_type === "call"
-                                  ? "trade-call"
-                                  : trade.option_type === "put"
-                                    ? "trade-put"
-                                    : ""
-                              }
-                            >
-                              {
-                                trade.symbol
-                              }
-
-                              {trade.option_type
-                                ? ` - ${trade.option_type.toUpperCase()}`
-                                : ""}
-                            </strong>
-                          </td>
-
-                          <td>
-                            {trade.entry_price ??
-                              "—"}
-                          </td>
-
-                          <td>
-                            {trade.stop_loss ??
-                              "—"}
-                          </td>
-
-                          <td>
-                            {[
-                              trade.target_1,
-                              trade.target_2,
-                              trade.target_3,
-                            ]
-                              .filter(
-                                (value) =>
-                                  value !==
-                                    null &&
-                                  value !==
-                                    undefined
-                              )
-                              .join(" | ") ||
-                              "—"}
-                          </td>
-
-                          <td>
-                            {statusLabel(
-                              trade.status
-                            )}
-                          </td>
-                        </tr>
-                      )
-                    )}
-                  </tbody>
-                </table>
+            {openPreview.length === 0 ? (
+              <div className="empty-mini">
+                لا توجد صفقات مفتوحة حاليًا.
               </div>
+            ) : (
+              <table className="open-trades-table">
+                <thead>
+                  <tr>
+                    <th>الشركة / النوع</th>
+                    <th>الدخول</th>
+                    <th>الوقف</th>
+                    <th>الأهداف</th>
+                    <th>الحالة</th>
+                  </tr>
+                </thead>
 
-              <div className="admin-mobile-trades">
-                {openPreview.map(
-                  (trade) => (
-                    <div
-                      key={trade.id}
-                      className="admin-mobile-trade"
-                    >
-                      <div className="admin-mobile-trade-head">
-                        <div
-                          className={`admin-mobile-trade-symbol ${
-                            trade.option_type === "call"
-                              ? "trade-call"
-                              : trade.option_type === "put"
-                                ? "trade-put"
-                                : ""
-                          }`}
+                <tbody>
+                  {openPreview.map((trade) => (
+                    <tr key={trade.id}>
+                      <td>
+                        <span
+                          className={
+                            trade.option_type === "put"
+                              ? "trade-put"
+                              : "trade-call"
+                          }
                         >
                           {trade.symbol}
                           {trade.option_type
                             ? ` - ${trade.option_type.toUpperCase()}`
                             : ""}
-                        </div>
-
-                        <span
-                          className={`admin-status-badge ${statusClass(
-                            trade.status
-                          )}`}
-                        >
-                          {statusLabel(
-                            trade.status
-                          )}
                         </span>
-                      </div>
+                      </td>
 
-                      <div className="admin-mobile-trade-grid">
-                        <div className="admin-mobile-field">
-                          <span>
-                            الدخول
-                          </span>
-                          <strong>
-                            {trade.entry_price ??
-                              "—"}
-                          </strong>
-                        </div>
+                      <td>
+                        {trade.entry_price ?? "—"}
+                      </td>
 
-                        <div className="admin-mobile-field">
-                          <span>
-                            الوقف
-                          </span>
-                          <strong>
-                            {trade.stop_loss ??
-                              "—"}
-                          </strong>
-                        </div>
+                      <td>
+                        {trade.stop_loss ?? "—"}
+                      </td>
 
-                        <div className="admin-mobile-field">
-                          <span>
-                            الأهداف
-                          </span>
-                          <strong>
-                            {[
-                              trade.target_1,
-                              trade.target_2,
-                              trade.target_3,
-                            ]
-                              .filter(
-                                (value) =>
-                                  value !==
-                                    null &&
-                                  value !==
-                                    undefined
-                              )
-                              .join(" | ") ||
-                              "—"}
-                          </strong>
-                        </div>
+                      <td>
+                        {[
+                          trade.target_1,
+                          trade.target_2,
+                          trade.target_3,
+                        ]
+                          .filter(
+                            (value) =>
+                              value !== null &&
+                              value !== undefined
+                          )
+                          .join(" | ") || "—"}
+                      </td>
 
-                        <div className="admin-mobile-field">
-                          <span>
-                            النوع
-                          </span>
-                          <strong>
-                            {trade.asset_type ===
-                            "option"
-                              ? "أوبشن"
-                              : "سهم"}
-                          </strong>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                )}
-              </div>
-            </>
-          )}
+                      <td>
+                        {statusLabel(trade.status)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
         </div>
       </section>
     </AppShell>
