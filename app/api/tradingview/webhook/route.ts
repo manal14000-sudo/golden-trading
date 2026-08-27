@@ -191,9 +191,9 @@ async function sendTelegram(params: {
 }
 
 async function updateTradeFromAlert(params: {
-  supabase: ReturnType<
-    typeof createClient
-  >;
+  // هذا الـ webhook يستخدم Service Role client بدون Database generic
+  // لذلك نترك نوع العميل هنا مرنًا لتفادي استنتاج Supabase للجداول كـ never أثناء Build.
+  supabase: any;
   tradeId: string | null;
   symbol: string;
   alertType: string;
