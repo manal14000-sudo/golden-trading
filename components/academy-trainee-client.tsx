@@ -389,7 +389,11 @@ export function AcademyTraineeClient({
         .lesson-open{border:1px solid rgba(244,211,94,.35);background:#211c10;color:#f4d35e}
         .complete-btn{border:1px solid rgba(80,210,115,.3);background:rgba(60,180,90,.1);color:#7fe3a0}
         .empty{padding:26px;text-align:center;color:#9ca1aa;border:1px dashed #40434a;border-radius:13px}
-        .live-goals-image-button{display:block;width:100%;margin-top:11px;padding:0;border:0;background:transparent;cursor:zoom-in;border-radius:12px;overflow:hidden}
+        .live-goals-text{margin-top:11px;padding:11px 12px;border-radius:11px;border:1px solid rgba(244,211,94,.18);background:rgba(216,170,25,.055)}
+        .live-goals-text strong{display:block;margin-bottom:6px;color:#f4d35e;font-size:12px;font-weight:1000}
+        .live-goals-text p{margin:0;color:#e4e6ea;font-size:13px;line-height:1.85;white-space:pre-line}
+        .live-goals-image-title{margin-top:12px;color:#d8bd67;font-size:12px;font-weight:1000}
+        .live-goals-image-button{display:block;width:100%;margin-top:7px;padding:0;border:0;background:transparent;cursor:zoom-in;border-radius:12px;overflow:hidden}
         .live-goals-image{display:block;width:100%;max-height:230px;object-fit:cover;border-radius:12px;border:1px solid rgba(244,211,94,.25);transition:transform .18s ease,filter .18s ease}
         .live-goals-image-button:hover .live-goals-image{transform:scale(1.01);filter:brightness(1.06)}
         .image-modal{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.88);backdrop-filter:blur(5px)}
@@ -455,9 +459,13 @@ export function AcademyTraineeClient({
                     </div>
 
                     {item.live_image_url ? (
-                      <button
-                        type="button"
-                        className="live-goals-image-button"
+                      <>
+                        <div className="live-goals-image-title">
+                          🖼️ صورة أهداف اللقاء / البرنامج
+                        </div>
+                        <button
+                          type="button"
+                          className="live-goals-image-button"
                         onClick={() =>
                           setExpandedImageUrl(
                             item.live_image_url
@@ -472,6 +480,7 @@ export function AcademyTraineeClient({
                           alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
                         />
                       </button>
+                      </>
                     ) : null}
 
 
@@ -555,9 +564,13 @@ export function AcademyTraineeClient({
                     </div>
 
                     {item.live_image_url ? (
-                      <button
-                        type="button"
-                        className="live-goals-image-button"
+                      <>
+                        <div className="live-goals-image-title">
+                          🖼️ صورة أهداف اللقاء / البرنامج
+                        </div>
+                        <button
+                          type="button"
+                          className="live-goals-image-button"
                         onClick={() =>
                           setExpandedImageUrl(
                             item.live_image_url
@@ -572,6 +585,7 @@ export function AcademyTraineeClient({
                           alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
                         />
                       </button>
+                      </>
                     ) : null}
 
 
@@ -627,9 +641,13 @@ export function AcademyTraineeClient({
                     </div>
 
                     {item.live_image_url ? (
-                      <button
-                        type="button"
-                        className="live-goals-image-button"
+                      <>
+                        <div className="live-goals-image-title">
+                          🖼️ صورة أهداف اللقاء / البرنامج
+                        </div>
+                        <button
+                          type="button"
+                          className="live-goals-image-button"
                         onClick={() =>
                           setExpandedImageUrl(
                             item.live_image_url
@@ -644,6 +662,7 @@ export function AcademyTraineeClient({
                           alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
                         />
                       </button>
+                      </>
                     ) : null}
 
                   </div>
@@ -764,7 +783,10 @@ export function AcademyTraineeClient({
                   >
                     <div>
                       <strong>{contentIcon(item.content_type)} {item.title}</strong>
-                      <small>{item.description || actionLabel(item.content_type)}</small>
+                      <small style={{ whiteSpace: "pre-line" }}>
+                        {item.description ||
+                          actionLabel(item.content_type)}
+                      </small>
                     </div>
                     <div className="lesson-actions">
                       <button
