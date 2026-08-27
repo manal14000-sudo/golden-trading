@@ -1,4 +1,4 @@
-"use client";
+
 
 import { createBrowserClient } from "@supabase/ssr";
 import { useRouter } from "next/navigation";
@@ -6,17 +6,16 @@ import { useEffect, useRef } from "react";
 
 type Props = {
   tables?: string[];
-  fallbackMs?: number;
 };
 
+const DEFAULT_TABLES = [
+  "trades",
+  "watchlist_items",
+  "market_zones",
+];
+
 export function RealtimeAutoRefresh({
-  tables = [
-    "alerts",
-    "trades",
-    "watchlist_items",
-    "market_zones",
-  ],
-  fallbackMs = 30000,
+  tables = DEFAULT_TABLES,
 }: Props) {
   const router = useRouter();
 
@@ -24,6 +23,8 @@ export function RealtimeAutoRefresh({
     useRef<ReturnType<typeof setTimeout> | null>(
       null
     );
+
+  const lastRefreshRef = useRef(0);
 
   useEffect(() => {
     const supabase =
@@ -35,6 +36,22 @@ export function RealtimeAutoRefresh({
       );
 
     function scheduleRefresh() {
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState !== "visible"
+      ) {
+        return;
+      }
+
+      const now = Date.now();
+
+      if (
+        now - lastRefreshRef.current <
+        1200
+      ) {
+        return;
+      }
+
       if (refreshTimerRef.current) {
         clearTimeout(
           refreshTimerRef.current
@@ -43,8 +60,14 @@ export function RealtimeAutoRefresh({
 
       refreshTimerRef.current =
         setTimeout(() => {
+          lastRefreshRef.current =
+            Date.now();
+
           router.refresh();
-        }, 250);
+
+          refreshTimerRef.current =
+            null;
+        }, 500);
     }
 
     const channels = tables.map(
@@ -67,34 +90,6 @@ export function RealtimeAutoRefresh({
           .subscribe()
     );
 
-    const fallbackInterval =
-      window.setInterval(() => {
-        router.refresh();
-      }, fallbackMs);
-
-    const handleFocus = () => {
-      router.refresh();
-    };
-
-    const handleVisibility = () => {
-      if (
-        document.visibilityState ===
-        "visible"
-      ) {
-        router.refresh();
-      }
-    };
-
-    window.addEventListener(
-      "focus",
-      handleFocus
-    );
-
-    document.addEventListener(
-      "visibilitychange",
-      handleVisibility
-    );
-
     return () => {
       if (
         refreshTimerRef.current
@@ -103,20 +98,6 @@ export function RealtimeAutoRefresh({
           refreshTimerRef.current
         );
       }
-
-      window.clearInterval(
-        fallbackInterval
-      );
-
-      window.removeEventListener(
-        "focus",
-        handleFocus
-      );
-
-      document.removeEventListener(
-        "visibilitychange",
-        handleVisibility
-      );
 
       channels.forEach(
         (channel) => {
@@ -128,7 +109,6 @@ export function RealtimeAutoRefresh({
     };
   }, [
     router,
-    fallbackMs,
     tables.join("|"),
   ]);
 
