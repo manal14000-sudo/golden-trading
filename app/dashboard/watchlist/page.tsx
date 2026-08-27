@@ -18,6 +18,7 @@ type WatchlistItem = {
   note: string | null;
   display_order: number;
   created_at: string | null;
+  status_updated_at: string | null;
 };
 
 function statusLabel(
@@ -77,6 +78,31 @@ function statusClass(
   }
 }
 
+function formatStatusUpdatedAt(
+  value: string | null
+) {
+  if (!value) return "غير متوفر";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "غير متوفر";
+  }
+
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory",
+    {
+      timeZone: "Asia/Riyadh",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }
+  ).format(date);
+}
+
 export default async function TraineeWatchlistPage() {
   const supabase = await createClient();
 
@@ -121,7 +147,8 @@ export default async function TraineeWatchlistPage() {
       important_level,
       note,
       display_order,
-      created_at
+      created_at,
+      status_updated_at
     `)
     .eq("is_visible", true)
     .order("display_order", {
@@ -431,8 +458,21 @@ export default async function TraineeWatchlistPage() {
             margin-top: 14px;
             padding-top: 12px;
             border-top: 1px solid rgba(255,255,255,.055);
-            color: #8d929b;
+            color: #aeb3bc;
             font-size: 11px;
+            line-height: 1.8;
+          }
+
+          .trainee-watch-updated {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+          }
+
+          .trainee-watch-updated strong {
+            color: #f4d35e;
+            font-weight: 1000;
           }
 
           .trainee-watch-actions {
@@ -641,7 +681,15 @@ export default async function TraineeWatchlistPage() {
                 </div>
 
                 <div className="trainee-watch-footer">
-                  يتم تحديث الحالة من لوحة المدربة.
+                  <div className="trainee-watch-updated">
+                    <span aria-hidden="true">🕒</span>
+                    <span>
+                      <strong>آخر تحديث للحالة:</strong>{" "}
+                      {formatStatusUpdatedAt(
+                        item.status_updated_at
+                      )}
+                    </span>
+                  </div>
                 </div>
               </article>
             ))}
