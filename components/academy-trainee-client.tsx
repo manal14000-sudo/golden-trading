@@ -101,6 +101,14 @@ function categoryLabel(value: string) {
   return map[value] || value;
 }
 
+function courseTopicIcon(category: string) {
+  if (category === "training_bag") return "📚";
+  if (category === "visual_summary") return "🖼️";
+  if (category === "recording") return "🎥";
+  if (category === "course_lesson") return "🎓";
+  return "📘";
+}
+
 function contentIcon(value: string) {
   const map: Record<string, string> = {
     video: "🎥",
@@ -185,6 +193,7 @@ export function AcademyTraineeClient({
 
   const [tab, setTab] = useState<Tab>("all");
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [progressRows, setProgressRows] = useState(initialProgress);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [expandedImageUrl, setExpandedImageUrl] =
@@ -377,6 +386,20 @@ export function AcademyTraineeClient({
     );
   });
 
+  const selectedCourse = selectedCourseId
+    ? courses.find((course) => course.id === selectedCourseId) || null
+    : null;
+
+  const selectedCourseTopics = selectedCourseId
+    ? topics
+        .filter((topic) => topic.course_id === selectedCourseId)
+        .sort(
+          (a, b) =>
+            (a.sort_order || 0) -
+            (b.sort_order || 0)
+        )
+    : [];
+
   const selectedTopic = selectedTopicId
     ? topics.find((topic) => topic.id === selectedTopicId) || null
     : null;
@@ -498,6 +521,22 @@ export function AcademyTraineeClient({
         .live-dot{width:10px;height:10px;border-radius:999px;background:#ff4e59;box-shadow:0 0 0 0 rgba(255,78,89,.48);animation:livePulse 1.45s ease-out infinite}
         @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(255,78,89,.48)}70%{box-shadow:0 0 0 10px rgba(255,78,89,0)}100%{box-shadow:0 0 0 0 rgba(255,78,89,0)}}
         .live-grid,.course-grid,.topic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+        .course-card-actions{display:flex;gap:8px;margin-top:13px}
+        .course-open-btn{width:100%;min-height:42px;border-radius:10px;border:1px solid #f4d35e;background:linear-gradient(135deg,#b88a12,#f4d35e);color:#171208;font-weight:1000;cursor:pointer}
+        .course-open-btn:disabled{opacity:.48;cursor:not-allowed}
+        .course-panel{margin-top:18px;border:1px solid rgba(244,211,94,.28);border-radius:16px;padding:16px;background:#0d0f13;scroll-margin-top:96px}
+        .course-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+        .course-panel-head h2{margin:0;color:#f4d35e;font-size:21px}
+        .course-panel-head p{margin:6px 0 0;color:#aeb3bc;line-height:1.7}
+        .course-materials-list{display:grid;gap:10px}
+        .course-material-card{display:grid;grid-template-columns:68px minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px;border:1px solid #2b2e34;border-radius:12px;background:#121419}
+        .course-material-thumb{width:68px;height:58px;border-radius:9px;object-fit:cover;border:1px solid rgba(244,211,94,.18);background:#090a0d}
+        .course-material-icon{width:68px;height:58px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:28px;border:1px solid rgba(244,211,94,.15);background:rgba(216,170,25,.04)}
+        .course-material-info{min-width:0}
+        .course-material-info strong{display:block;color:#fff;font-size:14px}
+        .course-material-info p{margin:5px 0 0;color:#aeb3bc;font-size:12px;line-height:1.65;white-space:pre-line}
+        .course-material-open{min-height:38px;padding:8px 11px;border-radius:9px;border:1px solid rgba(244,211,94,.4);background:rgba(216,170,25,.08);color:#f4d35e;font-weight:1000;cursor:pointer;white-space:nowrap}
+        .course-material-open:disabled{opacity:.48;cursor:not-allowed}
         .live-card{border-color:rgba(255,95,105,.38)}
         .live-card.live-active{border-color:#ff5e68;box-shadow:0 0 26px rgba(180,35,45,.18)}
         .live-card.upcoming-card{border-color:rgba(244,211,94,.3)}
@@ -586,6 +625,9 @@ export function AcademyTraineeClient({
           .academy-page{padding:12px}
           .tabs{top:6px;margin-bottom:14px;padding:8px}
           .tab{min-height:40px;padding:7px 12px;font-size:12px}
+          .course-material-card{grid-template-columns:54px minmax(0,1fr)}
+          .course-material-thumb,.course-material-icon{width:54px;height:50px}
+          .course-material-open{grid-column:1 / -1;width:100%}
           .lesson{flex-direction:column;align-items:stretch}
           .lesson-actions{display:grid}
           .lesson-actions button{width:100%}
@@ -948,11 +990,148 @@ export function AcademyTraineeClient({
                     {course.has_access ? "🔓 متاحة" : "🔒 مقفلة"}
                   </span>
                 </div>
+
+                <div className="course-card-actions">
+                  <button
+                    type="button"
+                    className="course-open-btn"
+                    disabled={!course.has_access}
+                    onClick={() => {
+                      setSelectedCourseId(course.id);
+                      setSelectedTopicId(null);
+                    }}
+                  >
+                    {course.has_access
+                      ? "📂 فتح محتوى الدورة"
+                      : "🔒 الدورة مقفلة"}
+                  </button>
+                </div>
               </div>
             </article>
           ))}
         </div>
       )}
+
+      {selectedCourse &&
+      selectedCourse.has_access ? (
+        <div className="course-panel">
+          <div className="course-panel-head">
+            <div>
+              <h2>
+                🎓 {selectedCourse.title}
+              </h2>
+              <p>
+                {selectedCourse.description ||
+                  "محتوى الدورة التدريبية."}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              className="close-btn"
+              onClick={() =>
+                setSelectedCourseId(null)
+              }
+            >
+              ✕
+            </button>
+          </div>
+
+          {selectedCourseTopics.length === 0 ? (
+            <div className="empty">
+              لا يوجد محتوى منشور داخل هذه الدورة حتى الآن.
+            </div>
+          ) : (
+            <div className="course-materials-list">
+              {selectedCourseTopics.map((topic) => {
+                const topicItems =
+                  itemsByTopic.get(topic.id) || [];
+                const primaryItem =
+                  topicItems[0] || null;
+
+                return (
+                  <div
+                    key={topic.id}
+                    className="course-material-card"
+                  >
+                    {topic.cover_url ? (
+                      <img
+                        className="course-material-thumb"
+                        src={topic.cover_url}
+                        alt={topic.title}
+                      />
+                    ) : (
+                      <div className="course-material-icon">
+                        {courseTopicIcon(
+                          topic.category
+                        )}
+                      </div>
+                    )}
+
+                    <div className="course-material-info">
+                      <strong>
+                        {courseTopicIcon(
+                          topic.category
+                        )}{" "}
+                        {topic.title}
+                      </strong>
+
+                      <p>
+                        {topic.description ||
+                          categoryLabel(
+                            topic.category
+                          )}
+                      </p>
+
+                      <div className="chips">
+                        <span className="chip">
+                          {categoryLabel(
+                            topic.category
+                          )}
+                        </span>
+
+                        {topicItems.length > 1 ? (
+                          <span className="chip">
+                            {topicItems.length} عناصر
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="course-material-open"
+                      disabled={!primaryItem}
+                      onClick={() => {
+                        if (topicItems.length > 1) {
+                          setSelectedTopicId(
+                            topic.id
+                          );
+                          return;
+                        }
+
+                        if (primaryItem) {
+                          void openItem(primaryItem);
+                        }
+                      }}
+                    >
+                      {topic.category ===
+                      "training_bag"
+                        ? "📄 فتح الحقيبة"
+                        : topic.category ===
+                            "visual_summary"
+                          ? "🖼️ فتح الصورة"
+                          : topicItems.length > 1
+                            ? "عرض المحتوى"
+                            : "فتح"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : null}
 
       {filteredTopics.length === 0 ? (
         tab === "courses" &&
