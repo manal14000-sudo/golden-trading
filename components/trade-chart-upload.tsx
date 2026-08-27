@@ -423,6 +423,10 @@ export function TradeChartUpload({
       return;
     }
 
+    // نثبت الملف في متغير محلي بعد التحقق منه
+    // حتى يتعامل TypeScript معه كـ File داخل الدالة غير المتزامنة.
+    const fileForPreview = selectedFile;
+
     let cancelled = false;
     let generatedUrl:
       | string
@@ -443,7 +447,7 @@ export function TradeChartUpload({
       try {
         const nextFile =
           await prepareImage(
-            selectedFile,
+            fileForPreview,
             supportsLogoOverlay &&
               addSiteLogo,
             logoPosition
