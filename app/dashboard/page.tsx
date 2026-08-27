@@ -1017,11 +1017,11 @@ export default async function DashboardPage() {
         .dashboard-grid
         .member-live-image-button {
           display: inline-flex !important;
-          width: 112px !important;
-          height: 82px !important;
+          width: 130px !important;
+          height: 90px !important;
           position: absolute !important;
           left: 14px !important;
-          bottom: 14px !important;
+          bottom: 12px !important;
           margin: 0 !important;
           z-index: 4 !important;
           border-radius: 10px !important;
@@ -1032,9 +1032,9 @@ export default async function DashboardPage() {
 
         .dashboard-grid
         .member-live-image {
-          width: 112px !important;
-          height: 82px !important;
-          max-height: 82px !important;
+          width: 130px !important;
+          height: 90px !important;
+          max-height: 90px !important;
           object-fit: cover !important;
           border-radius: 10px !important;
         }
@@ -1075,15 +1075,31 @@ export default async function DashboardPage() {
         .dashboard-grid
         .member-live-kind {
           margin-top: 7px !important;
-          max-width: calc(100% - 128px) !important;
-          margin-left: 128px !important;
+          max-width: calc(100% - 146px) !important;
+          margin-left: 146px !important;
           box-sizing: border-box !important;
         }
 
         .dashboard-grid
         .member-live-code {
-          max-width: calc(100% - 128px) !important;
-          margin-left: 128px !important;
+          max-width: calc(100% - 146px) !important;
+          margin-left: 146px !important;
+          box-sizing: border-box !important;
+        }
+
+        .dashboard-grid
+        .member-live-join,
+        .dashboard-grid
+        .member-live-enter,
+        .dashboard-grid
+        .member-live-link {
+          width: auto !important;
+          min-width: 0 !important;
+          max-width: calc(100% - 146px) !important;
+          margin-left: 146px !important;
+          margin-right: 0 !important;
+          align-self: flex-end !important;
+          padding-inline: 14px !important;
           box-sizing: border-box !important;
         }
 
@@ -1271,8 +1287,8 @@ export default async function DashboardPage() {
           .dashboard-grid
           .member-live-image-button {
             position: static !important;
-            width: 112px !important;
-            height: 82px !important;
+            width: 130px !important;
+            height: 90px !important;
             margin-top: 10px !important;
             margin-right: auto !important;
             margin-left: 0 !important;
@@ -1284,6 +1300,17 @@ export default async function DashboardPage() {
           .member-live-code {
             max-width: 100% !important;
             margin-left: 0 !important;
+          }
+
+          .dashboard-grid
+          .member-live-join,
+          .dashboard-grid
+          .member-live-enter,
+          .dashboard-grid
+          .member-live-link {
+            max-width: 100% !important;
+            margin-left: 0 !important;
+            align-self: stretch !important;
           }
         }
       `}</style>
