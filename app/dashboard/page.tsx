@@ -1113,19 +1113,14 @@ export default async function AdminPage() {
             color: #171208;
             font-weight: 1000;
             font-size: 14px;
-            background: linear-gradient(180deg,#f4d35e,#c99f25);
-            border-bottom: 1px solid #f4d35e;
-            border-inline-end: 1px solid rgba(23,18,8,.18);
-            letter-spacing: .1px;
-          }
-
-          .admin-open-table th:first-child {
-            border-top-right-radius: 9px;
-          }
-
-          .admin-open-table th:last-child {
-            border-top-left-radius: 9px;
-            border-inline-end: 0;
+            background:
+              linear-gradient(
+                180deg,
+                #f4d35e,
+                #c99f25
+              );
+            border-bottom:
+              1px solid #f4d35e;
           }
 
           .admin-open-table td {
@@ -1334,8 +1329,8 @@ export default async function AdminPage() {
 
           .admin-live-image-link:hover
           .admin-live-image {
-            transform: scale(1.01);
-            filter: brightness(1.06);
+            transform: scale(1.04);
+            filter: brightness(1.10);
           }
 
           .admin-live-image-hint {
@@ -1427,63 +1422,6 @@ export default async function AdminPage() {
             background: #10271a;
             font-size: 11px;
             font-weight: 1000;
-          }
-
-          .admin-live-lightbox {
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            background: rgba(0,0,0,.90);
-            backdrop-filter: blur(6px);
-          }
-
-          .admin-live-lightbox:target {
-            display: flex;
-          }
-
-          .admin-live-lightbox-card {
-            position: relative;
-            width: min(1100px, 96vw);
-            max-height: 92vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-          }
-
-          .admin-live-lightbox-card img {
-            display: block;
-            max-width: 100%;
-            max-height: 88vh;
-            width: auto;
-            height: auto;
-            object-fit: contain;
-            border-radius: 14px;
-            border: 1px solid rgba(244,211,94,.34);
-            box-shadow: 0 20px 60px rgba(0,0,0,.55);
-            background: #090a0d;
-          }
-
-          .admin-live-lightbox-close {
-            position: absolute;
-            top: -14px;
-            left: -14px;
-            width: 42px;
-            height: 42px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 999px;
-            border: 1px solid rgba(255,255,255,.28);
-            background: #17191e;
-            color: #fff;
-            font-size: 20px;
-            font-weight: 1000;
-            text-decoration: none;
-            box-shadow: 0 8px 24px rgba(0,0,0,.35);
           }
 
           .admin-mobile-trades {
@@ -2016,7 +1954,9 @@ export default async function AdminPage() {
                   {dashboardMeetingImageUrl ? (
                     <a
                       className="admin-live-image-link"
-                      href="#admin-live-image-full"
+                      href={dashboardMeetingImageUrl}
+                      target="_blank"
+                      rel="noreferrer"
                       title="اضغطي لعرض الصورة بحجم كبير"
                     >
                       <img
@@ -2348,29 +2288,6 @@ export default async function AdminPage() {
             </>
           )}
         </div>
-
-        {dashboardMeetingImageUrl ? (
-          <div
-            id="admin-live-image-full"
-            className="admin-live-lightbox"
-          >
-            <a
-              className="admin-live-lightbox-close"
-              href="#"
-              aria-label="إغلاق الصورة"
-              title="إغلاق"
-            >
-              ✕
-            </a>
-
-            <div className="admin-live-lightbox-card">
-              <img
-                src={dashboardMeetingImageUrl}
-                alt={`أهداف ${dashboardMeeting?.title || "اللقاء"}`}
-              />
-            </div>
-          </div>
-        ) : null}
       </section>
     </AppShell>
   );
