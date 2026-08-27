@@ -478,9 +478,34 @@ export function AcademyTraineeClient({
         .chip{padding:5px 8px;border-radius:999px;border:1px solid rgba(244,211,94,.2);color:#d9c16a;font-size:11px;font-weight:900}
         .chip.green{color:#7fe3a0;border-color:rgba(80,210,115,.28)}
         .chip.locked{color:#aaa;border-color:#444}
-        .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+        .tabs{
+          position:sticky;
+          top:8px;
+          z-index:30;
+          display:flex;
+          gap:8px;
+          flex-wrap:nowrap;
+          margin:0 0 18px;
+          padding:10px;
+          overflow-x:auto;
+          scrollbar-width:thin;
+          border:1px solid rgba(244,211,94,.18);
+          border-radius:14px;
+          background:rgba(12,14,18,.94);
+          backdrop-filter:blur(12px);
+          box-shadow:0 10px 28px rgba(0,0,0,.24);
+        }
+        .tabs::-webkit-scrollbar{height:5px}
+        .tabs::-webkit-scrollbar-thumb{background:#554618;border-radius:999px}
         .tab,.gold-btn,.complete-btn,.close-btn{min-height:42px;border-radius:10px;font-weight:900;cursor:pointer;transition:.15s}
-        .tab{padding:8px 13px;border:1px solid #383b42;background:#121419;color:#ddd}
+        .tab{
+          flex:0 0 auto;
+          padding:8px 13px;
+          border:1px solid #383b42;
+          background:#121419;
+          color:#ddd;
+          white-space:nowrap;
+        }
         .tab:hover,.tab.active{border-color:#f4d35e;color:#171208;background:linear-gradient(135deg,#b88a12,#f4d35e)}
         .gold-btn{width:100%;margin-top:12px;border:1px solid rgba(244,211,94,.36);background:#211c10;color:#f4d35e}
         .live-btn{display:inline-flex;margin-top:10px;min-height:42px;align-items:center;padding:8px 14px;border-radius:10px;border:1px solid #ff7777;background:#ad3038;color:#fff;font-weight:900;cursor:pointer}
@@ -512,7 +537,14 @@ export function AcademyTraineeClient({
         .image-modal-card{position:relative;width:min(1100px,96vw);max-height:92vh;display:flex;align-items:center;justify-content:center}
         .image-modal-card img{display:block;max-width:100%;max-height:88vh;object-fit:contain;border-radius:14px;border:1px solid rgba(244,211,94,.32);box-shadow:0 20px 60px rgba(0,0,0,.5)}
         .image-modal-close{position:absolute;top:-12px;left:-12px;width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:#17191e;color:#fff;font-size:20px;font-weight:1000;cursor:pointer}
-        @media(max-width:720px){.academy-page{padding:12px}.lesson{flex-direction:column;align-items:stretch}.lesson-actions{display:grid}.lesson-actions button{width:100%}}
+        @media(max-width:720px){
+          .academy-page{padding:12px}
+          .tabs{top:6px;margin-bottom:14px;padding:8px}
+          .tab{min-height:40px;padding:7px 12px;font-size:12px}
+          .lesson{flex-direction:column;align-items:stretch}
+          .lesson-actions{display:grid}
+          .lesson-actions button{width:100%}
+        }
       `}</style>
 
       <div className="academy-head">
@@ -520,6 +552,25 @@ export function AcademyTraineeClient({
           <h1>🎓 الأكاديمية</h1>
           <p>دروس قصيرة، تسجيلات، حقائب وملخصات تعليمية في مكان واحد.</p>
         </div>
+      </div>
+
+      <div className="tabs">
+        {[
+          ["all","الكل"],
+          ["courses","الدورات"],
+          ["quick","الشروحات السريعة"],
+          ["recordings","التسجيلات"],
+          ["bags","الحقائب"],
+          ["visuals","الملخصات"],
+        ].map(([key,label]) => (
+          <button
+            key={key}
+            className={`tab ${tab === key ? "active" : ""}`}
+            onClick={() => setTab(key as Tab)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {liveNowItems.length > 0 && (
@@ -834,25 +885,6 @@ export function AcademyTraineeClient({
           ))}
         </div>
       )}
-
-      <div className="tabs">
-        {[
-          ["all","الكل"],
-          ["courses","الدورات"],
-          ["quick","الشروحات السريعة"],
-          ["recordings","التسجيلات"],
-          ["bags","الحقائب"],
-          ["visuals","الملخصات"],
-        ].map(([key,label]) => (
-          <button
-            key={key}
-            className={`tab ${tab === key ? "active" : ""}`}
-            onClick={() => setTab(key as Tab)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
 
       {filteredTopics.length === 0 ? (
         <div className="empty">لا يوجد محتوى منشور في هذا القسم حاليًا.</div>
