@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -280,33 +280,47 @@ export default async function ManageZonesPage() {
     redirect("/dashboard");
   }
 
-  const {
-    data: zonesData,
-    error: zonesError,
-  } = await supabase
-    .from("market_zones")
-    .select(`
-      id,
-      symbol,
-      company_name,
-      zone_type,
-      option_bias,
-      price_from,
-      price_to,
-      timeframe,
-      importance,
-      status,
-      is_visible,
-      entry_signal_status,
-      entry_signal_note,
-      entry_signal_updated_at,
-      notes,
-      chart_image_path,
-      created_at
-    `)
-    .order("created_at", {
-      ascending: false,
-    });
+  const [
+    {
+      data: zonesData,
+      error: zonesError,
+    },
+    {
+      data: favoriteRows,
+      error: favoritesError,
+    },
+  ] = await Promise.all([
+    supabase
+      .from("market_zones")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        zone_type,
+        option_bias,
+        price_from,
+        price_to,
+        timeframe,
+        importance,
+        status,
+        is_visible,
+        entry_signal_status,
+        entry_signal_note,
+        entry_signal_updated_at,
+        notes,
+        chart_image_path,
+        created_at
+      `)
+      .order("created_at", {
+        ascending: false,
+      }),
+
+    supabase
+      .from("favorites")
+      .select("item_id")
+      .eq("user_id", user.id)
+      .eq("item_type", "zone"),
+  ]);
 
   if (zonesError) {
     throw new Error(
@@ -315,24 +329,15 @@ export default async function ManageZonesPage() {
     );
   }
 
-  const zones =
-    (zonesData || []) as Zone[];
-
-  const {
-    data: favoriteRows,
-    error: favoritesError,
-  } = await supabase
-    .from("favorites")
-    .select("item_id")
-    .eq("user_id", user.id)
-    .eq("item_type", "zone");
-
   if (favoritesError) {
     throw new Error(
       "تعذر قراءة المفضلة: " +
         favoritesError.message
     );
   }
+
+  const zones =
+    (zonesData || []) as Zone[];
 
   const favoriteZoneIds = new Set(
     (favoriteRows || []).map(
