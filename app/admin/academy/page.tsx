@@ -121,6 +121,7 @@ export default async function AcademyAdminPage() {
         live_state,
         live_started_at,
         live_ended_at,
+        live_image_path,
         sort_order,
         status,
         created_at,
@@ -158,6 +159,57 @@ export default async function AcademyAdminPage() {
     );
   }
 
+  const liveImagePaths = Array.from(
+    new Set(
+      (contentResult.data || [])
+        .map((item) => item.live_image_path)
+        .filter(
+          (path): path is string =>
+            Boolean(path)
+        )
+    )
+  );
+
+  const liveImageUrlMap =
+    new Map<string, string>();
+
+  if (liveImagePaths.length > 0) {
+    const { data: signedLiveImages } =
+      await supabase.storage
+        .from("academy-files")
+        .createSignedUrls(
+          liveImagePaths,
+          60 * 60
+        );
+
+    (signedLiveImages || []).forEach(
+      (item, index) => {
+        if (
+          item?.signedUrl &&
+          liveImagePaths[index]
+        ) {
+          liveImageUrlMap.set(
+            liveImagePaths[index],
+            item.signedUrl
+          );
+        }
+      }
+    );
+  }
+
+  const contentItemsWithLiveImages =
+    (contentResult.data || []).map(
+      (item) => ({
+        ...item,
+        live_image_url:
+          item.live_image_path
+            ? liveImageUrlMap.get(
+                item.live_image_path
+              ) || null
+            : null,
+      })
+    );
+
   return (
     <AppShell
       name={
@@ -179,7 +231,7 @@ export default async function AcademyAdminPage() {
           topicsResult.data || []
         }
         initialContentItems={
-          contentResult.data || []
+          contentItemsWithLiveImages
         }
       />
     </AppShell>
