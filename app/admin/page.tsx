@@ -42,24 +42,140 @@ export default async function AdminPage() {
     redirect("/dashboard");
   }
 
-  const {
-    data: latestPlatformAlerts,
-    error: latestPlatformAlertsError,
-  } = await supabase
-    .from("alerts")
-    .select(
-      "id, symbol, alert_type, title, message, price, status, publish_to_platform, published_at, created_at"
-    )
-    .eq("status", "published")
-    .eq("publish_to_platform", true)
-    .order("published_at", {
-      ascending: false,
-      nullsFirst: false,
-    })
-    .order("created_at", {
-      ascending: false,
-    })
-    .limit(50);
+  const [
+    {
+      data: latestPlatformAlerts,
+      error: latestPlatformAlertsError,
+    },
+    {
+      data: trades,
+      error: tradesError,
+    },
+    {
+      data: upcomingZoomRows,
+      error: upcomingZoomError,
+    },
+    {
+      data: watchlistItems,
+      error: watchlistError,
+    },
+    {
+      data: favoriteRows,
+      error: favoritesError,
+    },
+    {
+      data: marketSettingsRows,
+      error: marketSettingsError,
+    },
+  ] = await Promise.all([
+    supabase
+      .from("alerts")
+      .select(
+        "id, symbol, alert_type, title, message, price, status, publish_to_platform, published_at, created_at"
+      )
+      .eq("status", "published")
+      .eq("publish_to_platform", true)
+      .order("published_at", {
+        ascending: false,
+        nullsFirst: false,
+      })
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(50),
+
+    supabase
+      .from("trades")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        asset_type,
+        trading_style,
+        option_type,
+        strike_price,
+        expiration_date,
+        entry_price,
+        entry_zone,
+        target_1,
+        target_2,
+        target_3,
+        stop_loss,
+        status,
+        notes,
+        created_at,
+        updated_at
+      `)
+      .order("updated_at", {
+        ascending: false,
+        nullsFirst: false,
+      })
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(20),
+
+    supabase
+      .from("academy_content_items")
+      .select(
+        "id, title, description, external_url, scheduled_at, meeting_code, status, content_type"
+      )
+      .eq("content_type", "live_zoom")
+      .eq("status", "published")
+      .not("scheduled_at", "is", null)
+      .gte(
+        "scheduled_at",
+        new Date().toISOString()
+      )
+      .order("scheduled_at", {
+        ascending: true,
+      })
+      .limit(1),
+
+    supabase
+      .from("watchlist_items")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        watch_status,
+        important_level,
+        option_bias,
+        note,
+        is_visible,
+        display_order,
+        created_at
+      `)
+      .order("display_order", {
+        ascending: true,
+      })
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(8),
+
+    supabase
+      .from("favorites")
+      .select("item_type, item_id")
+      .eq("user_id", user.id)
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(12),
+
+    supabase
+      .from("app_settings")
+      .select(
+        "setting_key, setting_value"
+      )
+      .in("setting_key", [
+        "market_direction",
+        "market_momentum_type",
+        "market_momentum_strength",
+        "market_direction_visible",
+        "market_direction_updated_at",
+      ]),
+  ]);
 
   if (latestPlatformAlertsError) {
     throw new Error(
@@ -68,66 +184,12 @@ export default async function AdminPage() {
     );
   }
 
-  const {
-    data: trades,
-    error: tradesError,
-  } = await supabase
-    .from("trades")
-    .select(`
-      id,
-      symbol,
-      company_name,
-      asset_type,
-      trading_style,
-      option_type,
-      strike_price,
-      expiration_date,
-      entry_price,
-      entry_zone,
-      target_1,
-      target_2,
-      target_3,
-      stop_loss,
-      status,
-      notes,
-      created_at,
-      updated_at
-    `)
-    .order("updated_at", {
-      ascending: false,
-      nullsFirst: false,
-    })
-    .order("created_at", {
-      ascending: false,
-    })
-    .limit(20);
-
   if (tradesError) {
     throw new Error(
       "تعذر قراءة الصفقات: " +
         tradesError.message
     );
   }
-
-  const {
-    data: upcomingZoomRows,
-    error: upcomingZoomError,
-  } = await supabase
-    .from("academy_content_items")
-    .select(
-      "id, title, description, external_url, scheduled_at, meeting_code, status, content_type"
-    )
-    .eq("content_type", "live_zoom")
-    .eq("status", "published")
-    .not("scheduled_at", "is", null)
-    .gte(
-      "scheduled_at",
-      new Date().toISOString()
-    )
-    .order("scheduled_at", {
-      ascending: true,
-    })
-    .limit(1);
 
   if (upcomingZoomError) {
     console.error(
@@ -136,31 +198,6 @@ export default async function AdminPage() {
     );
   }
 
-  const {
-    data: watchlistItems,
-    error: watchlistError,
-  } = await supabase
-    .from("watchlist_items")
-    .select(`
-      id,
-      symbol,
-      company_name,
-      watch_status,
-      important_level,
-      option_bias,
-      note,
-      is_visible,
-      display_order,
-      created_at
-    `)
-    .order("display_order", {
-      ascending: true,
-    })
-    .order("created_at", {
-      ascending: false,
-    })
-    .limit(8);
-
   if (watchlistError) {
     throw new Error(
       "تعذر قراءة قائمة المراقبة: " +
@@ -168,40 +205,12 @@ export default async function AdminPage() {
     );
   }
 
-  const {
-    data: favoriteRows,
-    error: favoritesError,
-  } = await supabase
-    .from("favorites")
-    .select("item_type, item_id")
-    .eq("user_id", user.id)
-    .order("created_at", {
-      ascending: false,
-    })
-    .limit(12);
-
   if (favoritesError) {
     throw new Error(
       "تعذر قراءة المفضلة: " +
         favoritesError.message
     );
   }
-
-  const {
-    data: marketSettingsRows,
-    error: marketSettingsError,
-  } = await supabase
-    .from("app_settings")
-    .select(
-      "setting_key, setting_value"
-    )
-    .in("setting_key", [
-      "market_direction",
-      "market_momentum_type",
-      "market_momentum_strength",
-      "market_direction_visible",
-      "market_direction_updated_at",
-    ]);
 
   if (marketSettingsError) {
     throw new Error(
