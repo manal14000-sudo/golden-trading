@@ -1008,25 +1008,30 @@ export default async function DashboardPage() {
           height: 250px;
           min-height: 0 !important;
           overflow: hidden;
+          display: flex !important;
+          flex-direction: column !important;
         }
 
         .dashboard-grid
         .member-live-image-button {
           display: inline-flex !important;
-          width: 78px !important;
-          height: 58px !important;
-          margin-top: 8px !important;
-          border-radius: 9px !important;
+          width: 112px !important;
+          height: 82px !important;
+          margin-top: auto !important;
+          margin-right: auto !important;
+          margin-left: 0 !important;
+          align-self: flex-start !important;
+          border-radius: 10px !important;
           overflow: hidden !important;
         }
 
         .dashboard-grid
         .member-live-image {
-          width: 78px !important;
-          height: 58px !important;
-          max-height: 58px !important;
+          width: 112px !important;
+          height: 82px !important;
+          max-height: 82px !important;
           object-fit: cover !important;
-          border-radius: 9px !important;
+          border-radius: 10px !important;
         }
 
         .dashboard-grid
