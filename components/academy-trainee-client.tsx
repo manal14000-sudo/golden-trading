@@ -191,6 +191,9 @@ export function AcademyTraineeClient({
   const contentTopRef =
     useRef<HTMLDivElement | null>(null);
 
+  const coursePanelRef =
+    useRef<HTMLDivElement | null>(null);
+
   const [tab, setTab] = useState<Tab>("all");
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
@@ -201,6 +204,8 @@ export function AcademyTraineeClient({
   const [progressRows, setProgressRows] = useState(initialProgress);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [openingItemId, setOpeningItemId] = useState<string | null>(null);
+  const [openingCourseId, setOpeningCourseId] = useState<string | null>(null);
+  const [coursePanelFlash, setCoursePanelFlash] = useState(false);
   const [expandedImageUrl, setExpandedImageUrl] =
     useState<string | null>(null);
 
@@ -464,6 +469,44 @@ export function AcademyTraineeClient({
       );
     };
   }, [router]);
+
+  useEffect(() => {
+    if (!selectedCourseId || !openingCourseId) {
+      return;
+    }
+
+    let flashTimer: number | null = null;
+    let finishTimer: number | null = null;
+
+    const frame = window.requestAnimationFrame(() => {
+      coursePanelRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+
+      setCoursePanelFlash(true);
+
+      flashTimer = window.setTimeout(() => {
+        setCoursePanelFlash(false);
+      }, 1400);
+
+      finishTimer = window.setTimeout(() => {
+        setOpeningCourseId(null);
+      }, 700);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+
+      if (flashTimer !== null) {
+        window.clearTimeout(flashTimer);
+      }
+
+      if (finishTimer !== null) {
+        window.clearTimeout(finishTimer);
+      }
+    };
+  }, [selectedCourseId, openingCourseId]);
 
   const progressMap = useMemo(
     () =>
@@ -742,9 +785,11 @@ export function AcademyTraineeClient({
         @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(255,78,89,.48)}70%{box-shadow:0 0 0 10px rgba(255,78,89,0)}100%{box-shadow:0 0 0 0 rgba(255,78,89,0)}}
         .live-grid,.course-grid,.topic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
         .course-card-actions{display:flex;gap:8px;margin-top:13px}
-        .course-open-btn{width:100%;min-height:42px;border-radius:10px;border:1px solid #f4d35e;background:linear-gradient(135deg,#b88a12,#f4d35e);color:#171208;font-weight:1000;cursor:pointer;transition:transform .12s ease,filter .18s ease,box-shadow .18s ease}.course-open-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 8px 20px rgba(216,170,25,.15)}.course-open-btn:active:not(:disabled){transform:scale(.97)}
-        .course-open-btn:disabled{opacity:.48;cursor:not-allowed}
-        .course-panel{margin-top:18px;border:1px solid rgba(244,211,94,.28);border-radius:16px;padding:16px;background:#0d0f13;scroll-margin-top:96px}
+        .course-open-btn{width:100%;min-height:42px;border-radius:10px;border:1px solid #f4d35e;background:linear-gradient(135deg,#b88a12,#f4d35e);color:#171208;font-weight:1000;cursor:pointer;transition:transform .12s ease,filter .18s ease,box-shadow .18s ease,background .18s ease}.course-open-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 8px 20px rgba(216,170,25,.15)}.course-open-btn:active:not(:disabled){transform:scale(.97)}
+        .course-open-btn.loading{background:linear-gradient(135deg,#8b680d,#f4d35e);box-shadow:0 0 0 3px rgba(244,211,94,.10),0 10px 24px rgba(216,170,25,.18)}
+        .course-open-btn:disabled{opacity:.62;cursor:not-allowed}
+        .course-panel{margin-top:18px;border:1px solid rgba(244,211,94,.28);border-radius:16px;padding:16px;background:#0d0f13;scroll-margin-top:96px;transition:border-color .22s ease,box-shadow .22s ease,background .22s ease}
+        .course-panel.flash{border-color:#f4d35e;box-shadow:0 0 0 3px rgba(244,211,94,.10),0 16px 38px rgba(0,0,0,.28);background:linear-gradient(180deg,rgba(216,170,25,.08),#0d0f13 42%)}
         .course-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
         .course-panel-head h2{margin:0;color:#f4d35e;font-size:21px}
         .course-panel-head p{margin:6px 0 0;color:#aeb3bc;line-height:1.7}
@@ -1261,16 +1306,32 @@ export function AcademyTraineeClient({
                 <div className="course-card-actions">
                   <button
                     type="button"
-                    className="course-open-btn"
-                    disabled={!course.has_access}
+                    className={`course-open-btn ${
+                      openingCourseId === course.id
+                        ? "loading"
+                        : ""
+                    }`}
+                    disabled={
+                      !course.has_access ||
+                      Boolean(openingCourseId)
+                    }
                     onClick={() => {
+                      if (!course.has_access) {
+                        return;
+                      }
+
+                      setOpeningCourseId(course.id);
                       setSelectedCourseId(course.id);
                       setSelectedTopicId(null);
                     }}
                   >
-                    {course.has_access
-                      ? "📂 فتح محتوى الدورة"
-                      : "🔒 الدورة مقفلة"}
+                    {!course.has_access
+                      ? "🔒 الدورة مقفلة"
+                      : openingCourseId === course.id
+                        ? "⏳ جارٍ فتح محتوى الدورة..."
+                        : selectedCourseId === course.id
+                          ? "✅ المحتوى مفتوح"
+                          : "📂 فتح محتوى الدورة"}
                   </button>
                 </div>
               </div>
@@ -1281,7 +1342,12 @@ export function AcademyTraineeClient({
 
       {selectedCourse &&
       selectedCourse.has_access ? (
-        <div className="course-panel">
+        <div
+          ref={coursePanelRef}
+          className={`course-panel ${
+            coursePanelFlash ? "flash" : ""
+          }`}
+        >
           <div className="course-panel-head">
             <div>
               <h2>
@@ -1296,9 +1362,11 @@ export function AcademyTraineeClient({
             <button
               type="button"
               className="close-btn"
-              onClick={() =>
-                setSelectedCourseId(null)
-              }
+              onClick={() => {
+                setSelectedCourseId(null);
+                setOpeningCourseId(null);
+                setCoursePanelFlash(false);
+              }}
             >
               ✕
             </button>
