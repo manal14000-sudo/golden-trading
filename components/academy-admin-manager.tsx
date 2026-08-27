@@ -65,6 +65,10 @@ type ContentItem = {
   duration_minutes: number | null;
   scheduled_at: string | null;
   meeting_code: string | null;
+  live_kind: string | null;
+  live_state: string | null;
+  live_started_at: string | null;
+  live_ended_at: string | null;
   sort_order: number;
   status: string;
   created_at: string;
@@ -153,6 +157,61 @@ function statusLabel(value: string) {
   if (value === "published") return "منشور";
   if (value === "hidden") return "مخفي";
   return "مسودة";
+}
+
+function liveKindLabel(value: string | null) {
+  const map: Record<string, string> = {
+    trade_review: "مراجعة صفقات",
+    educational: "لقاء تعليمي",
+    course: "دورة",
+    workshop: "ورشة",
+    qa: "أسئلة وأجوبة",
+    other: "لقاء آخر",
+  };
+
+  return map[value || ""] || "لقاء مباشر";
+}
+
+function liveStateLabel(value: string | null) {
+  if (value === "live") return "مباشر الآن";
+  if (value === "ended") return "منتهي";
+  return "قادم";
+}
+
+function formatLiveDate(value: string | null) {
+  if (!value) return "بدون موعد محدد";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "موعد غير صالح";
+  }
+
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory",
+    {
+      timeZone: "Asia/Riyadh",
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }
+  ).format(date);
+}
+
+function toIsoFromLocalInput(value: string) {
+  if (!value) return null;
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return date.toISOString();
 }
 
 function FilePicker({
@@ -385,15 +444,35 @@ export function AcademyAdminManager({
         topic.status === "published"
     ).length;
 
-  const liveItemsCurrent =
+  const liveItemsAll =
     initialContentItems.filter(
       (item) =>
-        (item.content_type === "live_zoom" ||
-          item.content_type === "live_youtube") &&
+        item.content_type === "live_zoom" ||
+        item.content_type === "live_youtube"
+    );
+
+  const liveItemsCurrent =
+    liveItemsAll.filter(
+      (item) =>
+        item.live_state === "live" &&
         item.status === "published"
     );
 
-  const liveItems = liveItemsCurrent.length;
+  const upcomingLiveItems =
+    liveItemsAll.filter(
+      (item) =>
+        (item.live_state === "scheduled" ||
+          !item.live_state) &&
+        item.status !== "hidden"
+    );
+
+  const endedLiveItems =
+    liveItemsAll.filter(
+      (item) =>
+        item.live_state === "ended"
+    );
+
+  const liveItems = liveItemsAll.length;
 
   function notify(
     type: Toast["type"],
@@ -913,10 +992,26 @@ export function AcademyAdminManager({
       form.get("title") || ""
     ).trim();
 
+    const liveKind = String(
+      form.get("live_kind") || "other"
+    ).trim();
+
+    const scheduledValue = String(
+      form.get("scheduled_at") || ""
+    );
+
     if (!externalUrl) {
       notify(
         "error",
         "الصقي رابط Zoom أو رابط البث أولًا."
+      );
+      return;
+    }
+
+    if (!scheduledValue) {
+      notify(
+        "error",
+        "حددي تاريخ ووقت اللقاء."
       );
       return;
     }
@@ -933,6 +1028,19 @@ export function AcademyAdminManager({
       return;
     }
 
+    const scheduledAt =
+      toIsoFromLocalInput(
+        scheduledValue
+      );
+
+    if (!scheduledAt) {
+      notify(
+        "error",
+        "موعد اللقاء غير صالح."
+      );
+      return;
+    }
+
     const isYouTube =
       parsedUrl.hostname.includes("youtube.com") ||
       parsedUrl.hostname.includes("youtu.be");
@@ -941,9 +1049,12 @@ export function AcademyAdminManager({
       ? "live_youtube"
       : "live_zoom";
 
-    const autoTitle = isYouTube
-      ? "بث YouTube مباشر"
-      : "جلسة Zoom مباشرة";
+    const autoTitle =
+      liveKind === "trade_review"
+        ? "مراجعة صفقات"
+        : isYouTube
+          ? "لقاء YouTube مباشر"
+          : "لقاء Zoom مباشر";
 
     const title =
       customTitle || autoTitle;
@@ -982,15 +1093,11 @@ export function AcademyAdminManager({
       if (topicError || !topic) {
         throw new Error(
           topicError?.message ||
-            "تعذر إنشاء جلسة البث."
+            "تعذر إنشاء اللقاء."
         );
       }
 
       createdTopicId = topic.id;
-
-      const scheduledAt = String(
-        form.get("scheduled_at") || ""
-      );
 
       const meetingCode = String(
         form.get("meeting_code") || ""
@@ -1013,10 +1120,13 @@ export function AcademyAdminManager({
             mime_type: null,
             file_size: null,
             duration_minutes: null,
-            scheduled_at:
-              scheduledAt || null,
+            scheduled_at: scheduledAt,
             meeting_code:
               meetingCode || null,
+            live_kind: liveKind,
+            live_state: "scheduled",
+            live_started_at: null,
+            live_ended_at: null,
             sort_order: 0,
             status: "published",
           });
@@ -1029,7 +1139,7 @@ export function AcademyAdminManager({
 
       notify(
         "success",
-        "🔴 تم نشر البث المباشر بنجاح."
+        "📅 تم جدولة اللقاء. الرابط محفوظ ولن يصبح «مباشر الآن» حتى تفعّليه يدويًا."
       );
 
       formElement.reset();
@@ -1046,58 +1156,48 @@ export function AcademyAdminManager({
       notify(
         "error",
         error instanceof Error
-          ? `تعذر نشر البث: ${error.message}`
-          : "تعذر نشر البث."
+          ? `تعذر حفظ اللقاء: ${error.message}`
+          : "تعذر حفظ اللقاء."
       );
     } finally {
       setIsSaving(false);
     }
   }
 
-  async function endLiveSession(
-    itemId: string,
-    topicId: string
+  async function activateLiveSession(
+    itemId: string
   ) {
+    if (isSaving) return;
+
     const confirmed = window.confirm(
-      "هل تريدين إنهاء هذا البث وإخفاءه عن المتدربات؟"
+      "تفعيل هذا اللقاء الآن؟ سيظهر للأعضاء على أنه «مباشر الآن»."
     );
 
-    if (!confirmed || isSaving) return;
+    if (!confirmed) return;
 
     setIsSaving(true);
 
     try {
-      const { error: itemError } =
-        await supabase
-          .from("academy_content_items")
-          .update({
-            status: "hidden",
-          })
-          .eq("id", itemId);
+      const now =
+        new Date().toISOString();
 
-      if (itemError) {
-        throw new Error(
-          itemError.message
-        );
-      }
+      const { error } = await supabase
+        .from("academy_content_items")
+        .update({
+          live_state: "live",
+          live_started_at: now,
+          live_ended_at: null,
+          status: "published",
+        })
+        .eq("id", itemId);
 
-      const { error: topicError } =
-        await supabase
-          .from("academy_topics")
-          .update({
-            status: "hidden",
-          })
-          .eq("id", topicId);
-
-      if (topicError) {
-        throw new Error(
-          topicError.message
-        );
+      if (error) {
+        throw new Error(error.message);
       }
 
       notify(
         "success",
-        "⛔ تم إنهاء البث وإخفاؤه."
+        "🔴 تم تفعيل اللقاء — مباشر الآن."
       );
 
       router.refresh();
@@ -1105,8 +1205,55 @@ export function AcademyAdminManager({
       notify(
         "error",
         error instanceof Error
-          ? `تعذر إنهاء البث: ${error.message}`
-          : "تعذر إنهاء البث."
+          ? `تعذر تفعيل اللقاء: ${error.message}`
+          : "تعذر تفعيل اللقاء."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function endLiveSession(
+    itemId: string
+  ) {
+    const confirmed = window.confirm(
+      "هل تريدين إنهاء هذا اللقاء؟ سيختفي تنبيه «مباشر الآن» فورًا."
+    );
+
+    if (!confirmed || isSaving) return;
+
+    setIsSaving(true);
+
+    try {
+      const { error } =
+        await supabase
+          .from("academy_content_items")
+          .update({
+            live_state: "ended",
+            live_ended_at:
+              new Date().toISOString(),
+            status: "published",
+          })
+          .eq("id", itemId);
+
+      if (error) {
+        throw new Error(
+          error.message
+        );
+      }
+
+      notify(
+        "success",
+        "⛔ تم إنهاء اللقاء."
+      );
+
+      router.refresh();
+    } catch (error) {
+      notify(
+        "error",
+        error instanceof Error
+          ? `تعذر إنهاء اللقاء: ${error.message}`
+          : "تعذر إنهاء اللقاء."
       );
     } finally {
       setIsSaving(false);
@@ -1772,6 +1919,83 @@ export function AcademyAdminManager({
           filter: brightness(1.12);
         }
 
+        .academy-live-status {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 5px 9px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 1000;
+          border: 1px solid transparent;
+        }
+
+        .academy-live-status.scheduled {
+          color: #ffe38a;
+          background: rgba(216,170,25,.08);
+          border-color: rgba(244,211,94,.28);
+        }
+
+        .academy-live-status.live {
+          color: #fff;
+          background: rgba(190,35,45,.74);
+          border-color: rgba(255,105,110,.62);
+          box-shadow: 0 0 0 0 rgba(255,70,80,.35);
+          animation: academyLivePulse 1.5s ease-out infinite;
+        }
+
+        .academy-live-status.ended {
+          color: #b9bdc5;
+          background: rgba(130,130,130,.08);
+          border-color: rgba(180,180,180,.18);
+        }
+
+        @keyframes academyLivePulse {
+          0% {
+            box-shadow: 0 0 0 0 rgba(255,70,80,.34);
+          }
+          70% {
+            box-shadow: 0 0 0 8px rgba(255,70,80,0);
+          }
+          100% {
+            box-shadow: 0 0 0 0 rgba(255,70,80,0);
+          }
+        }
+
+        .academy-live-card {
+          border-color: rgba(244,211,94,.25);
+        }
+
+        .academy-live-card.is-live {
+          border-color: rgba(255,85,95,.54);
+          background:
+            radial-gradient(
+              circle at 90% 0%,
+              rgba(190,35,45,.15),
+              transparent 34%
+            ),
+            #0e1014;
+        }
+
+        .academy-live-date {
+          margin-top: 10px;
+          padding: 9px 10px;
+          border-radius: 10px;
+          border: 1px solid rgba(255,255,255,.07);
+          background: rgba(255,255,255,.025);
+          color: #e7e9ed;
+          font-size: 12px;
+          font-weight: 800;
+          line-height: 1.7;
+        }
+
+        .academy-live-link-note {
+          margin-top: 9px;
+          color: #9499a3;
+          font-size: 11px;
+          line-height: 1.7;
+        }
+
         .academy-empty {
           padding: 24px;
           text-align: center;
@@ -1896,7 +2120,7 @@ export function AcademyAdminManager({
 
         <div className="academy-live-badge">
           <span>
-            الجلسات المباشرة المسجلة
+            إجمالي اللقاءات المباشرة
           </span>
           <strong>{liveItems}</strong>
         </div>
@@ -1924,7 +2148,7 @@ export function AcademyAdminManager({
           }`}
           onClick={() => setTab("live")}
         >
-          🔴 Zoom / Live
+          📡 اللقاءات المباشرة
         </button>
 
         <button
@@ -2198,40 +2422,60 @@ export function AcademyAdminManager({
             className="academy-card"
             onSubmit={createQuickLive}
           >
-            <h2>🔴 Zoom / Live سريع</h2>
+            <h2>📅 جدولة لقاء مباشر</h2>
             <p className="academy-card-lead">
-              إذا كنتِ مستعجلة يكفي لصق الرابط
-              والضغط على «نشر البث الآن».
-              العنوان اختياري تمامًا.
+              احفظي رابط Zoom أو YouTube وحددي
+              موعد اللقاء. الرابط يبقى محفوظًا،
+              ولن يظهر كـ «مباشر الآن» حتى تضغطي
+              أنتِ زر التفعيل.
             </p>
 
             <div className="academy-grid">
-              <label className="academy-field full">
-                <span>رابط Zoom أو البث *</span>
+              <label className="academy-field">
+                <span>نوع اللقاء *</span>
+                <select
+                  className="academy-select"
+                  name="live_kind"
+                  defaultValue="trade_review"
+                >
+                  <option value="trade_review">
+                    مراجعة صفقات
+                  </option>
+                  <option value="educational">
+                    لقاء تعليمي
+                  </option>
+                  <option value="course">
+                    دورة
+                  </option>
+                  <option value="workshop">
+                    ورشة
+                  </option>
+                  <option value="qa">
+                    أسئلة وأجوبة
+                  </option>
+                  <option value="other">
+                    لقاء آخر
+                  </option>
+                </select>
+              </label>
+
+              <label className="academy-field">
+                <span>عنوان اللقاء *</span>
                 <input
                   className="academy-input"
-                  name="external_url"
-                  type="url"
-                  placeholder="https://..."
+                  name="title"
+                  placeholder="مثال: مراجعة صفقات الأسبوع"
                   required
                 />
               </label>
 
               <label className="academy-field">
-                <span>عنوان اللقاء — اختياري</span>
-                <input
-                  className="academy-input"
-                  name="title"
-                  placeholder="مثال: جلسة التحليل الأسبوعية"
-                />
-              </label>
-
-              <label className="academy-field">
-                <span>موعد اللقاء — اختياري</span>
+                <span>تاريخ ووقت اللقاء *</span>
                 <input
                   className="academy-input"
                   name="scheduled_at"
                   type="datetime-local"
+                  required
                 />
               </label>
 
@@ -2244,20 +2488,32 @@ export function AcademyAdminManager({
                 />
               </label>
 
-              <label className="academy-field">
-                <span>ملاحظة قصيرة — اختياري</span>
+              <label className="academy-field full">
+                <span>رابط Zoom أو YouTube *</span>
                 <input
                   className="academy-input"
+                  name="external_url"
+                  type="url"
+                  placeholder="https://..."
+                  required
+                />
+              </label>
+
+              <label className="academy-field full">
+                <span>وصف قصير — اختياري</span>
+                <textarea
+                  className="academy-textarea"
                   name="description"
-                  placeholder="مثال: تطبيق مباشر على السوق"
+                  placeholder="مثال: نراجع الصفقات المفتوحة ونناقش إدارة المخاطر."
+                  rows={3}
                 />
               </label>
             </div>
 
             <p className="academy-inline-note">
-              إذا تركتِ العنوان فارغًا سيظهر
-              تلقائيًا «جلسة Zoom مباشرة» أو
-              «بث YouTube مباشر» حسب الرابط.
+              💡 تحديد الموعد لا يفتح الرابط
+              تلقائيًا. عندما يحين الوقت وتكونين
+              جاهزة اضغطي «🔴 تفعيل اللقاء الآن».
             </p>
 
             <div className="academy-actions">
@@ -2267,50 +2523,79 @@ export function AcademyAdminManager({
                 disabled={isSaving}
               >
                 {isSaving
-                  ? "جاري نشر البث..."
-                  : "🔴 نشر البث الآن"}
+                  ? "جاري حفظ اللقاء..."
+                  : "📅 حفظ وجدولة اللقاء"}
               </button>
             </div>
           </form>
 
           <div className="academy-card">
-            <h3>📡 البث المباشر الحالي</h3>
+            <h3>📡 إدارة اللقاءات</h3>
             <p className="academy-card-lead">
-              هذه الجلسات هي التي ستظهر
-              للمتدربات كبث مباشر.
+              القريب يظهر كـ «قادم»، وعندما
+              تفعّلينه يدويًا يتحول إلى
+              «🔴 مباشر الآن». عند الانتهاء
+              اضغطي «إنهاء اللقاء».
             </p>
 
-            {liveItemsCurrent.length === 0 ? (
+            {liveItemsAll.length === 0 ? (
               <div className="academy-empty">
-                لا يوجد بث مباشر منشور حاليًا.
+                لا توجد لقاءات مجدولة حتى الآن.
               </div>
             ) : (
               <div className="academy-library-grid">
-                {liveItemsCurrent.map((item) => {
+                {liveItemsAll.map((item) => {
                   const topic =
                     topicMap.get(item.topic_id);
 
+                  const state =
+                    item.live_state || "scheduled";
+
                   return (
                     <article
-                      className="academy-topic-card"
+                      className={`academy-topic-card academy-live-card ${
+                        state === "live"
+                          ? "is-live"
+                          : ""
+                      }`}
                       key={item.id}
                     >
-                      <h4>
-                        🔴{" "}
-                        {topic?.title ||
-                          item.title ||
-                          "جلسة مباشرة"}
-                      </h4>
+                      <div className="academy-topic-top">
+                        <div>
+                          <h4>
+                            {state === "live"
+                              ? "🔴 "
+                              : state === "ended"
+                                ? "✅ "
+                                : "📅 "}
+                            {topic?.title ||
+                              item.title ||
+                              "لقاء مباشر"}
+                          </h4>
 
-                      <p>
-                        {item.description ||
-                          "جلسة مباشرة متاحة الآن."}
-                      </p>
+                          <p>
+                            {item.description ||
+                              "لقاء مباشر مجدول."}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`academy-live-status ${state}`}
+                        >
+                          {state === "live"
+                            ? "🔴 "
+                            : ""}
+                          {liveStateLabel(state)}
+                        </span>
+                      </div>
 
                       <div className="academy-badges">
-                        <span className="academy-badge green">
-                          مباشر
+                        <span className="academy-badge">
+                          {liveKindLabel(
+                            item.live_kind
+                          )}
                         </span>
+
                         <span className="academy-badge">
                           {contentTypeLabel(
                             item.content_type
@@ -2318,7 +2603,51 @@ export function AcademyAdminManager({
                         </span>
                       </div>
 
+                      <div className="academy-live-date">
+                        🗓️ {formatLiveDate(
+                          item.scheduled_at
+                        )}
+                      </div>
+
+                      {item.meeting_code ? (
+                        <div className="academy-live-link-note">
+                          🔐 كود / كلمة المرور:
+                          {" "}
+                          {item.meeting_code}
+                        </div>
+                      ) : null}
+
                       <div className="academy-mini-actions">
+                        {state === "scheduled" ? (
+                          <button
+                            type="button"
+                            className="academy-primary"
+                            disabled={isSaving}
+                            onClick={() =>
+                              activateLiveSession(
+                                item.id
+                              )
+                            }
+                          >
+                            🔴 تفعيل اللقاء الآن
+                          </button>
+                        ) : null}
+
+                        {state === "live" ? (
+                          <button
+                            type="button"
+                            className="academy-danger"
+                            disabled={isSaving}
+                            onClick={() =>
+                              endLiveSession(
+                                item.id
+                              )
+                            }
+                          >
+                            ⛔ إنهاء اللقاء
+                          </button>
+                        ) : null}
+
                         {item.external_url ? (
                           <a
                             className="academy-secondary"
@@ -2332,29 +2661,54 @@ export function AcademyAdminManager({
                               justifyContent: "center",
                             }}
                           >
-                            فتح الرابط
+                            🔗 فتح الرابط عندي
                           </a>
                         ) : null}
-
-                        <button
-                          type="button"
-                          className="academy-danger"
-                          disabled={isSaving}
-                          onClick={() =>
-                            endLiveSession(
-                              item.id,
-                              item.topic_id
-                            )
-                          }
-                        >
-                          ⛔ إنهاء البث
-                        </button>
                       </div>
+
+                      <p className="academy-live-link-note">
+                        {state === "scheduled"
+                          ? "الرابط محفوظ عندك، لكنه ليس «مباشر الآن» بعد."
+                          : state === "live"
+                            ? "اللقاء مفعّل الآن، ويجب أن يظهر تنبيه مباشر للأعضاء بعد ربط واجهة المتدرب."
+                            : "تم إنهاء اللقاء ولن يظهر كـ «مباشر الآن»."}
+                      </p>
                     </article>
                   );
                 })}
               </div>
             )}
+
+            <div
+              className="academy-stats"
+              style={{ marginTop: 18, marginBottom: 0 }}
+            >
+              <div className="academy-stat">
+                <span>قادم</span>
+                <strong>
+                  {upcomingLiveItems.length}
+                </strong>
+              </div>
+
+              <div className="academy-stat">
+                <span>مباشر الآن</span>
+                <strong>
+                  {liveItemsCurrent.length}
+                </strong>
+              </div>
+
+              <div className="academy-stat">
+                <span>منتهي</span>
+                <strong>
+                  {endedLiveItems.length}
+                </strong>
+              </div>
+
+              <div className="academy-stat">
+                <span>إجمالي اللقاءات</span>
+                <strong>{liveItems}</strong>
+              </div>
+            </div>
           </div>
         </>
       ) : null}
