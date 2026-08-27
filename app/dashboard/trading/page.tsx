@@ -19,6 +19,7 @@ type Trade = {
   stop_loss: number | null;
   status: string | null;
   notes: string | null;
+  company_logo_path: string | null;
   chart_image_path: string | null;
   contract_image_path: string | null;
   expected_success_rate: number | null;
@@ -137,13 +138,6 @@ function tradeAccentClass(symbol: string) {
   ];
 }
 
-function tradeAvatarLabel(symbol: string) {
-  const normalized = (symbol || "")
-    .trim()
-    .toUpperCase();
-
-  return normalized.slice(0, 3) || "—";
-}
 
 export default async function TraineeTradingPage() {
   const supabase = await createClient();
@@ -232,6 +226,7 @@ export default async function TraineeTradingPage() {
         stop_loss,
         status,
         notes,
+        company_logo_path,
         chart_image_path,
         contract_image_path,
         expected_success_rate,
@@ -280,6 +275,7 @@ export default async function TraineeTradingPage() {
     new Set(
       trades
         .flatMap((trade) => [
+          trade.company_logo_path,
           trade.chart_image_path,
           trade.contract_image_path,
         ])
@@ -692,6 +688,7 @@ export default async function TraineeTradingPage() {
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            overflow: hidden;
             border-radius: 13px;
             border:
               1px solid color-mix(in srgb, var(--trade-accent) 60%, transparent);
@@ -708,6 +705,16 @@ export default async function TraineeTradingPage() {
             direction: ltr;
             box-shadow:
               inset 0 0 18px var(--trade-accent-soft);
+          }
+
+          .trade-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            padding: 4px;
+            box-sizing: border-box;
+            background: rgba(255,255,255,.94);
           }
 
           .trade-title-text {
@@ -1251,6 +1258,13 @@ export default async function TraineeTradingPage() {
                     )
                   : undefined;
 
+              const companyLogoUrl =
+                trade.company_logo_path
+                  ? signedUrlMap.get(
+                      trade.company_logo_path
+                    )
+                  : undefined;
+
               const optionClass =
                 trade.asset_type === "stock"
                   ? "stock"
@@ -1274,15 +1288,18 @@ export default async function TraineeTradingPage() {
                 >
                   <div className="trade-head">
                     <div className="trade-title-wrap">
-                      <div
-                        className="trade-avatar"
-                        aria-hidden="true"
-                        title="مكان اختياري لشعار الشركة"
-                      >
-                        {tradeAvatarLabel(
-                          trade.symbol
-                        )}
-                      </div>
+                      {companyLogoUrl ? (
+                        <div
+                          className="trade-avatar"
+                          title={`شعار ${trade.company_name || trade.symbol}`}
+                        >
+                          <img
+                            src={companyLogoUrl}
+                            alt={`شعار ${trade.company_name || trade.symbol}`}
+                            loading="lazy"
+                          />
+                        </div>
+                      ) : null}
 
                       <div className="trade-title-text">
                         <div className="trade-symbol">
@@ -1664,3 +1681,4 @@ export default async function TraineeTradingPage() {
     </AppShell>
   );
 }
+
