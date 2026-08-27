@@ -51,6 +51,10 @@ type ContentItem = {
   duration_minutes: number | null;
   scheduled_at: string | null;
   meeting_code: string | null;
+  live_kind: string | null;
+  live_state: string | null;
+  live_started_at: string | null;
+  live_ended_at: string | null;
   sort_order: number;
   status: string;
   created_at: string;
@@ -119,6 +123,49 @@ function actionLabel(value: string) {
   return "فتح";
 }
 
+function liveKindLabel(value: string | null) {
+  const map: Record<string, string> = {
+    trade_review: "مراجعة صفقات",
+    educational: "لقاء تعليمي",
+    course: "دورة",
+    workshop: "ورشة",
+    qa: "أسئلة وأجوبة",
+    other: "لقاء مباشر",
+  };
+
+  return map[value || ""] || "لقاء مباشر";
+}
+
+function liveStateLabel(value: string | null) {
+  if (value === "live") return "مباشر الآن";
+  if (value === "ended") return "منتهي";
+  return "قادم";
+}
+
+function formatLiveDate(value: string | null) {
+  if (!value) return "سيتم إعلان الموعد قريبًا";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "سيتم إعلان الموعد قريبًا";
+  }
+
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory",
+    {
+      timeZone: "Asia/Riyadh",
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }
+  ).format(date);
+}
+
 export function AcademyTraineeClient({
   userId,
   courses,
@@ -150,10 +197,30 @@ export function AcademyTraineeClient({
   }, [contentItems]);
 
   const liveItems = contentItems.filter(
-    (item) => item.content_type === "live_zoom" || item.content_type === "live_youtube"
+    (item) =>
+      item.content_type === "live_zoom" ||
+      item.content_type === "live_youtube"
+  );
+
+  const liveNowItems = liveItems.filter(
+    (item) => item.live_state === "live"
+  );
+
+  const upcomingLiveItems = liveItems.filter(
+    (item) =>
+      item.live_state === "scheduled" ||
+      !item.live_state
+  );
+
+  const endedLiveItems = liveItems.filter(
+    (item) => item.live_state === "ended"
   );
 
   const filteredTopics = topics.filter((topic) => {
+    if (topic.category === "live_session") {
+      return false;
+    }
+
     if (tab === "all") return true;
     if (tab === "courses") return Boolean(topic.course_id);
     if (tab === "quick") return topic.category === "quick_lesson";
@@ -227,6 +294,14 @@ export function AcademyTraineeClient({
   }
 
   async function openItem(item: ContentItem) {
+    const isLiveItem =
+      item.content_type === "live_zoom" ||
+      item.content_type === "live_youtube";
+
+    if (isLiveItem && item.live_state !== "live") {
+      return;
+    }
+
     await saveProgress(item, "opened");
 
     const target = item.external_url || item.signed_url;
@@ -256,7 +331,26 @@ export function AcademyTraineeClient({
         .academy-head p{margin:7px 0 0;color:#a4a9b2}
         .live-box{padding:16px;border:1px solid rgba(255,100,100,.4);border-radius:15px;background:linear-gradient(90deg,rgba(80,20,25,.82),rgba(35,14,17,.9));margin-bottom:16px}
         .live-box h2{margin:0;color:#ff8f8f}
+        .live-box.upcoming{border-color:rgba(244,211,94,.34);background:linear-gradient(90deg,rgba(70,58,18,.5),rgba(25,22,14,.82))}
+        .live-box.upcoming h2{color:#f4d35e}
+        .live-box.ended{border-color:#363940;background:#111318}
+        .live-box.ended h2{color:#aeb3bc}
+        .live-now-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+        .live-dot{width:10px;height:10px;border-radius:999px;background:#ff4e59;box-shadow:0 0 0 0 rgba(255,78,89,.48);animation:livePulse 1.45s ease-out infinite}
+        @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(255,78,89,.48)}70%{box-shadow:0 0 0 10px rgba(255,78,89,0)}100%{box-shadow:0 0 0 0 rgba(255,78,89,0)}}
         .live-grid,.course-grid,.topic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+        .live-card{border-color:rgba(255,95,105,.38)}
+        .live-card.live-active{border-color:#ff5e68;box-shadow:0 0 26px rgba(180,35,45,.18)}
+        .live-card.upcoming-card{border-color:rgba(244,211,94,.3)}
+        .live-card.ended-card{opacity:.76}
+        .live-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+        .live-status{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:1000}
+        .live-status.live{color:#fff;background:#a92f38;border:1px solid #ff727a}
+        .live-status.scheduled{color:#f4d35e;background:rgba(216,170,25,.08);border:1px solid rgba(244,211,94,.28)}
+        .live-status.ended{color:#afb3bb;background:#23262c;border:1px solid #41454d}
+        .live-date{margin-top:10px;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);color:#e4e6ea;font-size:12px;font-weight:800;line-height:1.7}
+        .live-note{margin:9px 0 0;color:#9da2ab;font-size:12px;line-height:1.7}
+        .live-btn:disabled{opacity:.5;cursor:not-allowed}
         .card{border:1px solid #30333a;border-radius:15px;background:linear-gradient(180deg,#17191e,#101216);overflow:hidden;transition:.18s}
         .card:hover{transform:translateY(-2px);border-color:rgba(244,211,94,.48)}
         .cover{width:100%;height:155px;object-fit:cover;display:block}
@@ -301,20 +395,183 @@ export function AcademyTraineeClient({
         </div>
       </div>
 
-      {liveItems.length > 0 && (
+      {liveNowItems.length > 0 && (
         <div className="live-box">
-          <h2>🔴 بث مباشر الآن</h2>
+          <div className="live-now-head">
+            <span className="live-dot" />
+            <h2>مباشر الآن</h2>
+          </div>
+
           <div className="live-grid">
-            {liveItems.map((item) => {
-              const topic = topics.find((x) => x.id === item.topic_id);
+            {liveNowItems.map((item) => {
+              const topic = topics.find(
+                (x) => x.id === item.topic_id
+              );
+
               return (
-                <div className="card" key={item.id}>
+                <div
+                  className="card live-card live-active"
+                  key={item.id}
+                >
                   <div className="body">
-                    <h3>{topic?.title || item.title || "جلسة مباشرة"}</h3>
-                    <p>{item.description || topic?.description || "جلسة مباشرة متاحة الآن."}</p>
-                    <button className="live-btn" onClick={() => openItem(item)}>
-                      🔴 الدخول الآن
+                    <h3>
+                      {topic?.title ||
+                        item.title ||
+                        "لقاء مباشر"}
+                    </h3>
+
+                    <p>
+                      {item.description ||
+                        topic?.description ||
+                        "اللقاء متاح الآن."}
+                    </p>
+
+                    <div className="live-meta">
+                      <span className="live-status live">
+                        🔴 مباشر الآن
+                      </span>
+                      <span className="chip">
+                        {liveKindLabel(
+                          item.live_kind
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="live-date">
+                      🗓️ {formatLiveDate(
+                        item.scheduled_at
+                      )}
+                    </div>
+
+                    {item.meeting_code ? (
+                      <p className="live-note">
+                        🔐 كود / كلمة المرور:{" "}
+                        {item.meeting_code}
+                      </p>
+                    ) : null}
+
+                    <button
+                      className="live-btn"
+                      onClick={() =>
+                        openItem(item)
+                      }
+                      disabled={
+                        busyItemId === item.id
+                      }
+                    >
+                      {busyItemId === item.id
+                        ? "جاري فتح اللقاء..."
+                        : "🔴 دخول اللقاء"}
                     </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {upcomingLiveItems.length > 0 && (
+        <div className="live-box upcoming">
+          <h2>📅 اللقاءات القادمة</h2>
+          <p className="live-note">
+            يظهر زر الدخول فقط عندما يتم تفعيل
+            اللقاء وبدء البث.
+          </p>
+
+          <div className="live-grid">
+            {upcomingLiveItems.map((item) => {
+              const topic = topics.find(
+                (x) => x.id === item.topic_id
+              );
+
+              return (
+                <div
+                  className="card live-card upcoming-card"
+                  key={item.id}
+                >
+                  <div className="body">
+                    <h3>
+                      {topic?.title ||
+                        item.title ||
+                        "لقاء قادم"}
+                    </h3>
+
+                    <p>
+                      {item.description ||
+                        topic?.description ||
+                        "لقاء مباشر قادم."}
+                    </p>
+
+                    <div className="live-meta">
+                      <span className="live-status scheduled">
+                        📅 {liveStateLabel(
+                          item.live_state
+                        )}
+                      </span>
+                      <span className="chip">
+                        {liveKindLabel(
+                          item.live_kind
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="live-date">
+                      🗓️ {formatLiveDate(
+                        item.scheduled_at
+                      )}
+                    </div>
+
+                    <p className="live-note">
+                      🔒 رابط الدخول غير متاح
+                      حاليًا.
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {endedLiveItems.length > 0 && (
+        <div className="live-box ended">
+          <h2>✅ اللقاءات المنتهية</h2>
+
+          <div className="live-grid">
+            {endedLiveItems.map((item) => {
+              const topic = topics.find(
+                (x) => x.id === item.topic_id
+              );
+
+              return (
+                <div
+                  className="card live-card ended-card"
+                  key={item.id}
+                >
+                  <div className="body">
+                    <h3>
+                      {topic?.title ||
+                        item.title ||
+                        "لقاء مباشر"}
+                    </h3>
+
+                    <div className="live-meta">
+                      <span className="live-status ended">
+                        ✅ منتهي
+                      </span>
+                      <span className="chip">
+                        {liveKindLabel(
+                          item.live_kind
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="live-date">
+                      🗓️ {formatLiveDate(
+                        item.scheduled_at
+                      )}
+                    </div>
                   </div>
                 </div>
               );
