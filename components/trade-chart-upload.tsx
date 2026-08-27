@@ -4,6 +4,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  type ChangeEvent,
 } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
@@ -15,6 +16,11 @@ type Props = {
   folder?: string;
   itemName?: string;
 };
+
+type LogoPosition =
+  | "center"
+  | "bottom-right"
+  | "bottom-left";
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
@@ -56,7 +62,7 @@ function loadImage(src: string) {
       image.onerror = () =>
         reject(
           new Error(
-            "تعذر تحميل صورة الشعار."
+            "تعذر تحميل شعار الموقع."
           )
         );
 
@@ -65,9 +71,48 @@ function loadImage(src: string) {
   );
 }
 
-async function addLogoToImage(file: File) {
-  const imageUrl =
-    URL.createObjectURL(file);
+function getLogoPlacement(
+  imageWidth: number,
+  imageHeight: number,
+  logoWidth: number,
+  logoHeight: number,
+  position: LogoPosition
+) {
+  const padding = Math.max(
+    18,
+    Math.round(
+      Math.min(imageWidth, imageHeight) * 0.035
+    )
+  );
+
+  if (position === "center") {
+    return {
+      x: (imageWidth - logoWidth) / 2,
+      y: (imageHeight - logoHeight) / 2,
+      alpha: 0.58,
+    };
+  }
+
+  if (position === "bottom-left") {
+    return {
+      x: padding,
+      y: imageHeight - logoHeight - padding,
+      alpha: 0.82,
+    };
+  }
+
+  return {
+    x: imageWidth - logoWidth - padding,
+    y: imageHeight - logoHeight - padding,
+    alpha: 0.82,
+  };
+}
+
+async function addLogoToImage(
+  file: File,
+  position: LogoPosition
+) {
+  const imageUrl = URL.createObjectURL(file);
 
   try {
     const [baseImage, logoImage] =
@@ -95,7 +140,7 @@ async function addLogoToImage(file: File) {
 
     if (!context) {
       throw new Error(
-        "تعذر تجهيز صورة العقد."
+        "تعذر تجهيز الصورة."
       );
     }
 
@@ -116,52 +161,60 @@ async function addLogoToImage(file: File) {
       logoImage.height;
 
     const maxLogoWidth =
-      Math.min(
-        width * 0.30,
-        360
-      );
+      position === "center"
+        ? Math.min(width * 0.30, 360)
+        : Math.min(width * 0.20, 220);
 
     const maxLogoHeight =
-      height * 0.34;
+      position === "center"
+        ? height * 0.34
+        : height * 0.20;
 
     const scale = Math.min(
       maxLogoWidth / logoNaturalWidth,
       maxLogoHeight / logoNaturalHeight
     );
 
-    const logoWidth =
-      Math.max(
-        90,
-        logoNaturalWidth * scale
-      );
+    const rawLogoWidth =
+      logoNaturalWidth * scale;
 
-    const logoHeight =
-      Math.max(
-        90,
-        logoNaturalHeight * scale
-      );
+    const rawLogoHeight =
+      logoNaturalHeight * scale;
 
-    const x =
-      (width - logoWidth) / 2;
+    const logoWidth = Math.max(
+      position === "center" ? 90 : 70,
+      rawLogoWidth
+    );
 
-    const y =
-      (height - logoHeight) / 2;
+    const logoHeight = Math.max(
+      position === "center" ? 90 : 70,
+      rawLogoHeight
+    );
+
+    const placement = getLogoPlacement(
+      width,
+      height,
+      logoWidth,
+      logoHeight,
+      position
+    );
 
     context.save();
 
     /*
-      شعار الموقع الحالي يحتوي خلفية سوداء.
-      وضع "screen" يجعل الأسود غير ظاهر على الصورة
-      ويُبقي الأجزاء الذهبية من الشعار بدون مربع خلفه.
+      حتى لا يظهر مربع أسود خلف الشعار:
+      نستخدم screen لإخفاء الخلفية السوداء
+      والإبقاء على الأجزاء الذهبية بشكل جميل.
     */
     context.globalCompositeOperation =
       "screen";
-    context.globalAlpha = 0.58;
+    context.globalAlpha =
+      placement.alpha;
 
     context.drawImage(
       logoImage,
-      x,
-      y,
+      placement.x,
+      placement.y,
       logoWidth,
       logoHeight
     );
@@ -181,7 +234,7 @@ async function addLogoToImage(file: File) {
 
     if (!blob) {
       throw new Error(
-        "تعذر إنشاء صورة العقد بالشعار."
+        "تعذر إنشاء الصورة بعد إضافة الشعار."
       );
     }
 
@@ -189,7 +242,7 @@ async function addLogoToImage(file: File) {
       file.name.replace(
         /\.[^/.]+$/,
         ""
-      ) || "contract";
+      ) || "trade-image";
 
     return new File(
       [blob],
@@ -215,7 +268,8 @@ export function TradeChartUpload({
     () =>
       createBrowserClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+        process.env
+          .NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
       ),
     []
   );
@@ -225,6 +279,15 @@ export function TradeChartUpload({
       "contract_image_path" ||
     folder === "contracts" ||
     itemName.includes("العقد");
+
+  const isChartImage =
+    fieldName ===
+      "chart_image_path" ||
+    folder === "charts" ||
+    itemName.includes("الشارت");
+
+  const supportsLogoOverlay =
+    isContractImage || isChartImage;
 
   const [path, setPath] = useState(
     initialPath || ""
@@ -236,12 +299,15 @@ export function TradeChartUpload({
 
   const [message, setMessage] = useState(
     initialPath
-      ? `توجد ${itemName} محفوظة لهذه الصفقة.`
+      ? `توجد ${itemName} محفوظة لهذا العنصر.`
       : ""
   );
 
   const [addSiteLogo, setAddSiteLogo] =
     useState(isContractImage);
+
+  const [logoPosition, setLogoPosition] =
+    useState<LogoPosition>("center");
 
   const [previewUrl, setPreviewUrl] =
     useState<string | null>(null);
@@ -255,7 +321,7 @@ export function TradeChartUpload({
   }, [previewUrl]);
 
   async function handleFile(
-    event: React.ChangeEvent<HTMLInputElement>
+    event: ChangeEvent<HTMLInputElement>
   ) {
     const file = event.target.files?.[0];
 
@@ -284,15 +350,19 @@ export function TradeChartUpload({
     setStatus("uploading");
 
     setMessage(
-      isContractImage && addSiteLogo
-        ? "⏳ جاري إضافة شعار الموقع ورفع صورة العقد..."
+      supportsLogoOverlay && addSiteLogo
+        ? "⏳ جاري إضافة شعار الموقع ورفع الصورة..."
         : `⏳ جاري رفع ${itemName}...`
     );
 
     try {
       const fileToUpload =
-        isContractImage && addSiteLogo
-          ? await addLogoToImage(file)
+        supportsLogoOverlay &&
+        addSiteLogo
+          ? await addLogoToImage(
+              file,
+              logoPosition
+            )
           : file;
 
       const extension =
@@ -362,9 +432,10 @@ export function TradeChartUpload({
       setStatus("done");
 
       setMessage(
-        isContractImage && addSiteLogo
-          ? "✅ تم رفع صورة العقد مع شعار الموقع، وهي جاهزة للحفظ مع الصفقة."
-          : `✅ تم رفع ${itemName} وهي جاهزة للحفظ مع الصفقة.`
+        supportsLogoOverlay &&
+          addSiteLogo
+          ? `✅ تم رفع ${itemName} مع شعار الموقع، وهي جاهزة للحفظ.`
+          : `✅ تم رفع ${itemName} وهي جاهزة للحفظ.`
       );
     } catch (error) {
       console.error(
@@ -410,7 +481,7 @@ export function TradeChartUpload({
       <label className="trade-chart-label">
         {label}
 
-        {isContractImage ? (
+        {supportsLogoOverlay ? (
           <div className="trade-logo-option">
             <label className="trade-logo-toggle">
               <input
@@ -432,16 +503,48 @@ export function TradeChartUpload({
               </span>
 
               <span className="trade-logo-text">
-                🐯 إضافة شعار الموقع
-                على صورة العقد
+                🐯 إضافة شعار الموقع على
+                الصورة
               </span>
             </label>
 
+            {addSiteLogo ? (
+              <div className="trade-logo-position-wrap">
+                <label className="trade-logo-position-label">
+                  مكان ظهور الشعار
+                </label>
+
+                <select
+                  className="trade-logo-position-select"
+                  value={logoPosition}
+                  onChange={(event) =>
+                    setLogoPosition(
+                      event.target
+                        .value as LogoPosition
+                    )
+                  }
+                  disabled={
+                    status ===
+                    "uploading"
+                  }
+                >
+                  <option value="center">
+                    الوسط
+                  </option>
+                  <option value="bottom-right">
+                    أقصى اليمين من تحت
+                  </option>
+                  <option value="bottom-left">
+                    أقصى اليسار من تحت
+                  </option>
+                </select>
+              </div>
+            ) : null}
+
             <small>
-              يظهر الشعار في منتصف
-              الصورة. ألغِ التحديد إذا
-              أردتِ رفع الصورة بدون
-              الشعار.
+              يمكنكِ رفع الصورة مع الشعار أو
+              بدون الشعار، وتحديد مكانه قبل
+              الرفع.
             </small>
           </div>
         ) : null}
@@ -512,7 +615,6 @@ export function TradeChartUpload({
           }
         >
           ❌ إزالة الصورة الحالية
-          من هذه الصفقة
         </button>
       ) : null}
 
@@ -532,7 +634,7 @@ export function TradeChartUpload({
 
         .trade-logo-option {
           display: grid;
-          gap: 7px;
+          gap: 9px;
           padding: 10px 11px;
           border-radius: 10px;
           border: 1px solid rgba(244,211,94,.22);
@@ -543,7 +645,7 @@ export function TradeChartUpload({
           color: #aeb3bc;
           font-size: 10px;
           font-weight: 700;
-          line-height: 1.6;
+          line-height: 1.7;
         }
 
         .trade-logo-toggle {
@@ -612,6 +714,41 @@ export function TradeChartUpload({
           line-height: 1.5;
         }
 
+        .trade-logo-position-wrap {
+          display: grid;
+          gap: 6px;
+        }
+
+        .trade-logo-position-label {
+          color: #d7dbe2;
+          font-size: 11px;
+          font-weight: 900;
+        }
+
+        .trade-logo-position-select {
+          width: 100%;
+          box-sizing: border-box;
+          min-height: 40px;
+          padding: 9px 11px;
+          border-radius: 9px;
+          border: 1px solid #4a3b20;
+          background: #0d0f13;
+          color: #fff;
+          font-size: 13px;
+          font-weight: 800;
+          outline: none;
+          transition:
+            border-color .18s ease,
+            box-shadow .18s ease,
+            background .18s ease;
+        }
+
+        .trade-logo-position-select:focus {
+          border-color: #d8aa19;
+          box-shadow:
+            0 0 0 3px rgba(216,170,25,.10);
+        }
+
         .trade-chart-file {
           width: 100%;
           box-sizing: border-box;
@@ -640,7 +777,8 @@ export function TradeChartUpload({
           transform: scale(.99);
         }
 
-        .trade-chart-file:disabled {
+        .trade-chart-file:disabled,
+        .trade-logo-position-select:disabled {
           opacity: .6;
           cursor: not-allowed;
         }
