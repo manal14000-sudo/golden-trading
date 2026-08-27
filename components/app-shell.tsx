@@ -48,6 +48,7 @@ function resolveActiveItem(
   const routes: Array<[string, string]> =
     isAdmin
       ? [
+          ["admin-trading", "/admin/trading"],
           ["admin-trades", "/admin/manage-trades"],
           ["admin-members", "/admin/members"],
           ["admin-zones", "/admin/manage-zones"],
@@ -101,6 +102,12 @@ const adminItems: NavItem[] = [
     href: "/admin",
     icon: "⌂",
     label: "لوحة المدربة",
+  },
+  {
+    key: "admin-trading",
+    href: "/admin/trading",
+    icon: "📈",
+    label: "التداول",
   },
   {
     key: "admin-trades",
