@@ -188,6 +188,7 @@ type TelegramTrade = {
   stop_loss?: number | null;
   status?: string | null;
   notes?: string | null;
+  company_logo_path?: string | null;
   chart_image_path?: string | null;
   contract_image_path?: string | null;
   expected_success_rate?: number | null;
@@ -857,6 +858,24 @@ export async function createTrade(
     );
   }
 
+  const companyLogoPath =
+    String(
+      formData.get(
+        "company_logo_path"
+      ) || ""
+    ).trim() || null;
+
+  if (
+    companyLogoPath &&
+    !companyLogoPath.startsWith(
+      `${user.id}/`
+    )
+  ) {
+    throw new Error(
+      "مسار شعار الشركة غير صالح."
+    );
+  }
+
   const chartImagePath =
     String(
       formData.get(
@@ -1047,6 +1066,9 @@ export async function createTrade(
         ) || ""
       ).trim() || null,
 
+    company_logo_path:
+      companyLogoPath,
+
     chart_image_path:
       chartImagePath,
 
@@ -1077,6 +1099,7 @@ export async function createTrade(
 
   if (error) {
     const filesToRemove = [
+      companyLogoPath,
       chartImagePath,
       contractImagePath,
     ].filter(
@@ -1153,6 +1176,7 @@ export async function updateTrade(
       stop_loss,
       status,
       notes,
+      company_logo_path,
       chart_image_path,
       contract_image_path,
       expected_success_rate,
@@ -1180,6 +1204,33 @@ export async function updateTrade(
           existingTradeError?.message ||
           "الصفقة غير موجودة."
         )
+    );
+  }
+
+  const oldCompanyLogoPath =
+    existingTrade.company_logo_path ||
+    null;
+
+  const newCompanyLogoPath =
+    String(
+      formData.get(
+        "company_logo_path"
+      ) || ""
+    ).trim() || null;
+
+  const companyLogoWasReplaced =
+    newCompanyLogoPath !==
+    oldCompanyLogoPath;
+
+  if (
+    newCompanyLogoPath &&
+    companyLogoWasReplaced &&
+    !newCompanyLogoPath.startsWith(
+      `${user.id}/`
+    )
+  ) {
+    throw new Error(
+      "مسار شعار الشركة الجديد غير صالح."
     );
   }
 
@@ -1350,6 +1401,9 @@ export async function updateTrade(
         ) || ""
       ).trim() || null,
 
+    company_logo_path:
+      newCompanyLogoPath,
+
     chart_image_path:
       newChartPath,
 
@@ -1382,6 +1436,10 @@ export async function updateTrade(
 
   if (error) {
     const uploadedReplacementFiles = [
+      companyLogoWasReplaced &&
+      newCompanyLogoPath
+        ? newCompanyLogoPath
+        : null,
       chartWasReplaced
         ? newChartPath
         : null,
@@ -1408,6 +1466,17 @@ export async function updateTrade(
       "تعذر تعديل الصفقة: " +
         error.message
     );
+  }
+
+  if (
+    companyLogoWasReplaced &&
+    oldCompanyLogoPath
+  ) {
+    await supabase.storage
+      .from("trade-charts")
+      .remove([
+        oldCompanyLogoPath,
+      ]);
   }
 
   if (
@@ -2007,7 +2076,7 @@ export async function deleteTrade(
   } = await supabase
     .from("trades")
     .select(
-      "chart_image_path, contract_image_path"
+      "company_logo_path, chart_image_path, contract_image_path"
     )
     .eq("id", tradeId)
     .maybeSingle();
@@ -2026,6 +2095,7 @@ export async function deleteTrade(
   }
 
   const filesToDelete = [
+    tradeToDelete?.company_logo_path,
     tradeToDelete?.chart_image_path,
     tradeToDelete?.contract_image_path,
   ].filter(
