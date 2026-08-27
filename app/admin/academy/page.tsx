@@ -117,6 +117,10 @@ export default async function AcademyAdminPage() {
         duration_minutes,
         scheduled_at,
         meeting_code,
+        live_kind,
+        live_state,
+        live_started_at,
+        live_ended_at,
         sort_order,
         status,
         created_at,
@@ -181,4 +185,3 @@ export default async function AcademyAdminPage() {
     </AppShell>
   );
 }
-
