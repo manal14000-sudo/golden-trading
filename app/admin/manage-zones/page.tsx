@@ -1,4 +1,3 @@
-
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -438,12 +437,7 @@ export default async function ManageZonesPage() {
       }
     }
 
-    revalidatePath(
-      "/admin/manage-zones"
-    );
-    revalidatePath(
-      "/admin/favorites"
-    );
+    redirect("/admin/manage-zones");
   }
 
   const chartPaths = Array.from(
