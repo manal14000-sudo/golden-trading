@@ -119,7 +119,7 @@ export default async function AdminPage() {
     supabase
       .from("academy_content_items")
       .select(
-        "id, title, description, external_url, scheduled_at, meeting_code, status, content_type, live_kind, live_state, live_started_at, live_ended_at"
+        "id, title, description, external_url, scheduled_at, meeting_code, status, content_type, live_kind, live_state, live_started_at, live_ended_at, live_image_path"
       )
       .in("content_type", [
         "live_zoom",
@@ -502,6 +502,26 @@ export default async function AdminPage() {
           dashboardMeeting.scheduled_at
         )
       : "";
+
+  let dashboardMeetingImageUrl:
+    string | null = null;
+
+  if (dashboardMeeting?.live_image_path) {
+    const {
+      data: signedImageData,
+      error: signedImageError,
+    } = await supabase.storage
+      .from("academy-files")
+      .createSignedUrl(
+        dashboardMeeting.live_image_path,
+        60 * 60
+      );
+
+    if (!signedImageError) {
+      dashboardMeetingImageUrl =
+        signedImageData?.signedUrl || null;
+    }
+  }
 
   async function updateDashboardLiveState(
     formData: FormData
@@ -1187,6 +1207,44 @@ export default async function AdminPage() {
             color: #ff9da4;
           }
 
+          .admin-live-image-link {
+            display: block;
+            margin-top: 12px;
+            border-radius: 12px;
+            overflow: hidden;
+            border:
+              1px solid rgba(244,211,94,.26);
+            background: #090a0d;
+            cursor: zoom-in;
+          }
+
+          .admin-live-image {
+            display: block;
+            width: 100%;
+            max-height: 230px;
+            object-fit: cover;
+            transition:
+              transform .18s ease,
+              filter .18s ease;
+          }
+
+          .admin-live-image-link:hover
+          .admin-live-image {
+            transform: scale(1.01);
+            filter: brightness(1.06);
+          }
+
+          .admin-live-image-hint {
+            display: block;
+            padding: 7px 10px;
+            color: #aeb3bc;
+            font-size: 10px;
+            font-weight: 800;
+            text-align: center;
+            border-top:
+              1px solid rgba(255,255,255,.06);
+          }
+
           .admin-zoom-title {
             margin-top: 4px;
             color: #ffffff;
@@ -1791,6 +1849,25 @@ export default async function AdminPage() {
                     dashboardMeeting.live_kind
                   )}
                 </div>
+
+                {dashboardMeetingImageUrl ? (
+                  <a
+                    className="admin-live-image-link"
+                    href={dashboardMeetingImageUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="فتح الصورة بحجم كبير"
+                  >
+                    <img
+                      className="admin-live-image"
+                      src={dashboardMeetingImageUrl}
+                      alt={`أهداف ${dashboardMeeting.title || "اللقاء"}`}
+                    />
+                    <span className="admin-live-image-hint">
+                      🔍 اضغطي على الصورة لعرضها بحجم كبير
+                    </span>
+                  </a>
+                ) : null}
 
                 {dashboardMeeting.meeting_code ? (
                   <div className="admin-zoom-code">
