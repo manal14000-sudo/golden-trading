@@ -386,6 +386,7 @@ export function AcademyAdminManager({
     | "content"
     | "part"
     | "access"
+    | "course_materials"
   >("overview");
 
   const [toast, setToast] =
@@ -437,6 +438,27 @@ export function AcademyAdminManager({
       file: null,
       previewUrl: null,
     });
+
+  const [
+    courseLectureImage,
+    setCourseLectureImage,
+  ] = useState<FileSelection>({
+    file: null,
+    previewUrl: null,
+  });
+
+  const [
+    courseBagFile,
+    setCourseBagFile,
+  ] = useState<FileSelection>({
+    file: null,
+    previewUrl: null,
+  });
+
+  const [
+    selectedCourseMaterialsId,
+    setSelectedCourseMaterialsId,
+  ] = useState("");
 
   const [contentType, setContentType] =
     useState("youtube");
@@ -520,6 +542,47 @@ export function AcademyAdminManager({
     );
 
   const liveItems = liveItemsAll.length;
+
+  const selectedCourseMaterials =
+    selectedCourseMaterialsId
+      ? courseMap.get(
+          selectedCourseMaterialsId
+        ) || null
+      : null;
+
+  const selectedCourseLectures =
+    selectedCourseMaterialsId
+      ? initialTopics
+          .filter(
+            (topic) =>
+              topic.course_id ===
+                selectedCourseMaterialsId &&
+              topic.category ===
+                "course_lesson"
+          )
+          .sort(
+            (a, b) =>
+              (a.sort_order || 0) -
+              (b.sort_order || 0)
+          )
+      : [];
+
+  const selectedCourseBags =
+    selectedCourseMaterialsId
+      ? initialTopics
+          .filter(
+            (topic) =>
+              topic.course_id ===
+                selectedCourseMaterialsId &&
+              topic.category ===
+                "training_bag"
+          )
+          .sort(
+            (a, b) =>
+              (a.sort_order || 0) -
+              (b.sort_order || 0)
+          )
+      : [];
 
   function notify(
     type: Toast["type"],
@@ -1014,6 +1077,396 @@ export function AcademyAdminManager({
       );
     } finally {
       setIsSaving(false);
+      window.setTimeout(() => {
+        setUploadStatus("");
+      }, 2500);
+    }
+  }
+
+  async function createCourseLecture(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (isSaving) return;
+
+    if (!selectedCourseMaterialsId) {
+      notify(
+        "error",
+        "اختاري الدورة أولًا."
+      );
+      return;
+    }
+
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+
+    const title = String(
+      form.get("lecture_title") || ""
+    ).trim();
+
+    const recordingUrl = String(
+      form.get("recording_url") || ""
+    ).trim();
+
+    const summary = String(
+      form.get("lecture_summary") || ""
+    ).trim();
+
+    const sortOrder =
+      Number(
+        form.get("lecture_sort_order") || 0
+      ) || 0;
+
+    const status = String(
+      form.get("lecture_status") ||
+        "published"
+    );
+
+    if (!title) {
+      notify(
+        "error",
+        "اكتبي عنوان المحاضرة."
+      );
+      return;
+    }
+
+    if (!recordingUrl) {
+      notify(
+        "error",
+        "أضيفي رابط تسجيل المحاضرة."
+      );
+      return;
+    }
+
+    try {
+      new URL(recordingUrl);
+    } catch {
+      notify(
+        "error",
+        "رابط تسجيل المحاضرة غير صحيح."
+      );
+      return;
+    }
+
+    setIsSaving(true);
+    setUploadStatus("");
+
+    let lectureImagePath:
+      | string
+      | null = null;
+
+    let createdTopicId:
+      | string
+      | null = null;
+
+    try {
+      if (courseLectureImage.file) {
+        lectureImagePath =
+          await uploadFile(
+            courseLectureImage.file,
+            "course-lectures"
+          );
+      }
+
+      const {
+        data: lectureTopic,
+        error: lectureTopicError,
+      } = await supabase
+        .from("academy_topics")
+        .insert({
+          course_id:
+            selectedCourseMaterialsId,
+          section_id: null,
+          title,
+          description:
+            summary || null,
+          cover_image_url:
+            lectureImagePath,
+          category: "course_lesson",
+          difficulty: "beginner",
+          estimated_minutes:
+            Number(
+              form.get(
+                "lecture_duration_minutes"
+              ) || 0
+            ) || null,
+          access_type: "course",
+          status,
+          sort_order: sortOrder,
+          published_at:
+            status === "published"
+              ? new Date().toISOString()
+              : null,
+        })
+        .select("id")
+        .single();
+
+      if (
+        lectureTopicError ||
+        !lectureTopic
+      ) {
+        throw new Error(
+          lectureTopicError?.message ||
+            "تعذر إنشاء المحاضرة."
+        );
+      }
+
+      createdTopicId =
+        lectureTopic.id;
+
+      const { error: itemError } =
+        await supabase
+          .from(
+            "academy_content_items"
+          )
+          .insert({
+            topic_id: lectureTopic.id,
+            title,
+            description:
+              summary || null,
+            content_type: "video",
+            external_url:
+              recordingUrl,
+            storage_path: null,
+            file_name: null,
+            mime_type: null,
+            file_size: null,
+            thumbnail_url: null,
+            duration_minutes:
+              Number(
+                form.get(
+                  "lecture_duration_minutes"
+                ) || 0
+              ) || null,
+            scheduled_at: null,
+            meeting_code: null,
+            sort_order: 0,
+            status:
+              status === "published"
+                ? "published"
+                : "draft",
+          });
+
+      if (itemError) {
+        throw new Error(
+          itemError.message
+        );
+      }
+
+      notify(
+        "success",
+        "✅ تمت إضافة المحاضرة إلى الدورة."
+      );
+
+      formElement.reset();
+
+      setCourseLectureImage({
+        file: null,
+        previewUrl: null,
+      });
+
+      router.refresh();
+      setTab("course_materials");
+    } catch (error) {
+      if (createdTopicId) {
+        await supabase
+          .from("academy_topics")
+          .delete()
+          .eq("id", createdTopicId);
+      }
+
+      if (lectureImagePath) {
+        await supabase.storage
+          .from("academy-files")
+          .remove([lectureImagePath]);
+      }
+
+      notify(
+        "error",
+        error instanceof Error
+          ? `تعذر إضافة المحاضرة: ${error.message}`
+          : "تعذر إضافة المحاضرة."
+      );
+    } finally {
+      setIsSaving(false);
+
+      window.setTimeout(() => {
+        setUploadStatus("");
+      }, 2500);
+    }
+  }
+
+  async function addCourseTrainingBag(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (isSaving) return;
+
+    if (!selectedCourseMaterialsId) {
+      notify(
+        "error",
+        "اختاري الدورة أولًا."
+      );
+      return;
+    }
+
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+
+    const title =
+      String(
+        form.get("bag_title") || ""
+      ).trim() ||
+      "الحقيبة التدريبية";
+
+    const description = String(
+      form.get("bag_description") || ""
+    ).trim();
+
+    if (!courseBagFile.file) {
+      notify(
+        "error",
+        "اختاري ملف الحقيبة التدريبية."
+      );
+      return;
+    }
+
+    setIsSaving(true);
+    setUploadStatus("");
+
+    let bagPath: string | null = null;
+    let createdTopicId:
+      | string
+      | null = null;
+
+    try {
+      bagPath = await uploadFile(
+        courseBagFile.file,
+        "course-bags"
+      );
+
+      const {
+        data: bagTopic,
+        error: bagTopicError,
+      } = await supabase
+        .from("academy_topics")
+        .insert({
+          course_id:
+            selectedCourseMaterialsId,
+          section_id: null,
+          title,
+          description:
+            description || null,
+          cover_image_url: null,
+          category:
+            "training_bag",
+          difficulty: "beginner",
+          estimated_minutes: null,
+          access_type: "course",
+          status: "published",
+          sort_order:
+            Number(
+              form.get(
+                "bag_sort_order"
+              ) || 0
+            ) || 0,
+          published_at:
+            new Date().toISOString(),
+        })
+        .select("id")
+        .single();
+
+      if (
+        bagTopicError ||
+        !bagTopic
+      ) {
+        throw new Error(
+          bagTopicError?.message ||
+            "تعذر إنشاء الحقيبة."
+        );
+      }
+
+      createdTopicId = bagTopic.id;
+
+      const file = courseBagFile.file;
+      const isPdf =
+        file.type ===
+          "application/pdf" ||
+        file.name
+          .toLowerCase()
+          .endsWith(".pdf");
+
+      const { error: itemError } =
+        await supabase
+          .from(
+            "academy_content_items"
+          )
+          .insert({
+            topic_id: bagTopic.id,
+            title,
+            description:
+              description || null,
+            content_type:
+              isPdf ? "pdf" : "file",
+            external_url: null,
+            storage_path: bagPath,
+            file_name: file.name,
+            mime_type:
+              file.type || null,
+            file_size: file.size,
+            thumbnail_url: null,
+            duration_minutes: null,
+            scheduled_at: null,
+            meeting_code: null,
+            sort_order: 0,
+            status: "published",
+          });
+
+      if (itemError) {
+        throw new Error(
+          itemError.message
+        );
+      }
+
+      notify(
+        "success",
+        "📚 تمت إضافة الحقيبة التدريبية إلى الدورة."
+      );
+
+      formElement.reset();
+
+      setCourseBagFile({
+        file: null,
+        previewUrl: null,
+      });
+
+      router.refresh();
+      setTab("course_materials");
+    } catch (error) {
+      if (createdTopicId) {
+        await supabase
+          .from("academy_topics")
+          .delete()
+          .eq("id", createdTopicId);
+      }
+
+      if (bagPath) {
+        await supabase.storage
+          .from("academy-files")
+          .remove([bagPath]);
+      }
+
+      notify(
+        "error",
+        error instanceof Error
+          ? `تعذر إضافة الحقيبة: ${error.message}`
+          : "تعذر إضافة الحقيبة."
+      );
+    } finally {
+      setIsSaving(false);
+
       window.setTimeout(() => {
         setUploadStatus("");
       }, 2500);
@@ -2393,6 +2846,108 @@ export function AcademyAdminManager({
           }
         }
 
+        .academy-course-builder-select {
+          margin-bottom: 16px;
+        }
+
+        .academy-course-builder-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
+          margin-bottom: 14px;
+        }
+
+        .academy-course-builder-head h2,
+        .academy-course-builder-head h3 {
+          margin: 0;
+        }
+
+        .academy-course-material-summary {
+          display: grid;
+          grid-template-columns:
+            repeat(2, minmax(0,1fr));
+          gap: 10px;
+          margin: 14px 0 18px;
+        }
+
+        .academy-course-material-stat {
+          padding: 12px;
+          border-radius: 12px;
+          border:
+            1px solid rgba(244,211,94,.16);
+          background:
+            rgba(216,170,25,.04);
+        }
+
+        .academy-course-material-stat span {
+          color: #9da1aa;
+          font-size: 11px;
+        }
+
+        .academy-course-material-stat strong {
+          display: block;
+          margin-top: 5px;
+          color: #f4d35e;
+          font-size: 20px;
+        }
+
+        .academy-course-material-list {
+          display: grid;
+          gap: 9px;
+          margin-top: 12px;
+        }
+
+        .academy-course-material-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 12px;
+          padding: 11px 12px;
+          border-radius: 11px;
+          border: 1px solid #30333a;
+          background: #101217;
+        }
+
+        .academy-course-material-row strong {
+          display: block;
+          color: #fff;
+          font-size: 13px;
+        }
+
+        .academy-course-material-row small {
+          display: block;
+          margin-top: 5px;
+          color: #969ba4;
+          line-height: 1.6;
+        }
+
+        .academy-course-material-order {
+          flex: 0 0 auto;
+          min-width: 34px;
+          height: 34px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 999px;
+          color: #171208;
+          background: #f4d35e;
+          font-size: 11px;
+          font-weight: 1000;
+        }
+
+        .academy-course-builder-tip {
+          margin: 12px 0 0;
+          padding: 10px 12px;
+          border-radius: 10px;
+          border: 1px solid rgba(80,210,115,.18);
+          background: rgba(60,180,90,.055);
+          color: #bce8c8;
+          font-size: 12px;
+          line-height: 1.75;
+        }
+
         .academy-access-toolbar {
           display: flex;
           gap: 10px;
@@ -2668,6 +3223,20 @@ export function AcademyAdminManager({
           onClick={() => setTab("course")}
         >
           ➕ دورة / مستوى
+        </button>
+
+        <button
+          type="button"
+          className={`academy-tab ${
+            tab === "course_materials"
+              ? "active"
+              : ""
+          }`}
+          onClick={() =>
+            setTab("course_materials")
+          }
+        >
+          🎬 محتوى الدورات
         </button>
 
         <button
@@ -3633,6 +4202,405 @@ export function AcademyAdminManager({
             </button>
           </div>
         </form>
+      ) : null}
+
+      {tab === "course_materials" ? (
+        <div className="academy-card">
+          <div className="academy-course-builder-head">
+            <div>
+              <h2>🎬 محتوى الدورة التدريبية</h2>
+              <p className="academy-card-lead">
+                اختاري الدورة، ثم أضيفي
+                الحقيبة والمحاضرات بالتتابع.
+                يمكن إضافة أي عدد من
+                المحاضرات؛ كل محاضرة لها
+                عنوان، رابط تسجيل، صورة
+                اختيارية وملخص مستقل.
+              </p>
+            </div>
+          </div>
+
+          {initialCourses.length === 0 ? (
+            <div className="academy-empty">
+              أنشئي دورة أولًا من تبويب
+              «➕ دورة / مستوى».
+            </div>
+          ) : (
+            <>
+              <label className="academy-field academy-course-builder-select">
+                <span>
+                  اختاري الدورة التي تريدين إدارتها *
+                </span>
+                <select
+                  className="academy-select"
+                  value={
+                    selectedCourseMaterialsId
+                  }
+                  onChange={(event) =>
+                    setSelectedCourseMaterialsId(
+                      event.target.value
+                    )
+                  }
+                >
+                  <option value="">
+                    اختاري الدورة
+                  </option>
+
+                  {initialCourses.map(
+                    (course) => (
+                      <option
+                        key={course.id}
+                        value={course.id}
+                      >
+                        {course.title}
+                      </option>
+                    )
+                  )}
+                </select>
+              </label>
+
+              {selectedCourseMaterials ? (
+                <>
+                  <div className="academy-course-material-summary">
+                    <div className="academy-course-material-stat">
+                      <span>
+                        المحاضرات المسجلة
+                      </span>
+                      <strong>
+                        {
+                          selectedCourseLectures.length
+                        }
+                      </strong>
+                    </div>
+
+                    <div className="academy-course-material-stat">
+                      <span>
+                        الحقائب / الملفات
+                      </span>
+                      <strong>
+                        {
+                          selectedCourseBags.length
+                        }
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div
+                    className="academy-card"
+                    style={{
+                      marginBottom: 16,
+                    }}
+                  >
+                    <h3>
+                      📚 الحقيبة التدريبية
+                    </h3>
+
+                    <p className="academy-card-lead">
+                      ارفعي PDF أو ملف الحقيبة
+                      الخاص بهذه الدورة. يمكنك
+                      إضافة أكثر من ملف عند
+                      الحاجة.
+                    </p>
+
+                    <form
+                      onSubmit={
+                        addCourseTrainingBag
+                      }
+                    >
+                      <div className="academy-grid">
+                        <label className="academy-field">
+                          <span>
+                            عنوان الحقيبة
+                          </span>
+                          <input
+                            className="academy-input"
+                            name="bag_title"
+                            placeholder="الحقيبة التدريبية للدورة"
+                          />
+                        </label>
+
+                        <label className="academy-field">
+                          <span>
+                            ترتيبها داخل الدورة
+                          </span>
+                          <input
+                            className="academy-input"
+                            name="bag_sort_order"
+                            type="number"
+                            min="0"
+                            defaultValue="0"
+                          />
+                        </label>
+
+                        <label className="academy-field full">
+                          <span>
+                            وصف مختصر للحقيبة
+                          </span>
+                          <textarea
+                            className="academy-textarea"
+                            name="bag_description"
+                            placeholder="مثال: الحقيبة الأساسية للدورة وتشمل أوراق العمل والمادة العلمية."
+                          />
+                        </label>
+
+                        <div className="academy-field full">
+                          <FilePicker
+                            label="📚 رفع الحقيبة التدريبية"
+                            accept="application/pdf,.pdf,.ppt,.pptx,.doc,.docx,.zip"
+                            selection={
+                              courseBagFile
+                            }
+                            onChange={
+                              setCourseBagFile
+                            }
+                            hint="يمكن رفع PDF أو Word أو PowerPoint أو ملف مضغوط. يظهر اسم الملف ويمكن إزالته قبل الحفظ."
+                          />
+                        </div>
+                      </div>
+
+                      <div className="academy-actions">
+                        <button
+                          type="submit"
+                          className="academy-primary"
+                          disabled={isSaving}
+                        >
+                          {isSaving
+                            ? "جاري الحفظ..."
+                            : "📚 إضافة الحقيبة للدورة"}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+
+                  <div className="academy-card">
+                    <h3>
+                      🎥 إضافة محاضرة جديدة
+                    </h3>
+
+                    <p className="academy-card-lead">
+                      كرري هذه العملية لكل
+                      محاضرة: اليوم الأول،
+                      المحاضرة الثانية،
+                      الثالثة... بدون حد لعدد
+                      المحاضرات.
+                    </p>
+
+                    <form
+                      onSubmit={
+                        createCourseLecture
+                      }
+                    >
+                      <div className="academy-grid">
+                        <label className="academy-field">
+                          <span>
+                            عنوان المحاضرة *
+                          </span>
+                          <input
+                            className="academy-input"
+                            name="lecture_title"
+                            required
+                            placeholder="اليوم الأول — المحاضرة الأولى"
+                          />
+                        </label>
+
+                        <label className="academy-field">
+                          <span>
+                            ترتيب المحاضرة *
+                          </span>
+                          <input
+                            className="academy-input"
+                            name="lecture_sort_order"
+                            type="number"
+                            min="1"
+                            defaultValue={
+                              selectedCourseLectures.length +
+                              1
+                            }
+                          />
+                        </label>
+
+                        <label className="academy-field full">
+                          <span>
+                            رابط تسجيل المحاضرة *
+                          </span>
+                          <input
+                            className="academy-input"
+                            name="recording_url"
+                            type="url"
+                            required
+                            placeholder="https://..."
+                          />
+                        </label>
+
+                        <label className="academy-field">
+                          <span>
+                            مدة المحاضرة بالدقائق
+                          </span>
+                          <input
+                            className="academy-input"
+                            name="lecture_duration_minutes"
+                            type="number"
+                            min="0"
+                            placeholder="60"
+                          />
+                        </label>
+
+                        <label className="academy-field">
+                          <span>
+                            حالة المحاضرة
+                          </span>
+                          <select
+                            className="academy-select"
+                            name="lecture_status"
+                            defaultValue="published"
+                          >
+                            <option value="published">
+                              🚀 منشورة
+                            </option>
+                            <option value="draft">
+                              📝 مسودة
+                            </option>
+                            <option value="hidden">
+                              🙈 مخفية
+                            </option>
+                          </select>
+                        </label>
+
+                        <div className="academy-field full">
+                          <FilePicker
+                            label="🖼️ صورة المحاضرة / ملخص بصري — اختياري"
+                            accept="image/*"
+                            selection={
+                              courseLectureImage
+                            }
+                            onChange={
+                              setCourseLectureImage
+                            }
+                            hint="يمكن وضع صورة مختلفة لكل محاضرة: ملخص أهم النقاط، صورة اليوم التدريبي أو أي تصميم خاص بالمحاضرة."
+                          />
+                        </div>
+
+                        <label className="academy-field full">
+                          <span>
+                            📝 ملخص أهم ما تم تناوله — اختياري
+                          </span>
+                          <textarea
+                            className="academy-textarea"
+                            name="lecture_summary"
+                            rows={5}
+                            placeholder={"مثال:\n• التعرف على أساسيات التحليل الفني\n• شرح الدعوم والمقاومات\n• تطبيق عملي على الشارت"}
+                          />
+                        </label>
+                      </div>
+
+                      <div className="academy-course-builder-tip">
+                        💡 بعد حفظ المحاضرة
+                        تبقى الدورة محددة، فقط
+                        أضيفي المحاضرة التالية
+                        بعنوان ورابط وصورة وملخص
+                        جديدين.
+                      </div>
+
+                      {uploadStatus ? (
+                        <div className="academy-progress-message">
+                          {uploadStatus}
+                        </div>
+                      ) : null}
+
+                      <div className="academy-actions">
+                        <button
+                          type="submit"
+                          className="academy-primary"
+                          disabled={isSaving}
+                        >
+                          {isSaving
+                            ? uploadStatus ||
+                              "جاري الحفظ..."
+                            : "➕ إضافة المحاضرة للدورة"}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+
+                  <div
+                    className="academy-card"
+                    style={{ marginTop: 16 }}
+                  >
+                    <h3>
+                      📋 المحتوى الموجود داخل
+                      {` ${selectedCourseMaterials.title}`}
+                    </h3>
+
+                    {selectedCourseLectures.length ===
+                      0 &&
+                    selectedCourseBags.length ===
+                      0 ? (
+                      <div className="academy-empty">
+                        لا يوجد محتوى داخل هذه
+                        الدورة حتى الآن.
+                      </div>
+                    ) : (
+                      <div className="academy-course-material-list">
+                        {selectedCourseLectures.map(
+                          (lecture) => (
+                            <div
+                              key={lecture.id}
+                              className="academy-course-material-row"
+                            >
+                              <div>
+                                <strong>
+                                  🎥{" "}
+                                  {lecture.title}
+                                </strong>
+                                <small>
+                                  {lecture.description ||
+                                    "بدون ملخص مكتوب."}
+                                </small>
+                              </div>
+
+                              <span className="academy-course-material-order">
+                                {lecture.sort_order ||
+                                  "•"}
+                              </span>
+                            </div>
+                          )
+                        )}
+
+                        {selectedCourseBags.map(
+                          (bag) => (
+                            <div
+                              key={bag.id}
+                              className="academy-course-material-row"
+                            >
+                              <div>
+                                <strong>
+                                  📚 {bag.title}
+                                </strong>
+                                <small>
+                                  {bag.description ||
+                                    "حقيبة تدريبية."}
+                                </small>
+                              </div>
+
+                              <span className="academy-badge green">
+                                ملف
+                              </span>
+                            </div>
+                          )
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="academy-empty">
+                  اختاري دورة من الأعلى لعرض
+                  وإضافة محاضراتها وحقيبتها.
+                </div>
+              )}
+            </>
+          )}
+        </div>
       ) : null}
 
       {tab === "content" ? (
