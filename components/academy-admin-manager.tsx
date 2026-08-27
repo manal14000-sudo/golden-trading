@@ -2691,13 +2691,18 @@ export function AcademyAdminManager({
               </label>
 
               <label className="academy-field full">
-                <span>وصف قصير — اختياري</span>
+                <span>
+                  الهدف العام / أهداف اللقاء — اختياري
+                </span>
                 <textarea
                   className="academy-textarea"
                   name="description"
-                  placeholder="مثال: نراجع الصفقات المفتوحة ونناقش إدارة المخاطر."
-                  rows={3}
+                  placeholder="مثال: يهدف اللقاء إلى مراجعة الصفقات المفتوحة، توضيح نقاط القوة والأخطاء، ومناقشة إدارة المخاطر."
+                  rows={4}
                 />
+                <p className="academy-inline-note">
+                  اكتبي هنا باختصار ما موضوع اللقاء وما الذي سيستفيده الأعضاء منه. ويمكن كتابة أكثر من هدف في أسطر منفصلة.
+                </p>
               </label>
             </div>
 
@@ -2931,10 +2936,10 @@ export function AcademyAdminManager({
                           </div>
 
                           <p className="academy-live-link-note">
-                            سيُنسخ نفس الاسم والوصف
-                            والرابط والكود ونوع اللقاء.
-                            اللقاء القديم سيبقى محفوظًا
-                            كمنتهي.
+                            سيُنسخ نفس الاسم والهدف العام
+                            والأهداف والوصف والرابط والكود
+                            ونوع اللقاء. اللقاء القديم سيبقى
+                            محفوظًا كمنتهي.
                           </p>
                         </div>
                       ) : null}
@@ -3085,12 +3090,18 @@ export function AcademyAdminManager({
             </div>
 
             <label className="academy-field full">
-              <span>الوصف</span>
+              <span>
+                الهدف العام / وصف الدورة
+              </span>
               <textarea
                 className="academy-textarea"
                 name="description"
-                placeholder="اكتبي وصفًا مختصرًا لما تحتويه الدورة..."
+                placeholder="مثال: تهدف الدورة إلى بناء أساس واضح في التحليل الفني وتطبيقه عمليًا على السوق."
+                rows={4}
               />
+              <p className="academy-inline-note">
+                يمكن كتابة الهدف العام، ثم الأهداف الرئيسية أو ما سيتعلمه الأعضاء خلال الدورة.
+              </p>
             </label>
           </div>
 
