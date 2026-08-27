@@ -74,6 +74,7 @@ export default async function ManageTradesPage() {
       stop_loss,
       status,
       notes,
+      company_logo_path,
       chart_image_path,
       contract_image_path,
       expected_success_rate,
@@ -132,6 +133,7 @@ export default async function ManageTradesPage() {
     new Set(
       (trades || [])
         .flatMap((trade) => [
+          trade.company_logo_path,
           trade.chart_image_path,
           trade.contract_image_path,
         ])
@@ -1518,6 +1520,14 @@ export default async function ManageTradesPage() {
             </div>
 
             <div className="trade-media-grid">
+              <TradeChartUpload
+                userId={user.id}
+                label="🏢 شعار الشركة — اختياري"
+                fieldName="company_logo_path"
+                folder="company-logos"
+                itemName="شعار الشركة"
+              />
+
               <TradeChartUpload
                 userId={user.id}
                 label="📊 صورة الشارت"
@@ -3018,13 +3028,33 @@ export default async function ManageTradesPage() {
                                           user.id
                                         }
                                         initialPath={
-                                          trade.chart_image_path
+                                          trade.company_logo_path
                                         }
-                                        label="📊 استبدال صورة الشارت"
-                                        fieldName="chart_image_path"
-                                        folder="charts"
-                                        itemName="صورة الشارت"
+                                        label="🏢 شعار الشركة — اختياري"
+                                        fieldName="company_logo_path"
+                                        folder="company-logos"
+                                        itemName="شعار الشركة"
                                       />
+
+                                      <div
+                                        style={{
+                                          marginTop:
+                                            10,
+                                        }}
+                                      >
+                                        <TradeChartUpload
+                                          userId={
+                                            user.id
+                                          }
+                                          initialPath={
+                                            trade.chart_image_path
+                                          }
+                                          label="📊 استبدال صورة الشارت"
+                                          fieldName="chart_image_path"
+                                          folder="charts"
+                                          itemName="صورة الشارت"
+                                        />
+                                      </div>
 
                                       <div
                                         style={{
