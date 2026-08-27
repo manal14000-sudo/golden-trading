@@ -77,12 +77,31 @@ type ContentItem = {
   updated_at: string;
 };
 
+type AcademyMember = {
+  id: string;
+  full_name: string | null;
+  role: string | null;
+  membership_status: string | null;
+  subscription_status: string | null;
+};
+
+type CourseAccessRow = {
+  id: string;
+  user_id: string;
+  course_id: string;
+  is_active: boolean;
+  granted_at: string | null;
+  expires_at: string | null;
+};
+
 type Props = {
   userId: string;
   initialCourses: Course[];
   initialSections: Section[];
   initialTopics: Topic[];
   initialContentItems: ContentItem[];
+  initialMembers: AcademyMember[];
+  initialCourseAccess: CourseAccessRow[];
 };
 
 type Toast = {
@@ -355,6 +374,8 @@ export function AcademyAdminManager({
   initialSections,
   initialTopics,
   initialContentItems,
+  initialMembers,
+  initialCourseAccess,
 }: Props) {
   const router = useRouter();
 
@@ -364,6 +385,7 @@ export function AcademyAdminManager({
     | "course"
     | "content"
     | "part"
+    | "access"
   >("overview");
 
   const [toast, setToast] =
@@ -374,6 +396,17 @@ export function AcademyAdminManager({
 
   const [uploadStatus, setUploadStatus] =
     useState("");
+
+  const [courseAccessRows, setCourseAccessRows] =
+    useState<CourseAccessRow[]>(
+      initialCourseAccess
+    );
+
+  const [accessSearch, setAccessSearch] =
+    useState("");
+
+  const [accessBusyKey, setAccessBusyKey] =
+    useState<string | null>(null);
 
   const [courseCover, setCourseCover] =
     useState<FileSelection>({
@@ -1446,6 +1479,123 @@ export function AcademyAdminManager({
     }
   }
 
+  function hasCourseAccess(
+    memberId: string,
+    courseId: string
+  ) {
+    return courseAccessRows.some(
+      (row) =>
+        row.user_id === memberId &&
+        row.course_id === courseId &&
+        row.is_active &&
+        (!row.expires_at ||
+          new Date(row.expires_at).getTime() >
+            Date.now())
+    );
+  }
+
+  async function setMemberCourseAccess(
+    memberId: string,
+    courseId: string,
+    shouldOpen: boolean
+  ) {
+    const busyKey = `${memberId}:${courseId}`;
+
+    if (accessBusyKey) return;
+
+    setAccessBusyKey(busyKey);
+
+    try {
+      if (shouldOpen) {
+        const { data, error } =
+          await supabase
+            .from("academy_course_access")
+            .upsert(
+              {
+                user_id: memberId,
+                course_id: courseId,
+                is_active: true,
+                granted_at:
+                  new Date().toISOString(),
+                expires_at: null,
+              },
+              {
+                onConflict:
+                  "user_id,course_id",
+              }
+            )
+            .select(
+              "id,user_id,course_id,is_active,granted_at,expires_at"
+            )
+            .single();
+
+        if (error || !data) {
+          throw new Error(
+            error?.message ||
+              "تعذر فتح الدورة."
+          );
+        }
+
+        setCourseAccessRows((current) => [
+          data,
+          ...current.filter(
+            (row) =>
+              !(
+                row.user_id === memberId &&
+                row.course_id === courseId
+              )
+          ),
+        ]);
+
+        notify(
+          "success",
+          "🔓 تم فتح الدورة للعضو."
+        );
+      } else {
+        const { error } =
+          await supabase
+            .from("academy_course_access")
+            .update({
+              is_active: false,
+            })
+            .eq("user_id", memberId)
+            .eq("course_id", courseId);
+
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        setCourseAccessRows((current) =>
+          current.map((row) =>
+            row.user_id === memberId &&
+            row.course_id === courseId
+              ? {
+                  ...row,
+                  is_active: false,
+                }
+              : row
+          )
+        );
+
+        notify(
+          "success",
+          "🔒 تم إغلاق الدورة عن العضو."
+        );
+      }
+
+      router.refresh();
+    } catch (error) {
+      notify(
+        "error",
+        error instanceof Error
+          ? error.message
+          : "تعذر تحديث صلاحية الدورة."
+      );
+    } finally {
+      setAccessBusyKey(null);
+    }
+  }
+
   async function updateTopicStatus(
     topicId: string,
     status: string
@@ -2219,6 +2369,104 @@ export function AcademyAdminManager({
           }
         }
 
+        .academy-access-toolbar {
+          display: flex;
+          gap: 10px;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          margin-bottom: 14px;
+        }
+
+        .academy-access-search {
+          width: min(420px, 100%);
+        }
+
+        .academy-access-member {
+          padding: 15px;
+          border-radius: 14px;
+          border: 1px solid rgba(244,211,94,.16);
+          background: rgba(255,255,255,.018);
+          margin-bottom: 12px;
+        }
+
+        .academy-access-member-head {
+          display: flex;
+          justify-content: space-between;
+          gap: 10px;
+          align-items: center;
+          flex-wrap: wrap;
+          margin-bottom: 11px;
+        }
+
+        .academy-access-member-head h4 {
+          margin: 0;
+          color: #fff;
+          font-size: 16px;
+        }
+
+        .academy-access-member-head small {
+          color: #9ca1aa;
+        }
+
+        .academy-access-courses {
+          display: grid;
+          grid-template-columns:
+            repeat(auto-fit, minmax(220px,1fr));
+          gap: 9px;
+        }
+
+        .academy-access-course {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          padding: 10px;
+          border-radius: 10px;
+          border: 1px solid #30333a;
+          background: #101217;
+        }
+
+        .academy-access-course strong {
+          color: #eceef1;
+          font-size: 13px;
+        }
+
+        .academy-access-toggle {
+          min-width: 96px;
+          min-height: 36px;
+          border-radius: 9px;
+          cursor: pointer;
+          font-size: 11px;
+          font-weight: 1000;
+          transition:
+            transform .12s ease,
+            filter .18s ease,
+            opacity .18s ease;
+        }
+
+        .academy-access-toggle:hover:not(:disabled) {
+          transform: translateY(-1px);
+          filter: brightness(1.12);
+        }
+
+        .academy-access-toggle:disabled {
+          opacity: .55;
+          cursor: not-allowed;
+        }
+
+        .academy-access-toggle.open {
+          color: #9cf0bd;
+          border: 1px solid #2d6943;
+          background: #12351f;
+        }
+
+        .academy-access-toggle.locked {
+          color: #ffb1b6;
+          border: 1px solid #69363b;
+          background: #351619;
+        }
+
         .academy-empty {
           padding: 24px;
           text-align: center;
@@ -2372,6 +2620,18 @@ export function AcademyAdminManager({
           onClick={() => setTab("live")}
         >
           📡 اللقاءات المباشرة
+        </button>
+
+        <button
+          type="button"
+          className={`academy-tab ${
+            tab === "access"
+              ? "active"
+              : ""
+          }`}
+          onClick={() => setTab("access")}
+        >
+          👥 صلاحيات الدورات
         </button>
 
         <button
@@ -3056,6 +3316,160 @@ export function AcademyAdminManager({
             </div>
           </div>
         </>
+      ) : null}
+
+      {tab === "access" ? (
+        <div className="academy-card">
+          <h2>👥 صلاحيات الدورات لكل عضو</h2>
+
+          <p className="academy-card-lead">
+            الدورة المفتوحة متاحة للجميع.
+            أما الدورة المقفلة فتفتح فقط
+            للأعضاء الذين تمنحينهم الوصول
+            من هنا.
+          </p>
+
+          <div className="academy-access-toolbar">
+            <input
+              className="academy-input academy-access-search"
+              value={accessSearch}
+              onChange={(event) =>
+                setAccessSearch(
+                  event.target.value
+                )
+              }
+              placeholder="ابحثي باسم العضو..."
+            />
+          </div>
+
+          {initialMembers
+            .filter((member) => {
+              const query =
+                accessSearch
+                  .trim()
+                  .toLowerCase();
+
+              if (!query) return true;
+
+              return (
+                member.full_name || ""
+              )
+                .toLowerCase()
+                .includes(query);
+            })
+            .map((member) => (
+              <div
+                className="academy-access-member"
+                key={member.id}
+              >
+                <div className="academy-access-member-head">
+                  <div>
+                    <h4>
+                      {member.full_name ||
+                        "عضو بدون اسم"}
+                    </h4>
+
+                    <small>
+                      {member.membership_status ===
+                      "approved"
+                        ? "عضوية معتمدة"
+                        : "عضوية غير معتمدة"}
+                      {" • "}
+                      {member.subscription_status ===
+                      "active"
+                        ? "اشتراك نشط"
+                        : "اشتراك غير نشط"}
+                    </small>
+                  </div>
+                </div>
+
+                <div className="academy-access-courses">
+                  {initialCourses.map(
+                    (course) => {
+                      const isPublic =
+                        course.access_type ===
+                        "open";
+
+                      const hasAccess =
+                        isPublic ||
+                        hasCourseAccess(
+                          member.id,
+                          course.id
+                        );
+
+                      const busyKey =
+                        `${member.id}:${course.id}`;
+
+                      return (
+                        <div
+                          className="academy-access-course"
+                          key={course.id}
+                        >
+                          <div>
+                            <strong>
+                              {course.title}
+                            </strong>
+
+                            <div
+                              style={{
+                                marginTop: 4,
+                                color: "#8f949d",
+                                fontSize: 10,
+                              }}
+                            >
+                              {isPublic
+                                ? "🔓 مفتوحة للجميع"
+                                : hasAccess
+                                  ? "✅ مفتوحة لهذا العضو"
+                                  : "🔒 مقفلة لهذا العضو"}
+                            </div>
+                          </div>
+
+                          {isPublic ? (
+                            <span className="academy-badge green">
+                              عام
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={Boolean(
+                                accessBusyKey
+                              )}
+                              className={`academy-access-toggle ${
+                                hasAccess
+                                  ? "open"
+                                  : "locked"
+                              }`}
+                              onClick={() =>
+                                setMemberCourseAccess(
+                                  member.id,
+                                  course.id,
+                                  !hasAccess
+                                )
+                              }
+                            >
+                              {accessBusyKey ===
+                              busyKey
+                                ? "جاري..."
+                                : hasAccess
+                                  ? "🔓 مفتوحة"
+                                  : "🔒 مقفلة"}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    }
+                  )}
+                </div>
+              </div>
+            ))}
+
+          {initialMembers.length === 0 ? (
+            <div className="academy-empty">
+              لا يوجد أعضاء لعرضهم حاليًا.
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       {tab === "course" ? (
