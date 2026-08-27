@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { DashboardAlert } from "@/components/dashboard-alert";
+import { DashboardLiveMeeting } from "@/components/dashboard-live-meeting";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -79,8 +80,8 @@ export default async function DashboardPage() {
       error: latestUpdatedTradeError,
     },
     {
-      data: upcomingZoomRows,
-      error: upcomingZoomError,
+      data: liveMeetingRows,
+      error: liveMeetingError,
     },
     {
       data: watchlistItems,
@@ -171,19 +172,18 @@ export default async function DashboardPage() {
     supabase
       .from("academy_content_items")
       .select(
-        "id, title, description, external_url, scheduled_at, meeting_code, status, content_type"
+        "id, title, description, external_url, scheduled_at, meeting_code, status, content_type, live_kind, live_state, live_started_at, live_ended_at"
       )
-      .eq("content_type", "live_zoom")
+      .in("content_type", [
+        "live_zoom",
+        "live_youtube",
+      ])
       .eq("status", "published")
-      .not("scheduled_at", "is", null)
-      .gte(
-        "scheduled_at",
-        new Date().toISOString()
-      )
       .order("scheduled_at", {
         ascending: true,
+        nullsFirst: false,
       })
-      .limit(1),
+      .limit(20),
 
     supabase
       .from("watchlist_items")
@@ -250,10 +250,10 @@ export default async function DashboardPage() {
     );
   }
 
-  if (upcomingZoomError) {
+  if (liveMeetingError) {
     console.error(
-      "تعذر قراءة جلسة Zoom القادمة:",
-      upcomingZoomError.message
+      "تعذر قراءة اللقاءات المباشرة:",
+      liveMeetingError.message
     );
   }
 
@@ -576,33 +576,6 @@ export default async function DashboardPage() {
     formatTradeUpdateDate(
       latestTradeUpdatedAt
     );
-
-  const upcomingZoom =
-    upcomingZoomRows &&
-    upcomingZoomRows.length > 0
-      ? upcomingZoomRows[0]
-      : null;
-
-  const upcomingZoomDateLabel =
-    upcomingZoom?.scheduled_at
-      ? new Intl.DateTimeFormat(
-          "ar-SA",
-          {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-            timeZone: "Asia/Riyadh",
-          }
-        ).format(
-          new Date(
-            upcomingZoom.scheduled_at
-          )
-        )
-      : "";
 
   const firstName =
     (
@@ -1359,60 +1332,9 @@ export default async function DashboardPage() {
             )}
           </div>
 
-          <div className="session-card">
-            <div>
-              <h3>🎥 جلسة Zoom القادمة</h3>
-
-              {upcomingZoom ? (
-                <>
-                  <div className="session-title">
-                    {upcomingZoom.title ||
-                      "جلسة Zoom مباشرة"}
-                  </div>
-
-                  <div className="session-date">
-                    🗓️ {upcomingZoomDateLabel}
-                  </div>
-
-                  {upcomingZoom.description ? (
-                    <div className="session-body">
-                      {upcomingZoom.description}
-                    </div>
-                  ) : null}
-
-                  {upcomingZoom.meeting_code ? (
-                    <div className="session-code">
-                      🔐 كود / كلمة مرور الجلسة:{" "}
-                      {upcomingZoom.meeting_code}
-                    </div>
-                  ) : null}
-
-                  {upcomingZoom.external_url ? (
-                    <a
-                      className="session-link"
-                      href={
-                        upcomingZoom.external_url
-                      }
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      🎥 دخول جلسة Zoom
-                    </a>
-                  ) : null}
-                </>
-              ) : (
-                <div className="session-body">
-                  لا توجد جلسة Zoom مجدولة حاليًا.
-                </div>
-              )}
-            </div>
-
-            <span className="session-tag">
-              {upcomingZoom
-                ? "جلسة مجدولة"
-                : "لا توجد جلسة"}
-            </span>
-          </div>
+          <DashboardLiveMeeting
+            initialItems={liveMeetingRows || []}
+          />
         </div>
       </section>
     </AppShell>
