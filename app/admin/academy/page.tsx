@@ -46,6 +46,8 @@ export default async function AcademyAdminPage() {
     sectionsResult,
     topicsResult,
     contentResult,
+    membersResult,
+    courseAccessResult,
   ] = await Promise.all([
     supabase
       .from("academy_courses")
@@ -61,8 +63,12 @@ export default async function AcademyAdminPage() {
         created_at,
         updated_at
       `)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: false }),
+      .order("sort_order", {
+        ascending: true,
+      })
+      .order("created_at", {
+        ascending: false,
+      }),
 
     supabase
       .from("academy_sections")
@@ -75,8 +81,12 @@ export default async function AcademyAdminPage() {
         status,
         created_at
       `)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true }),
+      .order("sort_order", {
+        ascending: true,
+      })
+      .order("created_at", {
+        ascending: true,
+      }),
 
     supabase
       .from("academy_topics")
@@ -97,8 +107,12 @@ export default async function AcademyAdminPage() {
         created_at,
         updated_at
       `)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: false }),
+      .order("sort_order", {
+        ascending: true,
+      })
+      .order("created_at", {
+        ascending: false,
+      }),
 
     supabase
       .from("academy_content_items")
@@ -127,8 +141,41 @@ export default async function AcademyAdminPage() {
         created_at,
         updated_at
       `)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true }),
+      .order("sort_order", {
+        ascending: true,
+      })
+      .order("created_at", {
+        ascending: true,
+      }),
+
+    supabase
+      .from("profiles")
+      .select(`
+        id,
+        full_name,
+        role,
+        membership_status,
+        subscription_status
+      `)
+      .neq("role", "admin")
+      .order("full_name", {
+        ascending: true,
+        nullsFirst: false,
+      }),
+
+    supabase
+      .from("academy_course_access")
+      .select(`
+        id,
+        user_id,
+        course_id,
+        is_active,
+        granted_at,
+        expires_at
+      `)
+      .order("granted_at", {
+        ascending: false,
+      }),
   ]);
 
   if (coursesResult.error) {
@@ -156,6 +203,20 @@ export default async function AcademyAdminPage() {
     throw new Error(
       "تعذر قراءة محتوى الأكاديمية: " +
         contentResult.error.message
+    );
+  }
+
+  if (membersResult.error) {
+    throw new Error(
+      "تعذر قراءة أعضاء الأكاديمية: " +
+        membersResult.error.message
+    );
+  }
+
+  if (courseAccessResult.error) {
+    throw new Error(
+      "تعذر قراءة صلاحيات الدورات: " +
+        courseAccessResult.error.message
     );
   }
 
@@ -232,6 +293,12 @@ export default async function AcademyAdminPage() {
         }
         initialContentItems={
           contentItemsWithLiveImages
+        }
+        initialMembers={
+          membersResult.data || []
+        }
+        initialCourseAccess={
+          courseAccessResult.data || []
         }
       />
     </AppShell>
