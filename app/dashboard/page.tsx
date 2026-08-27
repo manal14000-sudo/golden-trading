@@ -884,8 +884,12 @@ export default async function DashboardPage() {
         }
 
         .summary-card {
-          min-height: 235px;
+          min-height: 0;
+          height: 250px;
           padding: 15px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
           border-radius: 15px;
           border: 1px solid #30333a;
           background:
@@ -926,8 +930,8 @@ export default async function DashboardPage() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
-          padding: 11px 0;
+          gap: 10px;
+          padding: 9px 0;
           border-bottom: 1px solid #272a30;
         }
 
@@ -954,21 +958,21 @@ export default async function DashboardPage() {
         }
 
         .latest-symbol {
-          margin-top: 6px;
+          margin-top: 3px;
           color: #6fe0a0;
-          font-size: 21px;
+          font-size: 20px;
           font-weight: 1000;
         }
 
         .latest-action {
-          margin-top: 12px;
+          margin-top: 7px;
           color: #e6e8ec;
           font-size: 15px;
           font-weight: 900;
         }
 
         .latest-time {
-          margin-top: 10px;
+          margin-top: 7px;
           display: inline-flex;
           align-items: center;
           gap: 7px;
@@ -983,13 +987,41 @@ export default async function DashboardPage() {
         }
 
         .latest-note {
-          margin-top: 10px;
+          margin-top: 7px;
           padding: 8px 10px;
           border-radius: 9px;
           background: rgba(216,170,25,.08);
           color: #d8bd67;
           border: 1px solid rgba(216,170,25,.14);
           font-size: 11px;
+        }
+
+        .dashboard-live-cell {
+          min-width: 0;
+          height: 250px;
+          overflow: hidden;
+          border-radius: 15px;
+        }
+
+        .dashboard-live-cell > * {
+          height: 100%;
+          min-height: 0 !important;
+          overflow: hidden;
+        }
+
+        .dashboard-live-cell img {
+          width: 76px !important;
+          height: 58px !important;
+          max-height: 58px !important;
+          object-fit: cover !important;
+          border-radius: 9px !important;
+        }
+
+        .dashboard-live-cell a:has(img) {
+          display: inline-flex !important;
+          width: 76px !important;
+          height: 58px !important;
+          overflow: hidden !important;
         }
 
         .bottom-dashboard-grid {
@@ -1351,9 +1383,11 @@ export default async function DashboardPage() {
             )}
           </div>
 
-          <DashboardLiveMeeting
-            initialItems={liveMeetingsWithImages}
-          />
+          <div className="dashboard-live-cell">
+            <DashboardLiveMeeting
+              initialItems={liveMeetingsWithImages}
+            />
+          </div>
         </div>
 
         <div className="bottom-dashboard-grid">
