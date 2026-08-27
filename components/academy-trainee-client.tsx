@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 type Course = {
@@ -175,6 +176,10 @@ export function AcademyTraineeClient({
   contentItems,
   initialProgress,
 }: Props) {
+  const router = useRouter();
+  const refreshTimerRef =
+    useRef<number | null>(null);
+
   const [tab, setTab] = useState<Tab>("all");
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [progressRows, setProgressRows] = useState(initialProgress);
@@ -187,93 +192,107 @@ export function AcademyTraineeClient({
 
   useEffect(() => {
     setDisplayContentItems(contentItems);
-  }, [displayContentItems]);
+  }, [contentItems]);
 
   useEffect(() => {
-    const missingImageItems =
-      displayContentItems.filter(
-        (item) =>
-          item.live_image_path &&
-          !item.live_image_url
-      );
-
-    if (missingImageItems.length === 0) {
-      return;
-    }
-
-    let cancelled = false;
-
-    async function hydrateMissingLiveImages() {
-      const paths = Array.from(
-        new Set(
-          missingImageItems
-            .map(
-              (item) =>
-                item.live_image_path
-            )
-            .filter(
-              (path): path is string =>
-                Boolean(path)
-            )
-        )
-      );
-
-      if (paths.length === 0) {
-        return;
+    function scheduleRefresh() {
+      if (
+        refreshTimerRef.current !== null
+      ) {
+        window.clearTimeout(
+          refreshTimerRef.current
+        );
       }
 
-      const { data } =
-        await supabase.storage
-          .from("academy-files")
-          .createSignedUrls(
-            paths,
-            60 * 60
-          );
-
-      if (cancelled) return;
-
-      const urlMap =
-        new Map<string, string>();
-
-      (data || []).forEach(
-        (item, index) => {
-          if (
-            item?.signedUrl &&
-            paths[index]
-          ) {
-            urlMap.set(
-              paths[index],
-              item.signedUrl
-            );
-          }
-        }
-      );
-
-      if (urlMap.size === 0) {
-        return;
-      }
-
-      setDisplayContentItems(
-        (current) =>
-          current.map((item) => ({
-            ...item,
-            live_image_url:
-              item.live_image_url ||
-              (item.live_image_path
-                ? urlMap.get(
-                    item.live_image_path
-                  ) || null
-                : null),
-          }))
-      );
+      refreshTimerRef.current =
+        window.setTimeout(() => {
+          router.refresh();
+          refreshTimerRef.current = null;
+        }, 250);
     }
 
-    void hydrateMissingLiveImages();
+    const contentChannel = supabase
+      .channel(
+        "academy-trainee-content-realtime"
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table:
+            "academy_content_items",
+        },
+        scheduleRefresh
+      )
+      .subscribe();
+
+    const topicsChannel = supabase
+      .channel(
+        "academy-trainee-topics-realtime"
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "academy_topics",
+        },
+        scheduleRefresh
+      )
+      .subscribe();
+
+    const handleFocus = () => {
+      router.refresh();
+    };
+
+    const handleVisibility = () => {
+      if (
+        document.visibilityState ===
+        "visible"
+      ) {
+        router.refresh();
+      }
+    };
+
+    window.addEventListener(
+      "focus",
+      handleFocus
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibility
+    );
 
     return () => {
-      cancelled = true;
+      if (
+        refreshTimerRef.current !== null
+      ) {
+        window.clearTimeout(
+          refreshTimerRef.current
+        );
+      }
+
+      window.removeEventListener(
+        "focus",
+        handleFocus
+      );
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibility
+      );
+
+      void supabase.removeChannel(
+        contentChannel
+      );
+
+      void supabase.removeChannel(
+        topicsChannel
+      );
     };
-  }, [displayContentItems]);
+  }, [router]);
 
   const progressMap = useMemo(
     () =>
@@ -291,7 +310,7 @@ export function AcademyTraineeClient({
       map.set(item.topic_id, [...(map.get(item.topic_id) || []), item]);
     }
     return map;
-  }, [contentItems]);
+  }, [displayContentItems]);
 
   const liveItems = displayContentItems.filter(
     (item) =>
@@ -528,16 +547,18 @@ export function AcademyTraineeClient({
                         "لقاء مباشر"}
                     </h3>
 
-                    <div className="live-goals-text">
-                      <strong>
-                        🎯 الهدف العام / أهداف اللقاء
-                      </strong>
-                      <p>
-                        {item.description ||
-                          topic?.description ||
-                          "لم تتم إضافة أهداف مكتوبة لهذا اللقاء."}
-                      </p>
-                    </div>
+                    {(item.description ||
+                      topic?.description) ? (
+                      <div className="live-goals-text">
+                        <strong>
+                          🎯 الهدف العام / أهداف اللقاء
+                        </strong>
+                        <p>
+                          {item.description ||
+                            topic?.description}
+                        </p>
+                      </div>
+                    ) : null}
 
                     <div className="live-meta">
                       <span className="live-status live">
@@ -577,17 +598,7 @@ export function AcademyTraineeClient({
                             src={item.live_image_url}
                             alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
                           />
-                        </button>
-                      </>
-                    ) : item.live_image_path ? (
-                      <div className="live-goals-text">
-                        <strong>
-                          🖼️ صورة أهداف اللقاء
-                        </strong>
-                        <p>
-                          جاري تجهيز الصورة للعرض...
-                        </p>
-                      </div>
+                        </button>                      </>
                     ) : null}
 
 
@@ -645,16 +656,18 @@ export function AcademyTraineeClient({
                         "لقاء قادم"}
                     </h3>
 
-                    <div className="live-goals-text">
-                      <strong>
-                        🎯 الهدف العام / أهداف اللقاء
-                      </strong>
-                      <p>
-                        {item.description ||
-                          topic?.description ||
-                          "لم تتم إضافة أهداف مكتوبة لهذا اللقاء."}
-                      </p>
-                    </div>
+                    {(item.description ||
+                      topic?.description) ? (
+                      <div className="live-goals-text">
+                        <strong>
+                          🎯 الهدف العام / أهداف اللقاء
+                        </strong>
+                        <p>
+                          {item.description ||
+                            topic?.description}
+                        </p>
+                      </div>
+                    ) : null}
 
                     <div className="live-meta">
                       <span className="live-status scheduled">
@@ -696,17 +709,7 @@ export function AcademyTraineeClient({
                             src={item.live_image_url}
                             alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
                           />
-                        </button>
-                      </>
-                    ) : item.live_image_path ? (
-                      <div className="live-goals-text">
-                        <strong>
-                          🖼️ صورة أهداف اللقاء
-                        </strong>
-                        <p>
-                          جاري تجهيز الصورة للعرض...
-                        </p>
-                      </div>
+                        </button>                      </>
                     ) : null}
 
 
@@ -744,16 +747,18 @@ export function AcademyTraineeClient({
                         "لقاء مباشر"}
                     </h3>
 
-                    <div className="live-goals-text">
-                      <strong>
-                        🎯 الهدف العام / أهداف اللقاء
-                      </strong>
-                      <p>
-                        {item.description ||
-                          topic?.description ||
-                          "لم تتم إضافة أهداف مكتوبة لهذا اللقاء."}
-                      </p>
-                    </div>
+                    {(item.description ||
+                      topic?.description) ? (
+                      <div className="live-goals-text">
+                        <strong>
+                          🎯 الهدف العام / أهداف اللقاء
+                        </strong>
+                        <p>
+                          {item.description ||
+                            topic?.description}
+                        </p>
+                      </div>
+                    ) : null}
 
                     <div className="live-meta">
                       <span className="live-status ended">
@@ -793,17 +798,7 @@ export function AcademyTraineeClient({
                             src={item.live_image_url}
                             alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
                           />
-                        </button>
-                      </>
-                    ) : item.live_image_path ? (
-                      <div className="live-goals-text">
-                        <strong>
-                          🖼️ صورة أهداف اللقاء
-                        </strong>
-                        <p>
-                          جاري تجهيز الصورة للعرض...
-                        </p>
-                      </div>
+                        </button>                      </>
                     ) : null}
 
                   </div>
