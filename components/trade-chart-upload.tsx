@@ -4,7 +4,6 @@ import {
   useEffect,
   useMemo,
   useState,
-  type ChangeEvent,
 } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
@@ -19,8 +18,17 @@ type Props = {
 
 type LogoPosition =
   | "center"
+  | "bottom-center"
   | "bottom-right"
   | "bottom-left";
+
+type UploadStatus =
+  | "idle"
+  | "preparing"
+  | "ready"
+  | "uploading"
+  | "done"
+  | "error";
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
@@ -47,8 +55,13 @@ function extensionFor(file: File) {
     return fromName;
   }
 
-  if (file.type === "image/png") return "png";
-  if (file.type === "image/webp") return "webp";
+  if (file.type === "image/png") {
+    return "png";
+  }
+
+  if (file.type === "image/webp") {
+    return "webp";
+  }
 
   return "jpg";
 }
@@ -59,10 +72,11 @@ function loadImage(src: string) {
       const image = new Image();
 
       image.onload = () => resolve(image);
+
       image.onerror = () =>
         reject(
           new Error(
-            "تعذر تحميل شعار الموقع."
+            "تعذر تحميل صورة الشعار."
           )
         );
 
@@ -71,48 +85,38 @@ function loadImage(src: string) {
   );
 }
 
-function getLogoPlacement(
-  imageWidth: number,
-  imageHeight: number,
-  logoWidth: number,
-  logoHeight: number,
+function logoPositionLabel(
   position: LogoPosition
 ) {
-  const padding = Math.max(
-    18,
-    Math.round(
-      Math.min(imageWidth, imageHeight) * 0.035
-    )
-  );
+  switch (position) {
+    case "center":
+      return "الوسط";
 
-  if (position === "center") {
-    return {
-      x: (imageWidth - logoWidth) / 2,
-      y: (imageHeight - logoHeight) / 2,
-      alpha: 0.58,
-    };
+    case "bottom-center":
+      return "أسفل المنتصف";
+
+    case "bottom-right":
+      return "أسفل اليمين";
+
+    case "bottom-left":
+      return "أسفل اليسار";
+
+    default:
+      return "الوسط";
   }
-
-  if (position === "bottom-left") {
-    return {
-      x: padding,
-      y: imageHeight - logoHeight - padding,
-      alpha: 0.82,
-    };
-  }
-
-  return {
-    x: imageWidth - logoWidth - padding,
-    y: imageHeight - logoHeight - padding,
-    alpha: 0.82,
-  };
 }
 
-async function addLogoToImage(
+async function prepareImage(
   file: File,
+  addLogo: boolean,
   position: LogoPosition
 ) {
-  const imageUrl = URL.createObjectURL(file);
+  if (!addLogo) {
+    return file;
+  }
+
+  const imageUrl =
+    URL.createObjectURL(file);
 
   try {
     const [baseImage, logoImage] =
@@ -160,61 +164,114 @@ async function addLogoToImage(
       logoImage.naturalHeight ||
       logoImage.height;
 
+    const isCenter =
+      position === "center";
+
     const maxLogoWidth =
-      position === "center"
-        ? Math.min(width * 0.30, 360)
-        : Math.min(width * 0.20, 220);
+      isCenter
+        ? Math.min(
+            width * 0.30,
+            360
+          )
+        : Math.min(
+            width * 0.20,
+            230
+          );
 
     const maxLogoHeight =
-      position === "center"
+      isCenter
         ? height * 0.34
-        : height * 0.20;
+        : height * 0.22;
 
     const scale = Math.min(
-      maxLogoWidth / logoNaturalWidth,
-      maxLogoHeight / logoNaturalHeight
+      maxLogoWidth /
+        logoNaturalWidth,
+      maxLogoHeight /
+        logoNaturalHeight
     );
 
-    const rawLogoWidth =
-      logoNaturalWidth * scale;
+    const logoWidth =
+      Math.max(
+        isCenter ? 90 : 70,
+        logoNaturalWidth * scale
+      );
 
-    const rawLogoHeight =
-      logoNaturalHeight * scale;
+    const logoHeight =
+      Math.max(
+        isCenter ? 90 : 70,
+        logoNaturalHeight * scale
+      );
 
-    const logoWidth = Math.max(
-      position === "center" ? 90 : 70,
-      rawLogoWidth
+    const padding = Math.max(
+      18,
+      Math.round(
+        Math.min(width, height) *
+          0.035
+      )
     );
 
-    const logoHeight = Math.max(
-      position === "center" ? 90 : 70,
-      rawLogoHeight
-    );
+    let x =
+      (width - logoWidth) / 2;
 
-    const placement = getLogoPlacement(
-      width,
-      height,
-      logoWidth,
-      logoHeight,
-      position
-    );
+    let y =
+      (height - logoHeight) / 2;
+
+    if (
+      position ===
+      "bottom-center"
+    ) {
+      x =
+        (width - logoWidth) / 2;
+      y =
+        height -
+        logoHeight -
+        padding;
+    }
+
+    if (
+      position ===
+      "bottom-right"
+    ) {
+      x =
+        width -
+        logoWidth -
+        padding;
+
+      y =
+        height -
+        logoHeight -
+        padding;
+    }
+
+    if (
+      position ===
+      "bottom-left"
+    ) {
+      x = padding;
+
+      y =
+        height -
+        logoHeight -
+        padding;
+    }
 
     context.save();
 
     /*
-      حتى لا يظهر مربع أسود خلف الشعار:
-      نستخدم screen لإخفاء الخلفية السوداء
-      والإبقاء على الأجزاء الذهبية بشكل جميل.
+      الشعار الحالي يحتوي خلفية سوداء.
+      screen يخفي الأسود بصريًا ويُبقي
+      الأجزاء الذهبية بدون مربع خلف الشعار.
     */
     context.globalCompositeOperation =
       "screen";
+
     context.globalAlpha =
-      placement.alpha;
+      isCenter ? 0.58 : 0.82;
 
     context.drawImage(
       logoImage,
-      placement.x,
-      placement.y,
+      x,
+      y,
       logoWidth,
       logoHeight
     );
@@ -234,7 +291,7 @@ async function addLogoToImage(
 
     if (!blob) {
       throw new Error(
-        "تعذر إنشاء الصورة بعد إضافة الشعار."
+        "تعذر إنشاء الصورة بالشعار."
       );
     }
 
@@ -252,7 +309,9 @@ async function addLogoToImage(
       }
     );
   } finally {
-    URL.revokeObjectURL(imageUrl);
+    URL.revokeObjectURL(
+      imageUrl
+    );
   }
 }
 
@@ -267,7 +326,8 @@ export function TradeChartUpload({
   const supabase = useMemo(
     () =>
       createBrowserClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env
+          .NEXT_PUBLIC_SUPABASE_URL!,
         process.env
           .NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
       ),
@@ -287,177 +347,353 @@ export function TradeChartUpload({
     itemName.includes("الشارت");
 
   const supportsLogoOverlay =
-    isContractImage || isChartImage;
+    isContractImage ||
+    isChartImage;
 
-  const [path, setPath] = useState(
-    initialPath || ""
+  const [path, setPath] =
+    useState(
+      initialPath || ""
+    );
+
+  const [status, setStatus] =
+    useState<UploadStatus>(
+      initialPath
+        ? "done"
+        : "idle"
+    );
+
+  const [message, setMessage] =
+    useState(
+      initialPath
+        ? `توجد ${itemName} محفوظة لهذه الصفقة.`
+        : ""
+    );
+
+  /*
+    المطلوب:
+    - العقد: الشعار مفعّل افتراضيًا.
+    - الشارت: الشعار غير مفعّل افتراضيًا.
+  */
+  const [
+    addSiteLogo,
+    setAddSiteLogo,
+  ] = useState(
+    isContractImage
   );
 
-  const [status, setStatus] = useState<
-    "idle" | "uploading" | "done" | "error"
-  >(initialPath ? "done" : "idle");
+  const [
+    logoPosition,
+    setLogoPosition,
+  ] =
+    useState<LogoPosition>(
+      "center"
+    );
 
-  const [message, setMessage] = useState(
-    initialPath
-      ? `توجد ${itemName} محفوظة لهذا العنصر.`
-      : ""
-  );
+  const [
+    selectedFile,
+    setSelectedFile,
+  ] =
+    useState<File | null>(
+      null
+    );
 
-  const [addSiteLogo, setAddSiteLogo] =
-    useState(isContractImage);
+  const [
+    preparedFile,
+    setPreparedFile,
+  ] =
+    useState<File | null>(
+      null
+    );
 
-  const [logoPosition, setLogoPosition] =
-    useState<LogoPosition>("center");
+  const [
+    previewUrl,
+    setPreviewUrl,
+  ] =
+    useState<string | null>(
+      null
+    );
 
-  const [previewUrl, setPreviewUrl] =
-    useState<string | null>(null);
+  /*
+    هذه هي النقطة المهمة في التعديل:
+    كلما تغيّر مكان الشعار أو تشغيله/إيقافه
+    نعيد بناء المعاينة فورًا، بدون رفع الصورة.
+  */
+  useEffect(() => {
+    if (!selectedFile) {
+      return;
+    }
+
+    let cancelled = false;
+    let generatedUrl:
+      | string
+      | null = null;
+
+    async function refreshPreview() {
+      setStatus("preparing");
+
+      setMessage(
+        supportsLogoOverlay &&
+          addSiteLogo
+          ? `⏳ جاري تحديث المعاينة — ${logoPositionLabel(
+              logoPosition
+            )}...`
+          : "⏳ جاري تجهيز المعاينة..."
+      );
+
+      try {
+        const nextFile =
+          await prepareImage(
+            selectedFile,
+            supportsLogoOverlay &&
+              addSiteLogo,
+            logoPosition
+          );
+
+        if (cancelled) {
+          return;
+        }
+
+        generatedUrl =
+          URL.createObjectURL(
+            nextFile
+          );
+
+        setPreparedFile(
+          nextFile
+        );
+
+        setPreviewUrl(
+          (currentUrl) => {
+            if (currentUrl) {
+              URL.revokeObjectURL(
+                currentUrl
+              );
+            }
+
+            return generatedUrl;
+          }
+        );
+
+        setStatus("ready");
+
+        setMessage(
+          supportsLogoOverlay &&
+            addSiteLogo
+            ? `✅ المعاينة جاهزة — الشعار ${logoPositionLabel(
+                logoPosition
+              )}. غيّري المكان حتى تختاري الأنسب، ثم اضغطي رفع الصورة.`
+            : "✅ المعاينة جاهزة بدون شعار. اضغطي رفع الصورة إذا كان الشكل مناسبًا."
+        );
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+
+        console.error(
+          "TRADE IMAGE PREVIEW ERROR:",
+          error
+        );
+
+        setPreparedFile(
+          null
+        );
+
+        setStatus("error");
+
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : `تعذر تجهيز معاينة ${itemName}.`
+        );
+      }
+    }
+
+    void refreshPreview();
+
+    return () => {
+      cancelled = true;
+
+      if (generatedUrl) {
+        /*
+          لا نسحب رابط المعاينة الحالي هنا؛
+          تنظيف الرابط السابق يتم داخل setPreviewUrl.
+        */
+      }
+    };
+  }, [
+    selectedFile,
+    addSiteLogo,
+    logoPosition,
+    supportsLogoOverlay,
+    itemName,
+  ]);
 
   useEffect(() => {
     return () => {
       if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
+        URL.revokeObjectURL(
+          previewUrl
+        );
       }
     };
   }, [previewUrl]);
 
-  async function handleFile(
-    event: ChangeEvent<HTMLInputElement>
+  function handleFile(
+    event: React.ChangeEvent<HTMLInputElement>
   ) {
-    const file = event.target.files?.[0];
+    const file =
+      event.target.files?.[0];
 
-    if (!file) return;
+    if (!file) {
+      return;
+    }
 
     setMessage("");
 
-    if (!ALLOWED_TYPES.has(file.type)) {
+    if (
+      !ALLOWED_TYPES.has(
+        file.type
+      )
+    ) {
       setStatus("error");
+
       setMessage(
         "نوع الملف غير مسموح. استخدمي PNG أو JPG أو WEBP."
       );
+
       event.target.value = "";
       return;
     }
 
-    if (file.size > MAX_FILE_SIZE) {
+    if (
+      file.size >
+      MAX_FILE_SIZE
+    ) {
       setStatus("error");
+
       setMessage(
         "حجم الصورة أكبر من 15 MB."
       );
+
       event.target.value = "";
+      return;
+    }
+
+    setSelectedFile(file);
+    setPreparedFile(null);
+
+    /*
+      إذا اختارت صورة جديدة،
+      لا نستخدم مسار الصورة القديمة عند الحفظ
+      إلا بعد رفع المعاينة الجديدة واعتمادها.
+    */
+    setStatus("preparing");
+
+    setMessage(
+      "⏳ جاري تجهيز المعاينة..."
+    );
+  }
+
+  async function uploadPreparedImage() {
+    if (
+      !selectedFile ||
+      !preparedFile
+    ) {
+      setStatus("error");
+
+      setMessage(
+        "اختاري الصورة أولًا وانتظري ظهور المعاينة."
+      );
+
       return;
     }
 
     setStatus("uploading");
 
     setMessage(
-      supportsLogoOverlay && addSiteLogo
-        ? "⏳ جاري إضافة شعار الموقع ورفع الصورة..."
+      supportsLogoOverlay &&
+        addSiteLogo
+        ? `⏳ جاري رفع ${itemName} بالشعار في ${logoPositionLabel(
+            logoPosition
+          )}...`
         : `⏳ جاري رفع ${itemName}...`
     );
 
-    try {
-      const fileToUpload =
-        supportsLogoOverlay &&
-        addSiteLogo
-          ? await addLogoToImage(
-              file,
-              logoPosition
-            )
-          : file;
-
-      const extension =
-        extensionFor(fileToUpload);
-
-      const randomPart =
-        typeof crypto !== "undefined" &&
-        "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : Math.random()
-              .toString(36)
-              .slice(2);
-
-      const safeFolder =
-        folder
-          .trim()
-          .replace(/^\/+|\/+$/g, "") ||
-        "uploads";
-
-      const newPath =
-        `${userId}/${safeFolder}/${Date.now()}-${randomPart}.${extension}`;
-
-      const { error } =
-        await supabase.storage
-          .from("trade-charts")
-          .upload(
-            newPath,
-            fileToUpload,
-            {
-              cacheControl: "3600",
-              contentType:
-                fileToUpload.type,
-              upsert: false,
-            }
-          );
-
-      if (error) {
-        console.error(
-          "TRADE IMAGE UPLOAD ERROR:",
-          error
-        );
-
-        setStatus("error");
-        setMessage(
-          `تعذر رفع ${itemName}. حاولي مرة أخرى.`
-        );
-        event.target.value = "";
-        return;
-      }
-
-      if (previewUrl) {
-        URL.revokeObjectURL(
-          previewUrl
-        );
-      }
-
-      const nextPreviewUrl =
-        URL.createObjectURL(
-          fileToUpload
-        );
-
-      setPreviewUrl(
-        nextPreviewUrl
+    const extension =
+      extensionFor(
+        preparedFile
       );
 
-      setPath(newPath);
-      setStatus("done");
+    const randomPart =
+      typeof crypto !==
+        "undefined" &&
+      "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : Math.random()
+            .toString(36)
+            .slice(2);
 
-      setMessage(
-        supportsLogoOverlay &&
-          addSiteLogo
-          ? `✅ تم رفع ${itemName} مع شعار الموقع، وهي جاهزة للحفظ.`
-          : `✅ تم رفع ${itemName} وهي جاهزة للحفظ.`
-      );
-    } catch (error) {
+    const safeFolder =
+      folder
+        .trim()
+        .replace(
+          /^\/+|\/+$/g,
+          ""
+        ) ||
+      "uploads";
+
+    const newPath =
+      `${userId}/${safeFolder}/${Date.now()}-${randomPart}.${extension}`;
+
+    const { error } =
+      await supabase.storage
+        .from("trade-charts")
+        .upload(
+          newPath,
+          preparedFile,
+          {
+            cacheControl:
+              "3600",
+            contentType:
+              preparedFile.type,
+            upsert: false,
+          }
+        );
+
+    if (error) {
       console.error(
-        "TRADE IMAGE PROCESS ERROR:",
+        "TRADE IMAGE UPLOAD ERROR:",
         error
       );
 
       setStatus("error");
 
       setMessage(
-        error instanceof Error
-          ? error.message
-          : `تعذر تجهيز ${itemName}. حاولي مرة أخرى.`
+        `تعذر رفع ${itemName}. حاولي مرة أخرى.`
       );
 
-      event.target.value = "";
+      return;
     }
+
+    setPath(newPath);
+    setStatus("done");
+
+    setMessage(
+      supportsLogoOverlay &&
+        addSiteLogo
+        ? `✅ تم رفع ${itemName} مع شعار الموقع في ${logoPositionLabel(
+            logoPosition
+          )}، وهي جاهزة للحفظ مع الصفقة.`
+        : `✅ تم رفع ${itemName} وهي جاهزة للحفظ مع الصفقة.`
+    );
   }
 
   function clearCurrentImage() {
     if (
-      status === "uploading"
+      status ===
+        "uploading" ||
+      status ===
+        "preparing"
     ) {
       return;
     }
@@ -469,8 +705,11 @@ export function TradeChartUpload({
     }
 
     setPreviewUrl(null);
+    setSelectedFile(null);
+    setPreparedFile(null);
     setPath("");
     setStatus("idle");
+
     setMessage(
       `تمت إزالة ${itemName} من النموذج.`
     );
@@ -478,18 +717,25 @@ export function TradeChartUpload({
 
   return (
     <div className="trade-chart-upload">
-      <label className="trade-chart-label">
-        {label}
+      <div className="trade-chart-label">
+        <div>
+          {label}
+        </div>
 
         {supportsLogoOverlay ? (
           <div className="trade-logo-option">
             <label className="trade-logo-toggle">
               <input
                 type="checkbox"
-                checked={addSiteLogo}
-                onChange={(event) =>
+                checked={
+                  addSiteLogo
+                }
+                onChange={(
+                  event
+                ) =>
                   setAddSiteLogo(
-                    event.target.checked
+                    event.target
+                      .checked
                   )
                 }
                 disabled={
@@ -503,49 +749,118 @@ export function TradeChartUpload({
               </span>
 
               <span className="trade-logo-text">
-                🐯 إضافة شعار الموقع على
-                الصورة
+                🐯 إضافة شعار الموقع
+                على الصورة
               </span>
             </label>
 
             {addSiteLogo ? (
               <div className="trade-logo-position-wrap">
-                <label className="trade-logo-position-label">
+                <span className="trade-logo-position-title">
                   مكان ظهور الشعار
-                </label>
+                </span>
 
-                <select
-                  className="trade-logo-position-select"
-                  value={logoPosition}
-                  onChange={(event) =>
-                    setLogoPosition(
-                      event.target
-                        .value as LogoPosition
-                    )
-                  }
-                  disabled={
-                    status ===
-                    "uploading"
-                  }
-                >
-                  <option value="center">
+                <div className="trade-logo-position-grid">
+                  <button
+                    type="button"
+                    className={`trade-logo-position-button ${
+                      logoPosition ===
+                      "center"
+                        ? "active"
+                        : ""
+                    }`}
+                    onClick={() =>
+                      setLogoPosition(
+                        "center"
+                      )
+                    }
+                    disabled={
+                      status ===
+                      "uploading"
+                    }
+                  >
                     الوسط
-                  </option>
-                  <option value="bottom-right">
-                    أقصى اليمين من تحت
-                  </option>
-                  <option value="bottom-left">
-                    أقصى اليسار من تحت
-                  </option>
-                </select>
-              </div>
-            ) : null}
+                  </button>
 
-            <small>
-              يمكنكِ رفع الصورة مع الشعار أو
-              بدون الشعار، وتحديد مكانه قبل
-              الرفع.
-            </small>
+                  <button
+                    type="button"
+                    className={`trade-logo-position-button ${
+                      logoPosition ===
+                      "bottom-center"
+                        ? "active"
+                        : ""
+                    }`}
+                    onClick={() =>
+                      setLogoPosition(
+                        "bottom-center"
+                      )
+                    }
+                    disabled={
+                      status ===
+                      "uploading"
+                    }
+                  >
+                    أسفل المنتصف
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`trade-logo-position-button ${
+                      logoPosition ===
+                      "bottom-right"
+                        ? "active"
+                        : ""
+                    }`}
+                    onClick={() =>
+                      setLogoPosition(
+                        "bottom-right"
+                      )
+                    }
+                    disabled={
+                      status ===
+                      "uploading"
+                    }
+                  >
+                    أسفل اليمين
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`trade-logo-position-button ${
+                      logoPosition ===
+                      "bottom-left"
+                        ? "active"
+                        : ""
+                    }`}
+                    onClick={() =>
+                      setLogoPosition(
+                        "bottom-left"
+                      )
+                    }
+                    disabled={
+                      status ===
+                      "uploading"
+                    }
+                  >
+                    أسفل اليسار
+                  </button>
+                </div>
+
+                <small>
+                  بعد اختيار الصورة،
+                  اضغطي على أي مكان
+                  وستتغير المعاينة فورًا
+                  قبل الرفع.
+                </small>
+              </div>
+            ) : (
+              <small>
+                الصورة ستُرفع بدون
+                شعار. يمكنكِ تشغيل
+                الخيار في أي وقت قبل
+                الرفع.
+              </small>
+            )}
           </div>
         ) : null}
 
@@ -554,11 +869,12 @@ export function TradeChartUpload({
           accept="image/png,image/jpeg,image/webp"
           onChange={handleFile}
           disabled={
-            status === "uploading"
+            status ===
+            "uploading"
           }
           className="trade-chart-file"
         />
-      </label>
+      </div>
 
       <input
         type="hidden"
@@ -576,28 +892,68 @@ export function TradeChartUpload({
       </div>
 
       {previewUrl ? (
-        <div className="trade-image-preview">
-          <img
-            src={previewUrl}
-            alt={`معاينة ${itemName}`}
-          />
+        <>
+          <div className="trade-image-preview">
+            <img
+              src={previewUrl}
+              alt={`معاينة ${itemName}`}
+            />
+
+            <button
+              type="button"
+              className="trade-image-remove"
+              onClick={
+                clearCurrentImage
+              }
+              disabled={
+                status ===
+                  "uploading" ||
+                status ===
+                  "preparing"
+              }
+              title={`إزالة ${itemName}`}
+              aria-label={`إزالة ${itemName}`}
+            >
+              ✕
+            </button>
+
+            {status ===
+            "preparing" ? (
+              <div className="trade-preview-loading">
+                ⏳ جاري تحديث
+                المعاينة...
+              </div>
+            ) : null}
+          </div>
 
           <button
             type="button"
-            className="trade-image-remove"
+            className={`trade-upload-confirm ${
+              status ===
+              "done"
+                ? "done"
+                : ""
+            }`}
             onClick={
-              clearCurrentImage
+              uploadPreparedImage
             }
             disabled={
               status ===
-              "uploading"
+                "preparing" ||
+              status ===
+                "uploading" ||
+              !preparedFile
             }
-            title={`إزالة ${itemName}`}
-            aria-label={`إزالة ${itemName}`}
           >
-            ✕
+            {status ===
+            "uploading"
+              ? "⏳ جارٍ رفع الصورة..."
+              : status ===
+                "done"
+              ? "✅ تم رفع الصورة — رفع النسخة الحالية مرة أخرى"
+              : "⬆️ اعتماد الشكل ورفع الصورة"}
           </button>
-        </div>
+        </>
       ) : null}
 
       {!previewUrl &&
@@ -615,6 +971,7 @@ export function TradeChartUpload({
           }
         >
           ❌ إزالة الصورة الحالية
+          من هذه الصفقة
         </button>
       ) : null}
 
@@ -695,8 +1052,7 @@ export function TradeChartUpload({
           background: rgba(216,170,25,.26);
           border-color: #d8aa19;
           box-shadow:
-            0 0 12px
-            rgba(216,170,25,.12);
+            0 0 12px rgba(216,170,25,.12);
         }
 
         .trade-logo-toggle
@@ -716,37 +1072,64 @@ export function TradeChartUpload({
 
         .trade-logo-position-wrap {
           display: grid;
-          gap: 6px;
+          gap: 7px;
         }
 
-        .trade-logo-position-label {
-          color: #d7dbe2;
+        .trade-logo-position-title {
+          color: #d9dce2;
           font-size: 11px;
           font-weight: 900;
         }
 
-        .trade-logo-position-select {
-          width: 100%;
-          box-sizing: border-box;
-          min-height: 40px;
-          padding: 9px 11px;
-          border-radius: 9px;
-          border: 1px solid #4a3b20;
-          background: #0d0f13;
-          color: #fff;
-          font-size: 13px;
-          font-weight: 800;
-          outline: none;
-          transition:
-            border-color .18s ease,
-            box-shadow .18s ease,
-            background .18s ease;
+        .trade-logo-position-grid {
+          display: grid;
+          grid-template-columns:
+            repeat(
+              2,
+              minmax(0,1fr)
+            );
+          gap: 6px;
         }
 
-        .trade-logo-position-select:focus {
+        .trade-logo-position-button {
+          min-height: 38px;
+          padding: 7px 8px;
+          border-radius: 8px;
+          border: 1px solid #4a3b20;
+          background: #0d0f13;
+          color: #c9cdd4;
+          font-size: 11px;
+          font-weight: 900;
+          cursor: pointer;
+          transition:
+            color .18s ease,
+            border-color .18s ease,
+            background .18s ease,
+            box-shadow .18s ease,
+            transform .12s ease;
+        }
+
+        .trade-logo-position-button:hover:not(:disabled) {
+          color: #f4d35e;
           border-color: #d8aa19;
+          background: #12151a;
+        }
+
+        .trade-logo-position-button:active:not(:disabled) {
+          transform: scale(.98);
+        }
+
+        .trade-logo-position-button.active {
+          color: #111318;
+          border-color: #f4d35e;
+          background: #f4d35e;
           box-shadow:
-            0 0 0 3px rgba(216,170,25,.10);
+            0 0 13px rgba(244,211,94,.15);
+        }
+
+        .trade-logo-position-button:disabled {
+          opacity: .58;
+          cursor: not-allowed;
         }
 
         .trade-chart-file {
@@ -769,16 +1152,14 @@ export function TradeChartUpload({
           border-color: #d8aa19;
           background: #11141a;
           box-shadow:
-            0 0 14px
-            rgba(216,170,25,.10);
+            0 0 14px rgba(216,170,25,.10);
         }
 
         .trade-chart-file:active:not(:disabled) {
           transform: scale(.99);
         }
 
-        .trade-chart-file:disabled,
-        .trade-logo-position-select:disabled {
+        .trade-chart-file:disabled {
           opacity: .6;
           cursor: not-allowed;
         }
@@ -791,8 +1172,13 @@ export function TradeChartUpload({
           line-height: 1.6;
         }
 
+        .trade-chart-status.preparing,
         .trade-chart-status.uploading {
           color: #f4d35e;
+        }
+
+        .trade-chart-status.ready {
+          color: #8fd8ff;
         }
 
         .trade-chart-status.done {
@@ -816,7 +1202,7 @@ export function TradeChartUpload({
         .trade-image-preview img {
           display: block;
           width: 100%;
-          max-height: 220px;
+          max-height: 300px;
           object-fit: contain;
           background: #090b0f;
         }
@@ -838,14 +1224,60 @@ export function TradeChartUpload({
           font-size: 15px;
           font-weight: 1000;
           cursor: pointer;
-          transition:
-            transform .12s ease,
-            filter .18s ease;
+          z-index: 3;
         }
 
-        .trade-image-remove:hover:not(:disabled) {
-          transform: scale(1.06);
-          filter: brightness(1.12);
+        .trade-preview-loading {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 14px;
+          background: rgba(5,7,10,.62);
+          color: #f4d35e;
+          font-size: 12px;
+          font-weight: 1000;
+          text-align: center;
+          z-index: 2;
+        }
+
+        .trade-upload-confirm {
+          width: 100%;
+          min-height: 42px;
+          margin-top: 8px;
+          padding: 9px 12px;
+          border-radius: 9px;
+          border: 1px solid #80691f;
+          background: rgba(216,170,25,.13);
+          color: #f4d35e;
+          font-size: 12px;
+          font-weight: 1000;
+          cursor: pointer;
+          transition:
+            filter .18s ease,
+            transform .12s ease,
+            background .18s ease;
+        }
+
+        .trade-upload-confirm:hover:not(:disabled) {
+          filter: brightness(1.15);
+          background: rgba(216,170,25,.20);
+        }
+
+        .trade-upload-confirm:active:not(:disabled) {
+          transform: scale(.985);
+        }
+
+        .trade-upload-confirm.done {
+          color: #69e58c;
+          border-color: rgba(105,229,140,.34);
+          background: rgba(50,150,80,.09);
+        }
+
+        .trade-upload-confirm:disabled {
+          opacity: .58;
+          cursor: not-allowed;
         }
 
         .trade-remove-existing {
@@ -859,6 +1291,12 @@ export function TradeChartUpload({
           font-size: 11px;
           font-weight: 900;
           cursor: pointer;
+        }
+
+        @media (max-width: 520px) {
+          .trade-logo-position-grid {
+            grid-template-columns: 1fr;
+          }
         }
       `}</style>
     </div>
