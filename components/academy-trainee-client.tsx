@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Course = {
@@ -182,6 +182,99 @@ export function AcademyTraineeClient({
   const [expandedImageUrl, setExpandedImageUrl] =
     useState<string | null>(null);
 
+  const [displayContentItems, setDisplayContentItems] =
+    useState<ContentItem[]>(contentItems);
+
+  useEffect(() => {
+    setDisplayContentItems(contentItems);
+  }, [displayContentItems]);
+
+  useEffect(() => {
+    const missingImageItems =
+      displayContentItems.filter(
+        (item) =>
+          item.live_image_path &&
+          !item.live_image_url
+      );
+
+    if (missingImageItems.length === 0) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function hydrateMissingLiveImages() {
+      const paths = Array.from(
+        new Set(
+          missingImageItems
+            .map(
+              (item) =>
+                item.live_image_path
+            )
+            .filter(
+              (path): path is string =>
+                Boolean(path)
+            )
+        )
+      );
+
+      if (paths.length === 0) {
+        return;
+      }
+
+      const { data } =
+        await supabase.storage
+          .from("academy-files")
+          .createSignedUrls(
+            paths,
+            60 * 60
+          );
+
+      if (cancelled) return;
+
+      const urlMap =
+        new Map<string, string>();
+
+      (data || []).forEach(
+        (item, index) => {
+          if (
+            item?.signedUrl &&
+            paths[index]
+          ) {
+            urlMap.set(
+              paths[index],
+              item.signedUrl
+            );
+          }
+        }
+      );
+
+      if (urlMap.size === 0) {
+        return;
+      }
+
+      setDisplayContentItems(
+        (current) =>
+          current.map((item) => ({
+            ...item,
+            live_image_url:
+              item.live_image_url ||
+              (item.live_image_path
+                ? urlMap.get(
+                    item.live_image_path
+                  ) || null
+                : null),
+          }))
+      );
+    }
+
+    void hydrateMissingLiveImages();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [displayContentItems]);
+
   const progressMap = useMemo(
     () =>
       new Map(
@@ -194,13 +287,13 @@ export function AcademyTraineeClient({
 
   const itemsByTopic = useMemo(() => {
     const map = new Map<string, ContentItem[]>();
-    for (const item of contentItems) {
+    for (const item of displayContentItems) {
       map.set(item.topic_id, [...(map.get(item.topic_id) || []), item]);
     }
     return map;
   }, [contentItems]);
 
-  const liveItems = contentItems.filter(
+  const liveItems = displayContentItems.filter(
     (item) =>
       item.content_type === "live_zoom" ||
       item.content_type === "live_youtube"
@@ -435,11 +528,16 @@ export function AcademyTraineeClient({
                         "لقاء مباشر"}
                     </h3>
 
-                    <p>
-                      {item.description ||
-                        topic?.description ||
-                        "اللقاء متاح الآن."}
-                    </p>
+                    <div className="live-goals-text">
+                      <strong>
+                        🎯 الهدف العام / أهداف اللقاء
+                      </strong>
+                      <p>
+                        {item.description ||
+                          topic?.description ||
+                          "لم تتم إضافة أهداف مكتوبة لهذا اللقاء."}
+                      </p>
+                    </div>
 
                     <div className="live-meta">
                       <span className="live-status live">
@@ -466,21 +564,30 @@ export function AcademyTraineeClient({
                         <button
                           type="button"
                           className="live-goals-image-button"
-                        onClick={() =>
-                          setExpandedImageUrl(
-                            item.live_image_url
-                          )
-                        }
-                        aria-label="تكبير صورة أهداف اللقاء"
-                        title="اضغط لعرض الصورة بحجم كبير"
-                      >
-                        <img
-                          className="live-goals-image"
-                          src={item.live_image_url}
-                          alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
-                        />
-                      </button>
+                          onClick={() =>
+                            setExpandedImageUrl(
+                              item.live_image_url
+                            )
+                          }
+                          aria-label="تكبير صورة أهداف اللقاء"
+                          title="اضغط لعرض الصورة بحجم كبير"
+                        >
+                          <img
+                            className="live-goals-image"
+                            src={item.live_image_url}
+                            alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
+                          />
+                        </button>
                       </>
+                    ) : item.live_image_path ? (
+                      <div className="live-goals-text">
+                        <strong>
+                          🖼️ صورة أهداف اللقاء
+                        </strong>
+                        <p>
+                          جاري تجهيز الصورة للعرض...
+                        </p>
+                      </div>
                     ) : null}
 
 
@@ -538,11 +645,16 @@ export function AcademyTraineeClient({
                         "لقاء قادم"}
                     </h3>
 
-                    <p>
-                      {item.description ||
-                        topic?.description ||
-                        "لقاء مباشر قادم."}
-                    </p>
+                    <div className="live-goals-text">
+                      <strong>
+                        🎯 الهدف العام / أهداف اللقاء
+                      </strong>
+                      <p>
+                        {item.description ||
+                          topic?.description ||
+                          "لم تتم إضافة أهداف مكتوبة لهذا اللقاء."}
+                      </p>
+                    </div>
 
                     <div className="live-meta">
                       <span className="live-status scheduled">
@@ -571,21 +683,30 @@ export function AcademyTraineeClient({
                         <button
                           type="button"
                           className="live-goals-image-button"
-                        onClick={() =>
-                          setExpandedImageUrl(
-                            item.live_image_url
-                          )
-                        }
-                        aria-label="تكبير صورة أهداف اللقاء"
-                        title="اضغط لعرض الصورة بحجم كبير"
-                      >
-                        <img
-                          className="live-goals-image"
-                          src={item.live_image_url}
-                          alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
-                        />
-                      </button>
+                          onClick={() =>
+                            setExpandedImageUrl(
+                              item.live_image_url
+                            )
+                          }
+                          aria-label="تكبير صورة أهداف اللقاء"
+                          title="اضغط لعرض الصورة بحجم كبير"
+                        >
+                          <img
+                            className="live-goals-image"
+                            src={item.live_image_url}
+                            alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
+                          />
+                        </button>
                       </>
+                    ) : item.live_image_path ? (
+                      <div className="live-goals-text">
+                        <strong>
+                          🖼️ صورة أهداف اللقاء
+                        </strong>
+                        <p>
+                          جاري تجهيز الصورة للعرض...
+                        </p>
+                      </div>
                     ) : null}
 
 
@@ -623,6 +744,17 @@ export function AcademyTraineeClient({
                         "لقاء مباشر"}
                     </h3>
 
+                    <div className="live-goals-text">
+                      <strong>
+                        🎯 الهدف العام / أهداف اللقاء
+                      </strong>
+                      <p>
+                        {item.description ||
+                          topic?.description ||
+                          "لم تتم إضافة أهداف مكتوبة لهذا اللقاء."}
+                      </p>
+                    </div>
+
                     <div className="live-meta">
                       <span className="live-status ended">
                         ✅ منتهي
@@ -648,21 +780,30 @@ export function AcademyTraineeClient({
                         <button
                           type="button"
                           className="live-goals-image-button"
-                        onClick={() =>
-                          setExpandedImageUrl(
-                            item.live_image_url
-                          )
-                        }
-                        aria-label="تكبير صورة أهداف اللقاء"
-                        title="اضغط لعرض الصورة بحجم كبير"
-                      >
-                        <img
-                          className="live-goals-image"
-                          src={item.live_image_url}
-                          alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
-                        />
-                      </button>
+                          onClick={() =>
+                            setExpandedImageUrl(
+                              item.live_image_url
+                            )
+                          }
+                          aria-label="تكبير صورة أهداف اللقاء"
+                          title="اضغط لعرض الصورة بحجم كبير"
+                        >
+                          <img
+                            className="live-goals-image"
+                            src={item.live_image_url}
+                            alt={`أهداف ${topic?.title || item.title || "اللقاء"}`}
+                          />
+                        </button>
                       </>
+                    ) : item.live_image_path ? (
+                      <div className="live-goals-text">
+                        <strong>
+                          🖼️ صورة أهداف اللقاء
+                        </strong>
+                        <p>
+                          جاري تجهيز الصورة للعرض...
+                        </p>
+                      </div>
                     ) : null}
 
                   </div>
