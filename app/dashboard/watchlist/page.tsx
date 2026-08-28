@@ -1101,7 +1101,7 @@ export default async function TraineeWatchlistPage() {
             .trainee-watchlist-grid {
               grid-template-columns:
                 repeat(3, minmax(260px, 320px)) !important;
-              justify-content: center !important;
+              justify-content: start !important;
               gap: 14px !important;
             }
 
@@ -1158,16 +1158,16 @@ export default async function TraineeWatchlistPage() {
             }
 
             .trainee-watchlist-grid {
-              grid-template-columns: repeat(2, minmax(0, 245px)) !important;
-              justify-content: center !important;
-              gap: 8px !important;
+              grid-template-columns: repeat(2, minmax(0, 270px)) !important;
+              justify-content: start !important;
+              gap: 10px !important;
               width: 100% !important;
               margin: 0 !important;
             }
 
             .trainee-watch-card {
               width: 100% !important;
-              max-width: 245px !important;
+              max-width: 270px !important;
               min-width: 0 !important;
               min-height: 0 !important;
               padding: 11px !important;
@@ -1176,7 +1176,7 @@ export default async function TraineeWatchlistPage() {
 
             .trainee-watch-banner {
               margin: -11px -11px 10px !important;
-              padding: 11px 11px 10px !important;
+              padding: 13px 12px 11px !important;
               border-radius: 16px 16px 0 0 !important;
               overflow: hidden !important;
             }
@@ -1184,7 +1184,7 @@ export default async function TraineeWatchlistPage() {
             .trainee-watch-top {
               display: flex !important;
               flex-direction: row !important;
-              align-items: flex-start !important;
+              align-items: center !important;
               justify-content: space-between !important;
               gap: 6px !important;
               margin-bottom: 0 !important;
@@ -1204,7 +1204,7 @@ export default async function TraineeWatchlistPage() {
               gap: 5px !important;
               flex: 0 0 auto !important;
               min-width: 0 !important;
-              max-width: 62% !important;
+              max-width: 58% !important;
             }
 
             .trainee-favorite-button {
@@ -1224,8 +1224,9 @@ export default async function TraineeWatchlistPage() {
               max-width: 100% !important;
               white-space: nowrap !important;
               font-size: 12px !important;
-              line-height: 1.3 !important;
-              padding: 6px 8px !important;
+              line-height: 1.25 !important;
+              padding: 6px 7px !important;
+              min-height: 32px !important;
               box-sizing: border-box !important;
             }
 
