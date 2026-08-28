@@ -731,6 +731,8 @@ export function AppShell({
           --gt-font-family:
             -apple-system,
             BlinkMacSystemFont,
+            "Segoe UI Variable Text",
+            "Segoe UI Semibold",
             "Segoe UI",
             "Noto Sans Arabic",
             "Helvetica Neue",
@@ -1404,6 +1406,12 @@ export function AppShell({
             1px solid rgba(216,170,25,.16);
         }
 
+        .gt-brand > div {
+          flex: 1;
+          min-width: 0;
+          text-align: center;
+        }
+
         .gt-brand-logo {
           width: 64px;
           height: 64px;
@@ -1424,14 +1432,21 @@ export function AppShell({
           font-size: 23px;
           line-height: 1.3;
           font-weight: 900;
+          text-align: center;
+          white-space: nowrap;
+          letter-spacing: 0;
         }
 
         .gt-brand small {
           display: block;
+          width: 100%;
           margin-top: 5px;
           color: #8d939b;
           font-size: 13px;
           font-weight: 700;
+          line-height: 1.45;
+          text-align: center;
+          white-space: nowrap;
         }
 
         .gt-role-switch {
@@ -1654,6 +1669,12 @@ export function AppShell({
         .gt-nav-text {
           font-size: 14px;
           font-weight: 800;
+        }
+
+        .gt-nav-text {
+          font-size: 19px !important;
+          font-weight: 900 !important;
+          line-height: 1.45 !important;
         }
 
         .gt-side-card {
@@ -2078,15 +2099,16 @@ export function AppShell({
 
         @media (max-width: 1100px) {
           .gt-sidebar {
-            width: 260px;
+            width: 270px;
           }
 
           .gt-content {
-            margin-right: 260px;
+            margin-right: 270px;
           }
 
           .gt-brand h1 {
-            font-size: 18px;
+            font-size: 21px !important;
+            white-space: nowrap;
           }
         }
 
