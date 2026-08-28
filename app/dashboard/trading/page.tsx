@@ -1147,6 +1147,392 @@ export default async function TraineeTradingPage() {
             font-size: 20px;
           }
 
+
+          /* =========================================
+             LIGHT THEME — TRADING PAGE
+             Different pastel banner per symbol
+             ========================================= */
+
+          .gt-theme-light .trading-page {
+            color: #17343a;
+          }
+
+          .gt-theme-light .trading-hero {
+            border-color: rgba(79,191,195,.34);
+            background:
+              radial-gradient(
+                circle at 84% 0%,
+                rgba(79,191,195,.20),
+                transparent 34%
+              ),
+              linear-gradient(
+                135deg,
+                #eef8f8,
+                #f8fbfb 48%,
+                #f4f5e3
+              );
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08);
+          }
+
+          .gt-theme-light .trading-hero h1 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-theme-light .trading-hero p {
+            color: #3f5b60 !important;
+            font-weight: 700;
+          }
+
+          .gt-theme-light .trade-kpi {
+            background: #ffffff !important;
+            border-color: rgba(79,191,195,.24) !important;
+            box-shadow:
+              0 8px 18px rgba(47,127,134,.07);
+          }
+
+          .gt-theme-light .trade-kpi.total {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #e6f5f5
+              ) !important;
+            border-color: #9fd4d6 !important;
+          }
+
+          .gt-theme-light .trade-kpi.active {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #e5f3ea
+              ) !important;
+            border-color: #abd4b9 !important;
+          }
+
+          .gt-theme-light .trade-kpi.targets {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #e5eef8
+              ) !important;
+            border-color: #b2cbe5 !important;
+          }
+
+          .gt-theme-light .trade-kpi.closed {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f8e8eb
+              ) !important;
+            border-color: #e2b3bb !important;
+          }
+
+          .gt-theme-light .trade-kpi span {
+            color: #35575c !important;
+            font-size: 15px;
+            font-weight: 900;
+          }
+
+          .gt-theme-light .trade-kpi.total strong {
+            color: #2f7f86 !important;
+          }
+
+          .gt-theme-light .trade-kpi.active strong {
+            color: #247a4e !important;
+          }
+
+          .gt-theme-light .trade-kpi.targets strong {
+            color: #356f9f !important;
+          }
+
+          .gt-theme-light .trade-kpi.closed strong {
+            color: #b33f4c !important;
+          }
+
+          .gt-theme-light .trade-card {
+            background: #ffffff !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 46%,
+                #d8e6e7
+              ) !important;
+            box-shadow:
+              0 14px 30px rgba(47,127,134,.09),
+              inset 0 1px 0 rgba(255,255,255,.8);
+          }
+
+          /* Each symbol keeps its own identity through its tone class */
+          .gt-theme-light .trade-card.tone-green {
+            --trade-accent: #77b991;
+            --trade-accent-soft: rgba(119,185,145,.22);
+            --trade-banner-a: #dff0e5;
+            --trade-banner-b: #cce6d5;
+          }
+
+          .gt-theme-light .trade-card.tone-blue {
+            --trade-accent: #6d9fce;
+            --trade-accent-soft: rgba(109,159,206,.22);
+            --trade-banner-a: #e0edf8;
+            --trade-banner-b: #cbdff1;
+          }
+
+          .gt-theme-light .trade-card.tone-purple {
+            --trade-accent: #9a7ac2;
+            --trade-accent-soft: rgba(154,122,194,.22);
+            --trade-banner-a: #eee6f7;
+            --trade-banner-b: #ddcfef;
+          }
+
+          .gt-theme-light .trade-card.tone-red {
+            --trade-accent: #cc7f85;
+            --trade-accent-soft: rgba(204,127,133,.22);
+            --trade-banner-a: #f6e6e8;
+            --trade-banner-b: #eccfd3;
+          }
+
+          .gt-theme-light .trade-card.tone-teal {
+            --trade-accent: #4fbfc3;
+            --trade-accent-soft: rgba(79,191,195,.22);
+            --trade-banner-a: #dff4f5;
+            --trade-banner-b: #c4e8ea;
+          }
+
+          .gt-theme-light .trade-card.tone-orange {
+            --trade-accent: #d29a5b;
+            --trade-accent-soft: rgba(210,154,91,.22);
+            --trade-banner-a: #f7ecd9;
+            --trade-banner-b: #eed8b5;
+          }
+
+          .gt-theme-light .trade-card:hover {
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 72%,
+                #ffffff
+              ) !important;
+            box-shadow:
+              0 18px 36px rgba(47,127,134,.12),
+              0 0 0 1px
+              color-mix(
+                in srgb,
+                var(--trade-accent) 18%,
+                transparent
+              );
+          }
+
+          .gt-theme-light .trade-head {
+            background:
+              linear-gradient(
+                135deg,
+                var(--trade-banner-a),
+                var(--trade-banner-b)
+              ) !important;
+            border-bottom:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 44%,
+                #ffffff
+              ) !important;
+          }
+
+          .gt-theme-light .trade-head::after {
+            opacity: .72;
+          }
+
+          .gt-theme-light .trade-symbol {
+            color: #17343a !important;
+            text-shadow: none;
+          }
+
+          .gt-theme-light .trade-company {
+            color: #3e5d62 !important;
+          }
+
+          .gt-theme-light .trade-avatar {
+            background: rgba(255,255,255,.84) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 54%,
+                #ffffff
+              ) !important;
+            color: #17343a !important;
+          }
+
+          .gt-theme-light .trade-head .trade-favorite-button {
+            background: rgba(255,255,255,.70) !important;
+            border-color: rgba(47,127,134,.22) !important;
+            color: #4f666b !important;
+          }
+
+          .gt-theme-light
+          .trade-head
+          .trade-favorite-button:hover,
+          .gt-theme-light
+          .trade-head
+          .trade-favorite-button.active {
+            background: rgba(255,255,255,.94) !important;
+            color: #b8860b !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 48%,
+                #ffffff
+              ) !important;
+          }
+
+          .gt-theme-light .trade-head .status-pill {
+            color: #17343a !important;
+            background: rgba(255,255,255,.70) !important;
+            border-color: rgba(47,127,134,.20) !important;
+          }
+
+          .gt-theme-light .trade-type-row {
+            background: #ffffff;
+          }
+
+          .gt-theme-light .trade-type {
+            color: #304f54 !important;
+          }
+
+          .gt-theme-light .option-badge.call {
+            color: #1f6f4f !important;
+            background: #e4f2e9 !important;
+            border-color: #9fcbb0 !important;
+          }
+
+          .gt-theme-light .option-badge.put {
+            color: #a43f4b !important;
+            background: #f7e5e8 !important;
+            border-color: #dfadb5 !important;
+          }
+
+          .gt-theme-light .option-badge.stock {
+            color: #665313 !important;
+            background: #f2e8ad !important;
+            border-color: #d4bf6b !important;
+          }
+
+          .gt-theme-light .trade-body {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f7faf9
+              );
+          }
+
+          .gt-theme-light .trade-box {
+            background: #ffffff !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 28%,
+                #dce7e7
+              ) !important;
+            box-shadow:
+              0 4px 10px rgba(47,127,134,.045);
+          }
+
+          .gt-theme-light .trade-box span {
+            color: #4d666a !important;
+            font-size: 13px;
+            font-weight: 900;
+          }
+
+          .gt-theme-light .trade-box strong {
+            color: #17343a !important;
+          }
+
+          .gt-theme-light .trade-box.target strong {
+            color: #247a4e !important;
+          }
+
+          .gt-theme-light .trade-box.stop strong {
+            color: #b33f4c !important;
+          }
+
+          .gt-theme-light .trade-result {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f1f7f7
+              ) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 34%,
+                #dce7e7
+              ) !important;
+          }
+
+          .gt-theme-light .trade-result-title {
+            border-bottom-color: #d9e5e5 !important;
+          }
+
+          .gt-theme-light .trade-result-title strong {
+            color: #17343a !important;
+          }
+
+          .gt-theme-light .trade-result-subtitle {
+            color: #536b6e !important;
+          }
+
+          .gt-theme-light .trade-result-box {
+            background: #ffffff !important;
+            border-color: #d7e4e4 !important;
+          }
+
+          .gt-theme-light .trade-result-box span {
+            color: #536b6e !important;
+          }
+
+          .gt-theme-light .trade-result-box strong {
+            color: #17343a !important;
+          }
+
+          .gt-theme-light .trade-note {
+            background: #eef5f4 !important;
+            border-color: #c7dedd !important;
+            color: #304f54 !important;
+          }
+
+          .gt-theme-light .trade-media-box {
+            background: #f5f9f9 !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 30%,
+                #dce7e7
+              ) !important;
+          }
+
+          .gt-theme-light .trade-media-empty {
+            color: #657b7f !important;
+          }
+
+          .gt-theme-light .trade-meta {
+            color: #5a7176 !important;
+          }
+
+          .gt-theme-light .empty-trades {
+            background: #ffffff !important;
+            border-color: rgba(79,191,195,.34) !important;
+            color: #536b6e !important;
+          }
+
+          .gt-theme-light .empty-trades strong {
+            color: #2f7f86 !important;
+          }
+
           @media (max-width: 1050px) {
             .trades-grid {
               grid-template-columns: 1fr;
@@ -1681,4 +2067,3 @@ export default async function TraineeTradingPage() {
     </AppShell>
   );
 }
-
