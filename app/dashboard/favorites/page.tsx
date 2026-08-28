@@ -765,7 +765,9 @@ export default async function TraineeFavoritesPage() {
           .favorite-kpi span {
             display: block;
             color: #9ea2aa;
-            font-size: 12px;
+            font-size: 15px;
+            font-weight: 900;
+            line-height: 1.55;
             margin-bottom: 7px;
           }
 
@@ -1395,24 +1397,89 @@ export default async function TraineeFavoritesPage() {
             box-shadow: 0 10px 24px rgba(47,127,134,.07) !important;
           }
 
-          .gt-shell.gt-theme-light .favorite-card-head {
-            border-bottom-color: rgba(79,191,195,.16) !important;
+          /* Strong colored company banners.
+             High specificity prevents AppShell generic white-card rules
+             from painting a white box behind the company header. */
+          .gt-shell.gt-theme-light
+          .gt-page-content
+          .favorites-page
+          .favorite-card-head {
+            border-bottom-color: rgba(47,127,134,.22) !important;
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .gt-page-content
+          .favorites-page
+          .favorite-zones-section
+          .favorite-card-head {
             background:
               linear-gradient(
                 135deg,
-                #eef8f8,
-                #f4f8f8
+                #67bfc4,
+                #3f9fa7
               ) !important;
           }
 
-          .gt-shell.gt-theme-light .favorite-symbol {
-            color: #17343a !important;
-            background: transparent !important;
+          .gt-shell.gt-theme-light
+          .gt-page-content
+          .favorites-page
+          .favorite-watchlist-section
+          .favorite-card-head {
+            background:
+              linear-gradient(
+                135deg,
+                #ad92d4,
+                #8f70bf
+              ) !important;
+            border-bottom-color: rgba(104,75,153,.28) !important;
           }
 
-          .gt-shell.gt-theme-light .favorite-company {
-            color: #385b60 !important;
+          .gt-shell.gt-theme-light
+          .gt-page-content
+          .favorites-page
+          .favorite-trades-section
+          .favorite-card-head {
+            background:
+              linear-gradient(
+                135deg,
+                #d7c95f,
+                #b8a83d
+              ) !important;
+            border-bottom-color: rgba(121,108,31,.28) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .gt-page-content
+          .favorites-page
+          .favorite-card-head > div,
+          .gt-shell.gt-theme-light
+          .gt-page-content
+          .favorites-page
+          .favorite-symbol,
+          .gt-shell.gt-theme-light
+          .gt-page-content
+          .favorites-page
+          .favorite-company {
             background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .gt-page-content
+          .favorites-page
+          .favorite-symbol {
+            color: #ffffff !important;
+            text-shadow: 0 1px 0 rgba(0,0,0,.08);
+          }
+
+          .gt-shell.gt-theme-light
+          .gt-page-content
+          .favorites-page
+          .favorite-company {
+            color: rgba(255,255,255,.94) !important;
           }
 
           /* Favorite star stays gold */
@@ -1452,8 +1519,8 @@ export default async function TraineeFavoritesPage() {
             background:
               linear-gradient(
                 135deg,
-                #b8dfc6,
-                #88c69f
+                #9fd7b4,
+                #62b584
               ) !important;
             border-color: rgba(72,157,104,.52) !important;
             color: #174f35 !important;
@@ -1463,8 +1530,8 @@ export default async function TraineeFavoritesPage() {
             background:
               linear-gradient(
                 135deg,
-                #efc4ca,
-                #df98a3
+                #edb2ba,
+                #d87584
               ) !important;
             border-color: rgba(190,78,91,.50) !important;
             color: #7e2f3a !important;
@@ -1523,13 +1590,13 @@ export default async function TraineeFavoritesPage() {
 
           .gt-shell.gt-theme-light .favorite-watch-signal.support {
             color: #174f35 !important;
-            background: linear-gradient(135deg,#b8dfc6,#88c69f) !important;
+            background: linear-gradient(135deg,#9fd7b4,#62b584) !important;
             border-color: rgba(72,157,104,.52) !important;
           }
 
           .gt-shell.gt-theme-light .favorite-watch-signal.resistance {
             color: #7e2f3a !important;
-            background: linear-gradient(135deg,#efc4ca,#df98a3) !important;
+            background: linear-gradient(135deg,#edb2ba,#d87584) !important;
             border-color: rgba(190,78,91,.50) !important;
           }
 
@@ -1626,7 +1693,7 @@ export default async function TraineeFavoritesPage() {
           </div>
         </div>
 
-        <div className="favorite-section">
+        <div className="favorite-section favorite-zones-section">
           <h3 className="favorite-section-title">
             📍 المناطق المفضلة
           </h3>
@@ -1794,7 +1861,7 @@ export default async function TraineeFavoritesPage() {
           )}
         </div>
 
-        <div className="favorite-section">
+        <div className="favorite-section favorite-watchlist-section">
           <h3 className="favorite-section-title">
             ◉ المراقبة المفضلة
           </h3>
@@ -1920,7 +1987,7 @@ export default async function TraineeFavoritesPage() {
           )}
         </div>
 
-        <div className="favorite-section">
+        <div className="favorite-section favorite-trades-section">
           <h3 className="favorite-section-title">
             🚀 الصفقات المفضلة
           </h3>
