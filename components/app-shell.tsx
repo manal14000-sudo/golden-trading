@@ -808,13 +808,14 @@ export function AppShell({
           background:
             linear-gradient(
               180deg,
-              var(--gt-sidebar-top),
-              var(--gt-sidebar-bottom)
+              #d9f2f3 0%,
+              #c8e9eb 48%,
+              #b9dfe2 100%
             );
           border-left:
-            1px solid var(--gt-border);
+            1px solid rgba(47,127,134,.28);
           box-shadow:
-            -8px 0 28px rgba(50,118,115,.10);
+            -10px 0 30px rgba(47,127,134,.12);
         }
 
         .gt-shell.gt-theme-light .gt-brand {
@@ -836,9 +837,14 @@ export function AppShell({
         }
 
         .gt-shell.gt-theme-light .gt-brand small,
-        .gt-shell.gt-theme-light .gt-nav-link,
         .gt-shell.gt-theme-light .gt-user strong {
           color: var(--gt-text);
+        }
+
+        .gt-shell.gt-theme-light .gt-nav-link {
+          color: #244b51;
+          font-size: 19px;
+          font-weight: 800;
         }
 
         .gt-shell.gt-theme-light .gt-brand small {
@@ -847,7 +853,12 @@ export function AppShell({
           font-weight: 700 !important;
         }
 
-        .gt-shell.gt-theme-light .gt-nav-title,
+        .gt-shell.gt-theme-light .gt-nav-title {
+          color: #315f66;
+          font-size: 14px;
+          font-weight: 900;
+        }
+
         .gt-shell.gt-theme-light .gt-side-card p,
         .gt-shell.gt-theme-light .gt-global-alerts-count {
           color: var(--gt-muted);
@@ -863,11 +874,13 @@ export function AppShell({
 
         .gt-shell.gt-theme-light .gt-role-link:hover,
         .gt-shell.gt-theme-light .gt-nav-link:hover {
-          color: #2F7F86;
+          color: #17343a;
           background:
-            rgba(79,191,195,.09);
+            rgba(255,255,255,.48);
           border-color:
-            rgba(79,191,195,.22);
+            rgba(47,127,134,.26);
+          box-shadow:
+            0 6px 16px rgba(47,127,134,.08);
         }
 
         .gt-shell.gt-theme-light .gt-role-link.gt-role-active {
@@ -885,24 +898,27 @@ export function AppShell({
 
         .gt-shell.gt-theme-light .gt-nav-link.gt-active,
         .gt-shell.gt-theme-light .gt-nav-link.gt-active:hover {
-          color: #2F7F86;
+          color: #17343a;
           background:
             linear-gradient(
               90deg,
-              rgba(79,191,195,.07),
-              rgba(79,191,195,.16)
+              rgba(255,255,255,.78),
+              rgba(255,255,255,.52)
             );
           border-color:
-            rgba(79,191,195,.30);
+            rgba(184,134,11,.38);
+          box-shadow:
+            inset 4px 0 0 #b8860b,
+            0 6px 18px rgba(47,127,134,.08);
         }
 
         .gt-shell.gt-theme-light
         .gt-nav-link.gt-active::before,
         .gt-shell.gt-theme-light
         .gt-nav-link.gt-active:hover::before {
-          background: #4FBFC3;
+          background: #b8860b;
           box-shadow:
-            0 0 10px rgba(79,191,195,.32);
+            0 0 10px rgba(184,134,11,.30);
         }
 
         .gt-shell.gt-theme-light .gt-topbar {
@@ -1322,7 +1338,7 @@ export function AppShell({
 
         @media (max-width:600px) {
           .gt-nav-text {
-            font-size: 16px !important;
+            font-size: 17px !important;
           }
 
           .gt-user strong {
