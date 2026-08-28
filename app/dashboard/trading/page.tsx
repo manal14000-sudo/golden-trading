@@ -2775,6 +2775,68 @@ export default async function TraineeTradingPage() {
               ) !important;
           }
 
+
+          /* ===== STRONGER STATUS PILLS IN LIGHT THEME ===== */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill {
+            font-size: 15px !important;
+            font-weight: 1000 !important;
+            line-height: 1.4 !important;
+            padding: 8px 12px !important;
+            box-shadow:
+              0 4px 10px rgba(23,52,58,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.waiting {
+            color: #5b4704 !important;
+            background: rgba(214,176,45,.34) !important;
+            border-color: rgba(176,137,18,.72) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.target1,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.target2,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.target3 {
+            color: #594200 !important;
+            background: rgba(202,166,50,.36) !important;
+            border-color: rgba(171,129,10,.76) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.entered,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.open {
+            color: #1d603e !important;
+            background: rgba(91,185,126,.26) !important;
+            border-color: rgba(67,148,98,.62) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.stopped {
+            color: #8f303b !important;
+            background: rgba(219,111,123,.24) !important;
+            border-color: rgba(184,70,83,.60) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.closed {
+            color: #4f5960 !important;
+            background: rgba(136,148,155,.22) !important;
+            border-color: rgba(105,118,126,.48) !important;
+          }
+
           @media (max-width: 1050px) {
             .trades-grid {
               grid-template-columns: 1fr;
