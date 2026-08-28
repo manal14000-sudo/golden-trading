@@ -1018,8 +1018,8 @@ export default async function DashboardPage() {
         }
 
         .dashboard-grid > .member-live-card {
-          height: 250px;
-          min-height: 0 !important;
+          height: 280px;
+          min-height: 280px !important;
           overflow: hidden;
           display: flex !important;
           flex-direction: column !important;
@@ -1663,6 +1663,16 @@ export default async function DashboardPage() {
         .gt-theme-light
         .dashboard-grid > .member-live-card {
           border-color: #ca86a2 !important;
+          background:
+            linear-gradient(
+              180deg,
+              #dfa8bd 0px,
+              #c97f9b 54px,
+              #ffffff 54px,
+              #ffffff 100%
+            ) !important;
+          box-shadow:
+            0 12px 28px rgba(126,72,94,.12) !important;
         }
 
         .gt-theme-light .favorites-card .summary-card-head,
@@ -1678,8 +1688,8 @@ export default async function DashboardPage() {
           background:
             linear-gradient(
               135deg,
-              #e4e86f 0%,
-              #d2d758 100%
+              #eee9b6 0%,
+              #ddd58c 100%
             ) !important;
         }
 
@@ -1724,7 +1734,7 @@ export default async function DashboardPage() {
         }
 
         .gt-theme-light .favorites-card .mini-row:hover {
-          background: #f1f3c7 !important;
+          background: #f5f2d9 !important;
           border-radius: 9px;
         }
 
@@ -1747,30 +1757,11 @@ export default async function DashboardPage() {
 
         /* Live meeting gets its own pink/fuchsia pastel banner */
         .gt-theme-light
-        .dashboard-grid > .member-live-card::before {
-          content: "";
-          display: block;
-          height: 52px;
-          margin:
-            calc(var(--member-live-card-padding, 0px) * -1)
-            calc(var(--member-live-card-padding, 0px) * -1)
-            10px;
-          background:
-            linear-gradient(
-              135deg,
-              #e6adc2 0%,
-              #cc7898 100%
-            );
-          border-bottom:
-            1px solid rgba(93,47,64,.16);
-          pointer-events: none;
-        }
-
-        .gt-theme-light
         .dashboard-grid > .member-live-card
         .member-live-title {
           color: #3d2630 !important;
-          font-size: 16px !important;
+          font-size: 17px !important;
+          line-height: 1.45 !important;
           font-weight: 900 !important;
         }
 
@@ -1830,6 +1821,72 @@ export default async function DashboardPage() {
             ) !important;
         }
 
+
+        /* Open trades — visible Tiffany/blue banner */
+        .gt-theme-light .open-trades-card {
+          overflow: hidden;
+          border-color: #6fb7ba !important;
+          background: #ffffff !important;
+          box-shadow:
+            0 12px 28px rgba(47,127,134,.09) !important;
+        }
+
+        .gt-theme-light
+        .open-trades-card
+        > .summary-card-head {
+          margin: -15px -15px 12px !important;
+          padding: 13px 15px !important;
+          min-height: 50px;
+          background:
+            linear-gradient(
+              135deg,
+              #9fd7d9 0%,
+              #69bcc0 100%
+            ) !important;
+          border-bottom:
+            1px solid rgba(23,52,58,.14) !important;
+        }
+
+        .gt-theme-light
+        .open-trades-card
+        > .summary-card-head h3 {
+          color: #17343a !important;
+          font-size: 18px !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light
+        .open-trades-card
+        > .summary-card-head .view-all {
+          color: #244b51 !important;
+          font-size: 13px !important;
+          font-weight: 900 !important;
+        }
+
+        /* Keep the live meeting bottom content inside the card */
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-kind,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-code {
+          margin-top: 7px !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-join,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-enter,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-link {
+          min-height: 38px !important;
+          margin-top: 7px !important;
+          margin-bottom: 0 !important;
+        }
+
         @media (max-width:1180px) {
           .stats-grid {
             grid-template-columns: repeat(4,minmax(0,1fr));
@@ -1856,7 +1913,7 @@ export default async function DashboardPage() {
           .summary-card,
           .dashboard-grid > .member-live-card {
             height: auto;
-            min-height: 210px !important;
+            min-height: 230px !important;
           }
 
           .dashboard-grid
