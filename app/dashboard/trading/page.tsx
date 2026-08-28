@@ -113,29 +113,18 @@ function closeReasonLabel(value: string | null) {
 }
 
 
-function tradeAccentClass(symbol: string) {
+function tradeAccentClass(index: number) {
   const tones = [
-    "tone-green",
-    "tone-blue",
-    "tone-purple",
-    "tone-red",
     "tone-teal",
+    "tone-blue",
+    "tone-lemon",
+    "tone-mint",
     "tone-orange",
+    "tone-pink",
+    "tone-purple",
   ];
 
-  const normalized = (symbol || "").trim().toUpperCase();
-
-  const score = normalized
-    .split("")
-    .reduce(
-      (sum, char) =>
-        sum + char.charCodeAt(0),
-      0
-    );
-
-  return tones[
-    score % tones.length
-  ];
+  return tones[index % tones.length];
 }
 
 
@@ -1266,47 +1255,54 @@ export default async function TraineeTradingPage() {
               inset 0 1px 0 rgba(255,255,255,.8);
           }
 
-          /* Each symbol keeps its own identity through its tone class */
-          .gt-theme-light .trade-card.tone-green {
-            --trade-accent: #77b991;
-            --trade-accent-soft: rgba(119,185,145,.22);
-            --trade-banner-a: #dff0e5;
-            --trade-banner-b: #cce6d5;
+          /* Different, richer pastel banner for each trade card */
+          .gt-theme-light .trade-card.tone-teal {
+            --trade-accent: #329ea6;
+            --trade-accent-soft: rgba(50,158,166,.26);
+            --trade-banner-a: #9edadd;
+            --trade-banner-b: #74c6cb;
           }
 
           .gt-theme-light .trade-card.tone-blue {
-            --trade-accent: #6d9fce;
-            --trade-accent-soft: rgba(109,159,206,.22);
-            --trade-banner-a: #e0edf8;
-            --trade-banner-b: #cbdff1;
+            --trade-accent: #5b8fc6;
+            --trade-accent-soft: rgba(91,143,198,.25);
+            --trade-banner-a: #b8d5ee;
+            --trade-banner-b: #8ebbe0;
           }
 
-          .gt-theme-light .trade-card.tone-purple {
-            --trade-accent: #9a7ac2;
-            --trade-accent-soft: rgba(154,122,194,.22);
-            --trade-banner-a: #eee6f7;
-            --trade-banner-b: #ddcfef;
+          .gt-theme-light .trade-card.tone-lemon {
+            --trade-accent: #a9ad43;
+            --trade-accent-soft: rgba(169,173,67,.25);
+            --trade-banner-a: #e6e99a;
+            --trade-banner-b: #d5db73;
           }
 
-          .gt-theme-light .trade-card.tone-red {
-            --trade-accent: #cc7f85;
-            --trade-accent-soft: rgba(204,127,133,.22);
-            --trade-banner-a: #f6e6e8;
-            --trade-banner-b: #eccfd3;
-          }
-
-          .gt-theme-light .trade-card.tone-teal {
-            --trade-accent: #4fbfc3;
-            --trade-accent-soft: rgba(79,191,195,.22);
-            --trade-banner-a: #dff4f5;
-            --trade-banner-b: #c4e8ea;
+          .gt-theme-light .trade-card.tone-mint {
+            --trade-accent: #62a980;
+            --trade-accent-soft: rgba(98,169,128,.25);
+            --trade-banner-a: #bce0c9;
+            --trade-banner-b: #91cba7;
           }
 
           .gt-theme-light .trade-card.tone-orange {
-            --trade-accent: #d29a5b;
-            --trade-accent-soft: rgba(210,154,91,.22);
-            --trade-banner-a: #f7ecd9;
-            --trade-banner-b: #eed8b5;
+            --trade-accent: #d08b46;
+            --trade-accent-soft: rgba(208,139,70,.25);
+            --trade-banner-a: #f1c996;
+            --trade-banner-b: #e9ad69;
+          }
+
+          .gt-theme-light .trade-card.tone-pink {
+            --trade-accent: #bf6f8b;
+            --trade-accent-soft: rgba(191,111,139,.25);
+            --trade-banner-a: #e9b7c8;
+            --trade-banner-b: #d98da7;
+          }
+
+          .gt-theme-light .trade-card.tone-purple {
+            --trade-accent: #8a73b8;
+            --trade-accent-soft: rgba(138,115,184,.25);
+            --trade-banner-a: #d4c4ea;
+            --trade-banner-b: #b7a0d8;
           }
 
           .gt-theme-light .trade-card:hover {
@@ -1352,7 +1348,8 @@ export default async function TraineeTradingPage() {
           }
 
           .gt-theme-light .trade-company {
-            color: #3e5d62 !important;
+            color: #294b50 !important;
+            font-weight: 900 !important;
           }
 
           .gt-theme-light .trade-avatar {
@@ -1367,9 +1364,20 @@ export default async function TraineeTradingPage() {
           }
 
           .gt-theme-light .trade-head .trade-favorite-button {
-            background: rgba(255,255,255,.70) !important;
-            border-color: rgba(47,127,134,.22) !important;
-            color: #4f666b !important;
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 16%,
+                transparent
+              ) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 54%,
+                transparent
+              ) !important;
+            color: #17343a !important;
+            backdrop-filter: none !important;
           }
 
           .gt-theme-light
@@ -1378,8 +1386,13 @@ export default async function TraineeTradingPage() {
           .gt-theme-light
           .trade-head
           .trade-favorite-button.active {
-            background: rgba(255,255,255,.94) !important;
-            color: #b8860b !important;
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 28%,
+                transparent
+              ) !important;
+            color: #17343a !important;
             border-color:
               color-mix(
                 in srgb,
@@ -1390,16 +1403,44 @@ export default async function TraineeTradingPage() {
 
           .gt-theme-light .trade-head .status-pill {
             color: #17343a !important;
-            background: rgba(255,255,255,.70) !important;
-            border-color: rgba(47,127,134,.20) !important;
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 14%,
+                transparent
+              ) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 48%,
+                transparent
+              ) !important;
+            backdrop-filter: none !important;
           }
 
           .gt-theme-light .trade-type-row {
-            background: #ffffff;
+            background:
+              linear-gradient(
+                180deg,
+                color-mix(
+                  in srgb,
+                  var(--trade-accent) 10%,
+                  #ffffff
+                ),
+                #ffffff
+              ) !important;
           }
 
           .gt-theme-light .trade-type {
             color: #304f54 !important;
+          }
+
+          .gt-theme-light .trade-head-actions,
+          .gt-theme-light .trade-favorite-form,
+          .gt-theme-light .trade-type,
+          .gt-theme-light .trade-type span {
+            background: transparent !important;
+            box-shadow: none !important;
           }
 
           .gt-theme-light .option-badge.call {
@@ -1434,7 +1475,7 @@ export default async function TraineeTradingPage() {
             border-color:
               color-mix(
                 in srgb,
-                var(--trade-accent) 28%,
+                var(--trade-accent) 38%,
                 #dce7e7
               ) !important;
             box-shadow:
@@ -1629,7 +1670,7 @@ export default async function TraineeTradingPage() {
               المدربة ستظهر هنا مباشرة.
             </div>
           ) : (
-            trades.map((trade) => {
+            trades.map((trade, index) => {
               const chartUrl =
                 trade.chart_image_path
                   ? signedUrlMap.get(
@@ -1669,7 +1710,7 @@ export default async function TraineeTradingPage() {
                 <article
                   key={trade.id}
                   className={`trade-card ${tradeAccentClass(
-                    trade.symbol
+                    index
                   )}`}
                 >
                   <div className="trade-head">
