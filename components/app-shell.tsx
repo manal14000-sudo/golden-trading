@@ -1238,7 +1238,6 @@ export function AppShell({
         .gt-shell.gt-theme-light
         .trainee-watchlist-page
         :is(
-          .trainee-watch-banner,
           .trainee-watch-top,
           .trainee-watch-top > div,
           .trainee-watch-symbol,
@@ -1262,6 +1261,14 @@ export function AppShell({
           border-radius: 0 !important;
           outline: 0 !important;
           padding: 0 !important;
+        }
+
+
+        /* Preserve the colored banner defined by the watchlist page */
+        .gt-shell.gt-theme-light
+        .trainee-watchlist-page
+        .trainee-watch-banner {
+          box-shadow: none !important;
         }
 
         /* "جاهزة للدخول" — a strong gold cylinder like trade status pills */
