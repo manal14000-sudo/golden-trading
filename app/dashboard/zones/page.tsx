@@ -884,6 +884,334 @@ export default async function TraineeZonesPage() {
             font-size: 20px;
           }
 
+
+          /* =========================================
+             LIGHT THEME — ZONES
+             Colors only. Typography and sizing stay unchanged.
+             Support stays GREEN / Resistance stays RED.
+             ========================================= */
+
+          .gt-shell.gt-theme-light .trainee-zones-page {
+            color: #17343a;
+          }
+
+          .gt-shell.gt-theme-light .zones-hero {
+            border-color: rgba(79,191,195,.30) !important;
+            background:
+              radial-gradient(
+                circle at 84% 0%,
+                rgba(79,191,195,.18),
+                transparent 34%
+              ),
+              linear-gradient(
+                135deg,
+                #eef8f8,
+                #f7fbfb 54%,
+                #f2f4dd
+              ) !important;
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .zones-hero h1 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .zones-hero p {
+            color: #385b60 !important;
+          }
+
+          /* KPI cards */
+          .gt-shell.gt-theme-light .zone-kpi {
+            border-color: rgba(79,191,195,.22) !important;
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f5f9f9
+              ) !important;
+            box-shadow:
+              0 8px 20px rgba(47,127,134,.06) !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-kpi span {
+            color: #526d72 !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-kpi.total {
+            background:
+              linear-gradient(
+                180deg,
+                #f4edc8,
+                #ebe0a7
+              ) !important;
+            border-color: rgba(184,134,11,.34) !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-kpi.total strong {
+            color: #896500 !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-kpi.support {
+            background:
+              linear-gradient(
+                180deg,
+                #dff2e7,
+                #cbe8d6
+              ) !important;
+            border-color: rgba(72,157,104,.34) !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-kpi.support strong {
+            color: #26724a !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-kpi.resistance {
+            background:
+              linear-gradient(
+                180deg,
+                #f7e1e4,
+                #efcbd1
+              ) !important;
+            border-color: rgba(190,78,91,.32) !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-kpi.resistance strong {
+            color: #a13f4c !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-kpi.ready {
+            background:
+              linear-gradient(
+                180deg,
+                #dceff4,
+                #c8e3e8
+              ) !important;
+            border-color: rgba(47,127,134,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-kpi.ready strong {
+            color: #2f7f86 !important;
+          }
+
+          /* Main cards */
+          .gt-shell.gt-theme-light .zone-card {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f7faf9
+              ) !important;
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-card.support {
+            border-color: rgba(72,157,104,.52) !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-card.resistance {
+            border-color: rgba(190,78,91,.50) !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-card:hover {
+            box-shadow:
+              0 16px 34px rgba(47,127,134,.12) !important;
+          }
+
+          /* Card header: cool pastel banner, while type color remains semantic */
+          .gt-shell.gt-theme-light .zone-card.support .zone-head {
+            background:
+              linear-gradient(
+                135deg,
+                #bce0c9,
+                #91cba7
+              ) !important;
+            border-bottom-color: rgba(72,157,104,.34) !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-card.resistance .zone-head {
+            background:
+              linear-gradient(
+                135deg,
+                #e9b7c0,
+                #d98d9a
+              ) !important;
+            border-bottom-color: rgba(190,78,91,.34) !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-head,
+          .gt-shell.gt-theme-light .zone-head > div,
+          .gt-shell.gt-theme-light .zone-symbol,
+          .gt-shell.gt-theme-light .zone-company,
+          .gt-shell.gt-theme-light .zone-head-actions,
+          .gt-shell.gt-theme-light .zone-favorite-form {
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-symbol,
+          .gt-shell.gt-theme-light .zone-company {
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            outline: 0 !important;
+            padding: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-symbol {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-company {
+            color: #294b50 !important;
+          }
+
+          /* Favorite: gold, no white square */
+          .gt-shell.gt-theme-light .zone-favorite-button,
+          .gt-shell.gt-theme-light .zone-favorite-button:hover,
+          .gt-shell.gt-theme-light .zone-favorite-button.active {
+            background:
+              linear-gradient(
+                180deg,
+                rgba(244,211,94,.42),
+                rgba(205,159,35,.28)
+              ) !important;
+            border-color: rgba(163,120,8,.66) !important;
+            color: #6a5000 !important;
+            box-shadow:
+              inset 0 0 10px rgba(255,235,142,.20) !important;
+          }
+
+          /* Support / Resistance pills — semantic colors preserved */
+          .gt-shell.gt-theme-light .zone-type.support {
+            color: #1f633f !important;
+            border-color: #78b58e !important;
+            background: #dcefe4 !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-type.resistance {
+            color: #913743 !important;
+            border-color: #d8949e !important;
+            background: #f4dfe3 !important;
+          }
+
+          /* Main zone banner: KEEP GREEN for support / RED for resistance */
+          .gt-shell.gt-theme-light .zone-banner.support {
+            color: #174f35 !important;
+            border-color: rgba(72,157,104,.52) !important;
+            background:
+              linear-gradient(
+                135deg,
+                #b8dfc6,
+                #88c69f
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-banner.resistance {
+            color: #7e2f3a !important;
+            border-color: rgba(190,78,91,.50) !important;
+            background:
+              linear-gradient(
+                135deg,
+                #efc4ca,
+                #df98a3
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light .bias.call {
+            color: #1f633f !important;
+            border-color: #78b58e !important;
+            background: #dcefe4 !important;
+          }
+
+          .gt-shell.gt-theme-light .bias.put {
+            color: #913743 !important;
+            border-color: #d8949e !important;
+            background: #f4dfe3 !important;
+          }
+
+          .gt-shell.gt-theme-light .bias.unset {
+            color: #53656a !important;
+            border-color: #b8c6c9 !important;
+            background: #e8eef0 !important;
+          }
+
+          /* Signal panel */
+          .gt-shell.gt-theme-light .signal-panel {
+            border-top-color: rgba(79,191,195,.18) !important;
+            border-bottom-color: rgba(79,191,195,.18) !important;
+            background: #f5f9f9 !important;
+          }
+
+          .gt-shell.gt-theme-light .signal-status.waiting {
+            color: #8a6807 !important;
+          }
+
+          .gt-shell.gt-theme-light .signal-status.ready {
+            color: #26724a !important;
+          }
+
+          .gt-shell.gt-theme-light .signal-status.entered {
+            color: #376fa8 !important;
+          }
+
+          .gt-shell.gt-theme-light .signal-status.blocked {
+            color: #b54552 !important;
+          }
+
+          .gt-shell.gt-theme-light .signal-status.archived {
+            color: #69767b !important;
+          }
+
+          .gt-shell.gt-theme-light .signal-note {
+            color: #294b50 !important;
+          }
+
+          /* Summary boxes */
+          .gt-shell.gt-theme-light .summary-box {
+            border-color: rgba(79,191,195,.22) !important;
+            background: #eef6f6 !important;
+          }
+
+          .gt-shell.gt-theme-light .summary-box span {
+            color: #526d72 !important;
+          }
+
+          .gt-shell.gt-theme-light .summary-box strong {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-notes {
+            color: #294b50 !important;
+            background: #f5f8f8 !important;
+            border-color: rgba(79,191,195,.18) !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-image-wrap {
+            border-color: rgba(79,191,195,.22) !important;
+            background: #eef3f4 !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-no-image {
+            color: #64777c !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-meta {
+            color: #61767a !important;
+          }
+
+          .gt-shell.gt-theme-light .empty-zones {
+            border-color: rgba(79,191,195,.30) !important;
+            color: #5a7176 !important;
+            background: #f5f9f9 !important;
+          }
+
+          .gt-shell.gt-theme-light .empty-zones strong {
+            color: #2f7f86 !important;
+          }
+
           @media (max-width: 1200px) {
             .zones-grid {
               grid-template-columns:
