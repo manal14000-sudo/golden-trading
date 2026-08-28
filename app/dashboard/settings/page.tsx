@@ -239,12 +239,12 @@ export default async function TraineeSettingsPage({
     }
 
     const { error } =
-      await actionSupabase
-        .from("profiles")
-        .update({
-          ui_theme: uiTheme,
-        })
-        .eq("id", actionUser.id);
+      await actionSupabase.rpc(
+        "update_my_ui_theme",
+        {
+          p_ui_theme: uiTheme,
+        }
+      );
 
     if (error) {
       throw new Error(
