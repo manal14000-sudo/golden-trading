@@ -924,7 +924,7 @@ export default async function TraineeFavoritesPage() {
             display: flex;
             gap: 6px;
             flex-wrap: wrap;
-            padding: 0 12px 10px;
+            padding: 12px 12px 10px;
           }
 
           .favorite-badge {
@@ -1397,9 +1397,9 @@ export default async function TraineeFavoritesPage() {
             box-shadow: 0 10px 24px rgba(47,127,134,.07) !important;
           }
 
-          /* Strong colored company banners.
-             High specificity prevents AppShell generic white-card rules
-             from painting a white box behind the company header. */
+          /* Strong, coordinated company banners.
+             The heading text area is explicitly transparent so the
+             AppShell generic light rules cannot create white boxes. */
           .gt-shell.gt-theme-light
           .gt-page-content
           .favorites-page
@@ -1408,6 +1408,7 @@ export default async function TraineeFavoritesPage() {
             box-shadow: none !important;
           }
 
+          /* Zones: vivid Tiffany */
           .gt-shell.gt-theme-light
           .gt-page-content
           .favorites-page
@@ -1416,11 +1417,12 @@ export default async function TraineeFavoritesPage() {
             background:
               linear-gradient(
                 135deg,
-                #67bfc4,
-                #3f9fa7
+                #66c4c8,
+                #3b9ea6
               ) !important;
           }
 
+          /* Watchlist: clear blue — coordinated with yellow/green statuses */
           .gt-shell.gt-theme-light
           .gt-page-content
           .favorites-page
@@ -1429,12 +1431,13 @@ export default async function TraineeFavoritesPage() {
             background:
               linear-gradient(
                 135deg,
-                #ad92d4,
-                #8f70bf
+                #72afe2,
+                #4f8fc9
               ) !important;
-            border-bottom-color: rgba(104,75,153,.28) !important;
+            border-bottom-color: rgba(55,111,164,.30) !important;
           }
 
+          /* Trades: teal-blue, keeping the page visually unified */
           .gt-shell.gt-theme-light
           .gt-page-content
           .favorites-page
@@ -1443,12 +1446,20 @@ export default async function TraineeFavoritesPage() {
             background:
               linear-gradient(
                 135deg,
-                #d7c95f,
-                #b8a83d
+                #69b8bd,
+                #438f98
               ) !important;
-            border-bottom-color: rgba(121,108,31,.28) !important;
+            border-bottom-color: rgba(47,110,118,.30) !important;
           }
 
+          .gt-shell.gt-theme-light
+          .gt-page-content
+          .favorites-page
+          .favorite-card-heading-text,
+          .gt-shell.gt-theme-light
+          .gt-page-content
+          .favorites-page
+          .favorite-card-heading-text *,
           .gt-shell.gt-theme-light
           .gt-page-content
           .favorites-page
@@ -1465,21 +1476,24 @@ export default async function TraineeFavoritesPage() {
             background-color: transparent !important;
             background-image: none !important;
             box-shadow: none !important;
+            border: 0 !important;
           }
 
           .gt-shell.gt-theme-light
           .gt-page-content
           .favorites-page
           .favorite-symbol {
-            color: #ffffff !important;
-            text-shadow: 0 1px 0 rgba(0,0,0,.08);
+            color: #103b43 !important;
+            font-weight: 1000 !important;
+            text-shadow: none !important;
           }
 
           .gt-shell.gt-theme-light
           .gt-page-content
           .favorites-page
           .favorite-company {
-            color: rgba(255,255,255,.94) !important;
+            color: #174a52 !important;
+            font-weight: 900 !important;
           }
 
           /* Favorite star stays gold */
@@ -1497,9 +1511,10 @@ export default async function TraineeFavoritesPage() {
 
           /* Badges */
           .gt-shell.gt-theme-light .favorite-badge.support {
-            color: #1f633f !important;
-            border-color: #82bd98 !important;
-            background: #dcefe4 !important;
+            color: #165d39 !important;
+            border-color: #65b884 !important;
+            background: #cfead9 !important;
+            box-shadow: 0 2px 7px rgba(50,135,82,.10) !important;
           }
 
           .gt-shell.gt-theme-light .favorite-badge.resistance {
@@ -1509,9 +1524,10 @@ export default async function TraineeFavoritesPage() {
           }
 
           .gt-shell.gt-theme-light .favorite-badge.status {
-            color: #315f91 !important;
-            border-color: #8fb3d6 !important;
-            background: #dce9f6 !important;
+            color: #2d5f8f !important;
+            border-color: #7da9d2 !important;
+            background: #d5e7f7 !important;
+            box-shadow: 0 2px 7px rgba(65,118,169,.10) !important;
           }
 
           /* Zone semantic banners: KEEP green support / red resistance */
@@ -1718,7 +1734,7 @@ export default async function TraineeFavoritesPage() {
                     className="favorite-card"
                   >
                     <div className="favorite-card-head">
-                      <div>
+                      <div className="favorite-card-heading-text">
                         <div className="favorite-symbol">
                           {zone.symbol}
                         </div>
@@ -1878,7 +1894,7 @@ export default async function TraineeFavoritesPage() {
                   className="favorite-card"
                 >
                   <div className="favorite-card-head">
-                    <div>
+                    <div className="favorite-card-heading-text">
                       <div className="favorite-symbol">
                         {item.symbol}
                       </div>
@@ -2009,7 +2025,7 @@ export default async function TraineeFavoritesPage() {
                     className="favorite-card"
                   >
                     <div className="favorite-card-head">
-                      <div>
+                      <div className="favorite-card-heading-text">
                         <div className="favorite-symbol">
                           {trade.symbol}
                         </div>
