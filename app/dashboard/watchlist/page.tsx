@@ -828,9 +828,149 @@ export default async function TraineeWatchlistPage() {
             color: #4d686c !important;
           }
 
+
+          /* =========================================
+             WATCHLIST — GOLDEN ACCENTS + IPAD LANDSCAPE FIX
+             ========================================= */
+
+          /* المفضلة: ذهبي كهربائي هادئ بدل الأبيض */
+          .gt-theme-light .trainee-favorite-button {
+            background:
+              linear-gradient(
+                180deg,
+                rgba(245,211,94,.34),
+                rgba(205,159,35,.24)
+              ) !important;
+            border-color: rgba(184,134,11,.58) !important;
+            color: #735600 !important;
+            box-shadow:
+              inset 0 0 12px rgba(244,211,94,.16),
+              0 3px 8px rgba(135,101,12,.08) !important;
+          }
+
+          .gt-theme-light .trainee-favorite-button:hover,
+          .gt-theme-light .trainee-favorite-button.active {
+            background:
+              linear-gradient(
+                180deg,
+                rgba(245,211,94,.52),
+                rgba(205,159,35,.36)
+              ) !important;
+            border-color: rgba(154,111,5,.72) !important;
+            color: #5d4500 !important;
+            box-shadow:
+              inset 0 0 14px rgba(244,211,94,.22),
+              0 4px 10px rgba(135,101,12,.12) !important;
+          }
+
+          /* جاهزة للدخول: نفس فكرة تحقق الهدف — بارزة وذهبية */
+          .gt-theme-light .trainee-watch-status.ready {
+            color: #5d4600 !important;
+            background:
+              linear-gradient(
+                180deg,
+                rgba(244,211,94,.46),
+                rgba(211,169,49,.30)
+              ) !important;
+            border-color: rgba(171,128,8,.72) !important;
+            box-shadow:
+              inset 0 0 12px rgba(244,211,94,.16),
+              0 3px 8px rgba(135,101,12,.08) !important;
+          }
+
+          /* Robust card header layout on iPad / tablet landscape */
+          .trainee-watch-top {
+            min-width: 0;
+          }
+
+          .trainee-watch-top > div:first-child {
+            flex: 1 1 150px;
+            min-width: 0;
+          }
+
+          .trainee-watch-actions {
+            min-width: 0;
+            max-width: 100%;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+          }
+
+          .trainee-watch-status {
+            max-width: 100%;
+            white-space: normal;
+            line-height: 1.45;
+            text-align: center;
+          }
+
+          .trainee-watch-symbol,
+          .trainee-watch-company {
+            max-width: 100%;
+            overflow-wrap: anywhere;
+          }
+
+          .trainee-watch-footer,
+          .trainee-watch-updated,
+          .trainee-watch-updated span {
+            min-width: 0;
+            max-width: 100%;
+          }
+
+          .trainee-watch-updated {
+            align-items: flex-start;
+          }
+
+          .trainee-watch-updated span:last-child {
+            flex: 1 1 180px;
+            overflow-wrap: anywhere;
+            word-break: normal;
+          }
+
           @media (max-width: 1150px) {
+            .trainee-watchlist-page {
+              padding: 18px;
+            }
+
             .trainee-watchlist-grid {
               grid-template-columns: repeat(2,minmax(0,1fr));
+              gap: 14px;
+            }
+
+            .trainee-watch-card {
+              padding: 15px;
+            }
+
+            .trainee-watch-banner {
+              margin: -15px -15px 13px;
+              padding: 14px 15px 13px;
+            }
+
+            .trainee-watch-top {
+              gap: 9px;
+              flex-wrap: wrap;
+            }
+
+            .trainee-watch-actions {
+              gap: 7px;
+            }
+
+            .trainee-watch-status {
+              font-size: 13px !important;
+              padding: 7px 9px !important;
+            }
+
+            .trainee-watch-footer {
+              font-size: 12px;
+              line-height: 1.7;
+            }
+          }
+
+          @media (max-width: 900px) {
+            .trainee-watchlist-grid {
+              grid-template-columns: 1fr;
+            }
+
+            .trainee-watch-card {
+              min-height: 0;
             }
           }
 
