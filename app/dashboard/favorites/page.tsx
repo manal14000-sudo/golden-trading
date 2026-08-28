@@ -1295,6 +1295,273 @@ export default async function TraineeFavoritesPage() {
             text-align: center;
           }
 
+
+          /* =========================================
+             LIGHT THEME — FAVORITES
+             Colors only. Existing font sizes, card sizes,
+             spacing and responsive behavior stay unchanged.
+             ========================================= */
+
+          .gt-shell.gt-theme-light .favorites-page {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .favorites-hero h2 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .favorites-hero p {
+            color: #385b60 !important;
+          }
+
+          /* KPI boxes */
+          .gt-shell.gt-theme-light .favorite-kpi {
+            text-align: center !important;
+            border-color: rgba(79,191,195,.20) !important;
+            box-shadow: 0 8px 20px rgba(47,127,134,.06) !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-kpi span,
+          .gt-shell.gt-theme-light .favorite-kpi strong {
+            text-align: center !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-kpi span {
+            color: #526d72 !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-kpi.zones {
+            background:
+              linear-gradient(
+                180deg,
+                #d8eff1,
+                #bfe1e4
+              ) !important;
+            border-color: rgba(47,127,134,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-kpi.zones strong {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-kpi.watchlist {
+            background:
+              linear-gradient(
+                180deg,
+                #e7def3,
+                #cec0e4
+              ) !important;
+            border-color: rgba(138,115,184,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-kpi.watchlist strong {
+            color: #725b9c !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-kpi.trades {
+            background:
+              linear-gradient(
+                180deg,
+                #f2ecc8,
+                #e4d997
+              ) !important;
+            border-color: rgba(169,173,67,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-kpi.trades strong {
+            color: #7f7621 !important;
+          }
+
+          /* Sections */
+          .gt-shell.gt-theme-light .favorite-section {
+            border-color: rgba(79,191,195,.22) !important;
+            background: #f8fbfb !important;
+            box-shadow: 0 10px 24px rgba(47,127,134,.06) !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-section-title {
+            color: #2f7f86 !important;
+          }
+
+          /* Cards */
+          .gt-shell.gt-theme-light .favorite-card {
+            border-color: rgba(79,191,195,.22) !important;
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f7faf9
+              ) !important;
+            box-shadow: 0 10px 24px rgba(47,127,134,.07) !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-card-head {
+            border-bottom-color: rgba(79,191,195,.16) !important;
+            background:
+              linear-gradient(
+                135deg,
+                #eef8f8,
+                #f4f8f8
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-symbol {
+            color: #17343a !important;
+            background: transparent !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-company {
+            color: #385b60 !important;
+            background: transparent !important;
+          }
+
+          /* Favorite star stays gold */
+          .gt-shell.gt-theme-light .favorite-remove {
+            border-color: rgba(163,120,8,.66) !important;
+            background:
+              linear-gradient(
+                180deg,
+                rgba(244,211,94,.46),
+                rgba(205,159,35,.28)
+              ) !important;
+            color: #6a5000 !important;
+            box-shadow: inset 0 0 10px rgba(255,235,142,.18) !important;
+          }
+
+          /* Badges */
+          .gt-shell.gt-theme-light .favorite-badge.support {
+            color: #1f633f !important;
+            border-color: #82bd98 !important;
+            background: #dcefe4 !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-badge.resistance {
+            color: #913743 !important;
+            border-color: #d8949e !important;
+            background: #f4dfe3 !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-badge.status {
+            color: #315f91 !important;
+            border-color: #8fb3d6 !important;
+            background: #dce9f6 !important;
+          }
+
+          /* Zone semantic banners: KEEP green support / red resistance */
+          .gt-shell.gt-theme-light .favorite-zone-banner.support {
+            background:
+              linear-gradient(
+                135deg,
+                #b8dfc6,
+                #88c69f
+              ) !important;
+            border-color: rgba(72,157,104,.52) !important;
+            color: #174f35 !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-zone-banner.resistance {
+            background:
+              linear-gradient(
+                135deg,
+                #efc4ca,
+                #df98a3
+              ) !important;
+            border-color: rgba(190,78,91,.50) !important;
+            color: #7e2f3a !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-option-bias.call,
+          .gt-shell.gt-theme-light .favorite-watch-option.call {
+            color: #1f633f !important;
+            background: #dcefe4 !important;
+            border-color: #82bd98 !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-option-bias.put,
+          .gt-shell.gt-theme-light .favorite-watch-option.put {
+            color: #913743 !important;
+            background: #f4dfe3 !important;
+            border-color: #d8949e !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-option-bias.unset,
+          .gt-shell.gt-theme-light .favorite-watch-option.unset {
+            color: #53656a !important;
+            background: #e8eef0 !important;
+            border-color: #b8c6c9 !important;
+          }
+
+          /* Summary / notes */
+          .gt-shell.gt-theme-light .favorite-summary-box,
+          .gt-shell.gt-theme-light .favorite-watch-level {
+            border-color: rgba(79,191,195,.22) !important;
+            background: #eef6f6 !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-summary-box span,
+          .gt-shell.gt-theme-light .favorite-watch-level span {
+            color: #526d72 !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-summary-box strong,
+          .gt-shell.gt-theme-light .favorite-watch-level strong {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-note {
+            color: #294b50 !important;
+            background: #f5f8f8 !important;
+            border-color: rgba(79,191,195,.18) !important;
+          }
+
+          /* Watchlist status */
+          .gt-shell.gt-theme-light .favorite-watch-status {
+            color: #5f4a08 !important;
+            border-color: #c9b95e !important;
+            background: #eee7b7 !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-watch-signal.support {
+            color: #174f35 !important;
+            background: linear-gradient(135deg,#b8dfc6,#88c69f) !important;
+            border-color: rgba(72,157,104,.52) !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-watch-signal.resistance {
+            color: #7e2f3a !important;
+            background: linear-gradient(135deg,#efc4ca,#df98a3) !important;
+            border-color: rgba(190,78,91,.50) !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-watch-signal.neutral {
+            color: #5f4a08 !important;
+            background: #eee7b7 !important;
+            border-color: #c9b95e !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-meta {
+            color: #61767a !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-chart {
+            border-color: rgba(79,191,195,.22) !important;
+            background: #eef3f4 !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-no-image {
+            color: #64777c !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-empty {
+            color: #5a7176 !important;
+          }
+
+          .gt-shell.gt-theme-light .favorite-coming {
+            border-color: rgba(79,191,195,.26) !important;
+            color: #61767a !important;
+            background: #f5f9f9 !important;
+          }
+
           @media (
             max-width: 1400px
           ) {
