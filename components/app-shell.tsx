@@ -347,6 +347,9 @@ export function AppShell({
   const [globalAlerts, setGlobalAlerts] =
     useState<GlobalPlatformAlert[]>([]);
 
+  const [alertsExpanded, setAlertsExpanded] =
+    useState(false);
+
   const [dismissStateReady, setDismissStateReady] =
     useState(false);
 
@@ -1225,6 +1228,51 @@ export function AppShell({
           padding: 10px 18px 0;
         }
 
+        .gt-global-alerts-toolbar {
+          display: flex;
+          align-items: center;
+          justify-content: flex-start;
+          gap: 8px;
+        }
+
+        .gt-global-alerts-toggle {
+          min-height: 32px;
+          padding: 6px 11px;
+          border-radius: 9px;
+          border:
+            1px solid rgba(255,120,120,.28);
+          background:
+            rgba(105,18,24,.42);
+          color: #ffd7d9;
+          font-size: 11px;
+          font-weight: 900;
+          cursor: pointer;
+          transition:
+            transform .12s ease,
+            background .18s ease,
+            border-color .18s ease,
+            color .18s ease;
+        }
+
+        .gt-global-alerts-toggle:hover {
+          background:
+            rgba(130,24,31,.58);
+          border-color:
+            rgba(255,150,150,.46);
+          color: #fff;
+          transform: translateY(-1px);
+        }
+
+        .gt-global-alerts-toggle:active {
+          transform: scale(.97);
+        }
+
+        .gt-global-alerts-count {
+          color: #b9bcc4;
+          font-size: 10px;
+          font-weight: 800;
+        }
+
         .gt-global-alert {
           position: relative;
           display: flex;
@@ -1727,54 +1775,78 @@ export function AppShell({
             className="gt-global-alerts"
             aria-live="polite"
           >
-            {globalAlerts.map(
-              (alert) => (
-                <div
-                  key={alert.id}
-                  className="gt-global-alert"
+            {(alertsExpanded
+              ? globalAlerts
+              : globalAlerts.slice(0, 1)
+            ).map((alert) => (
+              <div
+                key={alert.id}
+                className="gt-global-alert"
+              >
+                <span
+                  className="gt-global-alert-icon"
+                  aria-hidden="true"
                 >
-                  <span
-                    className="gt-global-alert-icon"
-                    aria-hidden="true"
-                  >
-                    🔔
-                  </span>
+                  🔔
+                </span>
 
-                  <div className="gt-global-alert-body">
-                    <div className="gt-global-alert-title">
-                      {alert.title ||
-                        "تنبيه جديد"}
+                <div className="gt-global-alert-body">
+                  <div className="gt-global-alert-title">
+                    {alert.title ||
+                      "تنبيه جديد"}
 
-                      {alert.symbol ? (
-                        <span className="gt-global-alert-symbol">
-                          {alert.symbol}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    {alert.message ? (
-                      <div className="gt-global-alert-message">
-                        {alert.message}
-                      </div>
+                    {alert.symbol ? (
+                      <span className="gt-global-alert-symbol">
+                        {alert.symbol}
+                      </span>
                     ) : null}
                   </div>
 
-                  <button
-                    type="button"
-                    className="gt-global-alert-close"
-                    onClick={() =>
-                      dismissGlobalAlert(
-                        String(alert.id)
-                      )
-                    }
-                    aria-label="إخفاء التنبيه"
-                    title="إخفاء التنبيه"
-                  >
-                    ✕
-                  </button>
+                  {alert.message ? (
+                    <div className="gt-global-alert-message">
+                      {alert.message}
+                    </div>
+                  ) : null}
                 </div>
-              )
-            )}
+
+                <button
+                  type="button"
+                  className="gt-global-alert-close"
+                  onClick={() =>
+                    dismissGlobalAlert(
+                      String(alert.id)
+                    )
+                  }
+                  aria-label="إخفاء التنبيه"
+                  title="إخفاء التنبيه"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+
+            {globalAlerts.length > 1 ? (
+              <div className="gt-global-alerts-toolbar">
+                <button
+                  type="button"
+                  className="gt-global-alerts-toggle"
+                  onClick={() =>
+                    setAlertsExpanded(
+                      (current) => !current
+                    )
+                  }
+                  aria-expanded={alertsExpanded}
+                >
+                  {alertsExpanded
+                    ? "إخفاء التنبيهات السابقة"
+                    : "عرض آخر 5 تنبيهات"}
+                </button>
+
+                <span className="gt-global-alerts-count">
+                  {globalAlerts.length} تنبيهات حديثة
+                </span>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
