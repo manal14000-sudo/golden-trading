@@ -516,7 +516,7 @@ export function AppShell({
         .order("created_at", {
           ascending: false,
         })
-        .limit(8);
+        .limit(5);
 
       if (
         error ||
@@ -533,7 +533,8 @@ export function AppShell({
               !isDismissed(
                 String(alert.id)
               )
-          );
+          )
+          .slice(0, 5);
 
       setGlobalAlerts(visibleAlerts);
       setDismissStateReady(true);
