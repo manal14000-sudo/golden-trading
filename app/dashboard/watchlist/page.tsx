@@ -870,6 +870,111 @@ export default async function TraineeWatchlistPage() {
               inset 0 0 10px rgba(244,211,94,.14) !important;
           }
 
+
+          /* =========================================
+             TABLET / IPAD LANDSCAPE — SAFE FIX ONLY
+             Keep two cards, but stop header/footer overflow
+             ========================================= */
+
+          .trainee-watch-symbol {
+            white-space: nowrap !important;
+            word-break: keep-all !important;
+            overflow-wrap: normal !important;
+          }
+
+          @media (min-width: 761px) and (max-width: 1150px) {
+            .trainee-watch-banner {
+              padding-bottom: 13px;
+            }
+
+            .trainee-watch-top {
+              flex-direction: column;
+              align-items: stretch;
+              gap: 10px;
+            }
+
+            .trainee-watch-top > div:first-child {
+              width: 100%;
+              min-width: 0;
+            }
+
+            .trainee-watch-symbol {
+              font-size: 24px !important;
+              line-height: 1.1 !important;
+            }
+
+            .trainee-watch-company {
+              font-size: 13px !important;
+              line-height: 1.4 !important;
+            }
+
+            .trainee-watch-actions {
+              width: 100%;
+              min-width: 0;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
+              flex-wrap: nowrap;
+            }
+
+            .trainee-watch-status {
+              min-width: 0;
+              max-width: calc(100% - 48px);
+              white-space: nowrap;
+              font-size: 12px !important;
+              padding: 6px 8px !important;
+            }
+
+            .trainee-favorite-button {
+              flex: 0 0 36px;
+              width: 36px !important;
+              height: 36px !important;
+            }
+
+            .trainee-watch-level {
+              gap: 8px;
+              padding: 10px;
+            }
+
+            .trainee-watch-level span {
+              font-size: 12px !important;
+              white-space: nowrap;
+            }
+
+            .trainee-watch-level strong {
+              font-size: 16px !important;
+              white-space: nowrap;
+            }
+
+            .trainee-watch-note {
+              font-size: 14px !important;
+              line-height: 1.65 !important;
+            }
+
+            .trainee-watch-footer {
+              font-size: 10.5px !important;
+              line-height: 1.55 !important;
+            }
+
+            .trainee-watch-updated {
+              display: grid !important;
+              grid-template-columns: auto minmax(0,1fr);
+              align-items: start;
+              gap: 6px;
+            }
+
+            .trainee-watch-updated > span:last-child {
+              min-width: 0;
+              white-space: normal;
+              overflow-wrap: anywhere;
+            }
+
+            .trainee-watch-updated strong {
+              white-space: nowrap;
+            }
+          }
+
           @media (max-width: 1150px) {
             .trainee-watchlist-grid {
               grid-template-columns: repeat(2,minmax(0,1fr));
