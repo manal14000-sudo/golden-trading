@@ -533,6 +533,238 @@ export default async function TraineeAlertsPage() {
             font-size: 19px;
           }
 
+
+          /* =========================================
+             LIGHT THEME — ALERTS
+             Colors only. Font sizes / responsive sizes stay unchanged.
+             ========================================= */
+
+          .gt-shell.gt-theme-light .alerts-page {
+            color: #17343a;
+          }
+
+          .gt-shell.gt-theme-light .alerts-hero {
+            border-color: rgba(79,191,195,.30) !important;
+            background:
+              radial-gradient(
+                circle at 85% 0%,
+                rgba(79,191,195,.17),
+                transparent 35%
+              ),
+              linear-gradient(
+                135deg,
+                #eef8f8,
+                #f7fbfb 54%,
+                #f2f4dd
+              ) !important;
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-hero h1 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-hero p {
+            color: #385b60 !important;
+          }
+
+          /* Top KPI boxes — decorative pastel colors, centered */
+          .gt-shell.gt-theme-light .alerts-kpi {
+            text-align: center !important;
+            border-color: rgba(79,191,195,.20) !important;
+            box-shadow:
+              0 8px 20px rgba(47,127,134,.06) !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-kpi span,
+          .gt-shell.gt-theme-light .alerts-kpi strong {
+            text-align: center !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-kpi span {
+            color: #526d72 !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-kpi.total {
+            background:
+              linear-gradient(
+                180deg,
+                #d8eff1,
+                #bfe1e4
+              ) !important;
+            border-color: rgba(47,127,134,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-kpi.total strong {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-kpi.entry {
+            background:
+              linear-gradient(
+                180deg,
+                #dfeee6,
+                #c6dfd1
+              ) !important;
+            border-color: rgba(72,157,104,.28) !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-kpi.entry strong {
+            color: #26724a !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-kpi.target {
+            background:
+              linear-gradient(
+                180deg,
+                #f2ecc8,
+                #e4d997
+              ) !important;
+            border-color: rgba(169,173,67,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-kpi.target strong {
+            color: #7f7621 !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-kpi.stop {
+            background:
+              linear-gradient(
+                180deg,
+                #f2e1e5,
+                #e4c3ca
+              ) !important;
+            border-color: rgba(190,78,91,.28) !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-kpi.stop strong {
+            color: #9a3d49 !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-history-head h2 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-archive-link {
+            color: #2f7f86 !important;
+            border-color: rgba(79,191,195,.34) !important;
+            background: rgba(79,191,195,.10) !important;
+          }
+
+          .gt-shell.gt-theme-light .alerts-archive-link:hover {
+            background: rgba(79,191,195,.16) !important;
+            border-color: rgba(47,127,134,.52) !important;
+          }
+
+          /* Alert cards */
+          .gt-shell.gt-theme-light .alert-card {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f7faf9
+              ) !important;
+            border-color: rgba(79,191,195,.20) !important;
+            box-shadow:
+              0 10px 24px rgba(47,127,134,.07) !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-card:hover {
+            border-color: rgba(79,191,195,.36) !important;
+            box-shadow:
+              0 14px 30px rgba(47,127,134,.11) !important;
+          }
+
+          /* Keep semantic accent stripe */
+          .gt-shell.gt-theme-light .alert-card::before {
+            background: #b88914 !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-card.success::before {
+            background: #4aa877 !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-card.target::before {
+            background: #c69a24 !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-card.danger::before {
+            background: #cf6673 !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-card-top,
+          .gt-shell.gt-theme-light .alert-title-wrap,
+          .gt-shell.gt-theme-light .alert-title {
+            background: transparent !important;
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-symbol {
+            color: #17343a !important;
+            background: transparent !important;
+          }
+
+          /* Alert type pills: prominent and semantic */
+          .gt-shell.gt-theme-light .alert-type {
+            color: #5f4a08 !important;
+            border-color: #c9b95e !important;
+            background: #eee7b7 !important;
+            box-shadow:
+              0 3px 8px rgba(135,101,12,.07) !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-card.success .alert-type {
+            color: #1f633f !important;
+            border-color: #82bd98 !important;
+            background: #dcefe4 !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-card.target .alert-type {
+            color: #5b4300 !important;
+            border-color: #c1a34a !important;
+            background: #efe5b5 !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-card.danger .alert-type {
+            color: #913743 !important;
+            border-color: #d8949e !important;
+            background: #f4dfe3 !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-custom-title {
+            color: #294b50 !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-price {
+            color: #17343a !important;
+            border-color: rgba(79,191,195,.26) !important;
+            background: #eef6f6 !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-message {
+            color: #294b50 !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-meta {
+            border-top-color: rgba(79,191,195,.16) !important;
+            color: #61767a !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-source {
+            color: #42676c !important;
+          }
+
+          .gt-shell.gt-theme-light .empty-alerts {
+            border-color: rgba(79,191,195,.28) !important;
+            background: #f5f9f9 !important;
+            color: #5a7176 !important;
+          }
+
+          .gt-shell.gt-theme-light .empty-alerts strong {
+            color: #2f7f86 !important;
+          }
+
           @media (
             max-width: 800px
           ) {
