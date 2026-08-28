@@ -707,9 +707,11 @@ export default async function DashboardPage() {
         }
 
         .home-title-row p {
-          margin: 6px 0 0;
-          color: #9fa4ad;
-          font-size: 14px;
+          margin: 7px 0 0;
+          color: #bfc4cb;
+          font-size: 16px;
+          line-height: 1.7;
+          font-weight: 700;
         }
 
         .member-active {
@@ -785,9 +787,10 @@ export default async function DashboardPage() {
           width: 100%;
           text-align: center;
           color: #9fa5ae;
-          font-size: 12px;
+          font-size: 16px;
+          line-height: 1.5;
           margin-bottom: 10px;
-          font-weight: 800;
+          font-weight: 900;
         }
 
         .stat-card strong {
@@ -806,7 +809,9 @@ export default async function DashboardPage() {
           text-align: center;
           margin-top: 7px;
           color: #7f858f;
-          font-size: 10px;
+          font-size: 12px;
+          line-height: 1.45;
+          font-weight: 700;
         }
 
         .stat-card.market strong,
@@ -949,12 +954,16 @@ export default async function DashboardPage() {
 
         .mini-symbol {
           color: #f0f2f4;
+          font-size: 14px;
+          line-height: 1.45;
           font-weight: 1000;
         }
 
         .mini-value {
           color: #d7d9de;
-          font-size: 12px;
+          font-size: 15px;
+          line-height: 1.5;
+          font-weight: 800;
           text-align: left;
         }
 
@@ -1078,6 +1087,9 @@ export default async function DashboardPage() {
           max-width: calc(100% - 146px) !important;
           margin-left: 146px !important;
           box-sizing: border-box !important;
+          font-size: 15px !important;
+          line-height: 1.55 !important;
+          font-weight: 900 !important;
         }
 
         .dashboard-grid
@@ -1085,6 +1097,9 @@ export default async function DashboardPage() {
           max-width: calc(100% - 146px) !important;
           margin-left: 146px !important;
           box-sizing: border-box !important;
+          font-size: 15px !important;
+          line-height: 1.55 !important;
+          font-weight: 800 !important;
         }
 
         .dashboard-grid
@@ -1271,7 +1286,10 @@ export default async function DashboardPage() {
         }
 
         .gt-theme-light .home-title-row p {
-          color: #526b6e !important;
+          color: #304c4f !important;
+          font-size: 16px !important;
+          line-height: 1.7 !important;
+          font-weight: 700 !important;
         }
 
         .gt-theme-light .member-active {
@@ -1573,6 +1591,28 @@ export default async function DashboardPage() {
           color: #5b5f27 !important;
           background: #eef1d2 !important;
           border-color: #d6dc9d !important;
+        }
+
+        .gt-theme-light .latest-time {
+          color: #2f555a !important;
+        }
+
+        .gt-theme-light .latest-note {
+          color: #4f5421 !important;
+        }
+
+        .gt-theme-light .market-strip-time {
+          color: #4f666a !important;
+        }
+
+        .gt-theme-light .empty-mini {
+          color: #526a6e !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-body {
+          color: #3f5f63 !important;
         }
 
         @media (max-width:1180px) {
