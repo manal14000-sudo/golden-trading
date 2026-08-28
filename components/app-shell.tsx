@@ -1378,6 +1378,7 @@ export function AppShell({
           overflow-y: scroll;
           overflow-x: hidden;
           scrollbar-gutter: stable;
+          direction: ltr;
           padding: 18px 14px;
           box-sizing: border-box;
 
@@ -1397,6 +1398,10 @@ export function AppShell({
           transition:
             transform .25s ease,
             box-shadow .25s ease;
+        }
+
+        .gt-sidebar > * {
+          direction: rtl;
         }
 
         .gt-sidebar,
