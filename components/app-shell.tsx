@@ -1051,7 +1051,8 @@ export function AppShell({
           [class*="section"],
           [class*="summary"],
           [class*="widget"]
-        ):not([class*="alert"])
+        ):not(.trading-page *)
+         :not([class*="alert"])
          :not([class*="danger"])
          :not([class*="error"])
          :not([class*="success"]) {
@@ -1070,7 +1071,8 @@ export function AppShell({
         :is(
           [class*="title"],
           [class*="heading"]
-        ):not([class*="alert"]) {
+        ):not(.trading-page *)
+         :not([class*="alert"]) {
           color: #2F7F86 !important;
         }
 
