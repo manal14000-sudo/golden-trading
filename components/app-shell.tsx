@@ -733,16 +733,16 @@ export function AppShell({
             Tahoma,
             sans-serif;
 
-          --gt-font-xs: 12px;
-          --gt-font-sm: 13px;
-          --gt-font-md: 14px;
-          --gt-font-lg: 16px;
+          --gt-font-xs: 14px;
+          --gt-font-sm: 14px;
+          --gt-font-md: 15px;
+          --gt-font-lg: 17px;
           --gt-font-xl: 18px;
           --gt-font-2xl: 22px;
 
           font-family: var(--gt-font-family);
           font-size: var(--gt-font-md);
-          line-height: 1.75;
+          line-height: 1.8;
           text-rendering: optimizeLegibility;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
@@ -1164,11 +1164,11 @@ export function AppShell({
         .gt-shell input,
         .gt-shell textarea,
         .gt-shell select {
-          font-size: 14px;
+          font-size: 15px;
         }
 
         .gt-nav-text {
-          font-size: 15px !important;
+          font-size: 16px !important;
           font-weight: 700 !important;
         }
 
@@ -1208,12 +1208,12 @@ export function AppShell({
         }
 
         .gt-page-content {
-          font-size: 14px;
+          font-size: 15px;
         }
 
         .gt-page-content
         :is(p,li,label,td,th,button,input,textarea,select) {
-          font-size: 14px;
+          font-size: 15px;
         }
 
         .gt-page-content
@@ -1224,8 +1224,8 @@ export function AppShell({
           [class*="note"],
           small
         ) {
-          font-size: 12px !important;
-          line-height: 1.75;
+          font-size: 14px !important;
+          line-height: 1.8;
         }
 
         .gt-page-content
@@ -1234,7 +1234,7 @@ export function AppShell({
           .page-title,
           [class*="page-title"]
         ) {
-          font-size: clamp(30px,3vw,38px) !important;
+          font-size: clamp(32px,3.2vw,40px) !important;
           line-height: 1.3 !important;
           font-weight: 700 !important;
         }
@@ -1244,7 +1244,7 @@ export function AppShell({
           h2,
           [class*="section-title"]
         ) {
-          font-size: clamp(22px,2.2vw,28px) !important;
+          font-size: clamp(24px,2.4vw,30px) !important;
           line-height: 1.4 !important;
           font-weight: 700 !important;
         }
@@ -1256,22 +1256,22 @@ export function AppShell({
           [class*="panel-title"]
         ) {
           font-size: 17px !important;
-          line-height: 1.5 !important;
+          line-height: 1.6 !important;
           font-weight: 700 !important;
         }
 
         .gt-page-content table th {
-          font-size: 13px !important;
+          font-size: 15px !important;
           font-weight: 700 !important;
         }
 
         .gt-page-content table td {
-          font-size: 13px !important;
+          font-size: 15px !important;
           font-weight: 500;
         }
 
         .gt-global-alert-title {
-          font-size: 15px !important;
+          font-size: 16px !important;
           font-weight: 700 !important;
         }
 
@@ -1282,16 +1282,16 @@ export function AppShell({
 
         @media (max-width:600px) {
           .gt-nav-text {
-            font-size: 14px !important;
+            font-size: 15px !important;
           }
 
           .gt-user strong {
-            font-size: 14px !important;
+            font-size: 15px !important;
           }
 
           .gt-page-content
           :is(p,li,label,td,th,button,input,textarea,select) {
-            font-size: 13px;
+            font-size: 14px;
           }
         }
 
