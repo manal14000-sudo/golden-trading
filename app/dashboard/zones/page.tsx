@@ -938,60 +938,71 @@ export default async function TraineeZonesPage() {
             color: #526d72 !important;
           }
 
+          .gt-shell.gt-theme-light .zone-kpi {
+            text-align: center !important;
+          }
+
+          .gt-shell.gt-theme-light .zone-kpi span,
+          .gt-shell.gt-theme-light .zone-kpi strong {
+            text-align: center !important;
+          }
+
+          /* Top four KPI boxes use decorative pastel colors only.
+             They are intentionally NOT tied to support/resistance semantics. */
           .gt-shell.gt-theme-light .zone-kpi.total {
             background:
               linear-gradient(
                 180deg,
-                #f4edc8,
-                #ebe0a7
+                #d8eff1,
+                #bfe1e4
               ) !important;
-            border-color: rgba(184,134,11,.34) !important;
+            border-color: rgba(47,127,134,.30) !important;
           }
 
           .gt-shell.gt-theme-light .zone-kpi.total strong {
-            color: #896500 !important;
+            color: #2f7f86 !important;
           }
 
           .gt-shell.gt-theme-light .zone-kpi.support {
             background:
               linear-gradient(
                 180deg,
-                #dff2e7,
-                #cbe8d6
+                #dce8f5,
+                #bfd4eb
               ) !important;
-            border-color: rgba(72,157,104,.34) !important;
+            border-color: rgba(91,143,198,.30) !important;
           }
 
           .gt-shell.gt-theme-light .zone-kpi.support strong {
-            color: #26724a !important;
+            color: #426f9f !important;
           }
 
           .gt-shell.gt-theme-light .zone-kpi.resistance {
             background:
               linear-gradient(
                 180deg,
-                #f7e1e4,
-                #efcbd1
+                #f2ecc8,
+                #e4d997
               ) !important;
-            border-color: rgba(190,78,91,.32) !important;
+            border-color: rgba(169,173,67,.32) !important;
           }
 
           .gt-shell.gt-theme-light .zone-kpi.resistance strong {
-            color: #a13f4c !important;
+            color: #7f7621 !important;
           }
 
           .gt-shell.gt-theme-light .zone-kpi.ready {
             background:
               linear-gradient(
                 180deg,
-                #dceff4,
-                #c8e3e8
+                #e7def3,
+                #cec0e4
               ) !important;
-            border-color: rgba(47,127,134,.30) !important;
+            border-color: rgba(138,115,184,.30) !important;
           }
 
           .gt-shell.gt-theme-light .zone-kpi.ready strong {
-            color: #2f7f86 !important;
+            color: #725b9c !important;
           }
 
           /* Main cards */
@@ -1145,24 +1156,41 @@ export default async function TraineeZonesPage() {
             background: #f5f9f9 !important;
           }
 
+          .gt-shell.gt-theme-light .signal-status {
+            padding: 7px 11px !important;
+            border-radius: 999px !important;
+            border: 1px solid transparent !important;
+            box-shadow: 0 4px 10px rgba(34,65,70,.08) !important;
+          }
+
           .gt-shell.gt-theme-light .signal-status.waiting {
-            color: #8a6807 !important;
+            color: #5f4a08 !important;
+            background: #eee7b7 !important;
+            border-color: #c9b95e !important;
           }
 
           .gt-shell.gt-theme-light .signal-status.ready {
-            color: #26724a !important;
+            color: #1f633f !important;
+            background: #dcefe4 !important;
+            border-color: #82bd98 !important;
           }
 
           .gt-shell.gt-theme-light .signal-status.entered {
-            color: #376fa8 !important;
+            color: #315f91 !important;
+            background: #dce9f6 !important;
+            border-color: #8fb3d6 !important;
           }
 
           .gt-shell.gt-theme-light .signal-status.blocked {
-            color: #b54552 !important;
+            color: #913743 !important;
+            background: #f4dfe3 !important;
+            border-color: #d8949e !important;
           }
 
           .gt-shell.gt-theme-light .signal-status.archived {
-            color: #69767b !important;
+            color: #556167 !important;
+            background: #e5eaec !important;
+            border-color: #b6c0c4 !important;
           }
 
           .gt-shell.gt-theme-light .signal-note {
