@@ -72,7 +72,7 @@ export default async function TraineeAttachmentsPage() {
       name={
         profile.full_name ||
         user.email ||
-        "المتدربة"
+        "عضو"
       }
       role="trainee"
     >
@@ -138,6 +138,48 @@ export default async function TraineeAttachmentsPage() {
             color: #c9ccd2;
             font-size: 12px;
             line-height: 1.8;
+          }
+
+          /* LIGHT THEME — page colors only */
+          .gt-shell.gt-theme-light .trainee-attachments-page {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .trainee-attachments-hero {
+            border-color: rgba(79,191,195,.30) !important;
+            background:
+              radial-gradient(
+                circle at 84% 0%,
+                rgba(79,191,195,.16),
+                transparent 34%
+              ),
+              linear-gradient(
+                135deg,
+                #eef8f8,
+                #f7fbfb 54%,
+                #f3edd0
+              ) !important;
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .trainee-attachments-hero h1 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .trainee-attachments-hero p {
+            color: #385b60 !important;
+          }
+
+          .gt-shell.gt-theme-light .trainee-attachments-note {
+            border-color: rgba(79,191,195,.22) !important;
+            background:
+              linear-gradient(
+                135deg,
+                #eaf6f6,
+                #ddeff0
+              ) !important;
+            color: #385b60 !important;
           }
 
           @media (max-width: 760px) {
