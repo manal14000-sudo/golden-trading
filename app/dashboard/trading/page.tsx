@@ -128,6 +128,26 @@ function tradeAccentClass(index: number) {
 }
 
 
+function priceWithDollar(
+  value: number | null | undefined
+) {
+  return value !== null && value !== undefined
+    ? `$${value}`
+    : "—";
+}
+
+function rangeWithDollar(
+  value: string | null | undefined
+) {
+  if (!value || !value.trim()) return "—";
+
+  return value.trim().replace(
+    /(^|[^\w$])(-?\d+(?:\.\d+)?)/g,
+    (_match, before, number) =>
+      `${before}$${number}`
+  );
+}
+
 export default async function TraineeTradingPage() {
   const supabase = await createClient();
 
@@ -3097,14 +3117,14 @@ export default async function TraineeTradingPage() {
                       <div className="trade-box">
                         <span>سعر الدخول</span>
                         <strong>
-                          {trade.entry_price ?? "—"}
+                          {priceWithDollar(trade.entry_price)}
                         </strong>
                       </div>
 
                       <div className="trade-box">
                         <span>منطقة الدخول</span>
                         <strong>
-                          {trade.entry_zone || "—"}
+                          {rangeWithDollar(trade.entry_zone)}
                         </strong>
                       </div>
 
@@ -3135,28 +3155,28 @@ export default async function TraineeTradingPage() {
                       <div className="trade-box target">
                         <span>الهدف الأول</span>
                         <strong>
-                          {trade.target_1 ?? "—"}
+                          {priceWithDollar(trade.target_1)}
                         </strong>
                       </div>
 
                       <div className="trade-box target">
                         <span>الهدف الثاني</span>
                         <strong>
-                          {trade.target_2 ?? "—"}
+                          {priceWithDollar(trade.target_2)}
                         </strong>
                       </div>
 
                       <div className="trade-box target">
                         <span>الهدف الثالث</span>
                         <strong>
-                          {trade.target_3 ?? "—"}
+                          {priceWithDollar(trade.target_3)}
                         </strong>
                       </div>
 
                       <div className="trade-box stop">
                         <span>وقف الخسارة</span>
                         <strong>
-                          {trade.stop_loss ?? "—"}
+                          {priceWithDollar(trade.stop_loss)}
                         </strong>
                       </div>
 
@@ -3222,14 +3242,14 @@ export default async function TraineeTradingPage() {
                             <div className="trade-result-box">
                               <span>سعر شراء العقد الفعلي</span>
                               <strong>
-                                {trade.option_entry_price ?? "—"}
+                                {priceWithDollar(trade.option_entry_price)}
                               </strong>
                             </div>
                           ) : (
                             <div className="trade-result-box">
                               <span>سعر دخول السهم</span>
                               <strong>
-                                {trade.entry_price ?? "—"}
+                                {priceWithDollar(trade.entry_price)}
                               </strong>
                             </div>
                           )}
