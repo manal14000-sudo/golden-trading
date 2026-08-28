@@ -856,7 +856,8 @@ export default async function DashboardPage() {
 
         .market-strip-label {
           color: #9ea3ac;
-          font-size: 11px;
+          font-size: 15px;
+          line-height: 1.5;
           font-weight: 900;
         }
 
@@ -882,7 +883,9 @@ export default async function DashboardPage() {
 
         .market-strip-time {
           color: #858b95;
-          font-size: 10px;
+          font-size: 13px;
+          line-height: 1.5;
+          font-weight: 800;
         }
 
         .stat-card.red strong {
@@ -1602,7 +1605,17 @@ export default async function DashboardPage() {
         }
 
         .gt-theme-light .market-strip-time {
-          color: #4f666a !important;
+          color: #3f5a5e !important;
+          font-size: 13px !important;
+          line-height: 1.5 !important;
+          font-weight: 800 !important;
+        }
+
+        .gt-theme-light .market-strip-label {
+          color: #2f555a !important;
+          font-size: 15px !important;
+          line-height: 1.5 !important;
+          font-weight: 900 !important;
         }
 
         .gt-theme-light .empty-mini {
