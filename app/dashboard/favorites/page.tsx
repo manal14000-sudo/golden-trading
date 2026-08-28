@@ -1037,11 +1037,15 @@ export default async function TraineeFavoritesPage() {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 82px;
-            padding: 7px 10px;
+            min-width: 104px;
+            min-height: 48px;
+            padding: 7px 14px;
             border-radius: 999px;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 1000;
+            line-height: 1.45;
+            text-align: center;
+            white-space: normal;
             border: 1px solid transparent;
           }
 
@@ -1184,11 +1188,15 @@ export default async function TraineeFavoritesPage() {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 78px;
-            padding: 6px 9px;
+            min-width: 104px;
+            min-height: 48px;
+            padding: 7px 14px;
             border-radius: 999px;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 1000;
+            line-height: 1.45;
+            text-align: center;
+            white-space: normal;
             border: 1px solid transparent;
           }
 
