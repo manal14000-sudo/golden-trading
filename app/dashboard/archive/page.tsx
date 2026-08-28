@@ -637,6 +637,233 @@ export default async function TraineeArchivePage() {
             color: #9ca1aa;
           }
 
+
+          /* =========================================
+             LIGHT THEME — ARCHIVE
+             Colors only. Existing font sizes, card sizes,
+             spacing and responsive behavior stay unchanged.
+             ========================================= */
+
+          .gt-shell.gt-theme-light .archive-page {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-hero {
+            border-color: rgba(79,191,195,.30) !important;
+            background:
+              radial-gradient(
+                circle at 85% 0%,
+                rgba(79,191,195,.16),
+                transparent 34%
+              ),
+              linear-gradient(
+                135deg,
+                #eef8f8,
+                #f7fbfb 55%,
+                #f3edd0
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-hero h1 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-hero p {
+            color: #385b60 !important;
+          }
+
+          /* KPI boxes */
+          .gt-shell.gt-theme-light .archive-kpi {
+            text-align: center !important;
+            border-color: rgba(79,191,195,.20) !important;
+            box-shadow: 0 8px 20px rgba(47,127,134,.06) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-kpi span,
+          .gt-shell.gt-theme-light .archive-kpi strong {
+            text-align: center !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-kpi span {
+            color: #526d72 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-kpi.total {
+            background: linear-gradient(180deg,#d8eff1,#bfe1e4) !important;
+            border-color: rgba(47,127,134,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-kpi.total strong {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-kpi.closed {
+            background: linear-gradient(180deg,#e7def3,#cec0e4) !important;
+            border-color: rgba(138,115,184,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-kpi.closed strong {
+            color: #725b9c !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-kpi.stopped {
+            background: linear-gradient(180deg,#f2e1e5,#e4c3ca) !important;
+            border-color: rgba(190,78,91,.28) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-kpi.stopped strong {
+            color: #913743 !important;
+          }
+
+          /* Main archive cards */
+          .gt-shell.gt-theme-light .archive-card {
+            border-color: rgba(79,191,195,.22) !important;
+            background: linear-gradient(180deg,#ffffff,#f8fbfb) !important;
+            box-shadow: 0 10px 24px rgba(47,127,134,.07) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-head {
+            border-bottom-color: rgba(79,191,195,.16) !important;
+            background: linear-gradient(135deg,#eef8f8,#f5f9f9) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-symbol {
+            color: #17343a !important;
+            background: transparent !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-company {
+            color: #526d72 !important;
+            background: transparent !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-status.closed {
+            color: #5d676b !important;
+            background: #e6ebed !important;
+            border-color: #bcc5c8 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-status.stopped {
+            color: #913743 !important;
+            background: #f4dfe3 !important;
+            border-color: #d8949e !important;
+          }
+
+          /* Badges */
+          .gt-shell.gt-theme-light .archive-badge {
+            color: #385b60 !important;
+            border-color: rgba(79,191,195,.22) !important;
+            background: #eef6f6 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-badge.call {
+            color: #1f633f !important;
+            border-color: #82bd98 !important;
+            background: #dcefe4 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-badge.put {
+            color: #913743 !important;
+            border-color: #d8949e !important;
+            background: #f4dfe3 !important;
+          }
+
+          /* Trade details */
+          .gt-shell.gt-theme-light .archive-field {
+            border-color: rgba(79,191,195,.20) !important;
+            background: #eef6f6 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-field span {
+            color: #526d72 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-field strong {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-field.target strong {
+            color: #26724a !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-field.stop strong {
+            color: #913743 !important;
+          }
+
+          /* Realized result */
+          .gt-shell.gt-theme-light .archive-result {
+            border-color: rgba(184,134,11,.26) !important;
+            background: linear-gradient(135deg,#f5efcf,#eee4b6) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-result-head strong {
+            color: #7a5d08 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-return.positive {
+            color: #1f633f !important;
+            background: #dcefe4 !important;
+            border-color: #82bd98 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-return.negative {
+            color: #913743 !important;
+            background: #f4dfe3 !important;
+            border-color: #d8949e !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-return.neutral {
+            color: #5d676b !important;
+            background: #e6ebed !important;
+            border-color: #bcc5c8 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-result-field {
+            border-color: rgba(79,191,195,.18) !important;
+            background: rgba(255,255,255,.68) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-result-field span {
+            color: #526d72 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-result-field strong {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-result-field.profit strong {
+            color: #26724a !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-result-field.loss strong {
+            color: #913743 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-note {
+            border-color: rgba(79,191,195,.16) !important;
+            background: #f5f8f8 !important;
+            color: #294b50 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-media-box {
+            border-color: rgba(79,191,195,.20) !important;
+            background: #eef3f4 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-empty-media {
+            color: #64777c !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-meta {
+            color: #61767a !important;
+          }
+
+          .gt-shell.gt-theme-light .empty-archive {
+            border-color: rgba(79,191,195,.28) !important;
+            background: #f5f9f9 !important;
+            color: #5a7176 !important;
+          }
+
           @media (max-width: 1000px) {
             .archive-grid {
               grid-template-columns:
