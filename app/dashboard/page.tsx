@@ -1632,6 +1632,204 @@ export default async function DashboardPage() {
           color: #3f5f63 !important;
         }
 
+
+        /* =========================================
+           LIGHT THEME — RICHER DASHBOARD BANNERS
+           ========================================= */
+
+        .gt-theme-light .favorites-card,
+        .gt-theme-light .watch-card,
+        .gt-theme-light .latest-card,
+        .gt-theme-light .dashboard-grid > .member-live-card {
+          position: relative;
+          overflow: hidden;
+          background: #ffffff !important;
+          box-shadow:
+            0 12px 28px rgba(47,127,134,.10) !important;
+        }
+
+        .gt-theme-light .favorites-card {
+          border-color: #c6c95f !important;
+        }
+
+        .gt-theme-light .watch-card {
+          border-color: #78acd4 !important;
+        }
+
+        .gt-theme-light .latest-card {
+          border-color: #55aaa7 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card {
+          border-color: #ca86a2 !important;
+        }
+
+        .gt-theme-light .favorites-card .summary-card-head,
+        .gt-theme-light .watch-card .summary-card-head,
+        .gt-theme-light .latest-card .summary-card-head {
+          margin: -15px -15px 12px !important;
+          padding: 13px 15px !important;
+          min-height: 48px;
+          border-bottom: 1px solid rgba(23,52,58,.12);
+        }
+
+        .gt-theme-light .favorites-card .summary-card-head {
+          background:
+            linear-gradient(
+              135deg,
+              #e4e86f 0%,
+              #d2d758 100%
+            ) !important;
+        }
+
+        .gt-theme-light .watch-card .summary-card-head {
+          background:
+            linear-gradient(
+              135deg,
+              #a9cee8 0%,
+              #7db3da 100%
+            ) !important;
+        }
+
+        .gt-theme-light .latest-card .summary-card-head {
+          background:
+            linear-gradient(
+              135deg,
+              #8fd2ce 0%,
+              #60b7b2 100%
+            ) !important;
+        }
+
+        .gt-theme-light .favorites-card .summary-card-head h3,
+        .gt-theme-light .watch-card .summary-card-head h3,
+        .gt-theme-light .latest-card .summary-card-head h3 {
+          color: #17343a !important;
+          font-size: 18px !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light .favorites-card .view-all,
+        .gt-theme-light .watch-card .view-all,
+        .gt-theme-light .latest-card .view-all {
+          color: #274d52 !important;
+          font-size: 13px !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light .favorites-card .mini-row,
+        .gt-theme-light .watch-card .mini-row {
+          margin-inline: -2px;
+          padding: 11px 7px;
+        }
+
+        .gt-theme-light .favorites-card .mini-row:hover {
+          background: #f1f3c7 !important;
+          border-radius: 9px;
+        }
+
+        .gt-theme-light .watch-card .mini-row:hover {
+          background: #e4f0f8 !important;
+          border-radius: 9px;
+        }
+
+        .gt-theme-light .latest-card .latest-time {
+          background: #d6eeec !important;
+          border-color: #8fc9c5 !important;
+          color: #28555a !important;
+        }
+
+        .gt-theme-light .latest-card .latest-note {
+          background: #ecefb8 !important;
+          border-color: #c9cf67 !important;
+          color: #4f551b !important;
+        }
+
+        /* Live meeting gets its own pink/fuchsia pastel banner */
+        .gt-theme-light
+        .dashboard-grid > .member-live-card::before {
+          content: "";
+          display: block;
+          height: 52px;
+          margin:
+            calc(var(--member-live-card-padding, 0px) * -1)
+            calc(var(--member-live-card-padding, 0px) * -1)
+            10px;
+          background:
+            linear-gradient(
+              135deg,
+              #e6adc2 0%,
+              #cc7898 100%
+            );
+          border-bottom:
+            1px solid rgba(93,47,64,.16);
+          pointer-events: none;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-title {
+          color: #3d2630 !important;
+          font-size: 16px !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-date {
+          color: #7a3f58 !important;
+          font-size: 14px !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-kind,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-code {
+          background: #f1dce4 !important;
+          border-color: #cf9cb0 !important;
+          color: #654152 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-join,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-enter,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-link {
+          background:
+            linear-gradient(
+              180deg,
+              #c96f8f,
+              #a95372
+            ) !important;
+          color: #ffffff !important;
+          border-color: #a95372 !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-join:hover,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-enter:hover,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-link:hover {
+          background:
+            linear-gradient(
+              180deg,
+              #b95f7f,
+              #91415f
+            ) !important;
+        }
+
         @media (max-width:1180px) {
           .stats-grid {
             grid-template-columns: repeat(4,minmax(0,1fr));
@@ -1772,7 +1970,7 @@ export default async function DashboardPage() {
         </div>
 
         <div className="dashboard-grid">
-          <div className="summary-card">
+          <div className="summary-card favorites-card">
             <div className="summary-card-head">
               <h3>⭐ المفضلة</h3>
               <a
@@ -1813,7 +2011,7 @@ export default async function DashboardPage() {
             )}
           </div>
 
-          <div className="summary-card">
+          <div className="summary-card watch-card">
             <div className="summary-card-head">
               <h3>👀 قائمة المراقبة</h3>
               <a
@@ -1849,7 +2047,7 @@ export default async function DashboardPage() {
             )}
           </div>
 
-          <div className="summary-card latest">
+          <div className="summary-card latest latest-card">
             <div className="summary-card-head">
               <h3>🕘 آخر تحديث</h3>
             </div>
