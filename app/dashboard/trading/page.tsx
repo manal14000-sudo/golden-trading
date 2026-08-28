@@ -1574,6 +1574,225 @@ export default async function TraineeTradingPage() {
             color: #2f7f86 !important;
           }
 
+
+          /* ===== FINAL LIGHT TRADING REFINEMENTS ===== */
+
+          /* Remove every unwanted white block inside the colored banner */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-wrap,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-text,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-company,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-head-actions,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-form {
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-text,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-company {
+            padding: 0 !important;
+            border-radius: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-button {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 30%,
+                transparent
+              ) !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 75%,
+                #ffffff
+              ) !important;
+            box-shadow: none !important;
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .status-pill {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 28%,
+                transparent
+              ) !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 72%,
+                #ffffff
+              ) !important;
+            color: #17343a !important;
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type-row,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type > span {
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type > span {
+            background: transparent !important;
+            border: 0 !important;
+          }
+
+          /* KPI cards: centered and easier to read */
+          .trade-kpi {
+            text-align: center;
+            display: flex;
+            min-height: 104px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+          }
+
+          .trade-kpi span {
+            width: 100%;
+            text-align: center;
+            font-size: 16px;
+            line-height: 1.5;
+            font-weight: 900;
+          }
+
+          .trade-kpi strong {
+            width: 100%;
+            text-align: center;
+            font-size: 28px;
+            line-height: 1.15;
+          }
+
+          /* Make trade details more readable */
+          .trade-box {
+            min-height: 66px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+          }
+
+          .trade-box span {
+            font-size: 15px;
+            line-height: 1.5;
+            font-weight: 900;
+          }
+
+          .trade-box strong {
+            font-size: 17px;
+            line-height: 1.45;
+            font-weight: 1000;
+          }
+
+          .trade-type {
+            font-size: 15px;
+            line-height: 1.5;
+            font-weight: 900;
+          }
+
+          .status-pill {
+            min-width: 118px;
+            font-size: 14px;
+            line-height: 1.45;
+            font-weight: 1000;
+          }
+
+          .trade-symbol {
+            font-size: 28px;
+          }
+
+          .trade-company {
+            font-size: 14px;
+            line-height: 1.45;
+          }
+
+          .option-badge {
+            font-size: 14px;
+            line-height: 1.4;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box span {
+            color: #34565b !important;
+            font-size: 15px !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box strong {
+            font-size: 17px !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-kpi span {
+            color: #294e54 !important;
+            font-size: 16px !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type {
+            color: #294e54 !important;
+            font-size: 15px !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill {
+            font-size: 14px !important;
+          }
+
           @media (max-width: 1050px) {
             .trades-grid {
               grid-template-columns: 1fr;
