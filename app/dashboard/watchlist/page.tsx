@@ -1085,6 +1085,95 @@ export default async function TraineeWatchlistPage() {
               inset 0 0 10px rgba(255,235,142,.20) !important;
           }
 
+
+          /* =========================================
+             IPAD LANDSCAPE — wider usable cards
+             Keep two columns but free more horizontal space
+             and keep status/star inside the banner.
+             ========================================= */
+          @media (min-width: 761px) and (max-width: 1180px) {
+            .trainee-watchlist-page {
+              padding: 16px !important;
+            }
+
+            .trainee-watchlist-grid {
+              grid-template-columns: repeat(2, minmax(0,1fr)) !important;
+              gap: 10px !important;
+            }
+
+            .trainee-watch-card {
+              padding: 14px !important;
+              min-width: 0 !important;
+            }
+
+            .trainee-watch-banner {
+              margin: -14px -14px 12px !important;
+              padding: 13px 14px 12px !important;
+            }
+
+            .trainee-watch-top {
+              display: grid !important;
+              grid-template-columns: minmax(0,1fr) auto !important;
+              align-items: start !important;
+              gap: 8px !important;
+              margin-bottom: 0 !important;
+            }
+
+            .trainee-watch-top > div:first-child {
+              min-width: 0 !important;
+            }
+
+            .trainee-watch-actions {
+              display: grid !important;
+              grid-template-columns: 36px minmax(118px,auto) !important;
+              align-items: center !important;
+              gap: 6px !important;
+              min-width: 0 !important;
+            }
+
+            .trainee-favorite-button {
+              width: 36px !important;
+              height: 36px !important;
+              min-width: 36px !important;
+            }
+
+            .trainee-watch-status.ready,
+            .trainee-watch-status {
+              min-width: 0 !important;
+              max-width: 100% !important;
+              white-space: nowrap !important;
+              font-size: 13px !important;
+              padding: 7px 9px !important;
+            }
+
+            .trainee-watch-symbol {
+              font-size: 23px !important;
+              white-space: nowrap !important;
+            }
+
+            .trainee-watch-company {
+              font-size: 12px !important;
+              white-space: nowrap !important;
+              overflow: hidden !important;
+              text-overflow: ellipsis !important;
+            }
+
+            .trainee-watch-footer {
+              font-size: 11px !important;
+              line-height: 1.6 !important;
+            }
+
+            .trainee-watch-updated {
+              min-width: 0 !important;
+              align-items: flex-start !important;
+            }
+
+            .trainee-watch-updated > span:last-child {
+              min-width: 0 !important;
+              overflow-wrap: anywhere !important;
+            }
+          }
+
           @media (max-width: 1150px) {
             .trainee-watchlist-grid {
               grid-template-columns: repeat(2,minmax(0,1fr));
