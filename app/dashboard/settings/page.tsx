@@ -7,6 +7,7 @@ import { SettingsActionButton } from "@/components/settings-action-button";
 type PageProps = {
   searchParams?: Promise<{
     saved?: string;
+    theme_saved?: string;
   }>;
 };
 
@@ -108,6 +109,7 @@ export default async function TraineeSettingsPage({
       subscription_status,
       subscription_start_date,
       subscription_end_date,
+      ui_theme,
       created_at
     `)
     .eq("id", user.id)
@@ -202,9 +204,73 @@ export default async function TraineeSettingsPage({
     );
   }
 
+  async function saveTheme(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } =
+      await actionSupabase.auth.getUser();
+
+    if (
+      actionUserError ||
+      !actionUser
+    ) {
+      redirect("/login");
+    }
+
+    const uiTheme = String(
+      formData.get("ui_theme") || "dark"
+    ).trim();
+
+    if (
+      uiTheme !== "dark" &&
+      uiTheme !== "light"
+    ) {
+      throw new Error(
+        "خيار المظهر غير صالح."
+      );
+    }
+
+    const { error } =
+      await actionSupabase
+        .from("profiles")
+        .update({
+          ui_theme: uiTheme,
+        })
+        .eq("id", actionUser.id);
+
+    if (error) {
+      throw new Error(
+        "تعذر حفظ المظهر: " +
+          error.message
+      );
+    }
+
+    revalidatePath(
+      "/dashboard/settings"
+    );
+    revalidatePath("/dashboard");
+
+    redirect(
+      "/dashboard/settings?theme_saved=1"
+    );
+  }
+
   const type =
     (profile.membership_type ||
       null) as MembershipType;
+
+  const currentTheme =
+    profile.ui_theme === "light"
+      ? "light"
+      : "dark";
 
   return (
     <AppShell
@@ -456,6 +522,200 @@ export default async function TraineeSettingsPage({
             line-height: 1.8;
           }
 
+          .theme-card {
+            grid-column: 1 / -1;
+          }
+
+          .theme-intro {
+            margin: -6px 0 16px;
+            color: #aeb1b8;
+            font-size: 12px;
+            line-height: 1.8;
+          }
+
+          .theme-options {
+            display: grid;
+            grid-template-columns:
+              repeat(2, minmax(0,1fr));
+            gap: 14px;
+          }
+
+          .theme-option {
+            position: relative;
+            display: block;
+            cursor: pointer;
+          }
+
+          .theme-option input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+          }
+
+          .theme-option-box {
+            display: grid;
+            gap: 12px;
+            min-height: 170px;
+            padding: 14px;
+            box-sizing: border-box;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,.10);
+            background: rgba(255,255,255,.018);
+            transition:
+              transform .14s ease,
+              border-color .18s ease,
+              box-shadow .18s ease,
+              background .18s ease;
+          }
+
+          .theme-option:hover
+          .theme-option-box {
+            transform: translateY(-2px);
+            border-color: rgba(244,211,94,.35);
+          }
+
+          .theme-option input:checked +
+          .theme-option-box {
+            border-color: #f4d35e;
+            box-shadow:
+              0 0 0 3px rgba(244,211,94,.08),
+              0 12px 28px rgba(0,0,0,.16);
+          }
+
+          .theme-option-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+          }
+
+          .theme-option-title {
+            color: #fff;
+            font-size: 15px;
+            font-weight: 1000;
+          }
+
+          .theme-option-check {
+            color: #f4d35e;
+            font-size: 11px;
+            font-weight: 900;
+            opacity: 0;
+          }
+
+          .theme-option input:checked +
+          .theme-option-box
+          .theme-option-check {
+            opacity: 1;
+          }
+
+          .theme-preview {
+            display: grid;
+            grid-template-columns: 54px 1fr;
+            gap: 9px;
+            min-height: 92px;
+            padding: 10px;
+            border-radius: 11px;
+            overflow: hidden;
+          }
+
+          .theme-preview.dark {
+            background: #090b0f;
+            border: 1px solid #3d321c;
+          }
+
+          .theme-preview.light {
+            background: #ffffff;
+            border: 1px solid #dce7e8;
+          }
+
+          .theme-preview-side {
+            border-radius: 8px;
+          }
+
+          .theme-preview.dark
+          .theme-preview-side {
+            background:
+              linear-gradient(
+                180deg,
+                #1a1b1f,
+                #111216
+              );
+            border:
+              1px solid rgba(244,211,94,.22);
+          }
+
+          .theme-preview.light
+          .theme-preview-side {
+            background: #cfeeed;
+            border: 1px solid #9fd8d5;
+          }
+
+          .theme-preview-content {
+            display: grid;
+            grid-template-rows:
+              16px 1fr 24px;
+            gap: 7px;
+          }
+
+          .theme-preview-top,
+          .theme-preview-main,
+          .theme-preview-pill {
+            border-radius: 7px;
+          }
+
+          .theme-preview.dark
+          .theme-preview-top {
+            background: #d8aa19;
+          }
+
+          .theme-preview.dark
+          .theme-preview-main {
+            background: #17191e;
+            border: 1px solid #30333a;
+          }
+
+          .theme-preview.dark
+          .theme-preview-pill {
+            width: 58%;
+            background: #443613;
+            border: 1px solid #80691f;
+          }
+
+          .theme-preview.light
+          .theme-preview-top {
+            background: #70cfc8;
+          }
+
+          .theme-preview.light
+          .theme-preview-main {
+            background:
+              linear-gradient(
+                135deg,
+                #edf9f8,
+                #f5f9e3,
+                #edf5ff
+              );
+            border: 1px solid #d6e9e7;
+          }
+
+          .theme-preview.light
+          .theme-preview-pill {
+            width: 58%;
+            background: #dff4b8;
+            border: 1px solid #bddc83;
+          }
+
+          .theme-description {
+            margin: 0;
+            color: #9ca1aa;
+            font-size: 11px;
+            line-height: 1.7;
+          }
+
+          .theme-save-wrap {
+            margin-top: 14px;
+          }
+
           @media (max-width: 900px) {
             .trainee-settings-grid {
               grid-template-columns: 1fr;
@@ -483,6 +743,10 @@ export default async function TraineeSettingsPage({
             .membership-row strong {
               text-align: right;
             }
+
+            .theme-options {
+              grid-template-columns: 1fr;
+            }
           }
         `}</style>
 
@@ -498,6 +762,12 @@ export default async function TraineeSettingsPage({
         {params.saved === "1" ? (
           <div className="trainee-settings-success">
             ✅ تم حفظ بيانات الحساب بنجاح.
+          </div>
+        ) : null}
+
+        {params.theme_saved === "1" ? (
+          <div className="trainee-settings-success">
+            ✅ تم حفظ اختيار المظهر بنجاح.
           </div>
         ) : null}
 
@@ -628,6 +898,100 @@ export default async function TraineeSettingsPage({
               ولا يمكن تعديلها من هذا الحساب.
             </div>
           </div>
+
+          <form
+            action={saveTheme}
+            className="settings-card theme-card"
+          >
+            <h3>🎨 مظهر المنصة</h3>
+
+            <p className="theme-intro">
+              اختاري المظهر المفضل لحسابك.
+              سيتم حفظ اختيارك وربطه بحسابك.
+            </p>
+
+            <div className="theme-options">
+              <label className="theme-option">
+                <input
+                  type="radio"
+                  name="ui_theme"
+                  value="dark"
+                  defaultChecked={
+                    currentTheme === "dark"
+                  }
+                />
+
+                <span className="theme-option-box">
+                  <span className="theme-option-header">
+                    <span className="theme-option-title">
+                      🌙 داكن
+                    </span>
+                    <span className="theme-option-check">
+                      ✓ محدد
+                    </span>
+                  </span>
+
+                  <span className="theme-preview dark">
+                    <span className="theme-preview-side" />
+                    <span className="theme-preview-content">
+                      <span className="theme-preview-top" />
+                      <span className="theme-preview-main" />
+                      <span className="theme-preview-pill" />
+                    </span>
+                  </span>
+
+                  <span className="theme-description">
+                    التصميم الحالي بخلفية داكنة
+                    وهوية ذهبية.
+                  </span>
+                </span>
+              </label>
+
+              <label className="theme-option">
+                <input
+                  type="radio"
+                  name="ui_theme"
+                  value="light"
+                  defaultChecked={
+                    currentTheme === "light"
+                  }
+                />
+
+                <span className="theme-option-box">
+                  <span className="theme-option-header">
+                    <span className="theme-option-title">
+                      ☀️ فاتح
+                    </span>
+                    <span className="theme-option-check">
+                      ✓ محدد
+                    </span>
+                  </span>
+
+                  <span className="theme-preview light">
+                    <span className="theme-preview-side" />
+                    <span className="theme-preview-content">
+                      <span className="theme-preview-top" />
+                      <span className="theme-preview-main" />
+                      <span className="theme-preview-pill" />
+                    </span>
+                  </span>
+
+                  <span className="theme-description">
+                    خلفية بيضاء مع تيفني وألوان
+                    باستيل باردة وهادئة.
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            <div className="theme-save-wrap">
+              <SettingsActionButton
+                pendingText="جاري حفظ المظهر..."
+              >
+                💾 حفظ المظهر
+              </SettingsActionButton>
+            </div>
+          </form>
         </div>
       </section>
     </AppShell>
