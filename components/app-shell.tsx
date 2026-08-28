@@ -1073,6 +1073,7 @@ export function AppShell({
           [class*="widget"]
         ):not(.trading-page *)
          :not(.trainee-watchlist-page *)
+         :not(.favorites-page *)
          :not([class*="alert"])
          :not([class*="danger"])
          :not([class*="error"])
@@ -1094,6 +1095,7 @@ export function AppShell({
           [class*="heading"]
         ):not(.trading-page *)
          :not(.trainee-watchlist-page *)
+         :not(.favorites-page *)
          :not([class*="alert"]) {
           color: #2F7F86 !important;
         }
@@ -1108,6 +1110,7 @@ export function AppShell({
           [class*="meta"],
           [class*="note"]
         ):not(.trainee-watchlist-page *)
+         :not(.favorites-page *)
          :not([class*="danger"])
          :not([class*="error"]) {
           color: #506B70 !important;
