@@ -2632,6 +2632,149 @@ export default async function TraineeTradingPage() {
             transform: translateY(-1px) !important;
           }
 
+
+          /* ===== FINAL: EXACT DARK-THEME BANNER LOGIC =====
+             Keep symbol/company directly on the banner.
+             Keep status pill as-is.
+             Star uses accent tint, never white. */
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-name {
+            min-width: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-company {
+            padding: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-symbol {
+            color: #17343a !important;
+            text-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-company {
+            color: #294b50 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star:focus,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star:active,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star.active {
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            width: 38px !important;
+            height: 38px !important;
+            min-width: 38px !important;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            border-radius: 10px !important;
+
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 34%,
+                rgba(23,52,58,.10)
+              ) !important;
+            background-color: transparent !important;
+            background-image: none !important;
+
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 62%,
+                rgba(23,52,58,.18)
+              ) !important;
+
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 70%,
+                #17343a
+              ) !important;
+
+            box-shadow:
+              inset 0 0 12px
+              color-mix(
+                in srgb,
+                var(--trade-accent) 16%,
+                transparent
+              ) !important;
+
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star.active {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 48%,
+                rgba(23,52,58,.12)
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 86%,
+                #17343a
+              ) !important;
+          }
+
           @media (max-width: 1050px) {
             .trades-grid {
               grid-template-columns: 1fr;
