@@ -1793,6 +1793,197 @@ export default async function TraineeTradingPage() {
             font-size: 14px !important;
           }
 
+
+          /* ===== TRADING TYPOGRAPHY + BANNER CLEANUP ===== */
+
+          /* Correct hierarchy:
+             field label (e.g. Strike / سعر الدخول) < field value (e.g. 300) */
+          .trade-box span {
+            font-size: 16px !important;
+            line-height: 1.45 !important;
+            font-weight: 900 !important;
+          }
+
+          .trade-box strong {
+            font-size: 18px !important;
+            line-height: 1.4 !important;
+            font-weight: 1000 !important;
+          }
+
+          /* English label such as Strike should NOT look larger than its value */
+          .trade-box span[dir="ltr"],
+          .trade-box span:lang(en) {
+            font-size: 16px !important;
+            font-weight: 900 !important;
+          }
+
+          /* KPI titles centered and clearer */
+          .trade-kpi {
+            text-align: center !important;
+            align-items: center !important;
+            justify-content: center !important;
+          }
+
+          .trade-kpi span {
+            display: block !important;
+            width: 100% !important;
+            text-align: center !important;
+            font-size: 17px !important;
+            line-height: 1.45 !important;
+            font-weight: 900 !important;
+          }
+
+          .trade-kpi strong {
+            display: block !important;
+            width: 100% !important;
+            text-align: center !important;
+            font-size: 29px !important;
+          }
+
+          /* Status text on banner clearer */
+          .status-pill {
+            font-size: 15px !important;
+            line-height: 1.4 !important;
+            font-weight: 1000 !important;
+          }
+
+          /* Completely remove the white rectangular backgrounds
+             behind symbol/company/favorite/status in LIGHT theme */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-wrap,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-text,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-company,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-head-actions,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-form {
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-text {
+            padding: 0 !important;
+            margin: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-company {
+            display: block !important;
+            padding: 0 !important;
+            margin-inline: 0 !important;
+            background: none !important;
+            border-radius: 0 !important;
+          }
+
+          /* Favorite star: icon only, no square */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-button,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-button:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-button.active {
+            width: 34px !important;
+            height: 34px !important;
+            min-width: 34px !important;
+            padding: 0 !important;
+            background: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            color: #2d555b !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-button:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-button.active {
+            color: #8a6810 !important;
+            transform: scale(1.08);
+          }
+
+          /* Status: no white pill; use a darker tint from the card banner */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .status-pill {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 34%,
+                transparent
+              ) !important;
+            background-image: none !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 68%,
+                #ffffff
+              ) !important;
+            box-shadow: none !important;
+            color: #17343a !important;
+          }
+
+          /* Type row: remove accidental white boxes behind text */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type > span {
+            background: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type {
+            font-size: 16px !important;
+            line-height: 1.45 !important;
+            font-weight: 900 !important;
+            color: #294e54 !important;
+          }
+
           @media (max-width: 1050px) {
             .trades-grid {
               grid-template-columns: 1fr;
