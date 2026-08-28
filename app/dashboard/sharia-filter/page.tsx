@@ -330,6 +330,103 @@ export default async function TraineeShariaFilterPage() {
             line-height: 1.85;
           }
 
+          /* LIGHT THEME — colors only */
+          .gt-shell.gt-theme-light .trainee-sharia-page {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .sharia-hero {
+            border-color: rgba(79,191,195,.30) !important;
+            background:
+              radial-gradient(
+                circle at 84% 0%,
+                rgba(79,191,195,.17),
+                transparent 34%
+              ),
+              linear-gradient(
+                135deg,
+                #eef8f8,
+                #f7fbfb 54%,
+                #f3edd0
+              ) !important;
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .sharia-hero h1 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .sharia-hero p {
+            color: #385b60 !important;
+          }
+
+          .gt-shell.gt-theme-light .sharia-card {
+            border-color: rgba(79,191,195,.22) !important;
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f8fbfb
+              ) !important;
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .sharia-card-icon {
+            border-color: rgba(79,191,195,.28) !important;
+            background:
+              linear-gradient(
+                135deg,
+                #d8eff1,
+                #bfe1e4
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light .sharia-card h2 {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .sharia-card p {
+            color: #526d72 !important;
+          }
+
+          .gt-shell.gt-theme-light .sharia-open {
+            border-color: #82bd98 !important;
+            background:
+              linear-gradient(
+                135deg,
+                #dcefe4,
+                #c8e6d3
+              ) !important;
+            color: #1f633f !important;
+            box-shadow:
+              0 6px 16px rgba(72,157,104,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .sharia-open:hover {
+            background:
+              linear-gradient(
+                135deg,
+                #cce9d6,
+                #b9dfc7
+              ) !important;
+            border-color: #5da978 !important;
+            box-shadow:
+              0 8px 20px rgba(72,157,104,.12) !important;
+          }
+
+          .gt-shell.gt-theme-light .sharia-note {
+            border-color: rgba(91,143,198,.24) !important;
+            background:
+              linear-gradient(
+                135deg,
+                #e5eff8,
+                #d7e7f4
+              ) !important;
+            color: #42627f !important;
+          }
+
           @media (
             max-width: 760px
           ) {
@@ -372,7 +469,7 @@ export default async function TraineeShariaFilterPage() {
           </h2>
 
           <p>
-            اضغطي على الزر للانتقال إلى
+            اضغط على الزر للانتقال إلى
             موقع الفحص الشرعي المعتمد داخل
             المنصة.
           </p>
