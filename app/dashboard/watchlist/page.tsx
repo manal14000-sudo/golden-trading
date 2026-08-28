@@ -1094,14 +1094,14 @@ export default async function TraineeWatchlistPage() {
           @media (min-width: 761px) and (max-width: 1180px) {
             .trainee-watchlist-page {
               padding: 12px 4px !important;
-              width: calc(100% + 56px) !important;
-              margin-inline: -28px !important;
+              width: calc(100% + 18px) !important;
+              margin-inline: -9px !important;
               box-sizing: border-box !important;
             }
 
             .trainee-watchlist-grid {
               grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-              gap: 8px !important;
+              gap: 10px !important;
               width: 100% !important;
               margin: 0 !important;
             }
