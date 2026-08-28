@@ -663,4 +663,40 @@ padding: 28px;
                     item.watch_status
                   )}
                 </span>
-              <
+              </div>
+            </div>
+
+            {item.important_level ? (
+              <div className="trainee-watch-level">
+                <span>المستوى المهم</span>
+                <strong>
+                  {item.important_level}
+                </strong>
+              </div>
+            ) : null}
+
+            <div className="trainee-watch-note">
+              {item.note ||
+                "تحت المراقبة حاليًا."}
+            </div>
+
+            <div className="trainee-watch-footer">
+              <div className="trainee-watch-updated">
+                <span aria-hidden="true">🕒</span>
+                <span>
+                  <strong>آخر تحديث للحالة:</strong>{" "}
+                  {formatStatusUpdatedAt(
+                    item.status_updated_at
+                  )}
+                </span>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+  </section>
+</AppShell>
+
+);
+}
