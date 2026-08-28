@@ -825,7 +825,7 @@ export function AppShell({
         }
 
         .gt-shell.gt-theme-light .gt-brand h1 {
-          color: #2F7F86;
+          color: #d8aa19 !important;
         }
 
         .gt-shell.gt-theme-light .gt-brand small,
