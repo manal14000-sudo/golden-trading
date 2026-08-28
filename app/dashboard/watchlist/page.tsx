@@ -1158,16 +1158,17 @@ export default async function TraineeWatchlistPage() {
             }
 
             .trainee-watchlist-grid {
-              grid-template-columns: repeat(2, minmax(0, 270px)) !important;
+              grid-template-columns: repeat(2, minmax(0, 330px)) !important;
               justify-content: start !important;
               gap: 10px !important;
+              transform: translateX(-42px) !important;
               width: 100% !important;
               margin: 0 !important;
             }
 
             .trainee-watch-card {
               width: 100% !important;
-              max-width: 270px !important;
+              max-width: 330px !important;
               min-width: 0 !important;
               min-height: 0 !important;
               padding: 11px !important;
@@ -1204,7 +1205,7 @@ export default async function TraineeWatchlistPage() {
               gap: 5px !important;
               flex: 0 0 auto !important;
               min-width: 0 !important;
-              max-width: 58% !important;
+              max-width: 68% !important;
             }
 
             .trainee-favorite-button {
@@ -1225,7 +1226,7 @@ export default async function TraineeWatchlistPage() {
               white-space: nowrap !important;
               font-size: 12px !important;
               line-height: 1.25 !important;
-              padding: 6px 7px !important;
+              padding: 6px 6px !important;
               min-height: 32px !important;
               box-sizing: border-box !important;
             }
