@@ -103,6 +103,21 @@ function formatStatusUpdatedAt(
   ).format(date);
 }
 
+
+function watchToneClass(index: number) {
+  const tones = [
+    "tone-teal",
+    "tone-blue",
+    "tone-lemon",
+    "tone-mint",
+    "tone-pink",
+    "tone-purple",
+    "tone-orange",
+  ];
+
+  return tones[index % tones.length];
+}
+
 export default async function TraineeWatchlistPage() {
   const supabase = await createClient();
 
@@ -535,6 +550,284 @@ export default async function TraineeWatchlistPage() {
             line-height: 1.9;
           }
 
+
+          /* =========================================
+             LIGHT THEME — WATCHLIST
+             Same identity as the new dashboard/trading theme
+             ========================================= */
+
+          .gt-theme-light .trainee-watchlist-page {
+            color: #17343a;
+          }
+
+          .gt-theme-light .trainee-watchlist-hero {
+            padding: 22px 24px;
+            border-radius: 18px;
+            border: 1px solid rgba(79,191,195,.30);
+            background:
+              radial-gradient(
+                circle at 84% 0%,
+                rgba(79,191,195,.18),
+                transparent 35%
+              ),
+              linear-gradient(
+                135deg,
+                #eef8f8,
+                #f7fbfb 52%,
+                #f2f4dd
+              );
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08);
+          }
+
+          .gt-theme-light .trainee-watchlist-hero h2 {
+            color: #2f7f86 !important;
+            font-weight: 1000;
+          }
+
+          .gt-theme-light .trainee-watchlist-hero p {
+            color: #385b60 !important;
+            font-size: 16px;
+            font-weight: 700;
+          }
+
+          .trainee-watch-banner {
+            margin: -18px -18px 14px;
+            padding: 16px 18px 14px;
+            border-radius: 16px 16px 0 0;
+            border-bottom:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--watch-accent) 46%,
+                transparent
+              );
+            background:
+              linear-gradient(
+                135deg,
+                var(--watch-banner-a),
+                var(--watch-banner-b)
+              );
+          }
+
+          .trainee-watch-card.tone-teal {
+            --watch-accent: #329ea6;
+            --watch-banner-a: #9edadd;
+            --watch-banner-b: #74c6cb;
+          }
+
+          .trainee-watch-card.tone-blue {
+            --watch-accent: #5b8fc6;
+            --watch-banner-a: #b8d5ee;
+            --watch-banner-b: #8ebbe0;
+          }
+
+          .trainee-watch-card.tone-lemon {
+            --watch-accent: #a9ad43;
+            --watch-banner-a: #ece8ad;
+            --watch-banner-b: #dcd581;
+          }
+
+          .trainee-watch-card.tone-mint {
+            --watch-accent: #62a980;
+            --watch-banner-a: #bce0c9;
+            --watch-banner-b: #91cba7;
+          }
+
+          .trainee-watch-card.tone-pink {
+            --watch-accent: #bf6f8b;
+            --watch-banner-a: #e9b7c8;
+            --watch-banner-b: #d98da7;
+          }
+
+          .trainee-watch-card.tone-purple {
+            --watch-accent: #8a73b8;
+            --watch-banner-a: #d4c4ea;
+            --watch-banner-b: #b7a0d8;
+          }
+
+          .trainee-watch-card.tone-orange {
+            --watch-accent: #d08b46;
+            --watch-banner-a: #f1c996;
+            --watch-banner-b: #e9ad69;
+          }
+
+          .gt-theme-light .trainee-watch-card {
+            min-height: 225px;
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f7faf9
+              ) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--watch-accent) 48%,
+                #d7e5e5
+              ) !important;
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.09);
+          }
+
+          .gt-theme-light .trainee-watch-card:hover {
+            border-color:
+              color-mix(
+                in srgb,
+                var(--watch-accent) 72%,
+                #ffffff
+              ) !important;
+            box-shadow:
+              0 16px 34px rgba(47,127,134,.13);
+          }
+
+          .gt-theme-light .trainee-watch-top,
+          .gt-theme-light .trainee-watch-top > div,
+          .gt-theme-light .trainee-watch-symbol,
+          .gt-theme-light .trainee-watch-company,
+          .gt-theme-light .trainee-watch-actions,
+          .gt-theme-light .trainee-favorite-form {
+            background: transparent !important;
+            box-shadow: none !important;
+          }
+
+          .gt-theme-light .trainee-watch-symbol {
+            color: #17343a !important;
+            font-size: 27px;
+            font-weight: 1000;
+          }
+
+          .gt-theme-light .trainee-watch-company {
+            color: #294b50 !important;
+            font-size: 14px;
+            font-weight: 900;
+          }
+
+          .gt-theme-light .trainee-favorite-button {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background:
+              color-mix(
+                in srgb,
+                var(--watch-accent) 28%,
+                transparent
+              ) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--watch-accent) 62%,
+                transparent
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--watch-accent) 72%,
+                #17343a
+              ) !important;
+            box-shadow: none !important;
+          }
+
+          .gt-theme-light .trainee-favorite-button:hover,
+          .gt-theme-light .trainee-favorite-button.active {
+            background:
+              color-mix(
+                in srgb,
+                var(--watch-accent) 42%,
+                transparent
+              ) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--watch-accent) 78%,
+                transparent
+              ) !important;
+            color: #17343a !important;
+          }
+
+          .gt-theme-light .trainee-watch-status {
+            font-size: 14px;
+            line-height: 1.4;
+            padding: 7px 10px;
+            font-weight: 1000;
+          }
+
+          .gt-theme-light .trainee-watch-status.support,
+          .gt-theme-light .trainee-watch-status.ready {
+            color: #1f633f !important;
+            background: #dcefe4 !important;
+            border-color: #82bd98 !important;
+          }
+
+          .gt-theme-light .trainee-watch-status.resistance {
+            color: #913743 !important;
+            background: #f4dfe3 !important;
+            border-color: #d8949e !important;
+          }
+
+          .gt-theme-light .trainee-watch-status.waiting,
+          .gt-theme-light .trainee-watch-status.watching {
+            color: #5c4b09 !important;
+            background: #eee7b7 !important;
+            border-color: #c9b95e !important;
+          }
+
+          .gt-theme-light .trainee-watch-status.paused {
+            color: #4f5960 !important;
+            background: #e4e8ea !important;
+            border-color: #adb7bc !important;
+          }
+
+          .gt-theme-light .trainee-watch-level {
+            background:
+              color-mix(
+                in srgb,
+                var(--watch-accent) 10%,
+                #ffffff
+              ) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--watch-accent) 34%,
+                #d9e5e5
+              ) !important;
+          }
+
+          .gt-theme-light .trainee-watch-level span {
+            color: #4a666a !important;
+            font-size: 14px;
+            font-weight: 800;
+          }
+
+          .gt-theme-light .trainee-watch-level strong {
+            color: #17343a !important;
+            font-size: 17px;
+            font-weight: 1000;
+          }
+
+          .gt-theme-light .trainee-watch-note {
+            color: #294b50 !important;
+            font-size: 16px;
+            line-height: 1.8;
+            font-weight: 700;
+          }
+
+          .gt-theme-light .trainee-watch-footer {
+            border-top-color: #d7e3e4 !important;
+            color: #536d71 !important;
+            font-size: 13px;
+          }
+
+          .gt-theme-light .trainee-watch-updated strong {
+            color: #2f7f86 !important;
+          }
+
+          .gt-theme-light .trainee-watch-empty {
+            background: #ffffff !important;
+            border-color: #9bcacc !important;
+            color: #4d686c !important;
+          }
+
           @media (max-width: 1150px) {
             .trainee-watchlist-grid {
               grid-template-columns: repeat(2,minmax(0,1fr));
@@ -580,13 +873,14 @@ export default async function TraineeWatchlistPage() {
           </div>
         ) : (
           <div className="trainee-watchlist-grid">
-            {items.map((item) => (
+            {items.map((item, index) => (
               <article
                 key={item.id}
-                className="trainee-watch-card"
+                className={`trainee-watch-card ${watchToneClass(index)}`}
               >
-                <div className="trainee-watch-top">
-                  <div>
+                <div className="trainee-watch-banner">
+                  <div className="trainee-watch-top">
+                    <div>
                     <div className="trainee-watch-symbol">
                       {item.symbol}
                     </div>
@@ -663,6 +957,7 @@ export default async function TraineeWatchlistPage() {
                         item.watch_status
                       )}
                     </span>
+                    </div>
                   </div>
                 </div>
 
