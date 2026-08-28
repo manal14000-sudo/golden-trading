@@ -333,6 +333,9 @@ export function AppShell({
   const [platformLogo, setPlatformLogo] =
     useState("/tiger-logo.png");
 
+  const [uiTheme, setUiTheme] =
+    useState<"dark" | "light">("dark");
+
   const [membershipType, setMembershipType] =
     useState<
       "silver" | "gold" | "diamond" | null
@@ -417,28 +420,38 @@ export function AppShell({
         )
       );
 
-      if (!isAdmin) {
+      const {
+        data: {
+          user: currentUser,
+        },
+      } = await supabase.auth.getUser();
+
+      if (
+        currentUser &&
+        mounted
+      ) {
         const {
-          data: {
-            user: currentUser,
-          },
-        } = await supabase.auth.getUser();
+          data: memberProfile,
+        } = await supabase
+          .from("profiles")
+          .select(
+            "membership_type, ui_theme"
+          )
+          .eq("id", currentUser.id)
+          .maybeSingle();
 
-        if (
-          currentUser &&
-          mounted
-        ) {
-          const {
-            data: memberProfile,
-          } = await supabase
-            .from("profiles")
-            .select("membership_type")
-            .eq("id", currentUser.id)
-            .maybeSingle();
+        if (mounted) {
+          setUiTheme(
+            memberProfile?.ui_theme ===
+              "light"
+              ? "light"
+              : "dark"
+          );
 
-          if (mounted) {
+          if (!isAdmin) {
             const value =
-              memberProfile?.membership_type;
+              memberProfile
+                ?.membership_type;
 
             setMembershipType(
               value === "silver" ||
@@ -704,10 +717,29 @@ export function AppShell({
   }
 
   return (
-    <div className="gt-shell">
+    <div
+      className={`gt-shell ${
+        uiTheme === "light"
+          ? "gt-theme-light"
+          : "gt-theme-dark"
+      }`}
+      data-theme={uiTheme}
+    >
       <RealtimeAutoRefresh />
       <style>{`
         .gt-shell {
+          --gt-bg: #090b0f;
+          --gt-text: #ffffff;
+          --gt-text-soft: #c7c8cc;
+          --gt-muted: #94979f;
+          --gt-accent: #f4d35e;
+          --gt-accent-strong: #d8aa19;
+          --gt-sidebar-top: rgba(18,19,22,.98);
+          --gt-sidebar-bottom: rgba(9,10,13,.98);
+          --gt-topbar: rgba(10,11,14,.88);
+          --gt-border: rgba(216,170,25,.22);
+          --gt-card: rgba(255,255,255,.025);
+
           min-height: 100vh;
           background:
             radial-gradient(
@@ -715,9 +747,190 @@ export function AppShell({
               rgba(216,170,25,.08),
               transparent 28%
             ),
-            #090b0f;
-          color: #fff;
+            var(--gt-bg);
+          color: var(--gt-text);
           direction: rtl;
+        }
+
+        .gt-shell.gt-theme-light {
+          --gt-bg: #f7fbfb;
+          --gt-text: #173033;
+          --gt-text-soft: #5f7477;
+          --gt-muted: #7e9093;
+          --gt-accent: #42bdb7;
+          --gt-accent-strong: #2f9f9a;
+          --gt-sidebar-top: rgba(247,253,252,.99);
+          --gt-sidebar-bottom: rgba(232,247,245,.99);
+          --gt-topbar: rgba(255,255,255,.92);
+          --gt-border: rgba(66,189,183,.24);
+          --gt-card: rgba(255,255,255,.78);
+
+          background:
+            radial-gradient(
+              circle at 82% 10%,
+              rgba(109,214,207,.15),
+              transparent 30%
+            ),
+            linear-gradient(
+              135deg,
+              #fbfefe,
+              #f3fbfa 48%,
+              #f9fce9
+            );
+          color: var(--gt-text);
+        }
+
+        .gt-shell.gt-theme-light .gt-sidebar {
+          background:
+            linear-gradient(
+              180deg,
+              var(--gt-sidebar-top),
+              var(--gt-sidebar-bottom)
+            );
+          border-left:
+            1px solid var(--gt-border);
+          box-shadow:
+            -8px 0 28px rgba(50,118,115,.10);
+        }
+
+        .gt-shell.gt-theme-light .gt-brand {
+          border-bottom:
+            1px solid rgba(66,189,183,.18);
+        }
+
+        .gt-shell.gt-theme-light .gt-brand-logo {
+          border-color:
+            rgba(66,189,183,.42);
+          box-shadow:
+            0 0 18px rgba(66,189,183,.12);
+        }
+
+        .gt-shell.gt-theme-light .gt-brand h1 {
+          color: #269e99;
+        }
+
+        .gt-shell.gt-theme-light .gt-brand small,
+        .gt-shell.gt-theme-light .gt-nav-link,
+        .gt-shell.gt-theme-light .gt-user strong {
+          color: var(--gt-text);
+        }
+
+        .gt-shell.gt-theme-light .gt-nav-title,
+        .gt-shell.gt-theme-light .gt-side-card p,
+        .gt-shell.gt-theme-light .gt-global-alerts-count {
+          color: var(--gt-muted);
+        }
+
+        .gt-shell.gt-theme-light .gt-role-link,
+        .gt-shell.gt-theme-light .gt-side-card {
+          background: rgba(255,255,255,.74);
+          border-color:
+            rgba(66,189,183,.20);
+          color: #315b5e;
+        }
+
+        .gt-shell.gt-theme-light .gt-role-link:hover,
+        .gt-shell.gt-theme-light .gt-nav-link:hover {
+          color: #238f8a;
+          background:
+            rgba(108,210,204,.10);
+          border-color:
+            rgba(66,189,183,.20);
+        }
+
+        .gt-shell.gt-theme-light .gt-role-link.gt-role-active {
+          color: #ffffff;
+          background:
+            linear-gradient(
+              135deg,
+              #49c6c0,
+              #77d9d3
+            );
+          border-color: #42bdb7;
+          box-shadow:
+            0 0 18px rgba(66,189,183,.16);
+        }
+
+        .gt-shell.gt-theme-light .gt-nav-link.gt-active,
+        .gt-shell.gt-theme-light .gt-nav-link.gt-active:hover {
+          color: #208f8a;
+          background:
+            linear-gradient(
+              90deg,
+              rgba(108,210,204,.08),
+              rgba(108,210,204,.20)
+            );
+          border-color:
+            rgba(66,189,183,.28);
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-nav-link.gt-active::before,
+        .gt-shell.gt-theme-light
+        .gt-nav-link.gt-active:hover::before {
+          background: #42bdb7;
+          box-shadow:
+            0 0 10px rgba(66,189,183,.34);
+        }
+
+        .gt-shell.gt-theme-light .gt-topbar {
+          background: var(--gt-topbar);
+          border-bottom:
+            1px solid rgba(66,189,183,.18);
+          box-shadow:
+            0 5px 20px rgba(42,110,107,.06);
+        }
+
+        .gt-shell.gt-theme-light .gt-mobile-menu {
+          border-color:
+            rgba(66,189,183,.38);
+          background:
+            rgba(108,210,204,.10);
+          color: #238f8a;
+        }
+
+        .gt-shell.gt-theme-light .gt-user-role.admin {
+          color: #238f8a;
+        }
+
+        .gt-shell.gt-theme-light .gt-user-role.trainee {
+          color: #3b9d75;
+        }
+
+        .gt-shell.gt-theme-light .gt-telegram-link {
+          border-color:
+            rgba(91,170,225,.28);
+          background:
+            rgba(120,196,240,.11);
+          color: #367fb3;
+        }
+
+        .gt-shell.gt-theme-light .gt-preview-banner {
+          border-bottom:
+            1px solid rgba(66,189,183,.24);
+          background:
+            linear-gradient(
+              90deg,
+              rgba(205,242,239,.96),
+              rgba(239,248,219,.96)
+            );
+          color: #2d6665;
+        }
+
+        .gt-shell.gt-theme-light .gt-preview-back {
+          color: #238f8a;
+          border-color:
+            rgba(66,189,183,.34);
+          background:
+            rgba(255,255,255,.58);
+        }
+
+        .gt-shell.gt-theme-light .gt-global-alerts-toggle {
+          border-color:
+            rgba(222,101,113,.24);
+          background:
+            rgba(255,230,233,.84);
+          color: #a64e59;
         }
 
         .gt-sidebar {
@@ -1137,7 +1350,7 @@ export function AppShell({
           box-sizing: border-box;
 
           background:
-            rgba(10,11,14,.88);
+            var(--gt-topbar);
 
           backdrop-filter: blur(14px);
 
@@ -1190,7 +1403,7 @@ export function AppShell({
 
         .gt-user strong {
           display: block;
-          color: #fff;
+          color: var(--gt-text);
           font-size: 15px;
 
           overflow: hidden;
