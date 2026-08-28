@@ -772,29 +772,29 @@ export function AppShell({
         }
 
         .gt-shell.gt-theme-light {
-          --gt-bg: #F2F7F7;
-          --gt-text: #102B2E;
+          --gt-bg: #F1F7F8;
+          --gt-text: #17343A;
           --gt-text-soft: #3F5B5E;
-          --gt-muted: #596F72;
-          --gt-accent: #2F9F9A;
-          --gt-accent-strong: #1F6F6B;
+          --gt-muted: #5A7176;
+          --gt-accent: #4FBFC3;
+          --gt-accent-strong: #2F7F86;
           --gt-sidebar-top: rgba(246,250,250,.99);
           --gt-sidebar-bottom: rgba(230,242,241,.99);
           --gt-topbar: rgba(255,255,255,.94);
-          --gt-border: rgba(47,159,154,.30);
+          --gt-border: rgba(79,191,195,.30);
           --gt-card: rgba(255,255,255,.92);
 
           background:
             radial-gradient(
               circle at 82% 10%,
-              rgba(47,159,154,.13),
+              rgba(79,191,195,.13),
               transparent 30%
             ),
             linear-gradient(
               135deg,
-              #F7FAFA,
-              #EEF5F4 48%,
-              #F2F5DF
+              #F6FAFB,
+              #EDF6F7 48%,
+              #F4F5E3
             );
           color: var(--gt-text);
         }
@@ -814,18 +814,18 @@ export function AppShell({
 
         .gt-shell.gt-theme-light .gt-brand {
           border-bottom:
-            1px solid rgba(47,159,154,.22);
+            1px solid rgba(79,191,195,.22);
         }
 
         .gt-shell.gt-theme-light .gt-brand-logo {
           border-color:
-            rgba(47,159,154,.42);
+            rgba(79,191,195,.42);
           box-shadow:
-            0 0 18px rgba(47,159,154,.14);
+            0 0 18px rgba(79,191,195,.14);
         }
 
         .gt-shell.gt-theme-light .gt-brand h1 {
-          color: #1F6F6B;
+          color: #2F7F86;
         }
 
         .gt-shell.gt-theme-light .gt-brand small,
@@ -844,17 +844,17 @@ export function AppShell({
         .gt-shell.gt-theme-light .gt-side-card {
           background: rgba(255,255,255,.74);
           border-color:
-            rgba(47,159,154,.22);
-          color: #35585B;
+            rgba(79,191,195,.22);
+          color: #385D63;
         }
 
         .gt-shell.gt-theme-light .gt-role-link:hover,
         .gt-shell.gt-theme-light .gt-nav-link:hover {
-          color: #1F6F6B;
+          color: #2F7F86;
           background:
-            rgba(47,159,154,.09);
+            rgba(79,191,195,.09);
           border-color:
-            rgba(47,159,154,.22);
+            rgba(79,191,195,.22);
         }
 
         .gt-shell.gt-theme-light .gt-role-link.gt-role-active {
@@ -862,54 +862,81 @@ export function AppShell({
           background:
             linear-gradient(
               135deg,
-              #3AA9A4,
-              #6BC5C1
+              #63C9CC,
+              #8ADBDD
             );
-          border-color: #2F9F9A;
+          border-color: #4FBFC3;
           box-shadow:
-            0 0 18px rgba(47,159,154,.18);
+            0 0 18px rgba(79,191,195,.18);
         }
 
         .gt-shell.gt-theme-light .gt-nav-link.gt-active,
         .gt-shell.gt-theme-light .gt-nav-link.gt-active:hover {
-          color: #1F6F6B;
+          color: #2F7F86;
           background:
             linear-gradient(
               90deg,
-              rgba(47,159,154,.07),
-              rgba(47,159,154,.16)
+              rgba(79,191,195,.07),
+              rgba(79,191,195,.16)
             );
           border-color:
-            rgba(47,159,154,.30);
+            rgba(79,191,195,.30);
         }
 
         .gt-shell.gt-theme-light
         .gt-nav-link.gt-active::before,
         .gt-shell.gt-theme-light
         .gt-nav-link.gt-active:hover::before {
-          background: #2F9F9A;
+          background: #4FBFC3;
           box-shadow:
-            0 0 10px rgba(47,159,154,.32);
+            0 0 10px rgba(79,191,195,.32);
         }
 
         .gt-shell.gt-theme-light .gt-topbar {
           background: var(--gt-topbar);
           border-bottom:
-            1px solid rgba(47,159,154,.22);
+            1px solid rgba(79,191,195,.22);
           box-shadow:
-            0 5px 20px rgba(42,110,107,.06);
+            0 5px 20px rgba(47,127,134,.06);
+        }
+
+        .gt-shell.gt-theme-light .gt-logout button,
+        .gt-shell.gt-theme-light .gt-logout a {
+          background:
+            linear-gradient(
+              180deg,
+              #4FBFC3,
+              #276D75
+            ) !important;
+          color: #ffffff !important;
+          border-color: #276D75 !important;
+          box-shadow:
+            0 6px 16px
+            rgba(39,109,117,.16) !important;
+        }
+
+        .gt-shell.gt-theme-light .gt-logout button:hover,
+        .gt-shell.gt-theme-light .gt-logout a:hover {
+          background:
+            linear-gradient(
+              180deg,
+              #287f7b,
+              #215C63
+            ) !important;
+          border-color: #215C63 !important;
+          color: #ffffff !important;
         }
 
         .gt-shell.gt-theme-light .gt-mobile-menu {
           border-color:
-            rgba(47,159,154,.34);
+            rgba(79,191,195,.34);
           background:
-            rgba(47,159,154,.09);
-          color: #1F6F6B;
+            rgba(79,191,195,.09);
+          color: #2F7F86;
         }
 
         .gt-shell.gt-theme-light .gt-user-role.admin {
-          color: #1F6F6B;
+          color: #2F7F86;
         }
 
         .gt-shell.gt-theme-light .gt-user-role.trainee {
@@ -926,20 +953,20 @@ export function AppShell({
 
         .gt-shell.gt-theme-light .gt-preview-banner {
           border-bottom:
-            1px solid rgba(47,159,154,.30);
+            1px solid rgba(79,191,195,.30);
           background:
             linear-gradient(
               90deg,
               rgba(216,238,236,.97),
               rgba(238,242,205,.97)
             );
-          color: #2C5F5D;
+          color: #315F66;
         }
 
         .gt-shell.gt-theme-light .gt-preview-back {
-          color: #1F6F6B;
+          color: #2F7F86;
           border-color:
-            rgba(47,159,154,.32);
+            rgba(79,191,195,.32);
           background:
             rgba(255,255,255,.58);
         }
@@ -954,19 +981,19 @@ export function AppShell({
 
         /* ===== LIGHT THEME: INNER PAGES ===== */
         .gt-shell.gt-theme-light .gt-page-content {
-          color: #173033;
+          color: #17343A;
         }
 
         .gt-shell.gt-theme-light
         .gt-page-content
         :is(h1,h2,h3,h4,h5,h6) {
-          color: #1F6F6B !important;
+          color: #2F7F86 !important;
         }
 
         .gt-shell.gt-theme-light
         .gt-page-content
         :is(p,label,dt,dd,li) {
-          color: #304C4F;
+          color: #2E4F54;
         }
 
         .gt-shell.gt-theme-light
@@ -985,11 +1012,11 @@ export function AppShell({
           background:
             #FFFFFF !important;
           border-color:
-            rgba(47,159,154,.22) !important;
-          color: #173033;
+            rgba(79,191,195,.22) !important;
+          color: #17343A;
           box-shadow:
             0 10px 26px
-            rgba(31,111,107,.07);
+            rgba(47,127,134,.07);
         }
 
         .gt-shell.gt-theme-light
@@ -998,7 +1025,7 @@ export function AppShell({
           [class*="title"],
           [class*="heading"]
         ):not([class*="alert"]) {
-          color: #1F6F6B !important;
+          color: #2F7F86 !important;
         }
 
         .gt-shell.gt-theme-light
@@ -1012,7 +1039,7 @@ export function AppShell({
           [class*="note"]
         ):not([class*="danger"])
          :not([class*="error"]) {
-          color: #526A6D !important;
+          color: #506B70 !important;
         }
 
         .gt-shell.gt-theme-light
@@ -1020,18 +1047,18 @@ export function AppShell({
         :is(input,textarea,select) {
           background:
             #FFFFFF !important;
-          color: #173033 !important;
+          color: #17343A !important;
           border-color:
-            rgba(47,159,154,.30) !important;
+            rgba(79,191,195,.30) !important;
         }
 
         .gt-shell.gt-theme-light
         .gt-page-content
         :is(input,textarea,select):focus {
-          border-color: #2F9F9A !important;
+          border-color: #4FBFC3 !important;
           box-shadow:
             0 0 0 3px
-            rgba(47,159,154,.11) !important;
+            rgba(79,191,195,.11) !important;
           outline: none;
         }
 
@@ -1049,16 +1076,16 @@ export function AppShell({
         table {
           background:
             rgba(255,255,255,.96) !important;
-          color: #173033 !important;
+          color: #17343A !important;
           border-color:
-            rgba(47,159,154,.18) !important;
+            rgba(79,191,195,.18) !important;
         }
 
         .gt-shell.gt-theme-light
         .gt-page-content
         :is(thead,tbody,tr,th,td) {
           border-color:
-            rgba(47,159,154,.18) !important;
+            rgba(79,191,195,.18) !important;
         }
 
         .gt-shell.gt-theme-light
@@ -1066,7 +1093,7 @@ export function AppShell({
         :is(thead,th) {
           background:
             rgba(210,232,230,.86) !important;
-          color: #1F6F6B !important;
+          color: #2F7F86 !important;
         }
 
         .gt-shell.gt-theme-light
@@ -1096,8 +1123,8 @@ export function AppShell({
           background:
             rgba(230,242,241,.94) !important;
           border-color:
-            rgba(47,159,154,.22) !important;
-          color: #3E6567 !important;
+            rgba(79,191,195,.22) !important;
+          color: #3A646A !important;
         }
 
         .gt-shell.gt-theme-light
@@ -1109,10 +1136,10 @@ export function AppShell({
           [class*="pill"]
         )[class*="active"] {
           background:
-            rgba(47,159,154,.12) !important;
+            rgba(79,191,195,.12) !important;
           border-color:
-            rgba(47,159,154,.34) !important;
-          color: #1F6F6B !important;
+            rgba(79,191,195,.34) !important;
+          color: #2F7F86 !important;
         }
 
         .gt-shell.gt-theme-light
@@ -1124,8 +1151,8 @@ export function AppShell({
           background:
             rgba(244,248,248,.92) !important;
           border-color:
-            rgba(47,159,154,.18) !important;
-          color: #596F72 !important;
+            rgba(79,191,195,.18) !important;
+          color: #5A7176 !important;
         }
 
         .gt-shell.gt-theme-light
