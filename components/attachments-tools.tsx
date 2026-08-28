@@ -598,6 +598,254 @@ export function AttachmentsTools() {
           margin: 0;
         }
 
+
+        /* =========================================
+           LIGHT THEME — ATTACHMENTS TOOLS
+           Colors only. Existing sizes, spacing and responsive
+           behavior stay unchanged.
+           ========================================= */
+
+        .gt-shell.gt-theme-light .attachments-tools {
+          color: #17343a !important;
+        }
+
+        /* Give each calculator a different pastel identity */
+        .gt-shell.gt-theme-light
+        .attachments-tools-grid
+        .attachment-tool-card:nth-child(6n + 1) {
+          background:
+            linear-gradient(
+              135deg,
+              #d8eff1,
+              #bfe1e4
+            ) !important;
+          border-color: rgba(47,127,134,.28) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .attachments-tools-grid
+        .attachment-tool-card:nth-child(6n + 2) {
+          background:
+            linear-gradient(
+              135deg,
+              #dce8f5,
+              #bfd4eb
+            ) !important;
+          border-color: rgba(91,143,198,.28) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .attachments-tools-grid
+        .attachment-tool-card:nth-child(6n + 3) {
+          background:
+            linear-gradient(
+              135deg,
+              #dfeee6,
+              #c6dfd1
+            ) !important;
+          border-color: rgba(72,157,104,.27) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .attachments-tools-grid
+        .attachment-tool-card:nth-child(6n + 4) {
+          background:
+            linear-gradient(
+              135deg,
+              #e7def3,
+              #cec0e4
+            ) !important;
+          border-color: rgba(138,115,184,.28) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .attachments-tools-grid
+        .attachment-tool-card:nth-child(6n + 5) {
+          background:
+            linear-gradient(
+              135deg,
+              #f2ecc8,
+              #e4d997
+            ) !important;
+          border-color: rgba(169,173,67,.28) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .attachments-tools-grid
+        .attachment-tool-card:nth-child(6n) {
+          background:
+            linear-gradient(
+              135deg,
+              #f2e1e5,
+              #e4c3ca
+            ) !important;
+          border-color: rgba(190,78,91,.25) !important;
+        }
+
+        .gt-shell.gt-theme-light .attachment-tool-card {
+          box-shadow:
+            0 10px 24px rgba(47,127,134,.08) !important;
+        }
+
+        .gt-shell.gt-theme-light .attachment-tool-head {
+          border-bottom-color: rgba(47,127,134,.15) !important;
+        }
+
+        .gt-shell.gt-theme-light .attachment-tool-icon {
+          background: rgba(255,255,255,.62) !important;
+          border-color: rgba(47,127,134,.19) !important;
+        }
+
+        .gt-shell.gt-theme-light .attachment-tool-head h3 {
+          color: #17343a !important;
+          background: transparent !important;
+        }
+
+        .gt-shell.gt-theme-light .attachment-tool-head p {
+          color: #526d72 !important;
+          background: transparent !important;
+        }
+
+        .gt-shell.gt-theme-light .attachment-field {
+          color: #294b50 !important;
+        }
+
+        .gt-shell.gt-theme-light .attachment-input {
+          border-color: rgba(79,191,195,.30) !important;
+          background: rgba(255,255,255,.88) !important;
+          color: #17343a !important;
+        }
+
+        .gt-shell.gt-theme-light .attachment-input:focus {
+          border-color: #4fbfc3 !important;
+          box-shadow:
+            0 0 0 3px rgba(79,191,195,.11) !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-direction-btn {
+          border-color: rgba(79,191,195,.24) !important;
+          background: rgba(255,255,255,.72) !important;
+          color: #385b60 !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-direction-btn span {
+          color: #2f7f86 !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-direction-btn:hover {
+          border-color: #4fbfc3 !important;
+          color: #17343a !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-direction-btn.active {
+          color: #17343a !important;
+          border-color: #4fbfc3 !important;
+          background:
+            linear-gradient(
+              135deg,
+              #9edadd,
+              #74c6cb
+            ) !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-main-box,
+        .gt-shell.gt-theme-light .currency-box {
+          border-color: rgba(79,191,195,.20) !important;
+          background: rgba(255,255,255,.64) !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-box-head strong {
+          color: #17343a !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-box-head small {
+          color: #61767a !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-flag {
+          background: rgba(255,255,255,.62) !important;
+          border-color: rgba(79,191,195,.18) !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-input-wrap {
+          border-color: rgba(79,191,195,.28) !important;
+          background: rgba(255,255,255,.88) !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-input-wrap:focus-within {
+          border-color: #4fbfc3 !important;
+          box-shadow:
+            0 0 0 3px rgba(79,191,195,.11) !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-input {
+          color: #17343a !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-input-wrap > span {
+          color: #2f7f86 !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-swap {
+          border-color: rgba(79,191,195,.34) !important;
+          background:
+            linear-gradient(
+              180deg,
+              #eef8f8,
+              #d8eff1
+            ) !important;
+          color: #2f7f86 !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-swap:hover {
+          background: #dff1f2 !important;
+          box-shadow:
+            0 0 16px rgba(79,191,195,.13) !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-output-box,
+        .gt-shell.gt-theme-light .currency-rate {
+          border-color: #82bd98 !important;
+          background:
+            linear-gradient(
+              135deg,
+              #dcefe4,
+              #c8e6d3
+            ) !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-output-label,
+        .gt-shell.gt-theme-light .currency-rate span {
+          color: #426a52 !important;
+        }
+
+        .gt-shell.gt-theme-light .currency-output-value,
+        .gt-shell.gt-theme-light .currency-rate strong {
+          color: #1f633f !important;
+        }
+
+        .gt-shell.gt-theme-light .attachment-result {
+          border-color: rgba(184,134,11,.27) !important;
+          background:
+            linear-gradient(
+              135deg,
+              #f4edc8,
+              #e7dca1
+            ) !important;
+        }
+
+        .gt-shell.gt-theme-light .attachment-result span {
+          color: #6a6040 !important;
+        }
+
+        .gt-shell.gt-theme-light .attachment-result strong {
+          color: #7a5d08 !important;
+        }
+
+        .gt-shell.gt-theme-light .attachment-note {
+          color: #526d72 !important;
+        }
+
         @media (max-width: 1150px) {
           .attachments-tools-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
