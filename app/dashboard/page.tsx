@@ -1257,6 +1257,324 @@ export default async function DashboardPage() {
           font-weight: 900;
         }
 
+        /* =========================================
+           LIGHT THEME — DASHBOARD
+           Stronger contrast + Tiffany / cool pastel
+           ========================================= */
+
+        .gt-theme-light .home-dashboard {
+          color: #173033;
+        }
+
+        .gt-theme-light .home-title-row h1 {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .home-title-row p {
+          color: #526b6e !important;
+        }
+
+        .gt-theme-light .member-active {
+          color: #1f6f4f;
+          background: #e3f1e8;
+          border-color: #a8cfb8;
+        }
+
+        .gt-theme-light .member-dot {
+          background: #2f9f68;
+          box-shadow: 0 0 10px rgba(47,159,104,.28);
+        }
+
+        .gt-theme-light .academy-alert {
+          background:
+            linear-gradient(
+              90deg,
+              #fff0e9,
+              #f9e8e1
+            );
+          border-color: #e6a18d;
+          color: #673c31;
+        }
+
+        .gt-theme-light .academy-alert strong {
+          color: #a94334;
+        }
+
+        .gt-theme-light .stat-card {
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #f1f6f5
+            ) !important;
+          border-color: #b7d6d3 !important;
+          box-shadow:
+            0 8px 20px
+            rgba(31,111,107,.08);
+        }
+
+        .gt-theme-light .stat-card span {
+          color: #405c5f !important;
+        }
+
+        .gt-theme-light .stat-card strong {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .stat-card small {
+          color: #667d80 !important;
+        }
+
+        .gt-theme-light .stat-card.green {
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #e8f4ec
+            ) !important;
+          border-color: #abd0b8 !important;
+        }
+
+        .gt-theme-light .stat-card.green strong {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light .stat-card.red {
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #f8e9eb
+            ) !important;
+          border-color: #dfb3b9 !important;
+        }
+
+        .gt-theme-light .stat-card.red strong {
+          color: #b33f4c !important;
+        }
+
+        .gt-theme-light .market-strip {
+          background:
+            linear-gradient(
+              90deg,
+              #e8f4f2,
+              #f1f3d8
+            ) !important;
+          border-color: #a9cfca !important;
+        }
+
+        .gt-theme-light .market-strip-label {
+          color: #456164 !important;
+        }
+
+        .gt-theme-light .market-strip-value {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light
+        .market-strip-value.negative {
+          color: #b33f4c !important;
+        }
+
+        .gt-theme-light
+        .market-strip-value.neutral {
+          color: #826719 !important;
+        }
+
+        .gt-theme-light .market-strip-meta {
+          color: #304f52 !important;
+        }
+
+        .gt-theme-light .market-strip-time {
+          color: #667d80 !important;
+        }
+
+        .gt-theme-light .summary-card,
+        .gt-theme-light .open-trades-card,
+        .gt-theme-light .session-card,
+        .gt-theme-light .dashboard-grid > .member-live-card {
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #f2f6f6
+            ) !important;
+          border-color: #b7d6d3 !important;
+          box-shadow:
+            0 10px 24px
+            rgba(31,111,107,.075);
+          color: #173033 !important;
+        }
+
+        .gt-theme-light .summary-card.latest {
+          border-color: #78bdb8 !important;
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #edf7f5
+            ) !important;
+        }
+
+        .gt-theme-light .summary-card-head h3,
+        .gt-theme-light .session-card h3 {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .view-all {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .mini-row {
+          border-bottom-color: #d4e2e1 !important;
+        }
+
+        .gt-theme-light .mini-symbol {
+          color: #173033 !important;
+        }
+
+        .gt-theme-light .mini-value {
+          color: #425f62 !important;
+        }
+
+        .gt-theme-light .empty-mini {
+          color: #667d80 !important;
+        }
+
+        .gt-theme-light .latest-symbol {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light .latest-action {
+          color: #173033 !important;
+        }
+
+        .gt-theme-light .latest-time {
+          background: #eaf3f2 !important;
+          border-color: #c0d8d5 !important;
+          color: #36575a !important;
+        }
+
+        .gt-theme-light .latest-note {
+          background: #eef1d2 !important;
+          border-color: #d6dc9d !important;
+          color: #5b5f27 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-image-button {
+          background: #e7efee !important;
+          box-shadow:
+            0 8px 20px
+            rgba(31,111,107,.14) !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-title {
+          color: #173033 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-date {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-body {
+          color: #4c6669 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-kind,
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-code {
+          color: #36575a !important;
+          background: #eaf3f2 !important;
+          border-color: #bfd8d5 !important;
+        }
+
+        .gt-theme-light .open-trades-table {
+          background: #ffffff !important;
+        }
+
+        .gt-theme-light .open-trades-table th {
+          color: #ffffff !important;
+          background:
+            linear-gradient(
+              180deg,
+              #2f9f9a,
+              #1f6f6b
+            ) !important;
+          border-bottom-color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .open-trades-table td {
+          color: #173033 !important;
+          border-bottom-color: #d6e3e2 !important;
+          background: #ffffff !important;
+        }
+
+        .gt-theme-light
+        .open-trades-table
+        tbody tr:nth-child(even) td {
+          background: #f1f6f5 !important;
+        }
+
+        .gt-theme-light
+        .open-trades-table
+        tbody tr:hover td {
+          background: #e4f1ef !important;
+        }
+
+        .gt-theme-light .trade-call {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light .trade-put {
+          color: #b33f4c !important;
+        }
+
+        .gt-theme-light .session-title {
+          color: #173033 !important;
+        }
+
+        .gt-theme-light .session-date {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .session-body {
+          color: #4c6669 !important;
+        }
+
+        .gt-theme-light .session-code {
+          background: #eaf3f2 !important;
+          border-color: #bfd8d5 !important;
+          color: #36575a !important;
+        }
+
+        .gt-theme-light .session-link {
+          background: #dcefed !important;
+          border-color: #8ac4c0 !important;
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .session-link:hover {
+          background: #cfe7e4 !important;
+          border-color: #5eaaa5 !important;
+        }
+
+        .gt-theme-light .session-tag {
+          color: #5b5f27 !important;
+          background: #eef1d2 !important;
+          border-color: #d6dc9d !important;
+        }
+
         @media (max-width:1180px) {
           .stats-grid {
             grid-template-columns: repeat(4,minmax(0,1fr));
