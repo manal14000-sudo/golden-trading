@@ -718,12 +718,13 @@ export default async function DashboardPage() {
           display: inline-flex;
           align-items: center;
           gap: 7px;
-          padding: 7px 11px;
+          padding: 8px 12px;
           border-radius: 999px;
           color: #9cf0bd;
           background: rgba(16,41,27,.82);
           border: 1px solid #235b3b;
-          font-size: 12px;
+          font-size: 14px;
+          line-height: 1.5;
           font-weight: 900;
         }
 
@@ -1296,9 +1297,12 @@ export default async function DashboardPage() {
         }
 
         .gt-theme-light .member-active {
-          color: #1f6f4f;
-          background: #e3f1e8;
-          border-color: #a8cfb8;
+          color: #245f52;
+          background: #dff0ee;
+          border-color: #8fc3bf;
+          font-size: 14px;
+          line-height: 1.5;
+          font-weight: 900;
         }
 
         .gt-theme-light .member-dot {
