@@ -727,7 +727,29 @@ export function AppShell({
     >
       <RealtimeAutoRefresh />
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+
         .gt-shell {
+          --gt-font-family:
+            "IBM Plex Sans Arabic",
+            "IBM Plex Sans",
+            Arial,
+            sans-serif;
+
+          --gt-font-xs: 12px;
+          --gt-font-sm: 13px;
+          --gt-font-md: 14px;
+          --gt-font-lg: 16px;
+          --gt-font-xl: 18px;
+          --gt-font-2xl: 22px;
+
+          font-family: var(--gt-font-family);
+          font-size: var(--gt-font-md);
+          line-height: 1.75;
+          text-rendering: optimizeLegibility;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+
           --gt-bg: #090b0f;
           --gt-text: #ffffff;
           --gt-text-soft: #c7c8cc;
@@ -1130,6 +1152,150 @@ export function AppShell({
           [class*="error"]
         ) {
           color: #c94f5d;
+        }
+
+        /* ===== GLOBAL TYPOGRAPHY ===== */
+        .gt-shell,
+        .gt-shell button,
+        .gt-shell input,
+        .gt-shell textarea,
+        .gt-shell select {
+          font-family: var(--gt-font-family) !important;
+        }
+
+        .gt-shell button,
+        .gt-shell input,
+        .gt-shell textarea,
+        .gt-shell select {
+          font-size: 14px;
+        }
+
+        .gt-nav-text {
+          font-size: 15px !important;
+          font-weight: 700 !important;
+        }
+
+        .gt-nav-title {
+          font-size: 12px !important;
+          font-weight: 700 !important;
+        }
+
+        .gt-brand h1 {
+          font-size: 22px !important;
+          font-weight: 700 !important;
+        }
+
+        .gt-brand small {
+          font-size: 13px !important;
+          font-weight: 500 !important;
+        }
+
+        .gt-user strong {
+          font-size: 16px !important;
+          font-weight: 700 !important;
+        }
+
+        .gt-user-role {
+          font-size: 13px !important;
+          font-weight: 600 !important;
+        }
+
+        .gt-side-card strong {
+          font-size: 14px !important;
+          font-weight: 700 !important;
+        }
+
+        .gt-side-card p {
+          font-size: 13px !important;
+          line-height: 1.8 !important;
+        }
+
+        .gt-page-content {
+          font-size: 14px;
+        }
+
+        .gt-page-content
+        :is(p,li,label,td,th,button,input,textarea,select) {
+          font-size: 14px;
+        }
+
+        .gt-page-content
+        :is(
+          [class*="helper"],
+          [class*="muted"],
+          [class*="meta"],
+          [class*="note"],
+          small
+        ) {
+          font-size: 12px !important;
+          line-height: 1.75;
+        }
+
+        .gt-page-content
+        :is(
+          h1,
+          .page-title,
+          [class*="page-title"]
+        ) {
+          font-size: clamp(30px,3vw,38px) !important;
+          line-height: 1.3 !important;
+          font-weight: 700 !important;
+        }
+
+        .gt-page-content
+        :is(
+          h2,
+          [class*="section-title"]
+        ) {
+          font-size: clamp(22px,2.2vw,28px) !important;
+          line-height: 1.4 !important;
+          font-weight: 700 !important;
+        }
+
+        .gt-page-content
+        :is(
+          h3,
+          [class*="card-title"],
+          [class*="panel-title"]
+        ) {
+          font-size: 17px !important;
+          line-height: 1.5 !important;
+          font-weight: 700 !important;
+        }
+
+        .gt-page-content table th {
+          font-size: 13px !important;
+          font-weight: 700 !important;
+        }
+
+        .gt-page-content table td {
+          font-size: 13px !important;
+          font-weight: 500;
+        }
+
+        .gt-global-alert-title {
+          font-size: 15px !important;
+          font-weight: 700 !important;
+        }
+
+        .gt-global-alert-message {
+          font-size: 13px !important;
+          font-weight: 600 !important;
+        }
+
+        @media (max-width:600px) {
+          .gt-nav-text {
+            font-size: 14px !important;
+          }
+
+          .gt-user strong {
+            font-size: 14px !important;
+          }
+
+          .gt-page-content
+          :is(p,li,label,td,th,button,input,textarea,select) {
+            font-size: 13px;
+          }
         }
 
         .gt-sidebar {
