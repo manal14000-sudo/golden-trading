@@ -358,6 +358,155 @@ export default async function TraineeEliteCompaniesPage() {
             line-height: 1.8;
           }
 
+
+          /* =========================================
+             LIGHT THEME — ELITE LIST
+             Colors only. Existing font sizes, card sizes,
+             spacing and responsive behavior stay unchanged.
+             ========================================= */
+
+          .gt-shell.gt-theme-light .trainee-elite-page {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-hero {
+            border-color: rgba(79,191,195,.30) !important;
+            background:
+              radial-gradient(
+                circle at 84% 0%,
+                rgba(79,191,195,.17),
+                transparent 34%
+              ),
+              linear-gradient(
+                135deg,
+                #eef8f8,
+                #f7fbfb 54%,
+                #f3edd0
+              ) !important;
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-hero h1 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-hero p {
+            color: #385b60 !important;
+          }
+
+          /* Company count — premium pastel gold, centered */
+          .gt-shell.gt-theme-light .elite-count {
+            border-color: rgba(184,134,11,.34) !important;
+            background:
+              linear-gradient(
+                180deg,
+                #f4edc8,
+                #e7dca1
+              ) !important;
+            box-shadow:
+              0 7px 18px rgba(156,119,19,.07) !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-count span {
+            color: #6a6040 !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-count strong {
+            color: #7a5d08 !important;
+          }
+
+          /* Note box */
+          .gt-shell.gt-theme-light .elite-note {
+            border-color: rgba(79,191,195,.22) !important;
+            background:
+              linear-gradient(
+                135deg,
+                #eaf6f6,
+                #ddeff0
+              ) !important;
+            color: #385b60 !important;
+          }
+
+          /* Elite cards */
+          .gt-shell.gt-theme-light .elite-card {
+            border-color: rgba(79,191,195,.22) !important;
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f8fbfb
+              ) !important;
+            box-shadow:
+              0 10px 24px rgba(47,127,134,.07) !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-card:hover {
+            border-color: rgba(184,134,11,.42) !important;
+            box-shadow:
+              0 15px 32px rgba(47,127,134,.11) !important;
+          }
+
+          /* Rank stays gold */
+          .gt-shell.gt-theme-light .elite-rank {
+            border-color: rgba(163,120,8,.58) !important;
+            background:
+              linear-gradient(
+                180deg,
+                rgba(244,211,94,.50),
+                rgba(205,159,35,.28)
+              ) !important;
+            color: #6a5000 !important;
+            box-shadow:
+              inset 0 0 10px rgba(255,235,142,.18) !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-company-head,
+          .gt-shell.gt-theme-light .elite-logo-wrap,
+          .gt-shell.gt-theme-light .elite-medal,
+          .gt-shell.gt-theme-light .elite-symbol,
+          .gt-shell.gt-theme-light .elite-sector {
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-logo-wrap,
+          .gt-shell.gt-theme-light .elite-medal,
+          .gt-shell.gt-theme-light .elite-symbol,
+          .gt-shell.gt-theme-light .elite-sector {
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-logo-fallback {
+            color: #7a5d08 !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-symbol {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-sector {
+            color: #526d72 !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-sector.empty {
+            color: #859398 !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-empty {
+            border-color: rgba(79,191,195,.28) !important;
+            background: #f5f9f9 !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-empty h3 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-empty p {
+            color: #5a7176 !important;
+          }
+
           @media (max-width: 1200px) {
             .elite-grid {
               grid-template-columns:
