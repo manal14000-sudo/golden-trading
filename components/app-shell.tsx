@@ -753,29 +753,29 @@ export function AppShell({
         }
 
         .gt-shell.gt-theme-light {
-          --gt-bg: #f7fbfb;
+          --gt-bg: #F2F7F7;
           --gt-text: #173033;
-          --gt-text-soft: #5f7477;
-          --gt-muted: #7e9093;
-          --gt-accent: #42bdb7;
-          --gt-accent-strong: #2f9f9a;
-          --gt-sidebar-top: rgba(247,253,252,.99);
-          --gt-sidebar-bottom: rgba(232,247,245,.99);
-          --gt-topbar: rgba(255,255,255,.92);
-          --gt-border: rgba(66,189,183,.24);
-          --gt-card: rgba(255,255,255,.78);
+          --gt-text-soft: #516A6D;
+          --gt-muted: #71878A;
+          --gt-accent: #2F9F9A;
+          --gt-accent-strong: #1F6F6B;
+          --gt-sidebar-top: rgba(246,250,250,.99);
+          --gt-sidebar-bottom: rgba(230,242,241,.99);
+          --gt-topbar: rgba(255,255,255,.94);
+          --gt-border: rgba(47,159,154,.30);
+          --gt-card: rgba(255,255,255,.92);
 
           background:
             radial-gradient(
               circle at 82% 10%,
-              rgba(109,214,207,.15),
+              rgba(47,159,154,.13),
               transparent 30%
             ),
             linear-gradient(
               135deg,
-              #fbfefe,
-              #f3fbfa 48%,
-              #f9fce9
+              #F7FAFA,
+              #EEF5F4 48%,
+              #F2F5DF
             );
           color: var(--gt-text);
         }
@@ -795,18 +795,18 @@ export function AppShell({
 
         .gt-shell.gt-theme-light .gt-brand {
           border-bottom:
-            1px solid rgba(66,189,183,.18);
+            1px solid rgba(47,159,154,.22);
         }
 
         .gt-shell.gt-theme-light .gt-brand-logo {
           border-color:
-            rgba(66,189,183,.42);
+            rgba(47,159,154,.42);
           box-shadow:
-            0 0 18px rgba(66,189,183,.12);
+            0 0 18px rgba(47,159,154,.14);
         }
 
         .gt-shell.gt-theme-light .gt-brand h1 {
-          color: #269e99;
+          color: #1F6F6B;
         }
 
         .gt-shell.gt-theme-light .gt-brand small,
@@ -825,17 +825,17 @@ export function AppShell({
         .gt-shell.gt-theme-light .gt-side-card {
           background: rgba(255,255,255,.74);
           border-color:
-            rgba(66,189,183,.20);
-          color: #315b5e;
+            rgba(47,159,154,.22);
+          color: #35585B;
         }
 
         .gt-shell.gt-theme-light .gt-role-link:hover,
         .gt-shell.gt-theme-light .gt-nav-link:hover {
-          color: #238f8a;
+          color: #1F6F6B;
           background:
-            rgba(108,210,204,.10);
+            rgba(47,159,154,.09);
           border-color:
-            rgba(66,189,183,.20);
+            rgba(47,159,154,.22);
         }
 
         .gt-shell.gt-theme-light .gt-role-link.gt-role-active {
@@ -843,54 +843,54 @@ export function AppShell({
           background:
             linear-gradient(
               135deg,
-              #49c6c0,
-              #77d9d3
+              #3AA9A4,
+              #6BC5C1
             );
-          border-color: #42bdb7;
+          border-color: #2F9F9A;
           box-shadow:
-            0 0 18px rgba(66,189,183,.16);
+            0 0 18px rgba(47,159,154,.18);
         }
 
         .gt-shell.gt-theme-light .gt-nav-link.gt-active,
         .gt-shell.gt-theme-light .gt-nav-link.gt-active:hover {
-          color: #208f8a;
+          color: #1F6F6B;
           background:
             linear-gradient(
               90deg,
-              rgba(108,210,204,.08),
-              rgba(108,210,204,.20)
+              rgba(47,159,154,.07),
+              rgba(47,159,154,.16)
             );
           border-color:
-            rgba(66,189,183,.28);
+            rgba(47,159,154,.30);
         }
 
         .gt-shell.gt-theme-light
         .gt-nav-link.gt-active::before,
         .gt-shell.gt-theme-light
         .gt-nav-link.gt-active:hover::before {
-          background: #42bdb7;
+          background: #2F9F9A;
           box-shadow:
-            0 0 10px rgba(66,189,183,.34);
+            0 0 10px rgba(47,159,154,.32);
         }
 
         .gt-shell.gt-theme-light .gt-topbar {
           background: var(--gt-topbar);
           border-bottom:
-            1px solid rgba(66,189,183,.18);
+            1px solid rgba(47,159,154,.22);
           box-shadow:
             0 5px 20px rgba(42,110,107,.06);
         }
 
         .gt-shell.gt-theme-light .gt-mobile-menu {
           border-color:
-            rgba(66,189,183,.38);
+            rgba(47,159,154,.34);
           background:
-            rgba(108,210,204,.10);
-          color: #238f8a;
+            rgba(47,159,154,.09);
+          color: #1F6F6B;
         }
 
         .gt-shell.gt-theme-light .gt-user-role.admin {
-          color: #238f8a;
+          color: #1F6F6B;
         }
 
         .gt-shell.gt-theme-light .gt-user-role.trainee {
@@ -901,26 +901,26 @@ export function AppShell({
           border-color:
             rgba(91,170,225,.28);
           background:
-            rgba(120,196,240,.11);
+            rgba(91,170,225,.10);
           color: #367fb3;
         }
 
         .gt-shell.gt-theme-light .gt-preview-banner {
           border-bottom:
-            1px solid rgba(66,189,183,.24);
+            1px solid rgba(47,159,154,.30);
           background:
             linear-gradient(
               90deg,
-              rgba(205,242,239,.96),
-              rgba(239,248,219,.96)
+              rgba(216,238,236,.97),
+              rgba(238,242,205,.97)
             );
-          color: #2d6665;
+          color: #2C5F5D;
         }
 
         .gt-shell.gt-theme-light .gt-preview-back {
-          color: #238f8a;
+          color: #1F6F6B;
           border-color:
-            rgba(66,189,183,.34);
+            rgba(47,159,154,.32);
           background:
             rgba(255,255,255,.58);
         }
@@ -929,7 +929,7 @@ export function AppShell({
           border-color:
             rgba(222,101,113,.24);
           background:
-            rgba(255,230,233,.84);
+            rgba(255,235,237,.90);
           color: #a64e59;
         }
 
@@ -941,13 +941,13 @@ export function AppShell({
         .gt-shell.gt-theme-light
         .gt-page-content
         :is(h1,h2,h3,h4,h5,h6) {
-          color: #238f8a !important;
+          color: #1F6F6B !important;
         }
 
         .gt-shell.gt-theme-light
         .gt-page-content
         :is(p,label,dt,dd,li) {
-          color: #4f6669;
+          color: #405C5F;
         }
 
         .gt-shell.gt-theme-light
@@ -964,13 +964,13 @@ export function AppShell({
          :not([class*="error"])
          :not([class*="success"]) {
           background:
-            rgba(255,255,255,.88) !important;
+            #FFFFFF !important;
           border-color:
-            rgba(66,189,183,.20) !important;
+            rgba(47,159,154,.22) !important;
           color: #173033;
           box-shadow:
             0 10px 26px
-            rgba(50,118,115,.055);
+            rgba(31,111,107,.07);
         }
 
         .gt-shell.gt-theme-light
@@ -979,7 +979,7 @@ export function AppShell({
           [class*="title"],
           [class*="heading"]
         ):not([class*="alert"]) {
-          color: #238f8a !important;
+          color: #1F6F6B !important;
         }
 
         .gt-shell.gt-theme-light
@@ -993,26 +993,26 @@ export function AppShell({
           [class*="note"]
         ):not([class*="danger"])
          :not([class*="error"]) {
-          color: #71878a !important;
+          color: #667D80 !important;
         }
 
         .gt-shell.gt-theme-light
         .gt-page-content
         :is(input,textarea,select) {
           background:
-            rgba(255,255,255,.96) !important;
+            #FFFFFF !important;
           color: #173033 !important;
           border-color:
-            rgba(66,189,183,.28) !important;
+            rgba(47,159,154,.30) !important;
         }
 
         .gt-shell.gt-theme-light
         .gt-page-content
         :is(input,textarea,select):focus {
-          border-color: #42bdb7 !important;
+          border-color: #2F9F9A !important;
           box-shadow:
             0 0 0 3px
-            rgba(66,189,183,.10) !important;
+            rgba(47,159,154,.11) !important;
           outline: none;
         }
 
@@ -1022,46 +1022,46 @@ export function AppShell({
         .gt-shell.gt-theme-light
         .gt-page-content
         textarea::placeholder {
-          color: #9aacaf !important;
+          color: #87999C !important;
         }
 
         .gt-shell.gt-theme-light
         .gt-page-content
         table {
           background:
-            rgba(255,255,255,.82) !important;
+            rgba(255,255,255,.96) !important;
           color: #173033 !important;
           border-color:
-            rgba(66,189,183,.16) !important;
+            rgba(47,159,154,.18) !important;
         }
 
         .gt-shell.gt-theme-light
         .gt-page-content
         :is(thead,tbody,tr,th,td) {
           border-color:
-            rgba(66,189,183,.16) !important;
+            rgba(47,159,154,.18) !important;
         }
 
         .gt-shell.gt-theme-light
         .gt-page-content
         :is(thead,th) {
           background:
-            rgba(207,238,237,.72) !important;
-          color: #247d79 !important;
+            rgba(210,232,230,.86) !important;
+          color: #1F6F6B !important;
         }
 
         .gt-shell.gt-theme-light
         .gt-page-content
         tbody tr:nth-child(even) {
           background:
-            rgba(240,248,247,.64);
+            rgba(239,245,244,.84);
         }
 
         .gt-shell.gt-theme-light
         .gt-page-content
         tbody tr:hover {
           background:
-            rgba(214,242,239,.52);
+            rgba(219,237,235,.72);
         }
 
         .gt-shell.gt-theme-light
@@ -1075,10 +1075,10 @@ export function AppShell({
          :not([class*="success"])
          :not([class*="danger"]) {
           background:
-            rgba(235,248,247,.92) !important;
+            rgba(230,242,241,.94) !important;
           border-color:
-            rgba(66,189,183,.20) !important;
-          color: #427072 !important;
+            rgba(47,159,154,.22) !important;
+          color: #3E6567 !important;
         }
 
         .gt-shell.gt-theme-light
@@ -1090,10 +1090,10 @@ export function AppShell({
           [class*="pill"]
         )[class*="active"] {
           background:
-            rgba(104,210,203,.16) !important;
+            rgba(47,159,154,.12) !important;
           border-color:
-            rgba(66,189,183,.35) !important;
-          color: #238f8a !important;
+            rgba(47,159,154,.34) !important;
+          color: #1F6F6B !important;
         }
 
         .gt-shell.gt-theme-light
@@ -1103,10 +1103,10 @@ export function AppShell({
           [class*="placeholder"]
         ) {
           background:
-            rgba(247,252,252,.80) !important;
+            rgba(244,248,248,.92) !important;
           border-color:
-            rgba(66,189,183,.16) !important;
-          color: #7e9093 !important;
+            rgba(47,159,154,.18) !important;
+          color: #71878A !important;
         }
 
         .gt-shell.gt-theme-light
