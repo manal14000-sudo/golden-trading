@@ -269,7 +269,8 @@ export default async function TraineeMagazinePage() {
             max-width: 780px;
             margin: 9px 0 0;
             color: #c4c7cd;
-            font-size: 15px;
+            font-size: 17px;
+            font-weight: 700;
             line-height: 1.9;
           }
 
@@ -317,8 +318,9 @@ export default async function TraineeMagazinePage() {
             display: block;
             margin-bottom: 7px;
             color: #9fa4ad;
-            font-size: 12px;
-            font-weight: 800;
+            font-size: 15px;
+            font-weight: 900;
+            line-height: 1.55;
           }
 
           .magazine-stat strong {
