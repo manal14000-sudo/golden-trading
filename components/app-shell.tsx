@@ -933,6 +933,205 @@ export function AppShell({
           color: #a64e59;
         }
 
+        /* ===== LIGHT THEME: INNER PAGES ===== */
+        .gt-shell.gt-theme-light .gt-page-content {
+          color: #173033;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(h1,h2,h3,h4,h5,h6) {
+          color: #238f8a !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(p,label,dt,dd,li) {
+          color: #4f6669;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(
+          [class*="card"],
+          [class*="panel"],
+          [class*="box"],
+          [class*="section"],
+          [class*="summary"],
+          [class*="widget"]
+        ):not([class*="alert"])
+         :not([class*="danger"])
+         :not([class*="error"])
+         :not([class*="success"]) {
+          background:
+            rgba(255,255,255,.88) !important;
+          border-color:
+            rgba(66,189,183,.20) !important;
+          color: #173033;
+          box-shadow:
+            0 10px 26px
+            rgba(50,118,115,.055);
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(
+          [class*="title"],
+          [class*="heading"]
+        ):not([class*="alert"]) {
+          color: #238f8a !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(
+          [class*="subtitle"],
+          [class*="description"],
+          [class*="helper"],
+          [class*="muted"],
+          [class*="meta"],
+          [class*="note"]
+        ):not([class*="danger"])
+         :not([class*="error"]) {
+          color: #71878a !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(input,textarea,select) {
+          background:
+            rgba(255,255,255,.96) !important;
+          color: #173033 !important;
+          border-color:
+            rgba(66,189,183,.28) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(input,textarea,select):focus {
+          border-color: #42bdb7 !important;
+          box-shadow:
+            0 0 0 3px
+            rgba(66,189,183,.10) !important;
+          outline: none;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        input::placeholder,
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        textarea::placeholder {
+          color: #9aacaf !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        table {
+          background:
+            rgba(255,255,255,.82) !important;
+          color: #173033 !important;
+          border-color:
+            rgba(66,189,183,.16) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(thead,tbody,tr,th,td) {
+          border-color:
+            rgba(66,189,183,.16) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(thead,th) {
+          background:
+            rgba(207,238,237,.72) !important;
+          color: #247d79 !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        tbody tr:nth-child(even) {
+          background:
+            rgba(240,248,247,.64);
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        tbody tr:hover {
+          background:
+            rgba(214,242,239,.52);
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(
+          [class*="tab"],
+          [class*="filter"],
+          [class*="chip"],
+          [class*="pill"]
+        ):not([class*="active"])
+         :not([class*="success"])
+         :not([class*="danger"]) {
+          background:
+            rgba(235,248,247,.92) !important;
+          border-color:
+            rgba(66,189,183,.20) !important;
+          color: #427072 !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(
+          [class*="tab"],
+          [class*="filter"],
+          [class*="chip"],
+          [class*="pill"]
+        )[class*="active"] {
+          background:
+            rgba(104,210,203,.16) !important;
+          border-color:
+            rgba(66,189,183,.35) !important;
+          color: #238f8a !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(
+          [class*="empty"],
+          [class*="placeholder"]
+        ) {
+          background:
+            rgba(247,252,252,.80) !important;
+          border-color:
+            rgba(66,189,183,.16) !important;
+          color: #7e9093 !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(
+          [class*="call"],
+          [class*="profit"],
+          [class*="positive"],
+          [class*="success"]
+        ) {
+          color: #248a58;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-page-content
+        :is(
+          [class*="put"],
+          [class*="loss"],
+          [class*="negative"],
+          [class*="danger"],
+          [class*="error"]
+        ) {
+          color: #c94f5d;
+        }
+
         .gt-sidebar {
           position: fixed;
           top: 0;
