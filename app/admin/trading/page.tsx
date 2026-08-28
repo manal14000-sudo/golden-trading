@@ -1,146 +1,20 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
-import { toggleTradeFavorite } from "@/app/admin/manage-trades/favorite-actions";
+import { SubmitTradeButton } from "@/components/submit-trade-button";
+import { AdminActionButton } from "@/components/admin-action-button";
+import { TradeChartUpload } from "@/components/trade-chart-upload";
+import { toggleTradeFavorite } from "./favorite-actions";
+import {
+  createTrade,
+  updateTrade,
+  updateTradeStatus,
+  closeTradeWithResult,
+  toggleTradeVisibility,
+  deleteTrade,
+} from "./actions";
 
-type Trade = {
-  id: string;
-  symbol: string;
-  company_name: string | null;
-  asset_type: string | null;
-  trading_style: string | null;
-  option_type: string | null;
-  strike_price: number | null;
-  expiration_date: string | null;
-  entry_price: number | null;
-  entry_zone: string | null;
-  target_1: number | null;
-  target_2: number | null;
-  target_3: number | null;
-  stop_loss: number | null;
-  status: string | null;
-  notes: string | null;
-  company_logo_path: string | null;
-  chart_image_path: string | null;
-  contract_image_path: string | null;
-  expected_success_rate: number | null;
-  expected_profit: string | null;
-  option_entry_price: number | null;
-  actual_exit_price: number | null;
-  realized_return_percent: number | null;
-  realized_profit_loss: number | null;
-  quantity: number | null;
-  close_reason: string | null;
-  closed_at: string | null;
-  send_to_site: boolean | null;
-  created_at: string | null;
-};
-
-function statusLabel(status: string | null) {
-  switch (status) {
-    case "waiting":
-      return "قائمة المراقبة";
-    case "entered":
-      return "تم الدخول";
-    case "open":
-      return "مفتوحة";
-    case "target1":
-      return "تحقق الهدف الأول";
-    case "target2":
-      return "تحقق الهدف الثاني";
-    case "target3":
-      return "تحقق الهدف الثالث";
-    case "stopped":
-      return "وقف خسارة";
-    case "closed":
-      return "مغلقة";
-    default:
-      return status || "—";
-  }
-}
-
-function tradingStyleLabel(value: string | null) {
-  switch (value) {
-    case "weekly":
-      return "مضاربة أسبوعية";
-    case "swing":
-      return "مضاربة شهرية";
-    case "investment":
-      return "استثمار";
-    default:
-      return "مضاربة لحظية";
-  }
-}
-
-function formatDate(value: string | null) {
-  if (!value) return "—";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
-    timeZone: "Asia/Riyadh",
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function formatExpiry(value: string | null) {
-  if (!value) return "—";
-  const parts = value.split("-");
-  if (parts.length === 3) {
-    const [year, month, day] = parts;
-    return `${day}-${month}-${year}`;
-  }
-  return value;
-}
-
-function closeReasonLabel(value: string | null) {
-  switch (value) {
-    case "target":
-      return "تحقق هدف";
-    case "stop_loss":
-      return "وقف خسارة";
-    case "plan_end":
-      return "انتهاء الخطة";
-    case "manual_exit":
-      return "خروج يدوي";
-    default:
-      return "—";
-  }
-}
-
-
-function tradeAccentClass(symbol: string) {
-  const tones = [
-    "tone-green",
-    "tone-blue",
-    "tone-purple",
-    "tone-red",
-    "tone-teal",
-    "tone-orange",
-  ];
-
-  const normalized = (symbol || "").trim().toUpperCase();
-
-  const score = normalized
-    .split("")
-    .reduce(
-      (sum, char) =>
-        sum + char.charCodeAt(0),
-      0
-    );
-
-  return tones[
-    score % tones.length
-  ];
-}
-
-
-export default async function AdminTradingPage() {
+export default async function ManageTradesPage() {
   const supabase = await createClient();
 
   const {
@@ -163,74 +37,68 @@ export default async function AdminTradingPage() {
 
   if (profileError) {
     throw new Error(
-      "خطأ قراءة ملف المستخدم: " + profileError.message
+      "خطأ قراءة ملف الإدارة: " +
+        profileError.message
     );
   }
 
   if (!profile) {
-    throw new Error("لم يتم العثور على ملف المستخدم.");
+    throw new Error(
+      "لم يتم العثور على ملف الإدارة."
+    );
   }
 
   if (profile.role !== "admin") {
     redirect("/dashboard");
   }
 
-  const [
-    {
-      data: tradesData,
-      error: tradesError,
-    },
-    {
-      data: favoriteRows,
-      error: favoritesError,
-    },
-  ] = await Promise.all([
-    supabase
-      .from("trades")
-      .select(`
-        id,
-        symbol,
-        company_name,
-        asset_type,
-        trading_style,
-        option_type,
-        strike_price,
-        expiration_date,
-        entry_price,
-        entry_zone,
-        target_1,
-        target_2,
-        target_3,
-        stop_loss,
-        status,
-        notes,
-        company_logo_path,
-        chart_image_path,
-        contract_image_path,
-        expected_success_rate,
-        expected_profit,
-        option_entry_price,
-        actual_exit_price,
-        realized_return_percent,
-        realized_profit_loss,
-        quantity,
-        close_reason,
-        closed_at,
-        send_to_site,
-        created_at
-      `)
-      .eq("send_to_site", true)
-      .order("created_at", {
-        ascending: false,
-      })
-      .limit(50),
-
-    supabase
-      .from("favorites")
-      .select("item_id")
-      .eq("user_id", user.id)
-      .eq("item_type", "trade"),
-  ]);
+  const {
+    data: trades,
+    error: tradesError,
+  } = await supabase
+    .from("trades")
+    .select(`
+      id,
+      symbol,
+      company_name,
+      asset_type,
+      trading_style,
+      option_type,
+      strike_price,
+      expiration_date,
+      entry_price,
+      entry_zone,
+      target_1,
+      target_2,
+      target_3,
+      stop_loss,
+      status,
+      notes,
+      company_logo_path,
+      chart_image_path,
+      contract_image_path,
+      expected_success_rate,
+      expected_profit,
+      option_entry_price,
+      actual_exit_price,
+      realized_return_percent,
+      realized_profit_loss,
+      quantity,
+      close_reason,
+      closed_at,
+      send_to_site,
+      send_to_telegram,
+      created_at,
+      updated_at
+    `)
+    .order("updated_at", {
+      ascending: false,
+      nullsFirst: false,
+    })
+    .order("created_at", {
+      ascending: false,
+    })
+    .limit(50);
 
   if (tradesError) {
     throw new Error(
@@ -239,6 +107,15 @@ export default async function AdminTradingPage() {
     );
   }
 
+  const {
+    data: favoriteRows,
+    error: favoritesError,
+  } = await supabase
+    .from("favorites")
+    .select("item_id")
+    .eq("user_id", user.id)
+    .eq("item_type", "trade");
+
   if (favoritesError) {
     throw new Error(
       "تعذر قراءة المفضلة: " +
@@ -246,12 +123,15 @@ export default async function AdminTradingPage() {
     );
   }
 
-  const trades =
-    (tradesData || []) as Trade[];
+  const favoriteTradeIds = new Set(
+    (favoriteRows || []).map(
+      (row) => String(row.item_id)
+    )
+  );
 
-  const paths = Array.from(
+  const chartPaths = Array.from(
     new Set(
-      trades
+      (trades || [])
         .flatMap((trade) => [
           trade.company_logo_path,
           trade.chart_image_path,
@@ -267,55 +147,154 @@ export default async function AdminTradingPage() {
   const signedUrlMap =
     new Map<string, string>();
 
-  if (paths.length > 0) {
+  if (chartPaths.length > 0) {
     const {
       data: signedData,
       error: signedError,
     } = await supabase.storage
       .from("trade-charts")
-      .createSignedUrls(paths, 60 * 60);
+      .createSignedUrls(
+        chartPaths,
+        60 * 60
+      );
 
-    if (!signedError && signedData) {
-      signedData.forEach((item, index) => {
-        const path = paths[index];
+    if (
+      !signedError &&
+      signedData
+    ) {
+      for (
+        let index = 0;
+        index <
+        signedData.length;
+        index++
+      ) {
+        const item =
+          signedData[index];
 
-        if (path && item?.signedUrl) {
+        const originalPath =
+          chartPaths[index];
+
+        if (
+          originalPath &&
+          item?.signedUrl
+        ) {
           signedUrlMap.set(
-            path,
+            originalPath,
             item.signedUrl
           );
         }
-      });
+      }
     }
   }
 
-  const favoriteTradeIds = new Set(
-    (favoriteRows || []).map((row) =>
-      String(row.item_id)
-    )
-  );
+  function statusLabel(
+    status: string | null
+  ) {
+    switch (status) {
+      case "waiting":
+        return "قائمة المراقبة";
 
+      case "entered":
+        return "تم الدخول";
 
-  const activeCount =
-    trades.filter((trade) =>
-      ["entered", "open"].includes(
-        trade.status || ""
-      )
-    ).length;
+      case "open":
+        return "مفتوحة";
 
-  const targetCount =
-    trades.filter((trade) =>
-      ["target1", "target2", "target3"].includes(
-        trade.status || ""
-      )
-    ).length;
+      case "average_adjustment":
+        return "تعديل المتوسط";
 
-  const closedCount =
-    trades.filter((trade) =>
-      ["stopped", "closed"].includes(
-        trade.status || ""
-      )
-    ).length;
+      case "target1":
+        return "تحقق الهدف الأول ($)";
+
+      case "target2":
+        return "تحقق الهدف الثاني ($)";
+
+      case "target3":
+        return "تحقق الهدف الثالث ($)";
+
+      case "stopped":
+        return "وقف خسارة";
+
+      case "closed":
+        return "مغلقة";
+
+      default:
+        return status || "-";
+    }
+  }
+
+  function statusClass(
+    status: string | null
+  ) {
+    switch (status) {
+      case "entered":
+      case "open":
+        return "status-green";
+
+      case "average_adjustment":
+      case "target1":
+      case "target2":
+      case "target3":
+        return "status-gold";
+
+      case "stopped":
+        return "status-red";
+
+      case "closed":
+        return "status-muted";
+
+      default:
+        return "status-waiting";
+    }
+  }
+
+  const inputStyle = {
+    width: "100%",
+    background: "#0d0f13",
+    color: "#ffffff",
+    border:
+      "1px solid #4a3b20",
+    borderRadius: "9px",
+    padding: "11px",
+    marginTop: "6px",
+    boxSizing:
+      "border-box" as const,
+  };
+
+  const smallInputStyle = {
+    width: "100%",
+    minWidth: 115,
+    background: "#0d0f13",
+    color: "#ffffff",
+    border:
+      "1px solid #4a3b20",
+    borderRadius: "7px",
+    padding: "7px",
+    marginTop: "5px",
+    boxSizing:
+      "border-box" as const,
+  };
+
+  const centeredCellStyle = {
+    textAlign:
+      "center" as const,
+    verticalAlign:
+      "middle" as const,
+  };
+
+  const tableHeaderStyle = {
+    ...centeredCellStyle,
+    color: "#f4d35e",
+    fontWeight: 800,
+    fontSize: "14px",
+    padding: "12px 8px",
+    borderBottom:
+      "1px solid #7a6425",
+    background:
+      "rgba(216, 170, 25, 0.08)",
+    whiteSpace:
+      "nowrap" as const,
+  };
 
   return (
     <AppShell
@@ -326,1215 +305,2897 @@ export default async function AdminTradingPage() {
       }
       role="admin"
     >
-      <section className="trading-page">
+      <section className="manage-trades-page">
         <style>{`
-          .trading-page {
+          .manage-trades-page {
+            padding: 26px;
             width: 100%;
             box-sizing: border-box;
-            padding: 24px;
           }
 
-          .trading-hero {
-            position: relative;
-            overflow: hidden;
-            padding: 26px;
+          .trades-hero {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 20px;
             margin-bottom: 18px;
-            border-radius: 19px;
-            border: 1px solid rgba(216,170,25,.28);
-            background:
-              radial-gradient(
-                circle at 84% 0%,
-                rgba(216,170,25,.16),
-                transparent 34%
-              ),
-              linear-gradient(
-                180deg,
-                #17191e,
-                #0e1014
-              );
           }
 
-          .trading-hero::after {
-            content: "📈";
-            position: absolute;
-            left: 24px;
-            top: 4px;
-            font-size: 82px;
-            opacity: .05;
-            pointer-events: none;
-          }
-
-          .trading-hero h1 {
+          .trades-hero h2 {
             margin: 0;
             color: #f4d35e;
-            font-size: clamp(30px,4vw,42px);
-            font-weight: 1000;
+            font-size: clamp(
+              26px,
+              3vw,
+              38px
+            );
           }
 
-          .trading-hero p {
-            max-width: 850px;
-            margin: 9px 0 0;
-            color: #c4c7cd;
-            font-size: 15px;
-            line-height: 1.9;
+          .trades-hero p {
+            margin: 8px 0 0;
+            color: #b7bac2;
+            line-height: 1.8;
           }
 
-          .trade-kpis {
-            display: grid;
-            grid-template-columns:
-              repeat(4, minmax(0,1fr));
-            gap: 11px;
-            margin-bottom: 18px;
-          }
-
-          .trade-kpi {
-            padding: 15px 17px;
+          .trades-count {
+            min-width: 140px;
+            padding: 14px 18px;
             border-radius: 14px;
-            border: 1px solid rgba(255,255,255,.075);
+            border:
+              1px solid
+              rgba(
+                216,
+                170,
+                25,
+                .28
+              );
+            background:
+              rgba(
+                216,
+                170,
+                25,
+                .055
+              );
+            text-align: center;
+          }
+
+          .trades-count span {
+            display: block;
+            color: #a9acb4;
+            font-size: 12px;
+            margin-bottom: 5px;
+          }
+
+          .trades-count strong {
+            color: #f4d35e;
+            font-size: 28px;
+          }
+
+          .trade-card {
+            border:
+              1px solid
+              rgba(
+                216,
+                170,
+                25,
+                .22
+              );
             background:
               linear-gradient(
                 180deg,
-                rgba(22,24,29,.98),
-                rgba(14,16,20,.98)
+                rgba(
+                  255,
+                  255,
+                  255,
+                  .025
+                ),
+                rgba(
+                  255,
+                  255,
+                  255,
+                  .012
+                )
+              );
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow:
+              0 12px 30px
+              rgba(
+                0,
+                0,
+                0,
+                .16
               );
           }
 
-          .trade-kpi span {
+          .trade-card +
+          .trade-card {
+            margin-top: 18px;
+          }
+
+          .trade-card h3 {
+            margin: 0 0 14px;
+            color: #f4d35e;
+            font-size: 21px;
+          }
+
+          .trade-form-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(
+                auto-fit,
+                minmax(
+                  210px,
+                  1fr
+                )
+              );
+            gap: 12px;
+          }
+
+          .trade-form-grid > label {
+            min-width: 0;
+          }
+
+          .trade-form-grid label,
+          .trade-notes-label {
+            color: #f0f0f0;
+            font-size: 14px;
+            font-weight: 700;
+          }
+
+          .trade-notes-label {
             display: block;
-            margin-bottom: 7px;
-            color: #9fa4ad;
+            margin-top: 14px;
+          }
+
+          .trade-media-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(
+                3,
+                minmax(
+                  220px,
+                  1fr
+                )
+              );
+            gap: 14px;
+            align-items: stretch;
+            margin-top: 14px;
+          }
+
+          .publish-box {
+            padding: 14px;
+            border-radius: 12px;
+            border:
+              1px solid
+              rgba(
+                216,
+                170,
+                25,
+                .18
+              );
+            background:
+              rgba(
+                216,
+                170,
+                25,
+                .035
+              );
+          }
+
+          .publish-box strong {
+            display: block;
+            margin-bottom: 10px;
+            color: #f4d35e;
+          }
+
+          .publish-choice {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-height: 40px;
+            padding: 7px 9px;
+            border-radius: 9px;
+            cursor: pointer;
+            transition:
+              color .18s ease,
+              background .18s ease,
+              transform .12s ease;
+          }
+
+          .publish-choice:hover {
+            color: #f4d35e;
+            background:
+              rgba(
+                216,
+                170,
+                25,
+                .08
+              );
+          }
+
+          .publish-choice:active {
+            transform:
+              scale(.985);
+          }
+
+          .publish-choice input {
+            width: 18px;
+            height: 18px;
+            accent-color:
+              #d8aa19;
+            cursor: pointer;
+          }
+
+          .telegram-note {
+            margin:
+              8px 0 0;
+            color: #8e929b;
+            font-size: 11px;
+            line-height: 1.6;
+          }
+
+          .close-result-panel {
+            position: relative;
+            margin: 0;
+          }
+
+          .close-result-panel > summary {
+            list-style: none;
+          }
+
+          .close-result-panel > summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .close-result-form {
+            position: absolute;
+            z-index: 40;
+            inset-inline-end: 0;
+            top: calc(100% + 8px);
+            width: min(330px, 82vw);
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(216,170,25,.36);
+            background: #111318;
+            box-shadow: 0 14px 34px rgba(0,0,0,.52);
+          }
+
+          .close-result-form h4 {
+            margin: 0 0 10px;
+            color: #f4d35e;
+            font-size: 15px;
+          }
+
+          .close-result-form p {
+            margin: 0 0 10px;
+            color: #aeb2bb;
+            font-size: 11px;
+            line-height: 1.7;
+          }
+
+          .close-result-form label {
+            display: block;
+            margin-top: 9px;
+            color: #f1f2f4;
             font-size: 12px;
             font-weight: 800;
           }
 
-          .trade-kpi strong {
-            display: block;
-            font-size: 25px;
-            font-weight: 1000;
-          }
-
-          .trade-kpi.total strong {
-            color: #f4d35e;
-          }
-
-          .trade-kpi.active strong {
+          .result-positive {
             color: #69e58c;
+            font-weight: 1000;
           }
 
-          .trade-kpi.targets strong {
-            color: #78b7ff;
-          }
-
-          .trade-kpi.closed strong {
+          .result-negative {
             color: #ff8a8a;
-          }
-
-          .trades-grid {
-            display: grid;
-            grid-template-columns:
-              repeat(2, minmax(0,1fr));
-            gap: 16px;
-          }
-
-          .trade-card {
-            --trade-accent: #d8aa19;
-            --trade-accent-soft: rgba(216,170,25,.14);
-            overflow: hidden;
-            border-radius: 19px;
-            border: 1px solid color-mix(in srgb, var(--trade-accent) 42%, transparent);
-            background:
-              radial-gradient(
-                circle at 82% 0%,
-                var(--trade-accent-soft),
-                transparent 31%
-              ),
-              linear-gradient(
-                180deg,
-                rgba(18,20,24,.995),
-                rgba(8,10,14,.995)
-              );
-            box-shadow:
-              0 14px 34px rgba(0,0,0,.24),
-              inset 0 1px 0 rgba(255,255,255,.025);
-            transition:
-              transform .16s ease,
-              border-color .18s ease,
-              box-shadow .18s ease;
-          }
-
-          .trade-card.tone-green {
-            --trade-accent: #4fd072;
-            --trade-accent-soft: rgba(79,208,114,.13);
-          }
-
-          .trade-card.tone-blue {
-            --trade-accent: #5b9cff;
-            --trade-accent-soft: rgba(91,156,255,.13);
-          }
-
-          .trade-card.tone-purple {
-            --trade-accent: #a768f5;
-            --trade-accent-soft: rgba(167,104,245,.13);
-          }
-
-          .trade-card.tone-red {
-            --trade-accent: #ef6262;
-            --trade-accent-soft: rgba(239,98,98,.13);
-          }
-
-          .trade-card.tone-teal {
-            --trade-accent: #43c7c4;
-            --trade-accent-soft: rgba(67,199,196,.13);
-          }
-
-          .trade-card.tone-orange {
-            --trade-accent: #f2a94b;
-            --trade-accent-soft: rgba(242,169,75,.13);
-          }
-
-          .trade-card:hover {
-            transform: translateY(-3px);
-            border-color: color-mix(in srgb, var(--trade-accent) 68%, transparent);
-            box-shadow:
-              0 20px 44px rgba(0,0,0,.30),
-              0 0 0 1px color-mix(in srgb, var(--trade-accent) 12%, transparent);
-          }
-
-          .trade-head {
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 14px 16px;
-            border-bottom:
-              1px solid color-mix(in srgb, var(--trade-accent) 34%, transparent);
-            background:
-              linear-gradient(
-                180deg,
-                color-mix(in srgb, var(--trade-accent) 34%, #15171b),
-                color-mix(in srgb, var(--trade-accent) 18%, #101217)
-              );
-          }
-
-          .trade-head::after {
-            content: "";
-            position: absolute;
-            right: 0;
-            left: 0;
-            bottom: -1px;
-            height: 2px;
-            background:
-              linear-gradient(
-                90deg,
-                transparent,
-                var(--trade-accent),
-                transparent
-              );
-            opacity: .55;
-          }
-
-          .trade-title-wrap {
-            min-width: 0;
-            display: flex;
-            align-items: center;
-            gap: 11px;
-          }
-
-          .trade-avatar {
-            width: 44px;
-            height: 44px;
-            flex: 0 0 44px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            border-radius: 13px;
-            border:
-              1px solid color-mix(in srgb, var(--trade-accent) 60%, transparent);
-            background:
-              linear-gradient(
-                180deg,
-                color-mix(in srgb, var(--trade-accent) 22%, #111318),
-                rgba(7,9,12,.86)
-              );
-            color: #fff;
-            font-size: 13px;
             font-weight: 1000;
-            letter-spacing: .3px;
-            direction: ltr;
-            box-shadow:
-              inset 0 0 18px var(--trade-accent-soft);
           }
 
-          .trade-avatar img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            display: block;
-            padding: 4px;
-            box-sizing: border-box;
-            background: rgba(255,255,255,.94);
+          .result-neutral {
+            color: #c8cbd1;
+            font-weight: 900;
           }
 
-          .trade-title-text {
-            min-width: 0;
-          }
-
-          .trade-symbol {
-            color: #fff;
-            font-size: 26px;
-            font-weight: 1000;
-            direction: ltr;
-            line-height: 1.05;
-            text-shadow:
-              0 0 18px var(--trade-accent-soft);
-          }
-
-          .trade-company {
-            margin-top: 4px;
-            color: rgba(255,255,255,.82);
-            font-size: 13px;
+          .currency-mark {
+            color: #8f949d;
             font-weight: 800;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+            margin-inline-end: 2px;
           }
 
-          .trade-head-actions {
+          .gt-shell.gt-theme-light .currency-mark {
+            color: #7a858a !important;
+          }
+
+          .quick-actions {
             display: flex;
-            align-items: center;
+            flex-wrap: wrap;
             gap: 8px;
-            flex: 0 0 auto;
+            align-items: center;
+            justify-content:
+              flex-start;
           }
 
-          .trade-head .trade-favorite-button {
-            background: rgba(6,8,11,.38);
-            border-color: rgba(255,255,255,.18);
-            color: rgba(255,255,255,.72);
-            backdrop-filter: blur(8px);
-          }
-
-          .trade-head .trade-favorite-button:hover,
-          .trade-head .trade-favorite-button.active {
-            color: #fff;
-            border-color:
-              color-mix(in srgb, var(--trade-accent) 72%, white 8%);
-            background:
-              color-mix(in srgb, var(--trade-accent) 20%, rgba(8,10,14,.82));
-          }
-
-          .trade-head .status-pill {
-            color: #fff;
-            background: rgba(6,8,11,.34);
-            border-color: rgba(255,255,255,.16);
-            backdrop-filter: blur(8px);
-          }
-
-          .trade-favorite-form {
+          .quick-actions form {
             margin: 0;
           }
 
-          .trade-favorite-button {
-            width: 38px;
-            height: 38px;
+          .status-pill {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            border-radius: 10px;
-            border: 1px solid rgba(216,170,25,.28);
-            background: rgba(216,170,25,.055);
-            color: #8f939c;
+            min-width: 105px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 12px;
+            border:
+              1px solid
+              transparent;
+          }
+
+          .status-green {
+            color: #76ee97;
+            background:
+              rgba(
+                60,
+                180,
+                90,
+                .09
+              );
+            border-color:
+              rgba(
+                80,
+                210,
+                115,
+                .28
+              );
+          }
+
+          .status-gold {
+            color: #f4d35e;
+            background:
+              rgba(
+                216,
+                170,
+                25,
+                .10
+              );
+            border-color:
+              rgba(
+                244,
+                211,
+                94,
+                .30
+              );
+          }
+
+          .status-red {
+            color: #ff8f8f;
+            background:
+              rgba(
+                180,
+                40,
+                40,
+                .11
+              );
+            border-color:
+              rgba(
+                255,
+                100,
+                100,
+                .28
+              );
+          }
+
+          .status-muted {
+            color: #c0c3ca;
+            background:
+              rgba(
+                140,
+                140,
+                140,
+                .08
+              );
+            border-color:
+              rgba(
+                180,
+                180,
+                180,
+                .18
+              );
+          }
+
+          .status-waiting {
+            color: #ffd84d;
+            background:
+              rgba(
+                216,
+                170,
+                25,
+                .07
+              );
+            border-color:
+              rgba(
+                216,
+                170,
+                25,
+                .23
+              );
+          }
+
+          .trade-favorite-button {
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border-radius: 9px;
+            border:
+              1px solid
+              rgba(
+                244,
+                211,
+                94,
+                .30
+              );
+            background:
+              rgba(
+                244,
+                211,
+                94,
+                .055
+              );
+            color: #8d9199;
             font-size: 22px;
             line-height: 1;
             cursor: pointer;
             transition:
               transform .14s ease,
-              color .18s ease,
               background .18s ease,
-              border-color .18s ease,
+              color .18s ease,
               box-shadow .18s ease;
           }
 
           .trade-favorite-button:hover {
             transform: translateY(-1px);
-            color: #f4d35e;
-            border-color: rgba(244,211,94,.62);
-            background: rgba(216,170,25,.12);
-          }
-
-          .trade-favorite-button:active {
-            transform: scale(.95);
+            background:
+              rgba(
+                244,
+                211,
+                94,
+                .11
+              );
           }
 
           .trade-favorite-button.active {
             color: #f4d35e;
-            border-color: rgba(244,211,94,.56);
-            background: rgba(216,170,25,.13);
-            box-shadow: 0 0 16px rgba(216,170,25,.12);
-          }
-
-          .status-pill {
-            flex: 0 0 auto;
-            min-width: 105px;
-            padding: 6px 9px;
-            border-radius: 999px;
-            text-align: center;
-            font-size: 11px;
-            font-weight: 1000;
-            border: 1px solid transparent;
-          }
-
-          .status-pill.waiting {
-            color: #ffd84d;
-            background: rgba(216,170,25,.07);
-            border-color: rgba(216,170,25,.23);
-          }
-
-          .status-pill.entered,
-          .status-pill.open {
-            color: #76ee97;
-            background: rgba(60,180,90,.09);
-            border-color: rgba(80,210,115,.28);
-          }
-
-          .status-pill.target1,
-          .status-pill.target2,
-          .status-pill.target3 {
-            color: #f4d35e;
-            background: rgba(216,170,25,.10);
-            border-color: rgba(244,211,94,.30);
-          }
-
-          .status-pill.stopped {
-            color: #ff8f8f;
-            background: rgba(180,40,40,.11);
-            border-color: rgba(255,100,100,.28);
-          }
-
-          .status-pill.closed {
-            color: #c0c3ca;
-            background: rgba(140,140,140,.08);
-            border-color: rgba(180,180,180,.18);
-          }
-
-          .trade-type-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 12px 16px 0;
-          }
-
-          .trade-type-row::before {
-            content: "";
-            width: 4px;
-            height: 28px;
-            border-radius: 999px;
-            background: var(--trade-accent);
-            box-shadow:
-              0 0 12px var(--trade-accent-soft);
-          }
-
-          .trade-type {
-            flex: 1;
-          }
-
-          .trade-type {
-            display: inline-flex;
-            gap: 7px;
-            align-items: center;
-            color: #dfe1e5;
-            font-size: 13px;
-            font-weight: 900;
-          }
-
-          .option-badge {
-            min-width: 74px;
-            padding: 6px 10px;
-            border-radius: 999px;
-            text-align: center;
-            font-size: 12px;
-            font-weight: 1000;
-          }
-
-          .option-badge.call {
-            color: #a8ffd0;
-            background: rgba(42,175,100,.14);
-            border: 1px solid rgba(86,229,151,.42);
-          }
-
-          .option-badge.put {
-            color: #ffc0c5;
-            background: rgba(205,67,80,.14);
-            border: 1px solid rgba(255,112,126,.42);
-          }
-
-          .option-badge.stock {
-            color: #ffe996;
-            background: rgba(216,170,25,.08);
-            border: 1px solid rgba(244,211,94,.28);
-          }
-
-          .trade-body {
-            padding: 14px 16px 16px;
-          }
-
-          .trade-grid {
-            display: grid;
-            grid-template-columns:
-              repeat(2, minmax(0,1fr));
-            gap: 8px;
-          }
-
-          .trade-box {
-            padding: 10px 11px;
-            border-radius: 11px;
-            border:
-              1px solid rgba(255,255,255,.065);
             background:
-              linear-gradient(
-                180deg,
-                rgba(255,255,255,.032),
-                rgba(255,255,255,.016)
+              rgba(
+                244,
+                211,
+                94,
+                .10
+              );
+            box-shadow:
+              0 0 14px
+              rgba(
+                244,
+                211,
+                94,
+                .12
               );
           }
 
-          .trade-box span {
-            display: block;
-            margin-bottom: 4px;
-            color: #a8acb4;
-            font-size: 11px;
-            font-weight: 800;
-          }
-
-          .trade-box strong {
-            color: #fff;
-            font-size: 15px;
-            font-weight: 1000;
-          }
-
-          .trade-box.stop strong {
-            color: #ff8a8a;
-          }
-
-          .trade-box.target strong {
-            color: #69e58c;
-          }
-
-          .trade-result {
-            margin-top: 14px;
-            padding: 15px;
-            border-radius: 14px;
-            border:
-              1px solid color-mix(in srgb, var(--trade-accent) 38%, transparent);
-            background:
-              radial-gradient(
-                circle at 92% 10%,
-                var(--trade-accent-soft),
-                transparent 38%
-              ),
-              linear-gradient(
-                180deg,
-                rgba(17,19,23,.98),
-                rgba(8,10,13,.98)
-              );
-            box-shadow:
-              inset 4px 0 0
-              color-mix(in srgb, var(--trade-accent) 82%, white 6%);
-          }
-
-          .trade-result-title {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 12px;
-            padding-bottom: 10px;
-            border-bottom:
-              1px solid rgba(255,255,255,.07);
-          }
-
-          .trade-result-title strong {
-            color: #fff;
-            font-size: 15px;
-            font-weight: 1000;
-          }
-
-          .trade-result-subtitle {
-            display: block;
-            margin-top: 3px;
-            color: #a8acb4;
-            font-size: 10px;
-            font-weight: 800;
-          }
-
-          .realized-return {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 112px;
-            padding: 9px 13px;
+          .trade-table-wrap {
+            overflow-x: auto;
             border-radius: 12px;
-            font-size: 20px;
-            font-weight: 1000;
-            direction: ltr;
           }
 
-          .realized-return.positive {
-            color: #8affaa;
-            background: rgba(45,175,85,.12);
-            border: 1px solid rgba(105,229,140,.34);
+          .trade-table {
+            width: 100%;
+            border-collapse:
+              collapse;
+            min-width: 1980px;
+            text-align: center;
           }
 
-          .realized-return.negative {
-            color: #ff9b9b;
-            background: rgba(190,50,55,.12);
-            border: 1px solid rgba(255,100,100,.34);
+          .trade-table td {
+            padding: 12px 8px;
+            border-bottom:
+              1px solid
+              rgba(
+                255,
+                255,
+                255,
+                .06
+              );
           }
 
-          .realized-return.neutral {
-            color: #d5d7dc;
-            background: rgba(150,150,150,.08);
-            border: 1px solid rgba(190,190,190,.20);
+          .trade-table tbody tr {
+            transition:
+              background .18s ease,
+              transform .12s ease;
           }
 
-          .trade-result-grid {
-            display: grid;
-            grid-template-columns:
-              repeat(2, minmax(0,1fr));
-            gap: 8px;
+          .trade-table tbody
+          tr:hover {
+            background:
+              rgba(
+                216,
+                170,
+                25,
+                .035
+              );
           }
 
-          .trade-result-box {
-            padding: 9px 10px;
-            border-radius: 10px;
-            background: rgba(0,0,0,.16);
-            border: 1px solid rgba(255,255,255,.055);
-          }
-
-          .trade-result-box span {
+          .chart-thumb {
             display: block;
-            margin-bottom: 4px;
-            color: #a8acb4;
+            width: 86px;
+            height: 58px;
+            margin: 0 auto;
+            object-fit: cover;
+            border-radius: 8px;
+            border:
+              1px solid
+              rgba(
+                216,
+                170,
+                25,
+                .35
+              );
+            transition:
+              transform .16s ease,
+              box-shadow .16s ease,
+              border-color .16s ease;
+          }
+
+          .chart-thumb:hover {
+            transform:
+              scale(1.08);
+            border-color:
+              #f4d35e;
+            box-shadow:
+              0 6px 18px
+              rgba(
+                216,
+                170,
+                25,
+                .15
+              );
+          }
+
+          .channel-badges {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 5px;
+          }
+
+          .channel-badge {
+            padding: 4px 7px;
+            border-radius: 999px;
             font-size: 11px;
             font-weight: 800;
+            white-space: nowrap;
           }
 
-          .trade-result-box strong {
-            color: #fff;
-            font-size: 14px;
-            font-weight: 1000;
+          .channel-site {
+            color: #8ff0aa;
+            background:
+              rgba(
+                60,
+                180,
+                90,
+                .10
+              );
+            border:
+              1px solid
+              rgba(
+                80,
+                210,
+                115,
+                .22
+              );
           }
 
-          .trade-result-box.profit strong {
-            color: #69e58c;
+          .channel-telegram {
+            color: #8fd8ff;
+            background:
+              rgba(
+                50,
+                140,
+                210,
+                .10
+              );
+            border:
+              1px solid
+              rgba(
+                80,
+                170,
+                230,
+                .22
+              );
           }
 
-          .trade-result-box.loss strong {
-            color: #ff8a8a;
+          .channel-off {
+            color: #999da5;
+            background:
+              rgba(
+                130,
+                130,
+                130,
+                .06
+              );
+            border:
+              1px solid
+              rgba(
+                160,
+                160,
+                160,
+                .14
+              );
           }
 
-          .trade-note {
-            margin-top: 10px;
-            padding: 10px 11px;
-            border-radius: 10px;
-            border: 1px solid rgba(255,255,255,.055);
-            background: rgba(255,255,255,.025);
-            color: #f3f4f6;
-            font-size: 14px;
-            line-height: 1.75;
-            font-weight: 800;
-            white-space: pre-wrap;
+          .admin-action-button,
+          .admin-action-summary {
+            transition:
+              transform .12s ease,
+              filter .18s ease,
+              box-shadow .18s ease,
+              opacity .18s ease;
           }
 
-          .trade-media {
-            display: grid;
-            grid-template-columns:
-              repeat(2, minmax(0,1fr));
-            gap: 9px;
-            margin-top: 11px;
+          .admin-action-button:hover:not(:disabled),
+          .admin-action-summary:hover {
+            filter:
+              brightness(1.14);
+            transform:
+              translateY(-1px);
+            box-shadow:
+              0 6px 18px
+              rgba(
+                216,
+                170,
+                25,
+                .18
+              );
           }
 
-          .trade-media-box {
-            overflow: hidden;
-            min-height: 135px;
-            border-radius: 11px;
-            border: 1px solid rgba(216,170,25,.18);
-            background: #080a0e;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+          .admin-action-button:active:not(:disabled),
+          .admin-action-summary:active {
+            transform:
+              translateY(1px)
+              scale(.96);
+            filter:
+              brightness(.88);
           }
 
-          .trade-media-box img {
+          .admin-action-button:disabled {
+            opacity: .62;
+            cursor:
+              not-allowed
+              !important;
+            transform: none;
+            box-shadow: none;
+          }
+
+          .admin-action-button.is-pending {
+            animation:
+              adminButtonPulse
+              .9s ease-in-out
+              infinite alternate;
+          }
+
+          @keyframes adminButtonPulse {
+            from {
+              opacity: .62;
+            }
+
+            to {
+              opacity: .9;
+            }
+          }
+
+          .expiry-field {
+            min-width: 0 !important;
+          }
+
+          .date-input-wrap {
+            position: relative;
+            width: 100%;
+            min-width: 0;
+          }
+
+          .contract-expiry-input {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            min-inline-size: 0 !important;
+            height: 41px !important;
+            min-height: 41px !important;
+            margin-top: 6px !important;
+            padding: 11px !important;
+            padding-inline-end: 42px !important;
+            box-sizing: border-box !important;
+            background: #0d0f13 !important;
+            color: #ffffff !important;
+            border: 1px solid #4a3b20 !important;
+            border-radius: 9px !important;
+            font: inherit !important;
+            line-height: normal !important;
+            appearance: none;
+            -webkit-appearance: none;
+            color-scheme: dark;
+          }
+
+          .contract-expiry-input::-webkit-calendar-picker-indicator {
+            position: absolute;
+            inset-inline-end: 10px;
+            width: 22px;
+            height: 22px;
+            margin: 0;
+            padding: 0;
+            opacity: 0;
+            cursor: pointer;
+          }
+
+          .date-calendar-icon {
+            position: absolute;
+            inset-inline-end: 12px;
+            top: calc(50% + 3px);
+            transform: translateY(-50%);
+            width: 19px;
+            height: 19px;
+            color: #e5e7eb;
+            pointer-events: none;
+            opacity: .95;
+          }
+
+          .date-calendar-icon svg {
+            display: block;
             width: 100%;
             height: 100%;
-            max-height: 220px;
-            object-fit: contain;
-            display: block;
+            stroke: currentColor;
           }
 
-          .trade-media-empty {
-            padding: 22px 12px;
-            color: #777c85;
-            text-align: center;
+          .visibility-help {
+            margin: 8px 0 0;
+            color: #c3c7cf;
             font-size: 11px;
+            line-height: 1.7;
           }
 
-          .trade-meta {
-            margin-top: 10px;
-            color: #858a94;
-            font-size: 10px;
-            line-height: 1.6;
+          .visibility-state {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-width: 118px;
+            padding: 5px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 900;
+            white-space: nowrap;
           }
 
-          .empty-trades {
-            grid-column: 1 / -1;
-            padding: 58px 20px;
-            text-align: center;
-            border-radius: 17px;
-            border: 1px dashed rgba(216,170,25,.27);
-            color: #9ea3ac;
-            background: rgba(255,255,255,.015);
+          .visibility-state.visible {
+            color: #8ff0aa;
+            background: rgba(60,180,90,.10);
+            border: 1px solid rgba(80,210,115,.22);
           }
 
-          .empty-trades strong {
-            display: block;
-            margin-bottom: 7px;
-            color: #f4d35e;
-            font-size: 20px;
+          .visibility-state.hidden {
+            color: #c9ccd2;
+            background: rgba(130,130,130,.07);
+            border: 1px solid rgba(180,180,180,.16);
           }
 
-          @media (max-width: 1050px) {
-            .trades-grid {
-              grid-template-columns: 1fr;
-            }
+          .visibility-action {
+            margin-top: 7px;
           }
 
-          @media (max-width: 800px) {
-            .trade-kpis {
-              grid-template-columns:
-                repeat(2, minmax(0,1fr));
-            }
-          }
-
-          @media (max-width: 560px) {
-            .trading-page {
-              padding: 13px;
+          @media (
+            max-width: 900px
+          ) {
+            .manage-trades-page {
+              padding: 18px;
             }
 
-            .trading-hero {
-              padding: 20px 17px;
-            }
-
-            .trade-kpis,
-            .trade-grid,
-            .trade-media,
-            .trade-result-grid {
-              grid-template-columns: 1fr;
-            }
-
-            .trade-head,
-            .trade-type-row {
-              align-items: flex-start;
+            .trades-hero {
+              align-items: stretch;
               flex-direction: column;
             }
 
-            .trade-head-actions {
+            .trades-count {
               width: 100%;
-              justify-content: space-between;
+              box-sizing:
+                border-box;
             }
 
-            .trade-title-wrap {
+            .trade-media-grid {
+              grid-template-columns:
+                1fr;
+            }
+          }
+
+          @media (
+            max-width: 600px
+          ) {
+            .manage-trades-page {
+              padding: 14px;
+            }
+
+            .trade-card {
+              padding: 15px;
+              border-radius: 13px;
+            }
+
+            .trade-form-grid {
+              grid-template-columns:
+                1fr;
+            }
+
+            .quick-actions {
+              display: grid;
+              grid-template-columns:
+                repeat(
+                  2,
+                  minmax(
+                    0,
+                    1fr
+                  )
+                );
+            }
+
+            .quick-actions form,
+            .quick-actions button {
               width: 100%;
-            }
-
-            .trade-company {
-              white-space: normal;
-            }
-
-            .trade-type-row::before {
-              width: 34px;
-              height: 4px;
             }
           }
         `}</style>
 
-        <div className="trading-hero">
-          <h1>📈 التداول</h1>
-          <p>
-            عرض الصفقات المنشورة على المنصة بنفس
-            تصميم صفحة التداول لدى الأعضاء، مع تفاصيل
-            الدخول والأهداف والنتائج الفعلية والصور.
-          </p>
-        </div>
+        <div className="trades-hero">
+          <div>
+            <h2>
+              🚀 إدارة الصفقات
+            </h2>
 
-        <div className="trade-kpis">
-          <div className="trade-kpi total">
-            <span>إجمالي الصفقات</span>
-            <strong>{trades.length}</strong>
+            <p>
+              إطلاق الصفقات
+              وتحديث أهدافها
+              وحالتها وإدارة
+              نشرها وصورة
+              الشارت من مكان
+              واحد.
+            </p>
           </div>
 
-          <div className="trade-kpi active">
-            <span>صفقات نشطة</span>
-            <strong>{activeCount}</strong>
-          </div>
+          <div className="trades-count">
+            <span>
+              إجمالي الصفقات
+              المعروضة
+            </span>
 
-          <div className="trade-kpi targets">
-            <span>حققت أهدافًا</span>
-            <strong>{targetCount}</strong>
-          </div>
-
-          <div className="trade-kpi closed">
-            <span>مغلقة / وقف</span>
-            <strong>{closedCount}</strong>
+            <strong>
+              {trades?.length ||
+                0}
+            </strong>
           </div>
         </div>
 
-        <div className="trades-grid">
-          {trades.length === 0 ? (
-            <div className="empty-trades">
-              <strong>
-                لا توجد صفقات منشورة حاليًا
-              </strong>
-              عند نشر صفقة للأعضاء من إدارة
-              الصفقات ستظهر هنا مباشرة.
-            </div>
-          ) : (
-            trades.map((trade) => {
-              const chartUrl =
-                trade.chart_image_path
-                  ? signedUrlMap.get(
-                      trade.chart_image_path
-                    )
-                  : undefined;
+        <div className="trade-card">
+          <h3>
+            📝 إعداد صفقة جديدة
+          </h3>
 
-              const contractUrl =
-                trade.contract_image_path
-                  ? signedUrlMap.get(
-                      trade.contract_image_path
-                    )
-                  : undefined;
+          <form action={createTrade}>
+            <div className="trade-form-grid">
+              <label>
+                رمز الشركة *
+                <input
+                  name="symbol"
+                  placeholder="NVDA"
+                  required
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
 
-              const companyLogoUrl =
-                trade.company_logo_path
-                  ? signedUrlMap.get(
-                      trade.company_logo_path
-                    )
-                  : undefined;
+              <label>
+                اسم الشركة
+                <input
+                  name="company_name"
+                  placeholder="NVIDIA"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
 
-              const optionClass =
-                trade.asset_type === "stock"
-                  ? "stock"
-                  : trade.option_type === "put"
-                    ? "put"
-                    : "call";
-
-              const optionLabel =
-                trade.asset_type === "stock"
-                  ? "سهم"
-                  : trade.option_type === "put"
-                    ? "PUT"
-                    : "CALL";
-
-              return (
-                <article
-                  key={trade.id}
-                  className={`trade-card ${tradeAccentClass(
-                    trade.symbol
-                  )}`}
+              <label>
+                نوع الأداة *
+                <select
+                  name="asset_type"
+                  defaultValue="option"
+                  style={
+                    inputStyle
+                  }
                 >
-                  <div className="trade-head">
-                    <div className="trade-title-wrap">
-                      {companyLogoUrl ? (
-                        <div
-                          className="trade-avatar"
-                          title={`شعار ${trade.company_name || trade.symbol}`}
+                  <option value="option">
+                    أوبشن
+                  </option>
+
+                  <option value="stock">
+                    سهم
+                  </option>
+                </select>
+              </label>
+
+              <label>
+                أسلوب التداول *
+                <select
+                  name="trading_style"
+                  defaultValue="scalp"
+                  style={
+                    inputStyle
+                  }
+                >
+                  <option value="scalp">
+                    مضاربة لحظية
+                  </option>
+
+                  <option value="weekly">
+                    مضاربة أسبوعية
+                  </option>
+
+                  <option value="swing">
+                    مضاربة شهرية
+                  </option>
+
+                  <option value="investment">
+                    استثمار
+                  </option>
+                </select>
+              </label>
+
+              <label>
+                نوع العقد
+                <select
+                  name="option_type"
+                  defaultValue="call"
+                  style={
+                    inputStyle
+                  }
+                >
+                  <option value="call">
+                    Call
+                  </option>
+
+                  <option value="put">
+                    Put
+                  </option>
+                </select>
+              </label>
+
+              <label>
+                الاسترايك Strike
+                <input
+                  name="strike_price"
+                  type="number"
+                  step="0.01"
+                  placeholder="220"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label className="expiry-field">
+                تاريخ الانتهاء
+
+                <div className="date-input-wrap">
+                  <input
+                    name="expiration_date"
+                    type="date"
+                    className="contract-expiry-input"
+                    style={
+                      inputStyle
+                    }
+                  />
+
+                  <span
+                    className="date-calendar-icon"
+                    aria-hidden="true"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                    >
+                      <path
+                        d="M7 3v3M17 3v3M4.5 9.5h15M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                </div>
+              </label>
+
+              <label>
+                سعر الدخول ($)
+                <input
+                  name="entry_price"
+                  type="number"
+                  step="0.01"
+                  placeholder="2.20"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
+                سعر شراء عقد الأوبشن الفعلي
+                <input
+                  name="option_entry_price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="مثال: 2.00"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
+                الكمية
+                <input
+                  name="quantity"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="عدد الأسهم أو العقود"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
+                منطقة الدخول ($)
+                <input
+                  name="entry_zone"
+                  placeholder="2.10 - 2.20"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
+                الهدف الأول ($)
+                <input
+                  name="target_1"
+                  type="number"
+                  step="0.01"
+                  placeholder="2.60"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
+                الهدف الثاني ($)
+                <input
+                  name="target_2"
+                  type="number"
+                  step="0.01"
+                  placeholder="3.10"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
+                الهدف الثالث ($)
+                <input
+                  name="target_3"
+                  type="number"
+                  step="0.01"
+                  placeholder="3.80"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
+                وقف الخسارة ($)
+                <input
+                  name="stop_loss"
+                  type="number"
+                  step="0.01"
+                  placeholder="1.80"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
+                🎯 نسبة النجاح المتوقعة
+                <input
+                  name="expected_success_rate"
+                  type="number"
+                  min="20"
+                  max="100"
+                  step="1"
+                  list="success-rate-options"
+                  placeholder="مثال: 70"
+                  style={
+                    inputStyle
+                  }
+                />
+                <datalist id="success-rate-options">
+                  <option value="20" />
+                  <option value="30" />
+                  <option value="40" />
+                  <option value="50" />
+                  <option value="60" />
+                  <option value="70" />
+                  <option value="80" />
+                  <option value="90" />
+                  <option value="100" />
+                </datalist>
+              </label>
+
+              <label>
+                📈 الربح المتوقع
+                <input
+                  name="expected_profit"
+                  list="expected-profit-options"
+                  placeholder="مثال: 10% أو 100%+"
+                  style={
+                    inputStyle
+                  }
+                />
+                <datalist id="expected-profit-options">
+                  <option value="5%" />
+                  <option value="10%" />
+                  <option value="15%" />
+                  <option value="20%" />
+                  <option value="25%" />
+                  <option value="50%" />
+                  <option value="75%" />
+                  <option value="100%" />
+                  <option value="100%+" />
+                  <option value="200%" />
+                  <option value="300%" />
+                </datalist>
+              </label>
+
+              <label>
+                حالة الصفقة
+                <select
+                  name="status"
+                  defaultValue="waiting"
+                  style={
+                    inputStyle
+                  }
+                >
+                  <option value="waiting">
+                    قائمة المراقبة
+                  </option>
+
+                  <option value="entered">
+                    تم الدخول
+                  </option>
+
+                  <option value="open">
+                    مفتوحة
+                  </option>
+
+                  <option value="average_adjustment">
+                    تعديل المتوسط
+                  </option>
+
+                  <option value="target1">
+                    تحقق الهدف الأول ($)
+                  </option>
+
+                  <option value="target2">
+                    تحقق الهدف الثاني ($)
+                  </option>
+
+                  <option value="target3">
+                    تحقق الهدف الثالث ($)
+                  </option>
+
+                  <option value="stopped">
+                    وقف خسارة
+                  </option>
+
+                  <option value="closed">
+                    مغلقة
+                  </option>
+                </select>
+              </label>
+            </div>
+
+            <div className="trade-media-grid">
+              <TradeChartUpload
+                userId={user.id}
+                label="🏢 شعار الشركة — اختياري"
+                fieldName="company_logo_path"
+                folder="company-logos"
+                itemName="شعار الشركة"
+              />
+
+              <TradeChartUpload
+                userId={user.id}
+                label="📊 صورة الشارت"
+                fieldName="chart_image_path"
+                folder="charts"
+                itemName="صورة الشارت"
+              />
+
+              <TradeChartUpload
+                userId={user.id}
+                label="🧾 صورة عقد الأوبشن"
+                fieldName="contract_image_path"
+                folder="contracts"
+                itemName="صورة العقد"
+              />
+
+              <div className="publish-box">
+                <strong>
+                  إرسال التنبيه إلى
+                </strong>
+
+                <label className="publish-choice">
+                  <input
+                    type="checkbox"
+                    name="send_to_site"
+                  />
+
+                  <span>
+                    👁️ نشر للأعضاء الآن
+                  </span>
+                </label>
+
+                <label className="publish-choice">
+                  <input
+                    type="checkbox"
+                    name="send_to_telegram"
+                  />
+
+                  <span>
+                    ✈️ Telegram
+                  </span>
+                </label>
+
+                <p className="visibility-help">
+                  💾 اتركي «نشر للأعضاء الآن»
+                  بدون تحديد إذا كنتِ ما زلتِ
+                  تجهزين الصفقة. ستُحفظ عندك
+                  كمسودة ويمكن إظهارها لاحقًا
+                  بزر 👁️ من جدول الصفقات.
+                </p>
+
+                <p className="telegram-note">
+                  ✈️ Telegram مستقل عن ظهور
+                  الصفقة داخل المنصة.
+                </p>
+              </div>
+            </div>
+
+            <label className="trade-notes-label">
+              الملاحظات
+
+              <textarea
+                name="notes"
+                placeholder="مثال: انتباه، الشركة عند مقاومة..."
+                rows={4}
+                style={{
+                  ...inputStyle,
+                  resize:
+                    "vertical",
+                }}
+              />
+            </label>
+
+            <SubmitTradeButton />
+          </form>
+        </div>
+
+        {trades &&
+        trades.length > 0 ? (
+          <div className="trade-card">
+            <h3>
+              ⚡ إجراءات سريعة
+            </h3>
+
+            <p
+              style={{
+                color: "#aeb1b8",
+                marginTop: -4,
+                marginBottom: 14,
+              }}
+            >
+              استخدمي أزرار
+              الحالة لتحديث
+              الصفقة مباشرة.
+            </p>
+
+            <div
+              style={{
+                display: "grid",
+                gap: 12,
+              }}
+            >
+              {trades
+                .slice(0, 5)
+                .map((trade) => (
+                  <div
+                    key={
+                      trade.id
+                    }
+                    style={{
+                      display:
+                        "flex",
+                      flexWrap:
+                        "wrap",
+                      alignItems:
+                        "center",
+                      justifyContent:
+                        "space-between",
+                      gap: 12,
+                      padding: 12,
+                      borderRadius:
+                        12,
+                      border:
+                        "1px solid rgba(216,170,25,.16)",
+                      background:
+                        "rgba(255,255,255,.018)",
+                    }}
+                  >
+                    <div>
+                      <strong
+                        style={{
+                          color:
+                            "#fff",
+                          fontSize:
+                            16,
+                        }}
+                      >
+                        {
+                          trade.symbol
+                        }
+                      </strong>
+
+                      <div
+                        style={{
+                          marginTop:
+                            5,
+                        }}
+                      >
+                        <span
+                          className={`status-pill ${statusClass(
+                            trade.status
+                          )}`}
                         >
-                          <img
-                            src={companyLogoUrl}
-                            alt={`شعار ${trade.company_name || trade.symbol}`}
-                            loading="lazy"
-                          />
-                        </div>
-                      ) : null}
-
-                      <div className="trade-title-text">
-                        <div className="trade-symbol">
-                          {trade.symbol}
-                        </div>
-
-                        {trade.company_name ? (
-                          <div className="trade-company">
-                            {trade.company_name}
-                          </div>
-                        ) : null}
+                          {statusLabel(
+                            trade.status
+                          )}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="trade-head-actions">
+                    <div className="quick-actions">
                       <form
-                        action={toggleTradeFavorite}
-                        className="trade-favorite-form"
+                        action={
+                          toggleTradeVisibility
+                        }
                       >
                         <input
                           type="hidden"
                           name="trade_id"
-                          value={trade.id}
-                        />
-                        <input
-                          type="hidden"
-                          name="favorite_action"
                           value={
-                            favoriteTradeIds.has(
-                              String(trade.id)
-                            )
-                              ? "remove"
-                              : "add"
+                            trade.id
                           }
                         />
-                        <button
-                          type="submit"
-                          className={`trade-favorite-button ${
-                            favoriteTradeIds.has(
-                              String(trade.id)
-                            )
-                              ? "active"
-                              : ""
-                          }`}
-                          title={
-                            favoriteTradeIds.has(
-                              String(trade.id)
-                            )
-                              ? "إزالة من المفضلة"
-                              : "إضافة إلى المفضلة"
+
+                        <AdminActionButton
+                          variant={
+                            trade.send_to_site
+                              ? "warning"
+                              : "success"
                           }
-                          aria-label={
-                            favoriteTradeIds.has(
-                              String(trade.id)
-                            )
-                              ? "إزالة من المفضلة"
-                              : "إضافة إلى المفضلة"
+                          pendingText={
+                            trade.send_to_site
+                              ? "جاري الإخفاء..."
+                              : "جاري النشر..."
                           }
                         >
-                          {favoriteTradeIds.has(
-                            String(trade.id)
-                          )
-                            ? "★"
-                            : "☆"}
-                        </button>
+                          {trade.send_to_site
+                            ? "🙈 إخفاء"
+                            : "👁️ نشر"}
+                        </AdminActionButton>
                       </form>
 
-                      <span
-                        className={`status-pill ${trade.status || "waiting"}`}
+                      <form
+                        action={
+                          updateTradeStatus
+                        }
                       >
-                        {statusLabel(
-                          trade.status
-                        )}
-                      </span>
-                    </div>
-                  </div>
+                        <input
+                          type="hidden"
+                          name="trade_id"
+                          value={
+                            trade.id
+                          }
+                        />
 
-                  <div className="trade-type-row">
-                    <div className="trade-type">
-                      <span>
-                        {trade.asset_type ===
-                        "option"
-                          ? "🎟️ أوبشن"
-                          : "📊 سهم"}
-                      </span>
-                      <span>
-                        •
-                      </span>
-                      <span>
-                        {tradingStyleLabel(
-                          trade.trading_style
-                        )}
-                      </span>
-                    </div>
+                        <input
+                          type="hidden"
+                          name="status"
+                          value="waiting"
+                        />
 
-                    <span
-                      className={`option-badge ${optionClass}`}
-                    >
-                      {optionLabel}
-                    </span>
-                  </div>
+                        <AdminActionButton
+                          variant="warning"
+                          pendingText="جاري التحديث..."
+                        >
+                          👀 مراقبة
+                        </AdminActionButton>
+                      </form>
 
-                  <div className="trade-body">
-                    <div className="trade-grid">
-                      <div className="trade-box">
-                        <span>سعر الدخول</span>
-                        <strong>
-                          {trade.entry_price ?? "—"}
-                        </strong>
-                      </div>
+                      <form
+                        action={
+                          updateTradeStatus
+                        }
+                      >
+                        <input
+                          type="hidden"
+                          name="trade_id"
+                          value={
+                            trade.id
+                          }
+                        />
 
-                      <div className="trade-box">
-                        <span>منطقة الدخول</span>
-                        <strong>
-                          {trade.entry_zone || "—"}
-                        </strong>
-                      </div>
+                        <input
+                          type="hidden"
+                          name="status"
+                          value="average_adjustment"
+                        />
 
-                      {trade.asset_type ===
-                      "option" ? (
-                        <>
-                          <div className="trade-box">
-                            <span>Strike</span>
-                            <strong>
-                              {trade.strike_price ??
-                                "—"}
-                            </strong>
-                          </div>
+                        <AdminActionButton
+                          variant="gold"
+                          pendingText="جاري التحديث..."
+                        >
+                          ⚖️ تعديل المتوسط
+                        </AdminActionButton>
+                      </form>
 
-                          <div className="trade-box">
-                            <span>
-                              انتهاء العقد
-                            </span>
-                            <strong>
-                              {formatExpiry(
-                                trade.expiration_date
-                              )}
-                            </strong>
-                          </div>
-                        </>
-                      ) : null}
+                      <form
+                        action={
+                          updateTradeStatus
+                        }
+                      >
+                        <input
+                          type="hidden"
+                          name="trade_id"
+                          value={
+                            trade.id
+                          }
+                        />
 
-                      <div className="trade-box target">
-                        <span>الهدف الأول</span>
-                        <strong>
-                          {trade.target_1 ?? "—"}
-                        </strong>
-                      </div>
+                        <input
+                          type="hidden"
+                          name="status"
+                          value="entered"
+                        />
 
-                      <div className="trade-box target">
-                        <span>الهدف الثاني</span>
-                        <strong>
-                          {trade.target_2 ?? "—"}
-                        </strong>
-                      </div>
+                        <AdminActionButton
+                          variant="success"
+                          pendingText="جاري التحديث..."
+                        >
+                          🟢 دخول
+                        </AdminActionButton>
+                      </form>
 
-                      <div className="trade-box target">
-                        <span>الهدف الثالث</span>
-                        <strong>
-                          {trade.target_3 ?? "—"}
-                        </strong>
-                      </div>
+                      <form
+                        action={
+                          updateTradeStatus
+                        }
+                      >
+                        <input
+                          type="hidden"
+                          name="trade_id"
+                          value={
+                            trade.id
+                          }
+                        />
 
-                      <div className="trade-box stop">
-                        <span>وقف الخسارة</span>
-                        <strong>
-                          {trade.stop_loss ?? "—"}
-                        </strong>
-                      </div>
+                        <input
+                          type="hidden"
+                          name="status"
+                          value="target1"
+                        />
 
-                      <div className="trade-box">
-                        <span>
-                          نسبة النجاح المتوقعة
-                        </span>
-                        <strong>
-                          {trade.expected_success_rate !==
-                            null &&
-                          trade.expected_success_rate !==
-                            undefined
-                            ? `${trade.expected_success_rate}%`
-                            : "—"}
-                        </strong>
-                      </div>
+                        <AdminActionButton
+                          variant="gold"
+                          pendingText="جاري التحديث..."
+                        >
+                          🎯 هدف 1
+                        </AdminActionButton>
+                      </form>
 
-                      <div className="trade-box">
-                        <span>
-                          الربح المتوقع
-                        </span>
-                        <strong>
-                          {trade.expected_profit ||
-                            "—"}
-                        </strong>
-                      </div>
-                    </div>
+                      <form
+                        action={
+                          updateTradeStatus
+                        }
+                      >
+                        <input
+                          type="hidden"
+                          name="trade_id"
+                          value={
+                            trade.id
+                          }
+                        />
 
-                    {["closed", "stopped"].includes(
-                      trade.status || ""
-                    ) &&
-                    trade.realized_return_percent !== null &&
-                    trade.realized_return_percent !== undefined ? (
-                      <div className="trade-result">
-                        <div className="trade-result-title">
-                          <div>
-                            <strong>
-                              📊 النتيجة الفعلية للصفقة
-                            </strong>
-                            <span className="trade-result-subtitle">
-                              نتيجة محققة بعد إغلاق الصفقة
-                            </span>
-                          </div>
+                        <input
+                          type="hidden"
+                          name="status"
+                          value="target2"
+                        />
 
-                          <span
-                            className={`realized-return ${
-                              trade.realized_return_percent > 0
-                                ? "positive"
-                                : trade.realized_return_percent < 0
-                                  ? "negative"
-                                  : "neutral"
-                            }`}
-                          >
-                            {trade.realized_return_percent > 0
-                              ? "+"
-                              : ""}
-                            {trade.realized_return_percent}%
-                          </span>
-                        </div>
+                        <AdminActionButton
+                          variant="gold"
+                          pendingText="جاري التحديث..."
+                        >
+                          🎯 هدف 2
+                        </AdminActionButton>
+                      </form>
 
-                        <div className="trade-result-grid">
+                      <form
+                        action={
+                          updateTradeStatus
+                        }
+                      >
+                        <input
+                          type="hidden"
+                          name="trade_id"
+                          value={
+                            trade.id
+                          }
+                        />
+
+                        <input
+                          type="hidden"
+                          name="status"
+                          value="target3"
+                        />
+
+                        <AdminActionButton
+                          variant="gold"
+                          pendingText="جاري التحديث..."
+                        >
+                          🎯 هدف 3
+                        </AdminActionButton>
+                      </form>
+
+                      <details className="close-result-panel">
+                        <summary
+                          className="admin-action-summary"
+                          style={{
+                            cursor: "pointer",
+                            background: "#3a1216",
+                            color: "#ff9a9a",
+                            border: "1px solid #74323a",
+                            borderRadius: 8,
+                            padding: "8px 11px",
+                            whiteSpace: "nowrap",
+                            fontWeight: 800,
+                          }}
+                        >
+                          🛑 وقف خسارة
+                        </summary>
+
+                        <form
+                          action={closeTradeWithResult}
+                          className="close-result-form"
+                        >
+                          <h4>🛑 تسجيل نتيجة وقف الخسارة ($)</h4>
+                          <p>
+                            أدخلي سعر الخروج الفعلي، وسيحسب النظام العائد المحقق تلقائيًا.
+                          </p>
+
+                          <input
+                            type="hidden"
+                            name="trade_id"
+                            value={trade.id}
+                          />
+                          <input
+                            type="hidden"
+                            name="status"
+                            value="stopped"
+                          />
+                          <input
+                            type="hidden"
+                            name="close_reason"
+                            value="stop_loss"
+                          />
+
                           {trade.asset_type === "option" ? (
-                            <div className="trade-result-box">
-                              <span>سعر شراء العقد الفعلي</span>
-                              <strong>
-                                {trade.option_entry_price ?? "—"}
-                              </strong>
-                            </div>
-                          ) : (
-                            <div className="trade-result-box">
-                              <span>سعر دخول السهم</span>
-                              <strong>
-                                {trade.entry_price ?? "—"}
-                              </strong>
-                            </div>
-                          )}
-
-                          <div className="trade-result-box">
-                            <span>
-                              {trade.asset_type === "option"
-                                ? "سعر بيع العقد الفعلي"
-                                : "سعر الخروج الفعلي"}
-                            </span>
-                            <strong>
-                              {trade.actual_exit_price ?? "—"}
-                            </strong>
-                          </div>
-
-                          <div className="trade-result-box">
-                            <span>سبب الإغلاق</span>
-                            <strong>
-                              {closeReasonLabel(
-                                trade.close_reason
-                              )}
-                            </strong>
-                          </div>
-
-                          {trade.quantity !== null &&
-                          trade.quantity !== undefined ? (
-                            <div className="trade-result-box">
-                              <span>
-                                {trade.asset_type === "option"
-                                  ? "عدد العقود"
-                                  : "عدد الأسهم"}
-                              </span>
-                              <strong>
-                                {trade.quantity}
-                              </strong>
-                            </div>
+                            <label>
+                              سعر شراء العقد الفعلي
+                              <input
+                                name="option_entry_price"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                required
+                                defaultValue={
+                                  trade.option_entry_price ??
+                                  ""
+                                }
+                                style={smallInputStyle}
+                              />
+                            </label>
                           ) : null}
 
-                          {trade.realized_profit_loss !== null &&
-                          trade.realized_profit_loss !== undefined ? (
-                            <div
-                              className={`trade-result-box ${
-                                trade.realized_profit_loss > 0
-                                  ? "profit"
-                                  : trade.realized_profit_loss < 0
-                                    ? "loss"
-                                    : ""
-                              }`}
+                          <label>
+                            سعر الخروج الفعلي *
+                            <input
+                              name="actual_exit_price"
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              required
+                              style={smallInputStyle}
+                            />
+                          </label>
+
+                          <label>
+                            الكمية
+                            <input
+                              name="quantity"
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              defaultValue={
+                                trade.quantity ??
+                                ""
+                              }
+                              placeholder={
+                                trade.asset_type === "option"
+                                  ? "عدد العقود"
+                                  : "عدد الأسهم"
+                              }
+                              style={smallInputStyle}
+                            />
+                          </label>
+
+                          <AdminActionButton
+                            variant="danger"
+                            pendingText="جاري حساب النتيجة..."
+                            fullWidth
+                            style={{ marginTop: 12 }}
+                          >
+                            🛑 حفظ وقف الخسارة ($) والنتيجة
+                          </AdminActionButton>
+                        </form>
+                      </details>
+
+                      <details className="close-result-panel">
+                        <summary
+                          className="admin-action-summary"
+                          style={{
+                            cursor: "pointer",
+                            background: "#3b3012",
+                            color: "#ffd84d",
+                            border: "1px solid #75601f",
+                            borderRadius: 8,
+                            padding: "8px 11px",
+                            whiteSpace: "nowrap",
+                            fontWeight: 800,
+                          }}
+                        >
+                          🚪 خروج
+                        </summary>
+
+                        <form
+                          action={closeTradeWithResult}
+                          className="close-result-form"
+                        >
+                          <h4>🚪 تسجيل نتيجة الخروج</h4>
+                          <p>
+                            للأسهم نحسب من سعر دخول السهم، وللأوبشن من سعر شراء العقد الفعلي.
+                          </p>
+
+                          <input
+                            type="hidden"
+                            name="trade_id"
+                            value={trade.id}
+                          />
+                          <input
+                            type="hidden"
+                            name="status"
+                            value="closed"
+                          />
+
+                          {trade.asset_type === "option" ? (
+                            <label>
+                              سعر شراء العقد الفعلي
+                              <input
+                                name="option_entry_price"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                required
+                                defaultValue={
+                                  trade.option_entry_price ??
+                                  ""
+                                }
+                                style={smallInputStyle}
+                              />
+                            </label>
+                          ) : null}
+
+                          <label>
+                            سعر الخروج الفعلي *
+                            <input
+                              name="actual_exit_price"
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              required
+                              style={smallInputStyle}
+                            />
+                          </label>
+
+                          <label>
+                            الكمية
+                            <input
+                              name="quantity"
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              defaultValue={
+                                trade.quantity ??
+                                ""
+                              }
+                              placeholder={
+                                trade.asset_type === "option"
+                                  ? "عدد العقود"
+                                  : "عدد الأسهم"
+                              }
+                              style={smallInputStyle}
+                            />
+                          </label>
+
+                          <label>
+                            سبب الإغلاق
+                            <select
+                              name="close_reason"
+                              defaultValue="manual_exit"
+                              style={smallInputStyle}
                             >
-                              <span>
-                                الربح / الخسارة الفعلية
+                              <option value="manual_exit">
+                                خروج يدوي
+                              </option>
+                              <option value="target">
+                                تحقق هدف
+                              </option>
+                              <option value="plan_end">
+                                انتهاء الخطة
+                              </option>
+                            </select>
+                          </label>
+
+                          <AdminActionButton
+                            variant="warning"
+                            pendingText="جاري حساب النتيجة..."
+                            fullWidth
+                            style={{ marginTop: 12 }}
+                          >
+                            🚪 حفظ الخروج والنتيجة
+                          </AdminActionButton>
+                        </form>
+                      </details>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="trade-card">
+          <h3>
+            📋 آخر الصفقات
+          </h3>
+
+          {!trades ||
+          trades.length === 0 ? (
+            <p
+              style={{
+                color: "#aeb1b8",
+                lineHeight: 1.8,
+              }}
+            >
+              لا توجد صفقات حتى
+              الآن. يمكن إضافة
+              أول صفقة من النموذج
+              أعلاه.
+            </p>
+          ) : (
+            <div className="trade-table-wrap">
+              <table className="trade-table">
+                <thead>
+                  <tr>
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      الرمز
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      الأداة
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      النوع
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      الدخول
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      دخول العقد
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      العائد المحقق
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      ربح / خسارة $
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      هدف 1
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      هدف 2
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      هدف 3
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      الوقف
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      الحالة
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      الشارت
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      العقد
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      النجاح
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      الربح المتوقع
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      النشر
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      ملاحظات
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      المفضلة
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      إجراء
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {trades.map(
+                    (trade) => {
+                      const chartUrl =
+                        trade.chart_image_path
+                          ? signedUrlMap.get(
+                              trade.chart_image_path
+                            )
+                          : undefined;
+
+                      const contractUrl =
+                        trade.contract_image_path
+                          ? signedUrlMap.get(
+                              trade.contract_image_path
+                            )
+                          : undefined;
+
+                      const isFavorite =
+                        favoriteTradeIds.has(
+                          String(trade.id)
+                        );
+
+                      return (
+                        <tr
+                          key={
+                            trade.id
+                          }
+                        >
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            <strong>
+                              {
+                                trade.symbol
+                              }
+                            </strong>
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.asset_type ===
+                            "option"
+                              ? "أوبشن"
+                              : "سهم"}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.asset_type ===
+                            "option" ? (
+                              <strong
+                                style={{
+                                  color:
+                                    trade.option_type ===
+                                    "call"
+                                      ? "#69e58c"
+                                      : "#ff8a8a",
+                                }}
+                              >
+                                {trade.option_type ===
+                                "call"
+                                  ? "CALL"
+                                  : "PUT"}
+                              </strong>
+                            ) : (
+                              <span
+                                style={{
+                                  color:
+                                    "#f4d35e",
+                                }}
+                              >
+                                سهم
                               </span>
-                              <strong dir="ltr">
-                                {trade.realized_profit_loss > 0
+                            )}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.entry_price !== null &&
+                            trade.entry_price !== undefined
+                              ? <><span className="currency-mark">$</span>{trade.entry_price}</> : "-"}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.asset_type ===
+                            "option"
+                              ? trade.option_entry_price ??
+                                "—"
+                              : "—"}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.realized_return_percent !==
+                              null &&
+                            trade.realized_return_percent !==
+                              undefined ? (
+                              <span
+                                className={
+                                  trade.realized_return_percent >
+                                  0
+                                    ? "result-positive"
+                                    : trade.realized_return_percent <
+                                        0
+                                      ? "result-negative"
+                                      : "result-neutral"
+                                }
+                              >
+                                {trade.realized_return_percent >
+                                0
+                                  ? "+"
+                                  : ""}
+                                {trade.realized_return_percent}%
+                              </span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.realized_profit_loss !==
+                              null &&
+                            trade.realized_profit_loss !==
+                              undefined ? (
+                              <span
+                                className={
+                                  trade.realized_profit_loss >
+                                  0
+                                    ? "result-positive"
+                                    : trade.realized_profit_loss <
+                                        0
+                                      ? "result-negative"
+                                      : "result-neutral"
+                                }
+                              >
+                                {trade.realized_profit_loss >
+                                0
                                   ? "+"
                                   : ""}
                                 ${trade.realized_profit_loss}
-                              </strong>
-                            </div>
-                          ) : null}
+                              </span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
 
-                          {trade.closed_at ? (
-                            <div className="trade-result-box">
-                              <span>وقت إغلاق الصفقة</span>
-                              <strong>
-                                {formatDate(
-                                  trade.closed_at
-                                )}
-                              </strong>
-                            </div>
-                          ) : null}
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {trade.notes ? (
-                      <div className="trade-note">
-                        📝 {trade.notes}
-                      </div>
-                    ) : null}
-
-                    <div className="trade-media">
-                      <div className="trade-media-box">
-                        {chartUrl ? (
-                          <a
-                            href={chartUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            title="فتح صورة الشارت"
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
                           >
-                            <img
-                              src={chartUrl}
-                              alt={`شارت ${trade.symbol}`}
-                              loading="lazy"
-                            />
-                          </a>
-                        ) : (
-                          <div className="trade-media-empty">
-                            لا توجد صورة شارت.
-                          </div>
-                        )}
-                      </div>
+                            {trade.target_1 !== null &&
+                            trade.target_1 !== undefined
+                              ? <><span className="currency-mark">$</span>{trade.target_1}</> : "-"}
+                          </td>
 
-                      <div className="trade-media-box">
-                        {contractUrl ? (
-                          <a
-                            href={contractUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            title="فتح صورة العقد"
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
                           >
-                            <img
-                              src={contractUrl}
-                              alt={`عقد ${trade.symbol}`}
-                              loading="lazy"
-                            />
-                          </a>
-                        ) : (
-                          <div className="trade-media-empty">
-                            لا توجد صورة عقد.
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                            {trade.target_2 !== null &&
+                            trade.target_2 !== undefined
+                              ? <><span className="currency-mark">$</span>{trade.target_2}</> : "-"}
+                          </td>
 
-                    <div className="trade-meta">
-                      نُشرت:{" "}
-                      {formatDate(
-                        trade.created_at
-                      )}
-                    </div>
-                  </div>
-                </article>
-              );
-            })
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.target_3 !== null &&
+                            trade.target_3 !== undefined
+                              ? <><span className="currency-mark">$</span>{trade.target_3}</> : "-"}
+                          </td>
+
+                          <td
+                            style={{
+                              ...centeredCellStyle,
+                              color:
+                                "#ff8a8a",
+                            }}
+                          >
+                            {trade.stop_loss !== null &&
+                            trade.stop_loss !== undefined
+                              ? <><span className="currency-mark">$</span>{trade.stop_loss}</> : "-"}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            <span
+                              className={`status-pill ${statusClass(
+                                trade.status
+                              )}`}
+                            >
+                              {statusLabel(
+                                trade.status
+                              )}
+                            </span>
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {chartUrl ? (
+                              <a
+                                href={
+                                  chartUrl
+                                }
+                                target="_blank"
+                                rel="noreferrer"
+                                title="فتح صورة الشارت"
+                              >
+                                <img
+                                  src={
+                                    chartUrl
+                                  }
+                                  alt={`شارت ${trade.symbol}`}
+                                  className="chart-thumb"
+                                />
+                              </a>
+                            ) : (
+                              <span
+                                style={{
+                                  color:
+                                    "#8e929b",
+                                }}
+                              >
+                                —
+                              </span>
+                            )}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {contractUrl ? (
+                              <a
+                                href={
+                                  contractUrl
+                                }
+                                target="_blank"
+                                rel="noreferrer"
+                                title="فتح صورة العقد"
+                              >
+                                <img
+                                  src={
+                                    contractUrl
+                                  }
+                                  alt={`عقد ${trade.symbol}`}
+                                  className="chart-thumb"
+                                />
+                              </a>
+                            ) : (
+                              <span
+                                style={{
+                                  color:
+                                    "#8e929b",
+                                }}
+                              >
+                                —
+                              </span>
+                            )}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.expected_success_rate !==
+                              null &&
+                            trade.expected_success_rate !==
+                              undefined
+                              ? `${trade.expected_success_rate}%`
+                              : "—"}
+                          </td>
+
+                          <td
+                            style={{
+                              ...centeredCellStyle,
+                              color:
+                                "#69e58c",
+                              fontWeight:
+                                800,
+                            }}
+                          >
+                            {trade.expected_profit ||
+                              "—"}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            <div className="channel-badges">
+                              <span
+                                className={`visibility-state ${
+                                  trade.send_to_site
+                                    ? "visible"
+                                    : "hidden"
+                                }`}
+                              >
+                                {trade.send_to_site
+                                  ? "👁️ ظاهرة"
+                                  : "🙈 مسودة / مخفية"}
+                              </span>
+
+                              {trade.send_to_telegram ? (
+                                <span className="channel-badge channel-telegram">
+                                  ✈️ Telegram
+                                </span>
+                              ) : null}
+                            </div>
+
+                            <form
+                              className="visibility-action"
+                              action={
+                                toggleTradeVisibility
+                              }
+                            >
+                              <input
+                                type="hidden"
+                                name="trade_id"
+                                value={
+                                  trade.id
+                                }
+                              />
+
+                              <AdminActionButton
+                                variant={
+                                  trade.send_to_site
+                                    ? "warning"
+                                    : "success"
+                                }
+                                pendingText={
+                                  trade.send_to_site
+                                    ? "جاري الإخفاء..."
+                                    : "جاري النشر..."
+                                }
+                              >
+                                {trade.send_to_site
+                                  ? "🙈 إخفاء"
+                                  : "👁️ إظهار"}
+                              </AdminActionButton>
+                            </form>
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.notes ||
+                              "-"}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            <form
+                              action={
+                                toggleTradeFavorite
+                              }
+                            >
+                              <input
+                                type="hidden"
+                                name="trade_id"
+                                value={
+                                  trade.id
+                                }
+                              />
+                              <input
+                                type="hidden"
+                                name="favorite_action"
+                                value={
+                                  isFavorite
+                                    ? "remove"
+                                    : "add"
+                                }
+                              />
+                              <button
+                                type="submit"
+                                className={`trade-favorite-button ${
+                                  isFavorite
+                                    ? "active"
+                                    : ""
+                                }`}
+                                title={
+                                  isFavorite
+                                    ? "إزالة من المفضلة"
+                                    : "إضافة إلى المفضلة"
+                                }
+                                aria-label={
+                                  isFavorite
+                                    ? "إزالة من المفضلة"
+                                    : "إضافة إلى المفضلة"
+                                }
+                              >
+                                {isFavorite
+                                  ? "★"
+                                  : "☆"}
+                              </button>
+                            </form>
+                          </td>
+
+                          <td
+                            style={{
+                              ...centeredCellStyle,
+                              position:
+                                "relative",
+                            }}
+                          >
+                            <div
+                              style={{
+                                display:
+                                  "flex",
+                                gap: 7,
+                                alignItems:
+                                  "center",
+                                justifyContent:
+                                  "center",
+                              }}
+                            >
+                              <details>
+                                <summary
+                                  className="admin-action-summary"
+                                  style={{
+                                    cursor:
+                                      "pointer",
+                                    background:
+                                      "#3b3012",
+                                    color:
+                                      "#ffd84d",
+                                    border:
+                                      "1px solid #75601f",
+                                    borderRadius:
+                                      8,
+                                    padding:
+                                      "7px 10px",
+                                    whiteSpace:
+                                      "nowrap",
+                                  }}
+                                >
+                                  ✏️ تعديل
+                                </summary>
+
+                                <div
+                                  style={{
+                                    position:
+                                      "absolute",
+                                    zIndex:
+                                      20,
+                                    background:
+                                      "#111318",
+                                    border:
+                                      "1px solid #6a5620",
+                                    borderRadius:
+                                      12,
+                                    padding:
+                                      14,
+                                    width:
+                                      330,
+                                    maxWidth:
+                                      "min(330px, 82vw)",
+                                    marginTop:
+                                      7,
+                                    boxShadow:
+                                      "0 10px 30px rgba(0,0,0,.5)",
+                                    textAlign:
+                                      "right",
+                                  }}
+                                >
+                                  <form
+                                    action={
+                                      updateTrade
+                                    }
+                                  >
+                                    <input
+                                      type="hidden"
+                                      name="trade_id"
+                                      value={
+                                        trade.id
+                                      }
+                                    />
+
+                                    <label>
+                                      سعر الدخول ($)
+
+                                      <input
+                                        type="number"
+                                        step="0.01"
+                                        name="entry_price"
+                                        defaultValue={
+                                          trade.entry_price ??
+                                          ""
+                                        }
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      />
+                                    </label>
+
+                                    {trade.asset_type ===
+                                    "option" ? (
+                                      <label>
+                                        سعر شراء العقد الفعلي
+
+                                        <input
+                                          type="number"
+                                          min="0.01"
+                                          step="0.01"
+                                          name="option_entry_price"
+                                          defaultValue={
+                                            trade.option_entry_price ??
+                                            ""
+                                          }
+                                          style={
+                                            smallInputStyle
+                                          }
+                                        />
+                                      </label>
+                                    ) : null}
+
+                                    <label>
+                                      الكمية
+
+                                      <input
+                                        type="number"
+                                        min="0.01"
+                                        step="0.01"
+                                        name="quantity"
+                                        defaultValue={
+                                          trade.quantity ??
+                                          ""
+                                        }
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      />
+                                    </label>
+
+                                    <label>
+                                      الهدف الأول ($)
+
+                                      <input
+                                        type="number"
+                                        step="0.01"
+                                        name="target_1"
+                                        defaultValue={
+                                          trade.target_1 ??
+                                          ""
+                                        }
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      />
+                                    </label>
+
+                                    <label>
+                                      الهدف الثاني ($)
+
+                                      <input
+                                        type="number"
+                                        step="0.01"
+                                        name="target_2"
+                                        defaultValue={
+                                          trade.target_2 ??
+                                          ""
+                                        }
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      />
+                                    </label>
+
+                                    <label>
+                                      الهدف الثالث ($)
+
+                                      <input
+                                        type="number"
+                                        step="0.01"
+                                        name="target_3"
+                                        defaultValue={
+                                          trade.target_3 ??
+                                          ""
+                                        }
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      />
+                                    </label>
+
+                                    <label>
+                                      وقف الخسارة ($)
+
+                                      <input
+                                        type="number"
+                                        step="0.01"
+                                        name="stop_loss"
+                                        defaultValue={
+                                          trade.stop_loss ??
+                                          ""
+                                        }
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      />
+                                    </label>
+
+                                    <label>
+                                      🎯 نسبة النجاح المتوقعة
+
+                                      <input
+                                        type="number"
+                                        min="20"
+                                        max="100"
+                                        step="1"
+                                        name="expected_success_rate"
+                                        defaultValue={
+                                          trade.expected_success_rate ??
+                                          ""
+                                        }
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      />
+                                    </label>
+
+                                    <label>
+                                      📈 الربح المتوقع
+
+                                      <input
+                                        name="expected_profit"
+                                        list="expected-profit-options"
+                                        defaultValue={
+                                          trade.expected_profit ||
+                                          ""
+                                        }
+                                        placeholder="مثال: 10% أو 100%+"
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      />
+                                    </label>
+
+                                    <label>
+                                      حالة الصفقة
+
+                                      <select
+                                        name="status"
+                                        defaultValue={
+                                          trade.status ||
+                                          "waiting"
+                                        }
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      >
+                                        <option value="waiting">
+                                          قائمة المراقبة
+                                        </option>
+
+                                        <option value="entered">
+                                          تم الدخول
+                                        </option>
+
+                                        <option value="open">
+                                          مفتوحة
+                                        </option>
+
+                                        <option value="average_adjustment">
+                                          تعديل المتوسط
+                                        </option>
+
+                                        <option value="target1">
+                                          تحقق الهدف الأول ($)
+                                        </option>
+
+                                        <option value="target2">
+                                          تحقق الهدف الثاني ($)
+                                        </option>
+
+                                        <option value="target3">
+                                          تحقق الهدف الثالث ($)
+                                        </option>
+
+                                        <option value="stopped">
+                                          وقف خسارة
+                                        </option>
+
+                                        <option value="closed">
+                                          مغلقة
+                                        </option>
+                                      </select>
+                                    </label>
+
+                                    <div
+                                      style={{
+                                        marginTop:
+                                          10,
+                                      }}
+                                    >
+                                      <TradeChartUpload
+                                        userId={
+                                          user.id
+                                        }
+                                        initialPath={
+                                          trade.company_logo_path
+                                        }
+                                        label="🏢 شعار الشركة — اختياري"
+                                        fieldName="company_logo_path"
+                                        folder="company-logos"
+                                        itemName="شعار الشركة"
+                                      />
+
+                                      <div
+                                        style={{
+                                          marginTop:
+                                            10,
+                                        }}
+                                      >
+                                        <TradeChartUpload
+                                          userId={
+                                            user.id
+                                          }
+                                          initialPath={
+                                            trade.chart_image_path
+                                          }
+                                          label="📊 استبدال صورة الشارت"
+                                          fieldName="chart_image_path"
+                                          folder="charts"
+                                          itemName="صورة الشارت"
+                                        />
+                                      </div>
+
+                                      <div
+                                        style={{
+                                          marginTop:
+                                            10,
+                                        }}
+                                      >
+                                        <TradeChartUpload
+                                          userId={
+                                            user.id
+                                          }
+                                          initialPath={
+                                            trade.contract_image_path
+                                          }
+                                          label="🧾 استبدال صورة العقد"
+                                          fieldName="contract_image_path"
+                                          folder="contracts"
+                                          itemName="صورة العقد"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div
+                                      className="publish-box"
+                                      style={{
+                                        marginTop:
+                                          10,
+                                      }}
+                                    >
+                                      <strong>
+                                        قنوات النشر
+                                      </strong>
+
+                                      <label className="publish-choice">
+                                        <input
+                                          type="checkbox"
+                                          name="send_to_site"
+                                          defaultChecked={
+                                            trade.send_to_site
+                                          }
+                                        />
+
+                                        <span>
+                                          👁️ ظاهرة للأعضاء
+                                        </span>
+                                      </label>
+
+                                      <label className="publish-choice">
+                                        <input
+                                          type="checkbox"
+                                          name="send_to_telegram"
+                                          defaultChecked={
+                                            trade.send_to_telegram
+                                          }
+                                        />
+
+                                        <span>
+                                          ✈️ Telegram
+                                        </span>
+                                      </label>
+                                    </div>
+
+                                    <label>
+                                      الملاحظات
+
+                                      <textarea
+                                        name="notes"
+                                        rows={
+                                          3
+                                        }
+                                        defaultValue={
+                                          trade.notes ||
+                                          ""
+                                        }
+                                        style={{
+                                          ...smallInputStyle,
+                                          resize:
+                                            "vertical",
+                                        }}
+                                      />
+                                    </label>
+
+                                    <AdminActionButton
+                                      variant="gold"
+                                      pendingText="جاري حفظ التعديل..."
+                                      fullWidth
+                                      style={{
+                                        marginTop:
+                                          10,
+                                      }}
+                                    >
+                                      💾 حفظ التعديل
+                                    </AdminActionButton>
+                                  </form>
+                                </div>
+                              </details>
+
+                              <form
+                                action={
+                                  deleteTrade
+                                }
+                              >
+                                <input
+                                  type="hidden"
+                                  name="trade_id"
+                                  value={
+                                    trade.id
+                                  }
+                                />
+
+                                <AdminActionButton
+                                  variant="danger"
+                                  pendingText="جاري الحذف..."
+                                >
+                                  🗑 حذف
+                                </AdminActionButton>
+                              </form>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }
+                  )}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </section>
