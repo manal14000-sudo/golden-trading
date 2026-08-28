@@ -592,6 +592,155 @@ export default async function TraineeAlertsArchivePage({
             color:#ffe16a
           }
 
+
+          /* =========================================
+             LIGHT THEME — ALERTS ARCHIVE
+             Colors only. Typography and responsive sizing stay unchanged.
+             ========================================= */
+
+          .gt-shell.gt-theme-light .trainee-alerts-archive {
+            color: #17343a;
+          }
+
+          .gt-shell.gt-theme-light .archive-head h1 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-head p {
+            color: #385b60 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-back {
+            color: #2f7f86 !important;
+            border-color: rgba(79,191,195,.34) !important;
+            background: rgba(79,191,195,.10) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-back:hover {
+            background: rgba(79,191,195,.16) !important;
+            border-color: rgba(47,127,134,.52) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-filter-card,
+          .gt-shell.gt-theme-light .archive-results {
+            border-color: rgba(79,191,195,.22) !important;
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f7faf9
+              ) !important;
+            box-shadow:
+              0 10px 24px rgba(47,127,134,.07) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-field {
+            color: #294b50 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-input,
+          .gt-shell.gt-theme-light .archive-select {
+            border-color: rgba(79,191,195,.30) !important;
+            background: #ffffff !important;
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-input:focus,
+          .gt-shell.gt-theme-light .archive-select:focus {
+            border-color: #4fbfc3 !important;
+            box-shadow:
+              0 0 0 3px rgba(79,191,195,.10) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-submit {
+            border-color: #2f7f86 !important;
+            background:
+              linear-gradient(
+                180deg,
+                #63c9cc,
+                #4fbfc3
+              ) !important;
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-reset {
+            border-color: rgba(138,115,184,.32) !important;
+            background: #eee8f7 !important;
+            color: #69538f !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-summary strong {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-summary span {
+            color: #61767a !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-alert {
+            border-color: rgba(79,191,195,.20) !important;
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f8fbfb
+              ) !important;
+            box-shadow:
+              0 7px 18px rgba(47,127,134,.05) !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-alert-top,
+          .gt-shell.gt-theme-light .archive-alert-top > div,
+          .gt-shell.gt-theme-light .archive-symbol,
+          .gt-shell.gt-theme-light .archive-type {
+            background: transparent !important;
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-symbol {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-type {
+            color: #506b70 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-price {
+            border-color: rgba(79,191,195,.26) !important;
+            background: #eef6f6 !important;
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-message {
+            color: #294b50 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-meta {
+            border-top-color: rgba(79,191,195,.16) !important;
+            color: #61767a !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-empty {
+            color: #5a7176 !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-page-link {
+            border-color: rgba(79,191,195,.24) !important;
+            background: #eef6f6 !important;
+            color: #3a646a !important;
+          }
+
+          .gt-shell.gt-theme-light .archive-page-current {
+            border-color: rgba(184,134,11,.58) !important;
+            background:
+              linear-gradient(
+                180deg,
+                #efe5b5,
+                #dfcf7d
+              ) !important;
+            color: #5b4300 !important;
+          }
+
           @media(max-width:800px){
             .archive-filters{
               grid-template-columns:1fr
