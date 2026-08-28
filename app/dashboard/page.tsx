@@ -901,8 +901,8 @@ export default async function DashboardPage() {
         }
 
         .summary-card {
-          min-height: 0;
-          height: 250px;
+          min-height: 280px;
+          height: 280px;
           padding: 15px;
           overflow: hidden;
           display: flex;
@@ -1637,6 +1637,15 @@ export default async function DashboardPage() {
            LIGHT THEME — RICHER DASHBOARD BANNERS
            ========================================= */
 
+        .favorites-card,
+        .watch-card,
+        .latest-card,
+        .dashboard-grid > .member-live-card {
+          height: 280px !important;
+          min-height: 280px !important;
+          box-sizing: border-box;
+        }
+
         .gt-theme-light .favorites-card,
         .gt-theme-light .watch-card,
         .gt-theme-light .latest-card,
@@ -1911,8 +1920,11 @@ export default async function DashboardPage() {
           }
 
           .summary-card,
+          .favorites-card,
+          .watch-card,
+          .latest-card,
           .dashboard-grid > .member-live-card {
-            height: auto;
+            height: auto !important;
             min-height: 230px !important;
           }
 
