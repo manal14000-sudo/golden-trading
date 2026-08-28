@@ -29,13 +29,15 @@ function ToolCard({
 }: ToolCardProps) {
   return (
     <article className="attachment-tool-card">
-      <div className="attachment-tool-head">
+      <div className="attachment-tool-banner">
         <span className="attachment-tool-icon">{icon}</span>
-        <div>
+
+        <div className="attachment-tool-banner-text">
           <h3>{title}</h3>
           <p>{description}</p>
         </div>
       </div>
+
       <div className="attachment-tool-body">{children}</div>
     </article>
   );
@@ -198,9 +200,8 @@ export function AttachmentsTools() {
 
         .attachment-tool-card {
           border: 1px solid rgba(216, 170, 25, .22);
-          border-radius: 16px;
+          border-radius: 18px;
           background: linear-gradient(180deg, #14161b, #0e1014);
-          padding: 17px;
           width: 100%;
           max-width: 100%;
           min-width: 0;
@@ -209,44 +210,47 @@ export function AttachmentsTools() {
           box-shadow: 0 10px 28px rgba(0,0,0,.16);
         }
 
-        .attachment-tool-head {
+        .attachment-tool-banner {
           display: flex;
           align-items: flex-start;
-          gap: 11px;
+          gap: 12px;
           min-width: 0;
-          padding-bottom: 13px;
-          margin-bottom: 13px;
-          border-bottom: 1px solid rgba(255,255,255,.06);
+          padding: 16px 16px 15px;
+          background: linear-gradient(135deg, rgba(216,170,25,.18), rgba(216,170,25,.08));
+          border-bottom: 1px solid rgba(255,255,255,.07);
         }
 
-        .attachment-tool-head > div {
+        .attachment-tool-banner-text {
           min-width: 0;
         }
 
         .attachment-tool-icon {
-          width: 42px;
-          height: 42px;
-          flex: 0 0 42px;
+          width: 46px;
+          height: 46px;
+          flex: 0 0 46px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          border-radius: 12px;
-          background: rgba(216,170,25,.09);
-          border: 1px solid rgba(216,170,25,.22);
-          font-size: 21px;
+          border-radius: 14px;
+          background: rgba(255,255,255,.08);
+          border: 1px solid rgba(255,255,255,.14);
+          font-size: 22px;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
         }
 
-        .attachment-tool-head h3 {
+        .attachment-tool-banner h3 {
           margin: 0;
-          color: #f4d35e;
-          font-size: 17px;
+          color: #f7deb0;
+          font-size: 20px;
+          font-weight: 900;
+          line-height: 1.45;
         }
 
-        .attachment-tool-head p {
-          margin: 5px 0 0;
-          color: #969ba5;
-          font-size: 11px;
-          line-height: 1.6;
+        .attachment-tool-banner p {
+          margin: 6px 0 0;
+          color: #d1d6df;
+          font-size: 14px;
+          line-height: 1.8;
         }
 
         .attachment-tool-body {
@@ -256,6 +260,7 @@ export function AttachmentsTools() {
           max-width: 100%;
           min-width: 0;
           box-sizing: border-box;
+          padding: 16px;
         }
 
         .attachment-field {
@@ -264,20 +269,21 @@ export function AttachmentsTools() {
           min-width: 0;
           max-width: 100%;
           color: #d7dae0;
-          font-size: 12px;
-          font-weight: 700;
+          font-size: 13px;
+          font-weight: 800;
         }
 
         .attachment-input {
           width: 100%;
           box-sizing: border-box;
-          min-height: 40px;
-          border-radius: 9px;
+          min-height: 42px;
+          border-radius: 10px;
           border: 1px solid #3c3f46;
           background: #0b0d11;
           color: #fff;
-          padding: 9px 11px;
+          padding: 10px 12px;
           outline: none;
+          font-size: 14px;
         }
 
         .attachment-input:focus {
@@ -315,13 +321,13 @@ export function AttachmentsTools() {
         .currency-direction-btn {
           min-width: 0;
           max-width: 100%;
-          min-height: 42px;
-          padding: 8px 10px;
+          min-height: 44px;
+          padding: 9px 11px;
           border-radius: 10px;
           border: 1px solid #343840;
           background: #0b0d11;
           color: #b7bbc4;
-          font-size: 12px;
+          font-size: 13px;
           font-weight: 900;
           cursor: pointer;
           transition:
@@ -396,7 +402,7 @@ export function AttachmentsTools() {
 
         .currency-output-label {
           color: #9ba0aa;
-          font-size: 11px;
+          font-size: 13px;
           font-weight: 800;
         }
 
@@ -404,7 +410,7 @@ export function AttachmentsTools() {
           min-width: 0;
           max-width: 100%;
           color: #8ff0aa;
-          font-size: clamp(17px, 2.1vw, 22px);
+          font-size: clamp(19px, 2.1vw, 24px);
           direction: ltr;
           text-align: left;
           overflow-wrap: anywhere;
@@ -462,14 +468,14 @@ export function AttachmentsTools() {
         .currency-box-head strong {
           display: block;
           color: #f2f3f5;
-          font-size: 13px;
+          font-size: 14px;
         }
 
         .currency-box-head small {
           display: block;
           margin-top: 2px;
           color: #8f949d;
-          font-size: 10px;
+          font-size: 11px;
           font-weight: 800;
         }
 
@@ -480,7 +486,7 @@ export function AttachmentsTools() {
           width: 100%;
           max-width: 100%;
           min-width: 0;
-          min-height: 46px;
+          min-height: 48px;
           box-sizing: border-box;
           padding: 0 11px;
           border-radius: 10px;
@@ -500,7 +506,7 @@ export function AttachmentsTools() {
           outline: none;
           background: transparent;
           color: #fff;
-          font-size: 18px;
+          font-size: 19px;
           font-weight: 900;
           direction: ltr;
         }
@@ -556,22 +562,22 @@ export function AttachmentsTools() {
 
         .currency-rate span {
           color: #9fa4ad;
-          font-size: 10px;
+          font-size: 11px;
         }
 
         .currency-rate strong {
           min-width: 0;
           max-width: 100%;
           color: #8ff0aa;
-          font-size: 12px;
+          font-size: 13px;
           direction: ltr;
           overflow-wrap: anywhere;
         }
 
         .attachment-result {
           margin-top: 2px;
-          padding: 11px 12px;
-          border-radius: 10px;
+          padding: 12px 13px;
+          border-radius: 11px;
           border: 1px solid rgba(216,170,25,.18);
           background: rgba(216,170,25,.055);
           display: flex;
@@ -582,128 +588,137 @@ export function AttachmentsTools() {
 
         .attachment-result span {
           color: #aaaeb7;
-          font-size: 11px;
+          font-size: 13px;
+          font-weight: 800;
         }
 
         .attachment-result strong {
           color: #f4d35e;
-          font-size: 16px;
+          font-size: 17px;
+          font-weight: 900;
           direction: ltr;
         }
 
         .attachment-note {
           color: #777d87;
-          font-size: 10px;
-          line-height: 1.6;
+          font-size: 11px;
+          line-height: 1.8;
           margin: 0;
         }
 
-
-        /* =========================================
-           LIGHT THEME — ATTACHMENTS TOOLS
-           Colors only. Existing sizes, spacing and responsive
-           behavior stay unchanged.
-           ========================================= */
-
+        /* LIGHT THEME */
         .gt-shell.gt-theme-light .attachments-tools {
           color: #17343a !important;
         }
 
-        /* Give each calculator a different pastel identity */
         .gt-shell.gt-theme-light
         .attachments-tools-grid
         .attachment-tool-card:nth-child(6n + 1) {
-          background:
-            linear-gradient(
-              135deg,
-              #d8eff1,
-              #bfe1e4
-            ) !important;
+          background: linear-gradient(135deg, #d8eff1, #bfe1e4) !important;
           border-color: rgba(47,127,134,.28) !important;
         }
 
         .gt-shell.gt-theme-light
         .attachments-tools-grid
         .attachment-tool-card:nth-child(6n + 2) {
-          background:
-            linear-gradient(
-              135deg,
-              #dce8f5,
-              #bfd4eb
-            ) !important;
+          background: linear-gradient(135deg, #dce8f5, #bfd4eb) !important;
           border-color: rgba(91,143,198,.28) !important;
         }
 
         .gt-shell.gt-theme-light
         .attachments-tools-grid
         .attachment-tool-card:nth-child(6n + 3) {
-          background:
-            linear-gradient(
-              135deg,
-              #dfeee6,
-              #c6dfd1
-            ) !important;
+          background: linear-gradient(135deg, #dfeee6, #c6dfd1) !important;
           border-color: rgba(72,157,104,.27) !important;
         }
 
         .gt-shell.gt-theme-light
         .attachments-tools-grid
         .attachment-tool-card:nth-child(6n + 4) {
-          background:
-            linear-gradient(
-              135deg,
-              #e7def3,
-              #cec0e4
-            ) !important;
+          background: linear-gradient(135deg, #e7def3, #cec0e4) !important;
           border-color: rgba(138,115,184,.28) !important;
         }
 
         .gt-shell.gt-theme-light
         .attachments-tools-grid
         .attachment-tool-card:nth-child(6n + 5) {
-          background:
-            linear-gradient(
-              135deg,
-              #f2ecc8,
-              #e4d997
-            ) !important;
-          border-color: rgba(169,173,67,.28) !important;
+          background: linear-gradient(135deg, #eef0c9, #dde3a1) !important;
+          border-color: rgba(150,167,63,.28) !important;
         }
 
         .gt-shell.gt-theme-light
         .attachments-tools-grid
         .attachment-tool-card:nth-child(6n) {
-          background:
-            linear-gradient(
-              135deg,
-              #f2e1e5,
-              #e4c3ca
-            ) !important;
+          background: linear-gradient(135deg, #f2e1e5, #e4c3ca) !important;
           border-color: rgba(190,78,91,.25) !important;
         }
 
         .gt-shell.gt-theme-light .attachment-tool-card {
-          box-shadow:
-            0 10px 24px rgba(47,127,134,.08) !important;
+          box-shadow: 0 10px 24px rgba(47,127,134,.08) !important;
         }
 
-        .gt-shell.gt-theme-light .attachment-tool-head {
-          border-bottom-color: rgba(47,127,134,.15) !important;
+        /* Darker banners matching each card */
+        .gt-shell.gt-theme-light
+        .attachments-tools-grid
+        .attachment-tool-card:nth-child(6n + 1)
+        .attachment-tool-banner {
+          background: linear-gradient(135deg, #7bbfc5, #5da8b0) !important;
+          border-bottom-color: rgba(27,92,98,.16) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .attachments-tools-grid
+        .attachment-tool-card:nth-child(6n + 2)
+        .attachment-tool-banner {
+          background: linear-gradient(135deg, #8db8e0, #6ea0d0) !important;
+          border-bottom-color: rgba(54,95,138,.16) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .attachments-tools-grid
+        .attachment-tool-card:nth-child(6n + 3)
+        .attachment-tool-banner {
+          background: linear-gradient(135deg, #95c9ab, #75b58f) !important;
+          border-bottom-color: rgba(45,111,69,.16) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .attachments-tools-grid
+        .attachment-tool-card:nth-child(6n + 4)
+        .attachment-tool-banner {
+          background: linear-gradient(135deg, #b49bd7, #9f84c8) !important;
+          border-bottom-color: rgba(90,66,133,.16) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .attachments-tools-grid
+        .attachment-tool-card:nth-child(6n + 5)
+        .attachment-tool-banner {
+          background: linear-gradient(135deg, #d7d46a, #c2bf4e) !important;
+          border-bottom-color: rgba(108,113,29,.16) !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .attachments-tools-grid
+        .attachment-tool-card:nth-child(6n)
+        .attachment-tool-banner {
+          background: linear-gradient(135deg, #d7a0ae, #c98597) !important;
+          border-bottom-color: rgba(118,56,73,.16) !important;
         }
 
         .gt-shell.gt-theme-light .attachment-tool-icon {
-          background: rgba(255,255,255,.62) !important;
-          border-color: rgba(47,127,134,.19) !important;
-        }
-
-        .gt-shell.gt-theme-light .attachment-tool-head h3 {
+          background: rgba(255,255,255,.36) !important;
+          border-color: rgba(255,255,255,.45) !important;
           color: #17343a !important;
-          background: transparent !important;
         }
 
-        .gt-shell.gt-theme-light .attachment-tool-head p {
-          color: #526d72 !important;
-          background: transparent !important;
+        .gt-shell.gt-theme-light .attachment-tool-banner h3 {
+          color: #ffffff !important;
+          text-shadow: 0 1px 0 rgba(0,0,0,.08);
+        }
+
+        .gt-shell.gt-theme-light .attachment-tool-banner p {
+          color: rgba(255,255,255,.92) !important;
         }
 
         .gt-shell.gt-theme-light .attachment-field {
@@ -718,8 +733,7 @@ export function AttachmentsTools() {
 
         .gt-shell.gt-theme-light .attachment-input:focus {
           border-color: #4fbfc3 !important;
-          box-shadow:
-            0 0 0 3px rgba(79,191,195,.11) !important;
+          box-shadow: 0 0 0 3px rgba(79,191,195,.11) !important;
         }
 
         .gt-shell.gt-theme-light .currency-direction-btn {
@@ -740,12 +754,7 @@ export function AttachmentsTools() {
         .gt-shell.gt-theme-light .currency-direction-btn.active {
           color: #17343a !important;
           border-color: #4fbfc3 !important;
-          background:
-            linear-gradient(
-              135deg,
-              #9edadd,
-              #74c6cb
-            ) !important;
+          background: linear-gradient(135deg, #9edadd, #74c6cb) !important;
         }
 
         .gt-shell.gt-theme-light .currency-main-box,
@@ -756,10 +765,12 @@ export function AttachmentsTools() {
 
         .gt-shell.gt-theme-light .currency-box-head strong {
           color: #17343a !important;
+          font-size: 15px !important;
         }
 
         .gt-shell.gt-theme-light .currency-box-head small {
           color: #61767a !important;
+          font-size: 12px !important;
         }
 
         .gt-shell.gt-theme-light .currency-flag {
@@ -774,8 +785,7 @@ export function AttachmentsTools() {
 
         .gt-shell.gt-theme-light .currency-input-wrap:focus-within {
           border-color: #4fbfc3 !important;
-          box-shadow:
-            0 0 0 3px rgba(79,191,195,.11) !important;
+          box-shadow: 0 0 0 3px rgba(79,191,195,.11) !important;
         }
 
         .gt-shell.gt-theme-light .currency-input {
@@ -788,35 +798,26 @@ export function AttachmentsTools() {
 
         .gt-shell.gt-theme-light .currency-swap {
           border-color: rgba(79,191,195,.34) !important;
-          background:
-            linear-gradient(
-              180deg,
-              #eef8f8,
-              #d8eff1
-            ) !important;
+          background: linear-gradient(180deg, #eef8f8, #d8eff1) !important;
           color: #2f7f86 !important;
         }
 
         .gt-shell.gt-theme-light .currency-swap:hover {
           background: #dff1f2 !important;
-          box-shadow:
-            0 0 16px rgba(79,191,195,.13) !important;
+          box-shadow: 0 0 16px rgba(79,191,195,.13) !important;
         }
 
         .gt-shell.gt-theme-light .currency-output-box,
         .gt-shell.gt-theme-light .currency-rate {
           border-color: #82bd98 !important;
-          background:
-            linear-gradient(
-              135deg,
-              #dcefe4,
-              #c8e6d3
-            ) !important;
+          background: linear-gradient(135deg, #dcefe4, #c8e6d3) !important;
         }
 
         .gt-shell.gt-theme-light .currency-output-label,
         .gt-shell.gt-theme-light .currency-rate span {
           color: #426a52 !important;
+          font-size: 12px !important;
+          font-weight: 800 !important;
         }
 
         .gt-shell.gt-theme-light .currency-output-value,
@@ -826,12 +827,7 @@ export function AttachmentsTools() {
 
         .gt-shell.gt-theme-light .attachment-result {
           border-color: rgba(184,134,11,.27) !important;
-          background:
-            linear-gradient(
-              135deg,
-              #f4edc8,
-              #e7dca1
-            ) !important;
+          background: linear-gradient(135deg, #f4edc8, #e7dca1) !important;
         }
 
         .gt-shell.gt-theme-light .attachment-result span {
