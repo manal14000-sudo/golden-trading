@@ -2303,6 +2303,153 @@ export default async function TraineeTradingPage() {
               0 0 10px var(--trade-accent-soft) !important;
           }
 
+
+          /* ===== HARD RESET FOR BANNER ITEMS =====
+             This deliberately cancels any broad AppShell/light-theme styles
+             that may be painting white backgrounds on these elements. */
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-name,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-company {
+            all: unset !important;
+            display: block !important;
+            box-sizing: border-box !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-name {
+            min-width: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-symbol {
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 58%,
+                #17343a
+              ) !important;
+            font-family: inherit !important;
+            font-size: 28px !important;
+            font-weight: 1000 !important;
+            line-height: 1.05 !important;
+            direction: ltr !important;
+            text-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-company {
+            margin-top: 4px !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 40%,
+                #24474d
+              ) !important;
+            font-family: inherit !important;
+            font-size: 14px !important;
+            font-weight: 900 !important;
+            line-height: 1.45 !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            white-space: nowrap !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star,
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star:focus,
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star:active,
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star.active {
+            all: unset !important;
+            box-sizing: border-box !important;
+            width: 36px !important;
+            height: 36px !important;
+            min-width: 36px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            cursor: pointer !important;
+            font-family: inherit !important;
+            font-size: 24px !important;
+            font-weight: 900 !important;
+            line-height: 1 !important;
+            border-radius: 10px !important;
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 30%,
+                transparent
+              ) !important;
+            background-color: transparent !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 62%,
+                #ffffff
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 65%,
+                #17343a
+              ) !important;
+            box-shadow:
+              inset 0 0 12px
+              color-mix(
+                in srgb,
+                var(--trade-accent) 16%,
+                transparent
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star.active {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 42%,
+                transparent
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 78%,
+                #17343a
+              ) !important;
+            transform: scale(1.06) !important;
+          }
+
           @media (max-width: 1050px) {
             .trades-grid {
               grid-template-columns: 1fr;
