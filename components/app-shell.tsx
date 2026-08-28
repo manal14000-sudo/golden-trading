@@ -1,2434 +1,1934 @@
-"use client";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
+import { DashboardAlert } from "@/components/dashboard-alert";
+import { DashboardLiveMeeting } from "@/components/dashboard-live-meeting";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { createBrowserClient } from "@supabase/ssr";
-import {
-  useEffect,
-  useState,
-} from "react";
+export default async function DashboardPage() {
+  const supabase = await createClient();
 
-import { LogoutButton } from "./logout-button";
-import { RealtimeAutoRefresh } from "./realtime-auto-refresh";
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
 
-type Props = {
-  name: string;
-  role: "trainee" | "admin";
-  children: React.ReactNode;
-  previewMode?: boolean;
-};
-
-type NavItem = {
-  key: string;
-  href: string;
-  icon: string;
-  label: string;
-};
-
-type GlobalPlatformAlert = {
-  id: string;
-  symbol: string | null;
-  alert_type: string | null;
-  title: string | null;
-  message: string | null;
-  price: number | null;
-  status: string | null;
-  publish_to_platform: boolean | null;
-  published_at: string | null;
-  created_at: string | null;
-};
-
-const DISMISSED_ALERT_KEY_PREFIX =
-  "golden-trading-dismissed-alert:";
-
-function resolveActiveItem(
-  pathname: string,
-  isAdmin: boolean
-) {
-  const routes: Array<[string, string]> =
-    isAdmin
-      ? [
-          ["admin-trading", "/admin/trading"],
-          ["admin-trades", "/admin/manage-trades"],
-          ["admin-members", "/admin/members"],
-          ["admin-zones", "/admin/manage-zones"],
-          ["admin-watchlist", "/admin/manage-watchlist"],
-          ["admin-magazine", "/admin/manage-magazine"],
-          ["admin-insights", "/admin/manage-lights"],
-          ["admin-alerts", "/admin/manage-alerts"],
-          ["admin-tradingview", "/admin/tradingview-tools"],
-          ["admin-academy", "/admin/academy"],
-          ["admin-favorites", "/admin/favorites"],
-          ["admin-elite", "/admin/elite-companies"],
-          ["admin-sharia", "/admin/sharia-filter"],
-          ["admin-archive", "/admin/archive"],
-          ["admin-attachments", "/admin/attachments"],
-          ["admin-reports", "/admin/reports"],
-          ["admin-settings", "/admin/settings"],
-        ]
-      : [
-          ["trainee-trading", "/dashboard/trading"],
-          ["trainee-watchlist", "/dashboard/watchlist"],
-          ["trainee-zones", "/dashboard/zones"],
-          ["trainee-alerts", "/dashboard/alerts"],
-          ["trainee-insights", "/dashboard/lights"],
-          ["trainee-academy", "/dashboard/academy"],
-          ["trainee-magazine", "/dashboard/magazine"],
-          ["trainee-favorites", "/dashboard/favorites"],
-          ["trainee-elite", "/dashboard/elite-companies"],
-          ["trainee-sharia", "/dashboard/sharia-filter"],
-          ["trainee-attachments", "/dashboard/attachments"],
-          ["trainee-archive", "/dashboard/archive"],
-          ["trainee-settings", "/dashboard/settings"],
-        ];
-
-  for (const [key, href] of routes) {
-    if (
-      pathname === href ||
-      pathname.startsWith(`${href}/`)
-    ) {
-      return key;
-    }
+  if (userError || !user) {
+    redirect("/login");
   }
 
-  return isAdmin
-    ? "admin-home"
-    : "trainee-home";
-}
+  const {
+    data: profile,
+    error: profileError,
+  } = await supabase
+    .from("profiles")
+    .select("full_name, role, subscription_status, membership_status")
+    .eq("id", user.id)
+    .maybeSingle();
 
-const adminItems: NavItem[] = [
-  {
-    key: "admin-home",
-    href: "/admin",
-    icon: "⌂",
-    label: "لوحة المدربة",
-  },
-  {
-    key: "admin-trading",
-    href: "/admin/trading",
-    icon: "📈",
-    label: "التداول",
-  },
-  {
-    key: "admin-trades",
-    href: "/admin/manage-trades",
-    icon: "🚀",
-    label: "إدارة الصفقات",
-  },
-  {
-    key: "admin-watchlist",
-    href: "/admin/manage-watchlist",
-    icon: "👀",
-    label: "إدارة المراقبة",
-  },
-  {
-    key: "admin-zones",
-    href: "/admin/manage-zones",
-    icon: "📍",
-    label: "إدارة المناطق",
-  },
-  {
-    key: "admin-alerts",
-    href: "/admin/manage-alerts",
-    icon: "🔔",
-    label: "إرسال التنبيهات",
-  },
-  {
-    key: "admin-tradingview",
-    href: "/admin/tradingview-tools",
-    icon: "🧩",
-    label: "TradingView",
-  },
-  {
-    key: "admin-insights",
-    href: "/admin/manage-lights",
-    icon: "✨",
-    label: "إدارة الإضاءات",
-  },
-  {
-    key: "admin-academy",
-    href: "/admin/academy",
-    icon: "🎓",
-    label: "إدارة الأكاديمية",
-  },
-  {
-    key: "admin-magazine",
-    href: "/admin/manage-magazine",
-    icon: "📰",
-    label: "إدارة المجلة",
-  },
-  {
-    key: "admin-attachments",
-    href: "/admin/attachments",
-    icon: "🧰",
-    label: "الأدوات المساعدة",
-  },
-  {
-    key: "admin-members",
-    href: "/admin/members",
-    icon: "👥",
-    label: "الأعضاء",
-  },
-  {
-    key: "admin-favorites",
-    href: "/admin/favorites",
-    icon: "⭐",
-    label: "المفضلة",
-  },
-  {
-    key: "admin-elite",
-    href: "/admin/elite-companies",
-    icon: "🏆",
-    label: "قائمة النخبة",
-  },
-  {
-    key: "admin-sharia",
-    href: "/admin/sharia-filter",
-    icon: "☪️",
-    label: "فلتر شرعية الأسهم",
-  },
-  {
-    key: "admin-archive",
-    href: "/admin/archive",
-    icon: "🗂️",
-    label: "الأرشيف",
-  },
-  {
-    key: "admin-reports",
-    href: "/admin/reports",
-    icon: "▰",
-    label: "التقارير",
-  },
-  {
-    key: "admin-settings",
-    href: "/admin/settings",
-    icon: "⚙️",
-    label: "الإعدادات",
-  },
-];
-
-const traineeItems: NavItem[] = [
-  {
-    key: "trainee-home",
-    href: "/dashboard",
-    icon: "⌂",
-    label: "الرئيسية",
-  },
-  {
-    key: "trainee-trading",
-    href: "/dashboard/trading",
-    icon: "📈",
-    label: "التداول",
-  },
-  {
-    key: "trainee-watchlist",
-    href: "/dashboard/watchlist",
-    icon: "👀",
-    label: "قائمة المراقبة",
-  },
-  {
-    key: "trainee-zones",
-    href: "/dashboard/zones",
-    icon: "📍",
-    label: "المناطق",
-  },
-  {
-    key: "trainee-alerts",
-    href: "/dashboard/alerts",
-    icon: "🔔",
-    label: "التنبيهات",
-  },
-  {
-    key: "trainee-insights",
-    href: "/dashboard/lights",
-    icon: "✨",
-    label: "الإضاءات",
-  },
-  {
-    key: "trainee-academy",
-    href: "/dashboard/academy",
-    icon: "🎓",
-    label: "الأكاديمية",
-  },
-  {
-    key: "trainee-magazine",
-    href: "/dashboard/magazine",
-    icon: "📰",
-    label: "المجلة",
-  },
-  {
-    key: "trainee-favorites",
-    href: "/dashboard/favorites",
-    icon: "⭐",
-    label: "المفضلة",
-  },
-  {
-    key: "trainee-elite",
-    href: "/dashboard/elite-companies",
-    icon: "🏆",
-    label: "قائمة النخبة",
-  },
-  {
-    key: "trainee-sharia",
-    href: "/dashboard/sharia-filter",
-    icon: "☪️",
-    label: "فلتر شرعية الأسهم",
-  },
-  {
-    key: "trainee-archive",
-    href: "/dashboard/archive",
-    icon: "🗂️",
-    label: "الأرشيف",
-  },
-  {
-    key: "trainee-attachments",
-    href: "/dashboard/attachments",
-    icon: "🧰",
-    label: "الأدوات المساعدة",
-  },
-  {
-    key: "trainee-settings",
-    href: "/dashboard/settings",
-    icon: "⚙️",
-    label: "الإعدادات",
-  },
-];
-
-export function AppShell({
-  name,
-  role,
-  children,
-  previewMode = false,
-}: Props) {
-  const pathname = usePathname();
-
-  const isAdmin = role === "admin";
-
-  const items =
-    isAdmin && previewMode
-      ? traineeItems
-      : isAdmin
-        ? adminItems
-        : traineeItems;
-
-  const [menuOpen, setMenuOpen] =
-    useState(false);
-
-  const [pendingActiveItem, setPendingActiveItem] =
-    useState<string | null>(null);
-
-  const routeActiveItem =
-    resolveActiveItem(
-      pathname,
-      isAdmin
+  if (profileError) {
+    throw new Error(
+      "خطأ قراءة ملف المستخدم: " +
+        profileError.message
     );
+  }
 
-  const activeItem =
-    pendingActiveItem ||
-    routeActiveItem;
+  if (!profile) {
+    throw new Error(
+      "لم يتم العثور على ملف المستخدم."
+    );
+  }
 
-  const [platformName, setPlatformName] =
-    useState("التداول الذهبي");
+  if (profile.role === "admin") {
+    redirect("/admin");
+  }
 
-  const [platformLogo, setPlatformLogo] =
-    useState("/tiger-logo.png");
+  const membershipStatus =
+    profile.membership_status || "pending";
 
-  const [uiTheme, setUiTheme] =
-    useState<"dark" | "light">("dark");
+  const subscriptionStatus =
+    profile.subscription_status || "inactive";
 
-  const [membershipType, setMembershipType] =
-    useState<
-      "silver" | "gold" | "diamond" | null
-    >(null);
+  if (
+    membershipStatus !== "approved" ||
+    subscriptionStatus !== "active"
+  ) {
+    await supabase.auth.signOut();
 
-  const [telegramUrl, setTelegramUrl] =
-    useState("");
+    const reason =
+      membershipStatus === "pending"
+        ? "pending"
+        : membershipStatus === "rejected"
+        ? "rejected"
+        : membershipStatus === "suspended"
+        ? "suspended"
+        : "inactive";
 
-  const [telegramVisible, setTelegramVisible] =
-    useState(false);
+    redirect(`/login?membership=${reason}`);
+  }
 
-  const [globalAlerts, setGlobalAlerts] =
-    useState<GlobalPlatformAlert[]>([]);
+  const [
+    {
+      data: latestPlatformAlerts,
+      error: latestPlatformAlertsError,
+    },
+    {
+      data: trades,
+      error: tradesError,
+    },
+    {
+      data: latestUpdatedTrades,
+      error: latestUpdatedTradeError,
+    },
+    {
+      data: liveMeetingRows,
+      error: liveMeetingError,
+    },
+    {
+      data: watchlistItems,
+      error: watchlistError,
+    },
+    {
+      data: favoriteRows,
+      error: favoritesError,
+    },
+    {
+      data: marketSettingsRows,
+      error: marketSettingsError,
+    },
+  ] = await Promise.all([
+    supabase
+      .from("alerts")
+      .select(
+        "id, symbol, alert_type, title, message, price, status, publish_to_platform, published_at, created_at"
+      )
+      .eq("status", "published")
+      .eq("publish_to_platform", true)
+      .order("published_at", {
+        ascending: false,
+        nullsFirst: false,
+      })
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(50),
 
-  const [alertsExpanded, setAlertsExpanded] =
-    useState(false);
+    supabase
+      .from("trades")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        asset_type,
+        trading_style,
+        option_type,
+        strike_price,
+        expiration_date,
+        entry_price,
+        entry_zone,
+        target_1,
+        target_2,
+        target_3,
+        stop_loss,
+        status,
+        notes,
+        created_at
+      `)
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(50),
 
-  const [dismissStateReady, setDismissStateReady] =
-    useState(false);
+    supabase
+      .from("trades")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        asset_type,
+        trading_style,
+        option_type,
+        strike_price,
+        expiration_date,
+        entry_price,
+        entry_zone,
+        target_1,
+        target_2,
+        target_3,
+        stop_loss,
+        status,
+        notes,
+        created_at,
+        updated_at
+      `)
+      .order("updated_at", {
+        ascending: false,
+        nullsFirst: false,
+      })
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(1),
 
-  useEffect(() => {
-    let mounted = true;
+    supabase
+      .from("academy_content_items")
+      .select(
+        "id, title, description, external_url, scheduled_at, meeting_code, status, content_type, live_kind, live_state, live_started_at, live_ended_at, live_image_path"
+      )
+      .in("content_type", [
+        "live_zoom",
+        "live_youtube",
+      ])
+      .eq("status", "published")
+      .order("scheduled_at", {
+        ascending: true,
+        nullsFirst: false,
+      })
+      .limit(20),
 
-    async function loadBrandSettings() {
-      const supabase = createBrowserClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-      );
+    supabase
+      .from("watchlist_items")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        watch_status,
+        important_level,
+        option_bias,
+        note,
+        is_visible,
+        display_order,
+        created_at
+      `)
+      .eq("is_visible", true)
+      .order("display_order", {
+        ascending: true,
+      })
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(8),
 
-      const {
-        data,
-        error,
-      } = await supabase
-        .from("app_settings")
-        .select("setting_key, setting_value")
-        .in("setting_key", [
-          "platform_name",
-          "platform_logo_path",
-          "telegram_channel_url",
-          "telegram_channel_visible",
-        ]);
+    supabase
+      .from("favorites")
+      .select("item_type, item_id")
+      .eq("user_id", user.id)
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(12),
 
-      if (
-        error ||
-        !mounted ||
-        !data
-      ) {
-        return;
-      }
+    supabase
+      .from("app_settings")
+      .select("setting_key, setting_value")
+      .in("setting_key", [
+        "market_direction",
+        "market_momentum_type",
+        "market_momentum_strength",
+        "market_direction_visible",
+        "market_direction_updated_at",
+      ]),
+  ]);
 
-      const settingsMap = new Map(
-        data.map((item) => [
+  if (latestPlatformAlertsError) {
+    throw new Error(
+      "تعذر قراءة تنبيهات المنصة: " +
+        latestPlatformAlertsError.message
+    );
+  }
+
+  if (tradesError) {
+    throw new Error(
+      "تعذر قراءة الصفقات: " +
+        tradesError.message
+    );
+  }
+
+  if (latestUpdatedTradeError) {
+    console.error(
+      "تعذر قراءة آخر تحديث للصفقة:",
+      latestUpdatedTradeError.message
+    );
+  }
+
+  if (liveMeetingError) {
+    console.error(
+      "تعذر قراءة اللقاءات المباشرة:",
+      liveMeetingError.message
+    );
+  }
+
+  if (watchlistError) {
+    throw new Error(
+      "تعذر قراءة قائمة المراقبة: " +
+        watchlistError.message
+    );
+  }
+
+  if (favoritesError) {
+    throw new Error(
+      "تعذر قراءة المفضلة: " +
+        favoritesError.message
+    );
+  }
+
+  if (marketSettingsError) {
+    throw new Error(
+      "تعذر قراءة اتجاه السوق: " +
+        marketSettingsError.message
+    );
+  }
+
+  const marketSettingsMap =
+    new Map(
+      (marketSettingsRows || []).map(
+        (item) => [
           item.setting_key,
           item.setting_value,
-        ])
-      );
-
-      setPlatformName(
-        settingsMap.get("platform_name") ||
-          "التداول الذهبي"
-      );
-
-      setPlatformLogo(
-        settingsMap.get("platform_logo_path") ||
-          "/tiger-logo.png"
-      );
-
-      const nextTelegramUrl =
-        settingsMap.get("telegram_channel_url") ||
-        "";
-
-      const nextTelegramVisible =
-        settingsMap.get(
-          "telegram_channel_visible"
-        ) !== "false";
-
-      setTelegramUrl(nextTelegramUrl);
-      setTelegramVisible(
-        Boolean(
-          nextTelegramVisible &&
-          nextTelegramUrl
-        )
-      );
-
-      const {
-        data: {
-          user: currentUser,
-        },
-      } = await supabase.auth.getUser();
-
-      if (
-        currentUser &&
-        mounted
-      ) {
-        const {
-          data: memberProfile,
-        } = await supabase
-          .from("profiles")
-          .select(
-            "membership_type, ui_theme"
-          )
-          .eq("id", currentUser.id)
-          .maybeSingle();
-
-        if (mounted) {
-          setUiTheme(
-            memberProfile?.ui_theme ===
-              "light"
-              ? "light"
-              : "dark"
-          );
-
-          if (!isAdmin) {
-            const value =
-              memberProfile
-                ?.membership_type;
-
-            setMembershipType(
-              value === "silver" ||
-              value === "gold" ||
-              value === "diamond"
-                ? value
-                : null
-            );
-          }
-        }
-      }
-    }
-
-    loadBrandSettings();
-
-    const handleFocus = () => {
-      loadBrandSettings();
-    };
-
-    window.addEventListener(
-      "focus",
-      handleFocus
-    );
-
-    return () => {
-      mounted = false;
-      window.removeEventListener(
-        "focus",
-        handleFocus
-      );
-    };
-  }, [isAdmin]);
-
-  useEffect(() => {
-    let mounted = true;
-
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-    );
-
-    function isDismissed(alertId: string) {
-      if (typeof window === "undefined") {
-        return false;
-      }
-
-      return (
-        window.localStorage.getItem(
-          `${DISMISSED_ALERT_KEY_PREFIX}${alertId}`
-        ) === "1"
-      );
-    }
-
-    async function loadGlobalAlerts() {
-      const {
-        data,
-        error,
-      } = await supabase
-        .from("alerts")
-        .select(`
-          id,
-          symbol,
-          alert_type,
-          title,
-          message,
-          price,
-          status,
-          publish_to_platform,
-          published_at,
-          created_at
-        `)
-        .eq("status", "published")
-        .eq("publish_to_platform", true)
-        .order("published_at", {
-          ascending: false,
-          nullsFirst: false,
-        })
-        .order("created_at", {
-          ascending: false,
-        })
-        .limit(5);
-
-      if (
-        error ||
-        !mounted
-      ) {
-        return;
-      }
-
-      const visibleAlerts =
-        ((data || []) as GlobalPlatformAlert[])
-          .filter(
-            (alert) =>
-              alert?.id &&
-              !isDismissed(
-                String(alert.id)
-              )
-          )
-          .slice(0, 5);
-
-      setGlobalAlerts(visibleAlerts);
-      setDismissStateReady(true);
-    }
-
-    loadGlobalAlerts();
-
-    const alertsChannel = supabase
-      .channel("app-shell-global-platform-alerts")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "alerts",
-        },
-        () => {
-          loadGlobalAlerts();
-        }
+        ]
       )
-      .subscribe();
-
-    const fallbackTimer =
-      window.setInterval(
-        loadGlobalAlerts,
-        30_000
-      );
-
-    const handleFocus = () => {
-      loadGlobalAlerts();
-    };
-
-    const handleVisibility = () => {
-      if (
-        document.visibilityState ===
-        "visible"
-      ) {
-        loadGlobalAlerts();
-      }
-    };
-
-    window.addEventListener(
-      "focus",
-      handleFocus
     );
 
-    document.addEventListener(
-      "visibilitychange",
-      handleVisibility
-    );
+  const marketDirection =
+    marketSettingsMap.get(
+      "market_direction"
+    ) || "positive";
 
-    return () => {
-      mounted = false;
+  const marketMomentumType =
+    marketSettingsMap.get(
+      "market_momentum_type"
+    ) || "buy";
 
-      window.clearInterval(
-        fallbackTimer
-      );
+  const marketMomentumStrength =
+    marketSettingsMap.get(
+      "market_momentum_strength"
+    ) || "medium";
 
-      window.removeEventListener(
-        "focus",
-        handleFocus
-      );
+  const marketDirectionVisible =
+    marketSettingsMap.get(
+      "market_direction_visible"
+    ) !== "false";
 
-      document.removeEventListener(
-        "visibilitychange",
-        handleVisibility
-      );
+  const marketDirectionUpdatedAt =
+    marketSettingsMap.get(
+      "market_direction_updated_at"
+    ) || "";
 
-      supabase.removeChannel(
-        alertsChannel
-      );
-    };
-  }, []);
+  const marketDirectionLabel =
+    marketDirection === "negative"
+      ? "سلبي"
+      : marketDirection === "neutral"
+        ? "محايد"
+        : "إيجابي";
 
-  useEffect(() => {
-    setMenuOpen(false);
-    setPendingActiveItem(null);
-  }, [pathname]);
+  const marketMomentumTypeLabel =
+    marketMomentumType === "sell"
+      ? "زخم بيعي"
+      : "زخم شرائي";
 
-  function selectItem(key: string) {
-    setPendingActiveItem(key);
+  const marketMomentumStrengthLabel =
+    marketMomentumStrength === "strong"
+      ? "قوي"
+      : marketMomentumStrength === "weak"
+        ? "ضعيف"
+        : "متوسط";
 
-    if (
-      typeof window !== "undefined" &&
-      window.innerWidth <= 900
-    ) {
-      setMenuOpen(false);
+  const marketDirectionUpdatedLabel =
+    marketDirectionUpdatedAt
+      ? new Intl.DateTimeFormat(
+          "ar-SA",
+          {
+            dateStyle: "medium",
+            timeStyle: "short",
+            timeZone:
+              "Asia/Riyadh",
+          }
+        ).format(
+          new Date(
+            marketDirectionUpdatedAt
+          )
+        )
+      : "لم يتم التحديث بعد";
+
+
+  function statusLabel(
+    status: string | null
+  ) {
+    switch (status) {
+      case "waiting":
+        return "قائمة المراقبة";
+
+      case "entered":
+        return "تم الدخول";
+
+      case "open":
+        return "مفتوحة";
+
+      case "target1":
+        return "تحقق الهدف الأول";
+
+      case "target2":
+        return "تحقق الهدف الثاني";
+
+      case "target3":
+        return "تحقق الهدف الثالث";
+
+      case "stopped":
+        return "وقف خسارة";
+
+      case "closed":
+        return "مغلقة";
+
+      default:
+        return status || "-";
     }
   }
 
-  function dismissGlobalAlert(
-    alertId: string
+  function formatTradeUpdateDate(
+    value: string | null | undefined
   ) {
-    if (
-      typeof window !== "undefined"
-    ) {
-      window.localStorage.setItem(
-        `${DISMISSED_ALERT_KEY_PREFIX}${alertId}`,
-        "1"
-      );
+    if (!value) {
+      return "الوقت غير متوفر";
     }
 
-    setGlobalAlerts(
-      (current) =>
-        current.filter(
-          (alert) =>
-            String(alert.id) !==
-            String(alertId)
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return "الوقت غير متوفر";
+    }
+
+    return new Intl.DateTimeFormat(
+      "ar-SA",
+      {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "Asia/Riyadh",
+      }
+    ).format(date);
+  }
+
+  function tradingStyleLabel(
+    style: string | null
+  ) {
+    switch (style) {
+      case "scalp":
+        return "مضاربة لحظية";
+
+      case "weekly":
+        return "مضاربة أسبوعية";
+
+      case "swing":
+        return "مضاربة شهرية";
+
+      case "investment":
+        return "استثمار";
+
+      default:
+        return style || "-";
+    }
+  }
+
+  function statusColors(
+    status: string | null
+  ) {
+    switch (status) {
+      case "waiting":
+        return {
+          color: "#f1cf69",
+          background: "#2a2413",
+          border: "#59491f",
+        };
+
+      case "entered":
+      case "open":
+        return {
+          color: "#ffd966",
+          background: "#302712",
+          border: "#725b1b",
+        };
+
+      case "target1":
+      case "target2":
+      case "target3":
+        return {
+          color: "#72e7a0",
+          background: "#10291b",
+          border: "#235b3b",
+        };
+
+      case "stopped":
+        return {
+          color: "#ff8a92",
+          background: "#321517",
+          border: "#6c2c31",
+        };
+
+      case "closed":
+        return {
+          color: "#c5c9d0",
+          background: "#1b1e23",
+          border: "#3a3f48",
+        };
+
+      default:
+        return {
+          color: "#d5d8de",
+          background: "#1b1e23",
+          border: "#3a3f48",
+        };
+    }
+  }
+
+  const totalTrades =
+    trades?.length || 0;
+
+  const waitingTrades =
+    trades?.filter(
+      (trade) =>
+        trade.status === "waiting"
+    ).length || 0;
+
+  const activeTrades =
+    trades?.filter(
+      (trade) =>
+        trade.status === "entered" ||
+        trade.status === "open"
+    ).length || 0;
+
+  const successfulTrades =
+    trades?.filter(
+      (trade) =>
+        trade.status === "target1" ||
+        trade.status === "target2" ||
+        trade.status === "target3"
+    ).length || 0;
+
+  const stoppedTrades =
+    trades?.filter(
+      (trade) =>
+        trade.status === "stopped"
+    ).length || 0;
+
+  const tableHeaderStyle = {
+    textAlign: "center" as const,
+    verticalAlign: "middle" as const,
+    padding: "13px 9px",
+    color: "#d7b34b",
+    background: "#17150f",
+    borderBottom: "1px solid #584719",
+    whiteSpace: "nowrap" as const,
+    fontSize: 13,
+    fontWeight: 700,
+  };
+
+  const tableCellStyle = {
+    textAlign: "center" as const,
+    verticalAlign: "middle" as const,
+    padding: "13px 9px",
+    color: "#e3e5e8",
+    borderBottom: "1px solid #292b30",
+    fontSize: 13,
+  };
+
+  const fieldLabelStyle = {
+    color: "#c9a94e",
+    fontSize: 12,
+    fontWeight: 700,
+  };
+
+  const fieldValueStyle = {
+    color: "#eceef1",
+    fontSize: 14,
+    fontWeight: 600,
+    marginTop: 3,
+  };
+
+  const closedTrades =
+    successfulTrades + stoppedTrades;
+
+  const successRate =
+    closedTrades > 0
+      ? Math.round(
+          (successfulTrades / closedTrades) * 100
+        )
+      : 0;
+
+  const latestTrade =
+    latestUpdatedTrades &&
+    latestUpdatedTrades.length > 0
+      ? latestUpdatedTrades[0]
+      : trades && trades.length > 0
+        ? trades[0]
+        : null;
+
+  const latestTradeUpdatedAt =
+    latestUpdatedTrades &&
+    latestUpdatedTrades.length > 0
+      ? latestUpdatedTrades[0].updated_at ||
+        latestUpdatedTrades[0].created_at
+      : latestTrade?.created_at || null;
+
+  const latestTradeUpdatedLabel =
+    formatTradeUpdateDate(
+      latestTradeUpdatedAt
+    );
+
+  const firstName =
+    (
+      profile.full_name ||
+      user.email ||
+      "عضو"
+    )
+      .trim()
+      .split(" ")[0];
+
+  const favoriteWatchlistIds =
+    new Set(
+      (favoriteRows || [])
+        .filter(
+          (item) =>
+            item.item_type === "watchlist"
+        )
+        .map(
+          (item) =>
+            String(item.item_id)
         )
     );
+
+  const favoritePreview =
+    (watchlistItems || [])
+      .filter(
+        (item) =>
+          favoriteWatchlistIds.has(
+            String(item.id)
+          )
+      )
+      .slice(0, 5);
+
+  const watchPreview =
+    (watchlistItems || [])
+      .slice(0, 5);
+
+  const openPreview =
+    trades
+      ?.filter(
+        (trade) =>
+          trade.status === "entered" ||
+          trade.status === "open"
+      )
+      .slice(0, 4) || [];
+
+  const liveImagePaths = Array.from(
+    new Set(
+      (liveMeetingRows || [])
+        .map(
+          (item) => item.live_image_path
+        )
+        .filter(
+          (path): path is string =>
+            Boolean(path)
+        )
+    )
+  );
+
+  const liveImageUrlMap =
+    new Map<string, string>();
+
+  if (liveImagePaths.length > 0) {
+    const { data: signedLiveImages } =
+      await supabase.storage
+        .from("academy-files")
+        .createSignedUrls(
+          liveImagePaths,
+          60 * 60
+        );
+
+    (signedLiveImages || []).forEach(
+      (item, index) => {
+        if (
+          item?.signedUrl &&
+          liveImagePaths[index]
+        ) {
+          liveImageUrlMap.set(
+            liveImagePaths[index],
+            item.signedUrl
+          );
+        }
+      }
+    );
   }
 
-  function getItemHref(item: NavItem) {
-    if (!isAdmin || !previewMode) {
-      return item.href;
-    }
-
-    if (item.key === "trainee-home") {
-      return "/admin/trainee-preview";
-    }
-
-    return `/admin/trainee-preview?section=${encodeURIComponent(
-      item.key
-    )}`;
-  }
-
-  function membershipTypeLabel() {
-    switch (membershipType) {
-      case "silver":
-        return "🥈 العضوية الفضية";
-      case "gold":
-        return "🥇 العضوية الذهبية";
-      case "diamond":
-        return "💎 العضوية الماسية";
-      default:
-        return "⭐ العضوية";
-    }
-  }
-
-  function membershipTypeDescription() {
-    switch (membershipType) {
-      case "silver":
-        return "حساب نشط — عضوية فضية.";
-      case "gold":
-        return "حساب نشط — عضوية ذهبية.";
-      case "diamond":
-        return "حساب نشط — عضوية ماسية.";
-      default:
-        return "حساب نشط في التداول الذهبي.";
-    }
-  }
-
-  function membershipTypeClass() {
-    switch (membershipType) {
-      case "silver":
-        return "silver";
-      case "gold":
-        return "gold";
-      case "diamond":
-        return "diamond";
-      default:
-        return "unset";
-    }
-  }
+  const liveMeetingsWithImages =
+    (liveMeetingRows || []).map(
+      (item) => ({
+        ...item,
+        live_image_url:
+          item.live_image_path
+            ? liveImageUrlMap.get(
+                item.live_image_path
+              ) || null
+            : null,
+      })
+    );
 
   return (
-    <div
-      className={`gt-shell ${
-        uiTheme === "light"
-          ? "gt-theme-light"
-          : "gt-theme-dark"
-      }`}
-      data-theme={uiTheme}
+    <AppShell
+      name={
+        profile.full_name ||
+        user.email ||
+        "عضو"
+      }
+      role="trainee"
     >
-      <RealtimeAutoRefresh />
       <style>{`
-.gt-shell {
-          --gt-font-family:
-            Arial,
-            Tahoma,
-            sans-serif;
-
-          --gt-font-xs: 15px;
-          --gt-font-sm: 15px;
-          --gt-font-md: 16px;
-          --gt-font-lg: 18px;
-          --gt-font-xl: 18px;
-          --gt-font-2xl: 22px;
-
-          font-family: var(--gt-font-family);
-          font-size: var(--gt-font-md);
-          line-height: 1.85;
-          text-rendering: optimizeLegibility;
-          -webkit-font-smoothing: antialiased;
-          -moz-osx-font-smoothing: grayscale;
-
-          --gt-bg: #090b0f;
-          --gt-text: #ffffff;
-          --gt-text-soft: #c7c8cc;
-          --gt-muted: #94979f;
-          --gt-accent: #f4d35e;
-          --gt-accent-strong: #d8aa19;
-          --gt-sidebar-top: rgba(18,19,22,.98);
-          --gt-sidebar-bottom: rgba(9,10,13,.98);
-          --gt-topbar: rgba(10,11,14,.88);
-          --gt-border: rgba(216,170,25,.22);
-          --gt-card: rgba(255,255,255,.025);
-
-          min-height: 100vh;
-          background:
-            radial-gradient(
-              circle at 85% 10%,
-              rgba(216,170,25,.08),
-              transparent 28%
-            ),
-            var(--gt-bg);
-          color: var(--gt-text);
-          direction: rtl;
+        .home-dashboard {
+          display: grid;
+          gap: 14px;
+          padding: 18px;
         }
 
-        .gt-shell.gt-theme-light {
-          --gt-bg: #F2F7F7;
-          --gt-text: #102B2E;
-          --gt-text-soft: #3F5B5E;
-          --gt-muted: #596F72;
-          --gt-accent: #2F9F9A;
-          --gt-accent-strong: #1F6F6B;
-          --gt-sidebar-top: rgba(246,250,250,.99);
-          --gt-sidebar-bottom: rgba(230,242,241,.99);
-          --gt-topbar: rgba(255,255,255,.94);
-          --gt-border: rgba(47,159,154,.30);
-          --gt-card: rgba(255,255,255,.92);
-
-          background:
-            radial-gradient(
-              circle at 82% 10%,
-              rgba(47,159,154,.13),
-              transparent 30%
-            ),
-            linear-gradient(
-              135deg,
-              #F7FAFA,
-              #EEF5F4 48%,
-              #F2F5DF
-            );
-          color: var(--gt-text);
-        }
-
-        .gt-shell.gt-theme-light .gt-sidebar {
-          background:
-            linear-gradient(
-              180deg,
-              var(--gt-sidebar-top),
-              var(--gt-sidebar-bottom)
-            );
-          border-left:
-            1px solid var(--gt-border);
-          box-shadow:
-            -8px 0 28px rgba(50,118,115,.10);
-        }
-
-        .gt-shell.gt-theme-light .gt-brand {
-          border-bottom:
-            1px solid rgba(47,159,154,.22);
-        }
-
-        .gt-shell.gt-theme-light .gt-brand-logo {
-          border-color:
-            rgba(47,159,154,.42);
-          box-shadow:
-            0 0 18px rgba(47,159,154,.14);
-        }
-
-        .gt-shell.gt-theme-light .gt-brand h1 {
-          color: #1F6F6B;
-        }
-
-        .gt-shell.gt-theme-light .gt-brand small,
-        .gt-shell.gt-theme-light .gt-nav-link,
-        .gt-shell.gt-theme-light .gt-user strong {
-          color: var(--gt-text);
-        }
-
-        .gt-shell.gt-theme-light .gt-nav-title,
-        .gt-shell.gt-theme-light .gt-side-card p,
-        .gt-shell.gt-theme-light .gt-global-alerts-count {
-          color: var(--gt-muted);
-        }
-
-        .gt-shell.gt-theme-light .gt-role-link,
-        .gt-shell.gt-theme-light .gt-side-card {
-          background: rgba(255,255,255,.74);
-          border-color:
-            rgba(47,159,154,.22);
-          color: #35585B;
-        }
-
-        .gt-shell.gt-theme-light .gt-role-link:hover,
-        .gt-shell.gt-theme-light .gt-nav-link:hover {
-          color: #1F6F6B;
-          background:
-            rgba(47,159,154,.09);
-          border-color:
-            rgba(47,159,154,.22);
-        }
-
-        .gt-shell.gt-theme-light .gt-role-link.gt-role-active {
-          color: #ffffff;
-          background:
-            linear-gradient(
-              135deg,
-              #3AA9A4,
-              #6BC5C1
-            );
-          border-color: #2F9F9A;
-          box-shadow:
-            0 0 18px rgba(47,159,154,.18);
-        }
-
-        .gt-shell.gt-theme-light .gt-nav-link.gt-active,
-        .gt-shell.gt-theme-light .gt-nav-link.gt-active:hover {
-          color: #1F6F6B;
-          background:
-            linear-gradient(
-              90deg,
-              rgba(47,159,154,.07),
-              rgba(47,159,154,.16)
-            );
-          border-color:
-            rgba(47,159,154,.30);
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-nav-link.gt-active::before,
-        .gt-shell.gt-theme-light
-        .gt-nav-link.gt-active:hover::before {
-          background: #2F9F9A;
-          box-shadow:
-            0 0 10px rgba(47,159,154,.32);
-        }
-
-        .gt-shell.gt-theme-light .gt-topbar {
-          background: var(--gt-topbar);
-          border-bottom:
-            1px solid rgba(47,159,154,.22);
-          box-shadow:
-            0 5px 20px rgba(42,110,107,.06);
-        }
-
-        .gt-shell.gt-theme-light .gt-mobile-menu {
-          border-color:
-            rgba(47,159,154,.34);
-          background:
-            rgba(47,159,154,.09);
-          color: #1F6F6B;
-        }
-
-        .gt-shell.gt-theme-light .gt-user-role.admin {
-          color: #1F6F6B;
-        }
-
-        .gt-shell.gt-theme-light .gt-user-role.trainee {
-          color: #3b9d75;
-        }
-
-        .gt-shell.gt-theme-light .gt-telegram-link {
-          border-color:
-            rgba(91,170,225,.28);
-          background:
-            rgba(91,170,225,.10);
-          color: #367fb3;
-        }
-
-        .gt-shell.gt-theme-light .gt-preview-banner {
-          border-bottom:
-            1px solid rgba(47,159,154,.30);
-          background:
-            linear-gradient(
-              90deg,
-              rgba(216,238,236,.97),
-              rgba(238,242,205,.97)
-            );
-          color: #2C5F5D;
-        }
-
-        .gt-shell.gt-theme-light .gt-preview-back {
-          color: #1F6F6B;
-          border-color:
-            rgba(47,159,154,.32);
-          background:
-            rgba(255,255,255,.58);
-        }
-
-        .gt-shell.gt-theme-light .gt-global-alerts-toggle {
-          border-color:
-            rgba(222,101,113,.24);
-          background:
-            rgba(255,235,237,.90);
-          color: #a64e59;
-        }
-
-        /* ===== LIGHT THEME: INNER PAGES ===== */
-        .gt-shell.gt-theme-light .gt-page-content {
-          color: #173033;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(h1,h2,h3,h4,h5,h6) {
-          color: #1F6F6B !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(p,label,dt,dd,li) {
-          color: #304C4F;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="card"],
-          [class*="panel"],
-          [class*="box"],
-          [class*="section"],
-          [class*="summary"],
-          [class*="widget"]
-        ):not([class*="alert"])
-         :not([class*="danger"])
-         :not([class*="error"])
-         :not([class*="success"]) {
-          background:
-            #FFFFFF !important;
-          border-color:
-            rgba(47,159,154,.22) !important;
-          color: #173033;
-          box-shadow:
-            0 10px 26px
-            rgba(31,111,107,.07);
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="title"],
-          [class*="heading"]
-        ):not([class*="alert"]) {
-          color: #1F6F6B !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="subtitle"],
-          [class*="description"],
-          [class*="helper"],
-          [class*="muted"],
-          [class*="meta"],
-          [class*="note"]
-        ):not([class*="danger"])
-         :not([class*="error"]) {
-          color: #526A6D !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(input,textarea,select) {
-          background:
-            #FFFFFF !important;
-          color: #173033 !important;
-          border-color:
-            rgba(47,159,154,.30) !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(input,textarea,select):focus {
-          border-color: #2F9F9A !important;
-          box-shadow:
-            0 0 0 3px
-            rgba(47,159,154,.11) !important;
-          outline: none;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        input::placeholder,
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        textarea::placeholder {
-          color: #718689 !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        table {
-          background:
-            rgba(255,255,255,.96) !important;
-          color: #173033 !important;
-          border-color:
-            rgba(47,159,154,.18) !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(thead,tbody,tr,th,td) {
-          border-color:
-            rgba(47,159,154,.18) !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(thead,th) {
-          background:
-            rgba(210,232,230,.86) !important;
-          color: #1F6F6B !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        tbody tr:nth-child(even) {
-          background:
-            rgba(239,245,244,.84);
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        tbody tr:hover {
-          background:
-            rgba(219,237,235,.72);
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="tab"],
-          [class*="filter"],
-          [class*="chip"],
-          [class*="pill"]
-        ):not([class*="active"])
-         :not([class*="success"])
-         :not([class*="danger"]) {
-          background:
-            rgba(230,242,241,.94) !important;
-          border-color:
-            rgba(47,159,154,.22) !important;
-          color: #3E6567 !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="tab"],
-          [class*="filter"],
-          [class*="chip"],
-          [class*="pill"]
-        )[class*="active"] {
-          background:
-            rgba(47,159,154,.12) !important;
-          border-color:
-            rgba(47,159,154,.34) !important;
-          color: #1F6F6B !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="empty"],
-          [class*="placeholder"]
-        ) {
-          background:
-            rgba(244,248,248,.92) !important;
-          border-color:
-            rgba(47,159,154,.18) !important;
-          color: #596F72 !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="call"],
-          [class*="profit"],
-          [class*="positive"],
-          [class*="success"]
-        ) {
-          color: #248a58;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="put"],
-          [class*="loss"],
-          [class*="negative"],
-          [class*="danger"],
-          [class*="error"]
-        ) {
-          color: #c94f5d;
-        }
-
-        /* ===== GLOBAL TYPOGRAPHY ===== */
-        .gt-shell,
-        .gt-shell button,
-        .gt-shell input,
-        .gt-shell textarea,
-        .gt-shell select {
-          font-family: var(--gt-font-family) !important;
-        }
-
-        .gt-shell button,
-        .gt-shell input,
-        .gt-shell textarea,
-        .gt-shell select {
-          font-size: 16px;
-        }
-
-        .gt-nav-text {
-          font-size: 16px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-nav-title {
-          font-size: 12px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-brand h1 {
-          font-size: 22px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-brand small {
-          font-size: 13px !important;
-          font-weight: 500 !important;
-        }
-
-        .gt-user strong {
-          font-size: 16px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-user-role {
-          font-size: 13px !important;
-          font-weight: 600 !important;
-        }
-
-        .gt-side-card strong {
-          font-size: 14px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-side-card p {
-          font-size: 13px !important;
-          line-height: 1.8 !important;
-        }
-
-        .gt-page-content {
-          font-size: 16px;
-        }
-
-        .gt-page-content
-        :is(p,li,label,td,th,button,input,textarea,select) {
-          font-size: 16px;
-        }
-
-        .gt-page-content
-        :is(
-          [class*="helper"],
-          [class*="muted"],
-          [class*="meta"],
-          [class*="note"],
-          small
-        ) {
-          font-size: 14px !important;
-          line-height: 1.8;
-        }
-
-        .gt-page-content
-        :is(
-          h1,
-          .page-title,
-          [class*="page-title"]
-        ) {
-          font-size: clamp(34px,3.4vw,42px) !important;
-          line-height: 1.3 !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-page-content
-        :is(
-          h2,
-          [class*="section-title"]
-        ) {
-          font-size: clamp(26px,2.5vw,32px) !important;
-          line-height: 1.4 !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-page-content
-        :is(
-          h3,
-          [class*="card-title"],
-          [class*="panel-title"]
-        ) {
-          font-size: 17px !important;
-          line-height: 1.65 !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-page-content table th {
-          font-size: 15px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-page-content table td {
-          font-size: 15px !important;
-          font-weight: 500;
-        }
-
-        .gt-global-alert-title {
-          font-size: 16px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-global-alert-message {
-          font-size: 13px !important;
-          font-weight: 600 !important;
-        }
-
-        @media (max-width:600px) {
-          .gt-nav-text {
-            font-size: 16px !important;
-          }
-
-          .gt-user strong {
-            font-size: 16px !important;
-          }
-
-          .gt-page-content
-          :is(p,li,label,td,th,button,input,textarea,select) {
-            font-size: 15px;
-          }
-        }
-
-        .gt-sidebar {
-          position: fixed;
-          top: 0;
-          right: 0;
-          bottom: 0;
-          width: 285px;
-          z-index: 60;
-          overflow-y: auto;
-          padding: 18px 14px;
-          box-sizing: border-box;
-
-          background:
-            linear-gradient(
-              180deg,
-              rgba(18,19,22,.98),
-              rgba(9,10,13,.98)
-            );
-
-          border-left:
-            1px solid rgba(216,170,25,.22);
-
-          box-shadow:
-            -8px 0 30px rgba(0,0,0,.28);
-
-          transition:
-            transform .25s ease,
-            box-shadow .25s ease;
-        }
-
-        .gt-brand {
+        .home-title-row {
           display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 5px 5px 18px;
-          margin-bottom: 10px;
-
-          border-bottom:
-            1px solid rgba(216,170,25,.16);
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 16px;
+          flex-wrap: wrap;
         }
 
-        .gt-brand-logo {
-          width: 64px;
-          height: 64px;
-          object-fit: contain;
-          flex-shrink: 0;
-
-          border-radius: 50%;
-          border:
-            1px solid rgba(216,170,25,.45);
-
-          box-shadow:
-            0 0 18px rgba(216,170,25,.14);
-        }
-
-        .gt-brand h1 {
+        .home-title-row h1 {
           margin: 0;
           color: #f4d35e;
-          font-size: 21px;
-          line-height: 1.3;
+          font-size: clamp(28px,3vw,38px);
+          font-weight: 1000;
         }
 
-        .gt-brand small {
-          display: block;
-          margin-top: 5px;
-          color: #c7c8cc;
-          font-size: 12px;
-        }
-
-        .gt-role-switch {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 8px;
-          margin: 12px 0 18px;
-        }
-
-        .gt-role-link {
-          min-height: 42px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 8px 10px;
-          box-sizing: border-box;
-
-          color: #d7d7d7;
-          text-decoration: none;
-          text-align: center;
-          font-size: 13px;
-          font-weight: 800;
-
-          border-radius: 10px;
-          border:
-            1px solid rgba(216,170,25,.35);
-
-          background:
-            rgba(216,170,25,.035);
-
-          transition:
-            transform .14s ease,
-            color .18s ease,
-            background .18s ease,
-            border-color .18s ease,
-            box-shadow .18s ease;
-        }
-
-        .gt-role-link:hover {
-          color: #ffe56c;
-          background:
-            rgba(216,170,25,.10);
-          border-color:
-            rgba(244,211,94,.75);
-          transform: translateY(-1px);
-        }
-
-        .gt-role-link:active {
-          transform: scale(.97);
-        }
-
-        .gt-role-link.gt-role-active {
-          color: #15120a;
-          background:
-            linear-gradient(
-              135deg,
-              #c99508,
-              #f4d35e
-            );
-
-          border-color: #f4d35e;
-
-          box-shadow:
-            0 0 20px
-            rgba(216,170,25,.20);
-        }
-
-        .gt-nav-title {
-          margin: 7px 10px 9px;
-          color: #777b84;
-          font-size: 11px;
-          font-weight: 800;
-        }
-
-        .gt-nav {
-          display: grid;
-          gap: 5px;
-        }
-
-        .gt-nav-link {
-          position: relative;
-
-          display: flex;
-          align-items: center;
-          gap: 11px;
-
-          width: 100%;
-          min-height: 46px;
-          padding: 9px 12px;
-          box-sizing: border-box;
-
-          color: #e8e8e8;
-          text-decoration: none;
-
-          border-radius: 10px;
-          border:
-            1px solid transparent;
-
-          background: transparent;
-
-          cursor: pointer;
-
-          transition:
-            color .18s ease,
-            background .18s ease,
-            border-color .18s ease,
-            transform .12s ease,
-            box-shadow .18s ease;
-        }
-
-        .gt-nav-link::before {
-          content: "";
-          position: absolute;
-          right: 0;
-          top: 25%;
-          bottom: 25%;
-          width: 3px;
-
-          border-radius: 5px;
-
-          background: transparent;
-
-          transition:
-            background .18s ease,
-            box-shadow .18s ease;
-        }
-
-        .gt-nav-link:hover {
-          color: #f7e7a2;
-
-          background:
-            rgba(255,255,255,.035);
-
-          border-color:
-            rgba(255,255,255,.08);
-
-          transform:
-            translateX(-1px);
-
-          box-shadow:
-            0 5px 18px
-            rgba(0,0,0,.10);
-        }
-
-        .gt-nav-link:hover::before {
-          background:
-            rgba(255,255,255,.18);
-        }
-
-        .gt-nav-link.gt-active:hover {
-          color: #f4d35e;
-
-          background:
-            linear-gradient(
-              90deg,
-              rgba(216,170,25,.04),
-              rgba(216,170,25,.14)
-            );
-
-          border-color:
-            rgba(244,211,94,.40);
-        }
-
-        .gt-nav-link.gt-active:hover::before {
-          background: #f4d35e;
-        }
-
-        .gt-nav-link:active {
-          transform:
-            translateX(-1px)
-            scale(.98);
-        }
-
-        .gt-nav-link.gt-active {
-          color: #f4d35e;
-
-          background:
-            linear-gradient(
-              90deg,
-              rgba(216,170,25,.04),
-              rgba(216,170,25,.14)
-            );
-
-          border-color:
-            rgba(244,211,94,.40);
-
-          box-shadow:
-            inset 0 0 16px
-            rgba(216,170,25,.035);
-        }
-
-        .gt-nav-link.gt-active::before {
-          background: #f4d35e;
-
-          box-shadow:
-            0 0 10px
-            rgba(244,211,94,.55);
-        }
-
-        .gt-nav-icon {
-          width: 25px;
-          flex: 0 0 25px;
-          display: inline-flex;
-          justify-content: center;
-          align-items: center;
-
-          font-size: 18px;
-
-          transition:
-            transform .18s ease,
-            filter .18s ease;
-        }
-
-        .gt-nav-link:hover
-        .gt-nav-icon {
-          transform: scale(1.11);
-          filter: brightness(1.18);
-        }
-
-        .gt-nav-text {
+        .home-title-row p {
+          margin: 6px 0 0;
+          color: #9fa4ad;
           font-size: 14px;
-          font-weight: 800;
         }
 
-        .gt-side-card {
-          margin-top: 20px;
-          padding: 14px;
-
-          border-radius: 12px;
-
-          border:
-            1px solid rgba(216,170,25,.20);
-
-          background:
-            rgba(255,255,255,.025);
-        }
-
-        .gt-side-card strong {
-          color: #f4d35e;
-        }
-
-        .gt-side-card.gt-membership.silver {
-          border-color: rgba(210,215,222,.26);
-          background: rgba(210,215,222,.035);
-        }
-
-        .gt-side-card.gt-membership.silver strong {
-          color: #e2e5e9;
-        }
-
-        .gt-side-card.gt-membership.gold {
-          border-color: rgba(244,211,94,.30);
-          background: rgba(216,170,25,.05);
-        }
-
-        .gt-side-card.gt-membership.gold strong {
-          color: #f4d35e;
-        }
-
-        .gt-side-card.gt-membership.diamond {
-          border-color: rgba(120,205,255,.30);
-          background: rgba(80,180,235,.045);
-        }
-
-        .gt-side-card.gt-membership.diamond strong {
-          color: #9fdcff;
-        }
-
-        .gt-side-card.gt-membership.unset strong {
-          color: #c8cbd1;
-        }
-
-        .gt-side-card p {
-          margin: 7px 0 0;
-          color: #94979f;
-          line-height: 1.7;
-          font-size: 12px;
-        }
-
-        .gt-telegram-link {
-          margin-top: 10px;
-          min-height: 43px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          padding: 9px 12px;
-          box-sizing: border-box;
-          border-radius: 11px;
-          border: 1px solid rgba(60,170,255,.30);
-          background: rgba(40,145,220,.07);
-          color: #8fd3ff;
-          text-decoration: none;
-          font-size: 13px;
-          font-weight: 900;
-          transition:
-            transform .14s ease,
-            background .18s ease,
-            border-color .18s ease,
-            box-shadow .18s ease;
-        }
-
-        .gt-telegram-link:hover {
-          transform: translateY(-1px);
-          background: rgba(40,145,220,.14);
-          border-color: rgba(100,195,255,.65);
-          box-shadow:
-            0 8px 20px rgba(20,120,200,.10);
-        }
-
-        .gt-telegram-link:active {
-          transform: scale(.98);
-        }
-
-        .gt-telegram-icon {
-          width: 22px;
-          height: 22px;
+        .member-active {
           display: inline-flex;
           align-items: center;
-          justify-content: center;
-          flex: 0 0 22px;
-          line-height: 1;
+          gap: 7px;
+          padding: 7px 11px;
+          border-radius: 999px;
+          color: #9cf0bd;
+          background: rgba(16,41,27,.82);
+          border: 1px solid #235b3b;
+          font-size: 12px;
+          font-weight: 900;
         }
 
-        .gt-telegram-icon svg {
-          display: block;
+        .member-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #72e7a0;
+          box-shadow: 0 0 12px rgba(114,231,160,.55);
         }
 
-        .gt-content {
-          min-height: 100vh;
-          margin-right: 285px;
-
-          transition:
-            margin-right .25s ease;
-        }
-
-        .gt-topbar {
-          position: sticky;
-          top: 0;
-          z-index: 40;
-
-          min-height: 72px;
-          padding: 12px 22px;
-
+        .academy-alert {
           display: flex;
           align-items: center;
-          gap: 15px;
-
-          box-sizing: border-box;
-
+          gap: 10px;
+          min-height: 58px;
+          padding: 12px 16px;
+          border: 1px solid rgba(255,119,83,.38);
+          border-radius: 13px;
           background:
-            var(--gt-topbar);
-
-          backdrop-filter: blur(14px);
-
-          border-bottom:
-            1px solid rgba(216,170,25,.16);
+            linear-gradient(
+              90deg,
+              rgba(81,28,21,.70),
+              rgba(43,22,16,.72)
+            );
+          color: #f3ded5;
         }
 
-        .gt-mobile-menu {
-          display: none;
+        .academy-alert strong {
+          color: #ff8a7a;
+          font-weight: 1000;
+        }
 
-          width: 44px;
-          height: 44px;
+        .stats-grid {
+          display: grid;
+          grid-template-columns:
+            repeat(4,minmax(0,1fr));
+          gap: 10px;
+        }
 
+        .stat-card {
+          min-height: 104px;
+          padding: 13px 14px;
+          border-radius: 14px;
+          border: 1px solid #30333a;
+          background:
+            linear-gradient(
+              180deg,
+              rgba(22,24,29,.98),
+              rgba(15,17,21,.98)
+            );
+          display: flex;
+          flex-direction: column;
           align-items: center;
           justify-content: center;
-
-          border-radius: 10px;
-
-          border:
-            1px solid rgba(216,170,25,.42);
-
-          background:
-            rgba(216,170,25,.07);
-
-          color: #f4d35e;
-
-          font-size: 23px;
-          cursor: pointer;
-
-          transition:
-            transform .13s ease,
-            background .18s ease,
-            border-color .18s ease;
+          text-align: center;
         }
 
-        .gt-mobile-menu:hover {
-          background:
-            rgba(216,170,25,.15);
-
-          border-color: #f4d35e;
-        }
-
-        .gt-mobile-menu:active {
-          transform: scale(.94);
-        }
-
-        .gt-user {
-          min-width: 0;
-        }
-
-        .gt-user strong {
+        .stat-card span {
           display: block;
-          color: var(--gt-text);
-          font-size: 15px;
-
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
+          width: 100%;
+          text-align: center;
+          color: #9fa5ae;
+          font-size: 16px;
+          line-height: 1.55;
+          margin-bottom: 10px;
+          font-weight: 900;
         }
 
-        .gt-user-role {
-          margin-top: 3px;
-          font-size: 12px;
-          font-weight: 800;
+        .stat-card strong {
+          display: block;
+          width: 100%;
+          text-align: center;
+          color: #f1cf69;
+          font-size: 26px;
+          line-height: 1.1;
+          font-weight: 1000;
         }
 
-        .gt-user-role.admin {
-          color: #f4d35e;
+        .stat-card small {
+          display: block;
+          width: 100%;
+          text-align: center;
+          margin-top: 7px;
+          color: #7f858f;
+          font-size: 14px;
+          line-height: 1.55;
+          font-weight: 700;
         }
 
-        .gt-user-role.trainee {
+        .stat-card.market strong,
+        .stat-card.green strong {
           color: #69e58c;
         }
 
-        .gt-logout {
-          margin-right: auto;
-          flex-shrink: 0;
+        .stat-card.market.negative strong {
+          color: #ff6f7b;
         }
 
-        .gt-page-content {
-          width: 100%;
-          min-width: 0;
+        .stat-card.market.neutral strong {
+          color: #f4d35e;
         }
 
-        .gt-global-alerts {
-          display: grid;
-          gap: 8px;
-          padding: 10px 18px 0;
-        }
-
-        .gt-global-alerts-toolbar {
-          display: flex;
-          align-items: center;
-          justify-content: flex-start;
-          gap: 8px;
-        }
-
-        .gt-global-alerts-toggle {
-          min-height: 32px;
-          padding: 6px 11px;
-          border-radius: 9px;
-          border:
-            1px solid rgba(255,120,120,.28);
-          background:
-            rgba(105,18,24,.42);
-          color: #ffd7d9;
-          font-size: 11px;
-          font-weight: 900;
-          cursor: pointer;
-          transition:
-            transform .12s ease,
-            background .18s ease,
-            border-color .18s ease,
-            color .18s ease;
-        }
-
-        .gt-global-alerts-toggle:hover {
-          background:
-            rgba(130,24,31,.58);
-          border-color:
-            rgba(255,150,150,.46);
-          color: #fff;
-          transform: translateY(-1px);
-        }
-
-        .gt-global-alerts-toggle:active {
-          transform: scale(.97);
-        }
-
-        .gt-global-alerts-count {
-          color: #b9bcc4;
-          font-size: 12px;
-          font-weight: 800;
-        }
-
-        .gt-global-alert {
-          position: relative;
-          display: flex;
-          align-items: flex-start;
-          gap: 12px;
-          padding: 12px 46px 12px 14px;
-          border-radius: 12px;
-          border: 1px solid rgba(255,100,100,.38);
-          background:
-            linear-gradient(
-              135deg,
-              rgba(105,18,24,.97),
-              rgba(58,12,17,.97)
-            );
-          box-shadow:
-            0 10px 24px rgba(0,0,0,.20);
-        }
-
-        .gt-global-alert-icon {
-          flex: 0 0 auto;
-          width: 30px;
-          height: 30px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 9px;
-          background:
-            rgba(255,255,255,.08);
-          font-size: 16px;
-        }
-
-        .gt-global-alert-body {
-          min-width: 0;
-          flex: 1;
-        }
-
-        .gt-global-alert-title {
-          color: #fff;
-          font-size: 14px;
-          font-weight: 1000;
+        .market-updated {
+          margin-top: 8px;
+          color: #8e949e;
+          font-size: 9px;
           line-height: 1.5;
         }
 
-        .gt-global-alert-message {
-          margin-top: 3px;
-          color: #ffd7d9;
-          font-size: 12px;
-          font-weight: 800;
-          line-height: 1.7;
-          white-space: pre-wrap;
-        }
-
-        .gt-global-alert-symbol {
-          display: inline-flex;
-          align-items: center;
-          margin-inline-start: 6px;
-          padding: 2px 7px;
-          border-radius: 999px;
-          border:
-            1px solid rgba(255,255,255,.18);
-          background:
-            rgba(255,255,255,.06);
-          color: #fff2f2;
-          direction: ltr;
-          font-size: 11px;
-          font-weight: 1000;
-        }
-
-        .gt-global-alert-close {
-          position: absolute;
-          top: 9px;
-          inset-inline-end: 9px;
-          width: 29px;
-          height: 29px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 8px;
-          border:
-            1px solid rgba(255,255,255,.16);
-          background:
-            rgba(0,0,0,.14);
-          color: #fff;
-          font-size: 14px;
-          font-weight: 1000;
-          cursor: pointer;
-          transition:
-            transform .12s ease,
-            background .18s ease,
-            border-color .18s ease;
-        }
-
-        .gt-global-alert-close:hover {
-          background:
-            rgba(255,255,255,.10);
-          border-color:
-            rgba(255,255,255,.32);
-          transform:
-            translateY(-1px);
-        }
-
-        .gt-global-alert-close:active {
-          transform: scale(.94);
-        }
-
-        .gt-preview-banner {
+        .market-strip {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 12px;
           flex-wrap: wrap;
-          padding: 10px 18px;
-          border-bottom:
-            1px solid rgba(244,211,94,.30);
-          background:
-            linear-gradient(
-              90deg,
-              rgba(91,70,12,.92),
-              rgba(45,35,8,.94)
-            );
-          color: #fff3bf;
-          font-size: 13px;
+          min-height: 48px;
+          padding: 9px 13px;
+          border-radius: 12px;
+          border: 1px solid rgba(244,211,94,.18);
+          background: rgba(216,170,25,.045);
+        }
+
+        .market-strip-main {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          flex-wrap: wrap;
+        }
+
+        .market-strip-label {
+          color: #9ea3ac;
+          font-size: 11px;
           font-weight: 900;
         }
 
-        .gt-preview-back {
+        .market-strip-value {
+          color: #69e58c;
+          font-size: 14px;
+          font-weight: 1000;
+        }
+
+        .market-strip-value.negative {
+          color: #ff6f7b;
+        }
+
+        .market-strip-value.neutral {
+          color: #f4d35e;
+        }
+
+        .market-strip-meta {
+          color: #b8bbc2;
+          font-size: 11px;
+          font-weight: 800;
+        }
+
+        .market-strip-time {
+          color: #858b95;
+          font-size: 10px;
+        }
+
+        .stat-card.red strong {
+          color: #ff6f7b;
+        }
+
+        .dashboard-grid {
+          display: grid;
+          grid-template-columns: repeat(4,minmax(0,1fr));
+          gap: 12px;
+          align-items: stretch;
+        }
+
+        .summary-card {
+          min-height: 0;
+          height: 250px;
+          padding: 15px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          border-radius: 15px;
+          border: 1px solid #30333a;
+          background:
+            linear-gradient(
+              180deg,
+              rgba(22,24,29,.98),
+              rgba(14,16,20,.98)
+            );
+        }
+
+        .summary-card.latest {
+          border-color: rgba(244,211,94,.52);
+        }
+
+        .summary-card-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 11px;
+        }
+
+        .summary-card-head h3 {
+          margin: 0;
+          color: #f4d35e;
+          font-size: 17px;
+          font-weight: 1000;
+        }
+
+        .view-all {
+          color: #d7b34b;
+          text-decoration: none;
+          font-size: 11px;
+          font-weight: 900;
+        }
+
+        .mini-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 9px 0;
+          border-bottom: 1px solid #272a30;
+        }
+
+        .mini-row:last-child {
+          border-bottom: 0;
+        }
+
+        .mini-symbol {
+          color: #f0f2f4;
+          font-size: 16px;
+          line-height: 1.55;
+          font-weight: 1000;
+        }
+
+        .mini-value {
+          color: #d7d9de;
+          font-size: 16px;
+          line-height: 1.55;
+          font-weight: 800;
+          text-align: left;
+        }
+
+        .empty-mini {
+          color: #8e949e;
+          font-size: 13px;
+          padding: 22px 0;
+          text-align: center;
+        }
+
+        .latest-symbol {
+          margin-top: 3px;
+          color: #6fe0a0;
+          font-size: 21px;
+          font-weight: 1000;
+        }
+
+        .latest-action {
+          margin-top: 7px;
+          color: #e6e8ec;
+          font-size: 15px;
+          font-weight: 900;
+        }
+
+        .latest-time {
+          margin-top: 7px;
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 7px 10px;
+          border-radius: 9px;
+          border: 1px solid rgba(255,255,255,.08);
+          background: rgba(255,255,255,.035);
+          color: #cfd3da;
+          font-size: 11px;
+          font-weight: 900;
+          line-height: 1.6;
+        }
+
+        .latest-note {
+          margin-top: 7px;
+          padding: 8px 10px;
+          border-radius: 9px;
+          background: rgba(216,170,25,.08);
+          color: #d8bd67;
+          border: 1px solid rgba(216,170,25,.14);
+          font-size: 11px;
+        }
+
+        .dashboard-grid > .member-live-card {
+          height: 250px;
+          min-height: 0 !important;
+          overflow: hidden;
+          display: flex !important;
+          flex-direction: column !important;
+          position: relative !important;
+          padding-bottom: 12px !important;
+        }
+
+        .dashboard-grid
+        .member-live-image-button {
+          display: inline-flex !important;
+          width: 130px !important;
+          height: 90px !important;
+          position: absolute !important;
+          left: 14px !important;
+          bottom: 12px !important;
+          margin: 0 !important;
+          z-index: 4 !important;
+          border-radius: 10px !important;
+          overflow: hidden !important;
+          box-shadow: 0 8px 20px rgba(0,0,0,.30);
+          background: #090a0d;
+        }
+
+        .dashboard-grid
+        .member-live-image {
+          width: 130px !important;
+          height: 90px !important;
+          max-height: 90px !important;
+          object-fit: cover !important;
+          border-radius: 10px !important;
+        }
+
+        .dashboard-grid
+        .member-live-image-hint {
+          display: none !important;
+        }
+
+        .dashboard-grid
+        .member-live-title {
+          margin-top: 8px !important;
+          font-size: 15px !important;
+          line-height: 1.45 !important;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .dashboard-grid
+        .member-live-date {
+          margin-top: 7px !important;
+          font-size: 15px !important;
+          line-height: 1.6 !important;
+        }
+
+        .dashboard-grid
+        .member-live-body {
+          margin-top: 7px !important;
+          font-size: 15px !important;
+          line-height: 1.65 !important;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+
+        .dashboard-grid
+        .member-live-kind {
+          margin-top: 7px !important;
+          max-width: calc(100% - 146px) !important;
+          margin-left: 146px !important;
+          box-sizing: border-box !important;
+          font-size: 15px !important;
+          line-height: 1.6 !important;
+          font-weight: 900 !important;
+        }
+
+        .dashboard-grid
+        .member-live-code {
+          max-width: calc(100% - 146px) !important;
+          margin-left: 146px !important;
+          box-sizing: border-box !important;
+          font-size: 15px !important;
+          line-height: 1.65 !important;
+          font-weight: 800 !important;
+        }
+
+        .dashboard-grid
+        .member-live-join,
+        .dashboard-grid
+        .member-live-enter,
+        .dashboard-grid
+        .member-live-link {
+          width: calc(100% - 146px) !important;
+          min-width: 0 !important;
+          max-width: calc(100% - 146px) !important;
+          margin-left: 146px !important;
+          margin-right: 0 !important;
+          align-self: stretch !important;
+          justify-content: center !important;
+          text-align: center !important;
+          padding-inline: 14px !important;
+          box-sizing: border-box !important;
+        }
+
+        .bottom-dashboard-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+
+        .open-trades-card,
+        .session-card {
+          padding: 15px;
+          border-radius: 15px;
+          border: 1px solid #30333a;
+          background:
+            linear-gradient(
+              180deg,
+              rgba(22,24,29,.98),
+              rgba(14,16,20,.98)
+            );
+        }
+
+        .open-trades-card {
+          overflow-x: auto;
+        }
+
+        .open-trades-table {
+          width: 100%;
+          min-width: 680px;
+          border-collapse: collapse;
+          margin-top: 8px;
+        }
+
+        .open-trades-table th {
+          color: #171208;
+          font-size: 12px;
+          padding: 11px 9px;
+          text-align: center;
+          font-weight: 1000;
+          white-space: nowrap;
+          background:
+            linear-gradient(
+              180deg,
+              #f4d35e,
+              #c99f25
+            );
+          border-bottom:
+            1px solid #f4d35e;
+        }
+
+        .open-trades-table th:first-child {
+          border-top-right-radius: 9px;
+        }
+
+        .open-trades-table th:last-child {
+          border-top-left-radius: 9px;
+        }
+
+        .open-trades-table td {
+          color: #e8eaed;
+          font-size: 12px;
+          padding: 11px 8px;
+          text-align: center;
+          border-bottom: 1px solid #25282d;
+        }
+
+        .trade-call {
+          color: #69e58c;
+          font-weight: 1000;
+        }
+
+        .trade-put {
+          color: #ff7a86;
+          font-weight: 1000;
+        }
+
+        .session-card h3 {
+          margin: 0;
+          color: #f4d35e;
+          font-size: 16px;
+        }
+
+        .session-title {
+          margin-top: 2px;
+          color: #ffffff;
+          font-size: 16px;
+          font-weight: 1000;
+          line-height: 1.6;
+        }
+
+        .session-date {
+          margin-top: 10px;
+          color: #f4d35e;
+          font-size: 14px;
+          font-weight: 1000;
+          line-height: 1.7;
+        }
+
+        .session-body {
+          margin-top: 10px;
+          color: #d8d9dd;
+          line-height: 1.7;
+          font-size: 13px;
+        }
+
+        .session-code {
+          margin-top: 10px;
+          padding: 8px 10px;
+          border-radius: 9px;
+          border: 1px solid rgba(255,255,255,.08);
+          background: rgba(255,255,255,.035);
+          color: #e7e9ed;
+          font-size: 11px;
+          font-weight: 900;
+          line-height: 1.6;
+        }
+
+        .session-link {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          min-height: 34px;
-          padding: 6px 11px;
+          min-height: 40px;
+          margin-top: 13px;
+          padding: 8px 12px;
           border-radius: 9px;
-          border:
-            1px solid rgba(244,211,94,.44);
-          background:
-            rgba(244,211,94,.08);
+          border: 1px solid rgba(244,211,94,.42);
+          background: rgba(216,170,25,.09);
           color: #f4d35e;
           text-decoration: none;
           font-size: 12px;
           font-weight: 1000;
           transition:
+            transform .12s ease,
             background .18s ease,
-            border-color .18s ease,
-            transform .12s ease;
+            border-color .18s ease;
         }
 
-        .gt-preview-back:hover {
-          background:
-            rgba(244,211,94,.15);
-          border-color: #f4d35e;
+        .session-link:hover {
           transform: translateY(-1px);
+          background: rgba(216,170,25,.16);
+          border-color: rgba(244,211,94,.75);
         }
 
-        .gt-overlay {
-          display: none;
+        .session-tag {
+          display: inline-flex;
+          margin-top: 15px;
+          padding: 6px 10px;
+          border-radius: 999px;
+          color: #f4d35e;
+          background: rgba(216,170,25,.08);
+          border: 1px solid rgba(216,170,25,.24);
+          font-size: 11px;
+          font-weight: 900;
         }
 
-        @media (max-width: 1100px) {
-          .gt-sidebar {
-            width: 260px;
+        /* =========================================
+           LIGHT THEME — DASHBOARD
+           Stronger contrast + Tiffany / cool pastel
+           ========================================= */
+
+        .gt-theme-light .home-dashboard {
+          color: #173033;
+        }
+
+        .gt-theme-light .home-title-row h1 {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .home-title-row p {
+          color: #526b6e !important;
+        }
+
+        .gt-theme-light .member-active {
+          color: #1f6f4f;
+          background: #e3f1e8;
+          border-color: #a8cfb8;
+        }
+
+        .gt-theme-light .member-dot {
+          background: #2f9f68;
+          box-shadow: 0 0 10px rgba(47,159,104,.28);
+        }
+
+        .gt-theme-light .academy-alert {
+          background:
+            linear-gradient(
+              90deg,
+              #fff0e9,
+              #f9e8e1
+            );
+          border-color: #e6a18d;
+          color: #673c31;
+        }
+
+        .gt-theme-light .academy-alert strong {
+          color: #a94334;
+        }
+
+        .gt-theme-light .stat-card {
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #f1f6f5
+            ) !important;
+          border-color: #b7d6d3 !important;
+          box-shadow:
+            0 8px 20px
+            rgba(31,111,107,.08);
+        }
+
+        .gt-theme-light .stat-card span {
+          color: #405c5f !important;
+        }
+
+        .gt-theme-light .stat-card strong {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .stat-card small {
+          color: #667d80 !important;
+        }
+
+        .gt-theme-light .stat-card.green {
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #e8f4ec
+            ) !important;
+          border-color: #abd0b8 !important;
+        }
+
+        .gt-theme-light .stat-card.green strong {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light .stat-card.red {
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #f8e9eb
+            ) !important;
+          border-color: #dfb3b9 !important;
+        }
+
+        .gt-theme-light .stat-card.red strong {
+          color: #b33f4c !important;
+        }
+
+        .gt-theme-light .market-strip {
+          background:
+            linear-gradient(
+              90deg,
+              #e8f4f2,
+              #f1f3d8
+            ) !important;
+          border-color: #a9cfca !important;
+        }
+
+        .gt-theme-light .market-strip-label {
+          color: #456164 !important;
+        }
+
+        .gt-theme-light .market-strip-value {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light
+        .market-strip-value.negative {
+          color: #b33f4c !important;
+        }
+
+        .gt-theme-light
+        .market-strip-value.neutral {
+          color: #826719 !important;
+        }
+
+        .gt-theme-light .market-strip-meta {
+          color: #304f52 !important;
+        }
+
+        .gt-theme-light .market-strip-time {
+          color: #667d80 !important;
+        }
+
+        .gt-theme-light .summary-card,
+        .gt-theme-light .open-trades-card,
+        .gt-theme-light .session-card,
+        .gt-theme-light .dashboard-grid > .member-live-card {
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #f2f6f6
+            ) !important;
+          border-color: #b7d6d3 !important;
+          box-shadow:
+            0 10px 24px
+            rgba(31,111,107,.075);
+          color: #173033 !important;
+        }
+
+        .gt-theme-light .summary-card.latest {
+          border-color: #78bdb8 !important;
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #edf7f5
+            ) !important;
+        }
+
+        .gt-theme-light .summary-card-head h3,
+        .gt-theme-light .session-card h3 {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .view-all {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .mini-row {
+          border-bottom-color: #d4e2e1 !important;
+        }
+
+        .gt-theme-light .mini-symbol {
+          color: #173033 !important;
+        }
+
+        .gt-theme-light .mini-value {
+          color: #425f62 !important;
+        }
+
+        .gt-theme-light .empty-mini {
+          color: #667d80 !important;
+        }
+
+        .gt-theme-light .latest-symbol {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light .latest-action {
+          color: #173033 !important;
+        }
+
+        .gt-theme-light .latest-time {
+          background: #eaf3f2 !important;
+          border-color: #c0d8d5 !important;
+          color: #36575a !important;
+        }
+
+        .gt-theme-light .latest-note {
+          background: #eef1d2 !important;
+          border-color: #d6dc9d !important;
+          color: #5b5f27 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-image-button {
+          background: #e7efee !important;
+          box-shadow:
+            0 8px 20px
+            rgba(31,111,107,.14) !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-title {
+          color: #173033 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-date {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-body {
+          color: #4c6669 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-kind,
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-code {
+          color: #36575a !important;
+          background: #eaf3f2 !important;
+          border-color: #bfd8d5 !important;
+        }
+
+        .gt-theme-light .open-trades-table {
+          background: #ffffff !important;
+        }
+
+        .gt-theme-light .open-trades-table th {
+          color: #ffffff !important;
+          background:
+            linear-gradient(
+              180deg,
+              #2f9f9a,
+              #1f6f6b
+            ) !important;
+          border-bottom-color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .open-trades-table td {
+          color: #173033 !important;
+          border-bottom-color: #d6e3e2 !important;
+          background: #ffffff !important;
+        }
+
+        .gt-theme-light
+        .open-trades-table
+        tbody tr:nth-child(even) td {
+          background: #f1f6f5 !important;
+        }
+
+        .gt-theme-light
+        .open-trades-table
+        tbody tr:hover td {
+          background: #e4f1ef !important;
+        }
+
+        .gt-theme-light .trade-call {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light .trade-put {
+          color: #b33f4c !important;
+        }
+
+        .gt-theme-light .session-title {
+          color: #173033 !important;
+        }
+
+        .gt-theme-light .session-date {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .session-body {
+          color: #4c6669 !important;
+        }
+
+        .gt-theme-light .session-code {
+          background: #eaf3f2 !important;
+          border-color: #bfd8d5 !important;
+          color: #36575a !important;
+        }
+
+        .gt-theme-light .session-link {
+          background: #dcefed !important;
+          border-color: #8ac4c0 !important;
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .session-link:hover {
+          background: #cfe7e4 !important;
+          border-color: #5eaaa5 !important;
+        }
+
+        .gt-theme-light .session-tag {
+          color: #5b5f27 !important;
+          background: #eef1d2 !important;
+          border-color: #d6dc9d !important;
+        }
+
+        @media (max-width:1180px) {
+          .stats-grid {
+            grid-template-columns: repeat(4,minmax(0,1fr));
           }
 
-          .gt-content {
-            margin-right: 260px;
-          }
-
-          .gt-brand h1 {
-            font-size: 18px;
+          .dashboard-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
           }
         }
 
-        @media (max-width: 900px) {
-          .gt-sidebar {
-            width: min(86vw, 310px);
-
-            transform:
-              translateX(105%);
-
-            box-shadow:
-              -12px 0 35px
-              rgba(0,0,0,.5);
+        @media (max-width:760px) {
+          .home-dashboard {
+            padding: 12px;
           }
 
-          .gt-sidebar.gt-open {
-            transform:
-              translateX(0);
+          .stats-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
           }
 
-          .gt-content {
-            margin-right: 0;
+          .dashboard-grid {
+            grid-template-columns: 1fr;
           }
 
-          .gt-mobile-menu {
-            display: inline-flex;
+          .summary-card,
+          .dashboard-grid > .member-live-card {
+            height: auto;
+            min-height: 210px !important;
           }
 
-          .gt-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 50;
-
-            background:
-              rgba(0,0,0,.58);
-
-            backdrop-filter:
-              blur(2px);
-
-            cursor: pointer;
+          .dashboard-grid
+          .member-live-image-button {
+            position: static !important;
+            width: 130px !important;
+            height: 90px !important;
+            margin-top: 10px !important;
+            margin-right: auto !important;
+            margin-left: 0 !important;
           }
 
-          .gt-overlay.gt-show {
-            display: block;
+          .dashboard-grid
+          .member-live-kind,
+          .dashboard-grid
+          .member-live-code {
+            max-width: 100% !important;
+            margin-left: 0 !important;
           }
 
-          .gt-topbar {
-            padding:
-              10px 14px;
-          }
-        }
-
-        @media (max-width: 600px) {
-          .gt-topbar {
-            min-height: 66px;
-            gap: 10px;
-          }
-
-          .gt-user strong {
-            max-width: 155px;
-            font-size: 13px;
-          }
-
-          .gt-user-role {
-            font-size: 11px;
-          }
-
-          .gt-mobile-menu {
-            width: 40px;
-            height: 40px;
-          }
-
-          .gt-brand-logo {
-            width: 58px;
-            height: 58px;
-          }
-
-          .gt-global-alerts {
-            padding:
-              8px 10px 0;
-          }
-
-          .gt-global-alert {
-            padding:
-              11px 42px 11px 11px;
-            gap: 9px;
-          }
-
-          .gt-global-alert-title {
-            font-size: 13px;
-          }
-
-          .gt-global-alert-message {
-            font-size: 11px;
-          }
-
-          .gt-role-switch {
-            grid-template-columns:
-              1fr;
+          .dashboard-grid
+          .member-live-join,
+          .dashboard-grid
+          .member-live-enter,
+          .dashboard-grid
+          .member-live-link {
+            max-width: 100% !important;
+            margin-left: 0 !important;
+            align-self: stretch !important;
           }
         }
       `}</style>
 
-      <div
-        className={
-          menuOpen
-            ? "gt-overlay gt-show"
-            : "gt-overlay"
-        }
-        onClick={() =>
-          setMenuOpen(false)
-        }
-        aria-hidden="true"
-      />
-
-      <aside
-        className={
-          menuOpen
-            ? "gt-sidebar gt-open"
-            : "gt-sidebar"
-        }
-      >
-        <div className="gt-brand">
-          <img
-            src={platformLogo}
-            width={64}
-            height={64}
-            alt={`شعار ${platformName}`}
-            className="gt-brand-logo"
-          />
-
+      <section className="page home-dashboard">
+        <div className="home-title-row">
           <div>
-            <h1>
-              {platformName}
-            </h1>
-
-            <small>
-              تعلّم • تداول • احتراف
-            </small>
+            <h1>الرئيسية</h1>
+            <p>ملخص بسيط لأهم ما يهمك اليوم.</p>
           </div>
+
+          <span className="member-active">
+            <span className="member-dot" />
+            مرحبًا {firstName} • عضو نشط
+          </span>
         </div>
 
-        {isAdmin ? (
-          <div className="gt-role-switch">
-            <Link
-              href="/admin/trainee-preview"
-              className={
-                previewMode
-                  ? "gt-role-link gt-role-active"
-                  : "gt-role-link"
-              }
-              onClick={() =>
-                setMenuOpen(false)
-              }
-            >
-              واجهة المتدربة
-            </Link>
-
-            <Link
-              href="/admin"
-              className={
-                previewMode
-                  ? "gt-role-link"
-                  : "gt-role-link gt-role-active"
-              }
-              onClick={() =>
-                setMenuOpen(false)
-              }
-            >
-              لوحة المدربة
-            </Link>
-          </div>
-        ) : null}
-
-        <div className="gt-nav-title">
-          القائمة الرئيسية
-        </div>
-
-        <nav className="gt-nav">
-          {items.map((item) => {
-            const active =
-              activeItem === item.key;
-
-            return (
-              <Link
-                key={item.key}
-                href={getItemHref(item)}
-                className={
-                  active
-                    ? "gt-nav-link gt-active"
-                    : "gt-nav-link"
-                }
-                aria-current={
-                  active
-                    ? "page"
-                    : undefined
-                }
-                onClick={() =>
-                  selectItem(item.key)
-                }
-              >
-                <span className="gt-nav-icon">
-                  {item.icon}
-                </span>
-
-                <span className="gt-nav-text">
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div
-          className={
-            !isAdmin
-              ? `gt-side-card gt-membership ${membershipTypeClass()}`
-              : "gt-side-card"
+        <DashboardAlert
+          initialAlerts={
+            latestPlatformAlerts || []
           }
-        >
-          <strong>
-            {isAdmin && previewMode
-              ? "👁️ وضع المعاينة"
-              : isAdmin
-                ? "🐯 حساب المدربة"
-                : membershipTypeLabel()}
-          </strong>
+          href="/dashboard/alerts"
+          hrefLabel="عرض التنبيهات"
+        />
 
-          <p>
-            {isAdmin && previewMode
-              ? "تشاهدين الآن الواجهة كما تظهر للمتدربين والمتدربات، بدون تغيير صلاحيات حسابك."
-              : isAdmin
-                ? "لديك صلاحيات إدارة المنصة والمحتوى والعضويات."
-                : membershipTypeDescription()}
-          </p>
+        {marketDirectionVisible && (
+          <div className="market-strip">
+            <div className="market-strip-main">
+              <span className="market-strip-label">
+                اتجاه السوق
+              </span>
+
+              <strong
+                className={`market-strip-value ${
+                  marketDirection === "negative"
+                    ? "negative"
+                    : marketDirection === "neutral"
+                      ? "neutral"
+                      : ""
+                }`}
+              >
+                {marketDirectionLabel}
+              </strong>
+
+              <span className="market-strip-meta">
+                {marketMomentumTypeLabel} •{" "}
+                {marketMomentumStrengthLabel}
+              </span>
+            </div>
+
+            <span className="market-strip-time">
+              آخر تحديث:{" "}
+              {marketDirectionUpdatedLabel}
+            </span>
+          </div>
+        )}
+
+        <div className="stats-grid">
+          <div className="stat-card green">
+            <span>صفقات رابحة</span>
+            <strong>{successfulTrades}</strong>
+            <small>مغلقة</small>
+          </div>
+
+          <div className="stat-card red">
+            <span>صفقات خاسرة</span>
+            <strong>{stoppedTrades}</strong>
+            <small>مغلقة</small>
+          </div>
+
+          <div className="stat-card">
+            <span>صفقات قائمة</span>
+            <strong>{activeTrades}</strong>
+            <small>لا تزال مفتوحة</small>
+          </div>
+
+          <div className="stat-card">
+            <span>نسبة النجاح</span>
+            <strong>{successRate}%</strong>
+            <small>للصفقات المغلقة</small>
+          </div>
         </div>
 
-        {!isAdmin &&
-        telegramVisible &&
-        telegramUrl ? (
-          <a
-            href={telegramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="gt-telegram-link"
-          >
-            <span
-              className="gt-telegram-icon"
-              aria-hidden="true"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                fill="currentColor"
+        <div className="dashboard-grid">
+          <div className="summary-card">
+            <div className="summary-card-head">
+              <h3>⭐ المفضلة</h3>
+              <a
+                className="view-all"
+                href="/dashboard/favorites"
               >
-                <path d="M21.7 2.3a1.2 1.2 0 0 0-1.24-.2L2.6 9.2c-.8.32-.78 1.46.03 1.75l4.56 1.64 1.78 5.5c.25.78 1.24.96 1.74.31l2.56-3.3 4.94 3.65c.69.5 1.67.13 1.84-.7l3.36-14.55a1.2 1.2 0 0 0-.71-1.2ZM9.47 12.06l8.62-5.34-6.94 6.57-.27 2.62-1.41-3.85Z"/>
-              </svg>
-            </span>
-            <span>
-              الانضمام إلى قناة التنبيهات
-            </span>
-          </a>
-        ) : null}
-      </aside>
-
-      <main className="gt-content">
-        {isAdmin && previewMode ? (
-          <div className="gt-preview-banner">
-            <span>
-              👁️ أنتِ الآن في معاينة واجهة المتدربة
-            </span>
-
-            <Link
-              href="/admin"
-              className="gt-preview-back"
-            >
-              العودة للوحة المدربة
-            </Link>
-          </div>
-        ) : null}
-
-        <header className="gt-topbar">
-          <button
-            type="button"
-            className="gt-mobile-menu"
-            onClick={() =>
-              setMenuOpen(
-                (current) =>
-                  !current
-              )
-            }
-            aria-label={
-              menuOpen
-                ? "إغلاق القائمة"
-                : "فتح القائمة"
-            }
-            aria-expanded={menuOpen}
-          >
-            {menuOpen ? "✕" : "☰"}
-          </button>
-
-          <div className="gt-user">
-            <strong>
-              مرحبًا، {name}
-            </strong>
-
-            <div
-              className={
-                isAdmin
-                  ? "gt-user-role admin"
-                  : "gt-user-role trainee"
-              }
-            >
-              {isAdmin && previewMode
-                ? "👁️ معاينة واجهة المتدربة"
-                : isAdmin
-                  ? "المدربة / الإدارة"
-                  : "عضو نشط"}
+                عرض الكل
+              </a>
             </div>
-          </div>
 
-          <div className="gt-logout">
-            <LogoutButton />
-          </div>
-        </header>
-
-        {dismissStateReady &&
-        globalAlerts.length > 0 &&
-        pathname !== "/dashboard" ? (
-          <div
-            className="gt-global-alerts"
-            aria-live="polite"
-          >
-            {(alertsExpanded
-              ? globalAlerts
-              : globalAlerts.slice(0, 1)
-            ).map((alert) => (
-              <div
-                key={alert.id}
-                className="gt-global-alert"
-              >
-                <span
-                  className="gt-global-alert-icon"
-                  aria-hidden="true"
+            {favoritePreview.length === 0 ? (
+              <div className="empty-mini">
+                لا توجد عناصر مفضلة حاليًا.
+              </div>
+            ) : (
+              favoritePreview.map((item) => (
+                <div
+                  className="mini-row"
+                  key={item.id}
                 >
-                  🔔
-                </span>
+                  <span className="mini-symbol">
+                    {item.symbol}
+                  </span>
 
-                <div className="gt-global-alert-body">
-                  <div className="gt-global-alert-title">
-                    {alert.title ||
-                      "تنبيه جديد"}
+                  <span className="mini-value">
+                    {item.option_bias === "call"
+                      ? "CALL"
+                      : item.option_bias === "put"
+                        ? "PUT"
+                        : item.watch_status === "near_support"
+                          ? "قرب الدعم"
+                          : item.watch_status === "near_resistance"
+                            ? "قرب المقاومة"
+                            : "تحت المراقبة"}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
 
-                    {alert.symbol ? (
-                      <span className="gt-global-alert-symbol">
-                        {alert.symbol}
-                      </span>
-                    ) : null}
-                  </div>
+          <div className="summary-card">
+            <div className="summary-card-head">
+              <h3>👀 قائمة المراقبة</h3>
+              <a
+                className="view-all"
+                href="/dashboard#watchlist"
+              >
+                عرض الكل
+              </a>
+            </div>
 
-                  {alert.message ? (
-                    <div className="gt-global-alert-message">
-                      {alert.message}
-                    </div>
-                  ) : null}
+            {watchPreview.length === 0 ? (
+              <div className="empty-mini">
+                لا توجد شركات تحت المراقبة حاليًا.
+              </div>
+            ) : (
+              watchPreview.map((item) => (
+                <div
+                  className="mini-row"
+                  key={item.id}
+                >
+                  <span className="mini-symbol">
+                    {item.symbol}
+                  </span>
+
+                  <span className="mini-value">
+                    👀{" "}
+                    {item.important_level ||
+                      item.note ||
+                      "تحت المراقبة"}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="summary-card latest">
+            <div className="summary-card-head">
+              <h3>🕘 آخر تحديث</h3>
+            </div>
+
+            {latestTrade ? (
+              <>
+                <div className="latest-symbol">
+                  {latestTrade.symbol}
+                  {latestTrade.option_type
+                    ? ` — ${latestTrade.option_type.toUpperCase()}`
+                    : ""}
                 </div>
 
-                <button
-                  type="button"
-                  className="gt-global-alert-close"
-                  onClick={() =>
-                    dismissGlobalAlert(
-                      String(alert.id)
-                    )
-                  }
-                  aria-label="إخفاء التنبيه"
-                  title="إخفاء التنبيه"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
+                <div className="latest-action">
+                  {statusLabel(
+                    latestTrade.status
+                  )}
+                </div>
 
-            {globalAlerts.length > 1 ? (
-              <div className="gt-global-alerts-toolbar">
-                <button
-                  type="button"
-                  className="gt-global-alerts-toggle"
-                  onClick={() =>
-                    setAlertsExpanded(
-                      (current) => !current
-                    )
-                  }
-                  aria-expanded={alertsExpanded}
-                >
-                  {alertsExpanded
-                    ? "إخفاء التنبيهات السابقة"
-                    : "عرض آخر 5 تنبيهات"}
-                </button>
+                <div className="latest-time">
+                  <span aria-hidden="true">🗓️</span>
+                  <span>
+                    {latestTradeUpdatedLabel}
+                  </span>
+                </div>
 
-                <span className="gt-global-alerts-count">
-                  {globalAlerts.length} تنبيهات حديثة
-                </span>
+                <div className="latest-note">
+                  {latestTrade.notes ||
+                    "تم تحديث بيانات الصفقة مؤخرًا."}
+                </div>
+              </>
+            ) : (
+              <div className="empty-mini">
+                لا توجد تحديثات حاليًا.
               </div>
-            ) : null}
+            )}
           </div>
-        ) : null}
 
-        <div className="gt-page-content">
-          {children}
+          <DashboardLiveMeeting
+            initialItems={liveMeetingsWithImages}
+          />
         </div>
-      </main>
-    </div>
+
+        <div className="bottom-dashboard-grid">
+          <div className="open-trades-card">
+            <div className="summary-card-head">
+              <h3>الصفقات المفتوحة</h3>
+              <a
+                className="view-all"
+                href="/dashboard#trades"
+              >
+                عرض الكل
+              </a>
+            </div>
+
+            {openPreview.length === 0 ? (
+              <div className="empty-mini">
+                لا توجد صفقات مفتوحة حاليًا.
+              </div>
+            ) : (
+              <table className="open-trades-table">
+                <thead>
+                  <tr>
+                    <th>الشركة / النوع</th>
+                    <th>الدخول</th>
+                    <th>الوقف</th>
+                    <th>الأهداف</th>
+                    <th>الحالة</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {openPreview.map((trade) => (
+                    <tr key={trade.id}>
+                      <td>
+                        <span
+                          className={
+                            trade.option_type === "put"
+                              ? "trade-put"
+                              : "trade-call"
+                          }
+                        >
+                          {trade.symbol}
+                          {trade.option_type
+                            ? ` - ${trade.option_type.toUpperCase()}`
+                            : ""}
+                        </span>
+                      </td>
+
+                      <td>
+                        {trade.entry_price ?? "—"}
+                      </td>
+
+                      <td>
+                        {trade.stop_loss ?? "—"}
+                      </td>
+
+                      <td>
+                        {[
+                          trade.target_1,
+                          trade.target_2,
+                          trade.target_3,
+                        ]
+                          .filter(
+                            (value) =>
+                              value !== null &&
+                              value !== undefined
+                          )
+                          .join(" | ") || "—"}
+                      </td>
+
+                      <td>
+                        {statusLabel(trade.status)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+        </div>
+      </section>
+    </AppShell>
   );
 }
