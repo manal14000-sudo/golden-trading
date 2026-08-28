@@ -766,7 +766,9 @@ export function AppShell({
           --gt-border: rgba(216,170,25,.22);
           --gt-card: rgba(255,255,255,.025);
 
+          height: 100vh;
           min-height: 100vh;
+          overflow: hidden;
           background:
             radial-gradient(
               circle at 85% 10%,
@@ -1373,7 +1375,9 @@ export function AppShell({
           bottom: 0;
           width: 285px;
           z-index: 60;
-          overflow-y: auto;
+          overflow-y: scroll;
+          overflow-x: hidden;
+          scrollbar-gutter: stable;
           padding: 18px 14px;
           box-sizing: border-box;
 
@@ -1393,6 +1397,70 @@ export function AppShell({
           transition:
             transform .25s ease,
             box-shadow .25s ease;
+        }
+
+        .gt-sidebar,
+        .gt-content {
+          scrollbar-width: thin;
+          scrollbar-color:
+            rgba(47,127,134,.72)
+            rgba(255,255,255,.10);
+        }
+
+        .gt-sidebar::-webkit-scrollbar,
+        .gt-content::-webkit-scrollbar {
+          width: 11px;
+        }
+
+        .gt-sidebar::-webkit-scrollbar-track,
+        .gt-content::-webkit-scrollbar-track {
+          background: rgba(255,255,255,.08);
+        }
+
+        .gt-sidebar::-webkit-scrollbar-thumb,
+        .gt-content::-webkit-scrollbar-thumb {
+          background:
+            linear-gradient(
+              180deg,
+              #63c9cc,
+              #2f7f86
+            );
+          border-radius: 999px;
+          border: 2px solid transparent;
+          background-clip: padding-box;
+        }
+
+        .gt-sidebar::-webkit-scrollbar-thumb:hover,
+        .gt-content::-webkit-scrollbar-thumb:hover {
+          background:
+            linear-gradient(
+              180deg,
+              #4fbfc3,
+              #276d75
+            );
+          border: 2px solid transparent;
+          background-clip: padding-box;
+        }
+
+        .gt-shell.gt-theme-dark .gt-sidebar,
+        .gt-shell.gt-theme-dark .gt-content {
+          scrollbar-color:
+            rgba(216,170,25,.72)
+            rgba(255,255,255,.05);
+        }
+
+        .gt-shell.gt-theme-dark
+        .gt-sidebar::-webkit-scrollbar-thumb,
+        .gt-shell.gt-theme-dark
+        .gt-content::-webkit-scrollbar-thumb {
+          background:
+            linear-gradient(
+              180deg,
+              #f4d35e,
+              #b78612
+            );
+          border: 2px solid transparent;
+          background-clip: padding-box;
         }
 
         .gt-brand {
@@ -1782,11 +1850,20 @@ export function AppShell({
         }
 
         .gt-content {
-          min-height: 100vh;
+          height: 100vh;
+          min-height: 0;
           margin-right: 285px;
+          overflow-y: scroll;
+          overflow-x: hidden;
+          direction: ltr;
+          scrollbar-gutter: stable;
 
           transition:
             margin-right .25s ease;
+        }
+
+        .gt-content > * {
+          direction: rtl;
         }
 
         .gt-topbar {
@@ -2131,6 +2208,8 @@ export function AppShell({
 
           .gt-content {
             margin-right: 0;
+            height: 100vh;
+            overflow-y: scroll;
           }
 
           .gt-mobile-menu {
