@@ -727,13 +727,10 @@ export function AppShell({
     >
       <RealtimeAutoRefresh />
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
-
-        .gt-shell {
+.gt-shell {
           --gt-font-family:
-            "IBM Plex Sans Arabic",
-            "IBM Plex Sans",
             Arial,
+            Tahoma,
             sans-serif;
 
           --gt-font-xs: 12px;
@@ -776,9 +773,9 @@ export function AppShell({
 
         .gt-shell.gt-theme-light {
           --gt-bg: #F2F7F7;
-          --gt-text: #173033;
-          --gt-text-soft: #516A6D;
-          --gt-muted: #71878A;
+          --gt-text: #102B2E;
+          --gt-text-soft: #3F5B5E;
+          --gt-muted: #596F72;
           --gt-accent: #2F9F9A;
           --gt-accent-strong: #1F6F6B;
           --gt-sidebar-top: rgba(246,250,250,.99);
@@ -969,7 +966,7 @@ export function AppShell({
         .gt-shell.gt-theme-light
         .gt-page-content
         :is(p,label,dt,dd,li) {
-          color: #405C5F;
+          color: #304C4F;
         }
 
         .gt-shell.gt-theme-light
@@ -1015,7 +1012,7 @@ export function AppShell({
           [class*="note"]
         ):not([class*="danger"])
          :not([class*="error"]) {
-          color: #667D80 !important;
+          color: #526A6D !important;
         }
 
         .gt-shell.gt-theme-light
@@ -1044,7 +1041,7 @@ export function AppShell({
         .gt-shell.gt-theme-light
         .gt-page-content
         textarea::placeholder {
-          color: #87999C !important;
+          color: #718689 !important;
         }
 
         .gt-shell.gt-theme-light
@@ -1128,7 +1125,7 @@ export function AppShell({
             rgba(244,248,248,.92) !important;
           border-color:
             rgba(47,159,154,.18) !important;
-          color: #71878A !important;
+          color: #596F72 !important;
         }
 
         .gt-shell.gt-theme-light
@@ -1847,7 +1844,7 @@ export function AppShell({
 
         .gt-global-alerts-count {
           color: #b9bcc4;
-          font-size: 10px;
+          font-size: 12px;
           font-weight: 800;
         }
 
