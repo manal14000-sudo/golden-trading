@@ -841,6 +841,19 @@ export function AppShell({
           color: var(--gt-text);
         }
 
+        .gt-shell.gt-theme-light
+        .gt-side-card.gt-membership.silver strong {
+          color: #5a6268 !important;
+          font-size: 16px !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-side-card.gt-membership.silver p {
+          color: #4f666b !important;
+          font-weight: 700 !important;
+        }
+
         .gt-shell.gt-theme-light .gt-nav-link {
           color: #244b51;
           font-size: 19px;
@@ -906,19 +919,19 @@ export function AppShell({
               rgba(255,255,255,.52)
             );
           border-color:
-            rgba(184,134,11,.38);
+            rgba(47,127,134,.46);
           box-shadow:
-            inset 4px 0 0 #b8860b,
-            0 6px 18px rgba(47,127,134,.08);
+            inset 4px 0 0 #2f7f86,
+            0 6px 18px rgba(47,127,134,.10);
         }
 
         .gt-shell.gt-theme-light
         .gt-nav-link.gt-active::before,
         .gt-shell.gt-theme-light
         .gt-nav-link.gt-active:hover::before {
-          background: #b8860b;
+          background: #2f7f86;
           box-shadow:
-            0 0 10px rgba(184,134,11,.30);
+            0 0 10px rgba(47,127,134,.32);
         }
 
         .gt-shell.gt-theme-light .gt-topbar {
