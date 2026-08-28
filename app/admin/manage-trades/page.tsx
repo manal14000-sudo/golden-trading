@@ -1271,7 +1271,7 @@ export default async function ManageTradesPage() {
               </label>
 
               <label>
-                سعر التنفيذ Strike
+                الاسترايك Strike
                 <input
                   name="strike_price"
                   type="number"
