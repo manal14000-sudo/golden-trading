@@ -636,6 +636,206 @@ export default async function TraineeMagazinePage() {
             line-height: 1.8;
           }
 
+
+          /* =========================================
+             LIGHT THEME — MAGAZINE
+             Colors only. Existing font sizes, card sizes,
+             spacing and responsive behavior stay unchanged.
+             ========================================= */
+
+          .gt-shell.gt-theme-light .trainee-magazine-page {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .magazine-hero {
+            border-color: rgba(79,191,195,.30) !important;
+            background:
+              radial-gradient(
+                circle at 84% 0%,
+                rgba(79,191,195,.17),
+                transparent 34%
+              ),
+              linear-gradient(
+                135deg,
+                #eef8f8,
+                #f7fbfb 54%,
+                #f2f4dd
+              ) !important;
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .magazine-hero h1 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .magazine-hero p {
+            color: #385b60 !important;
+          }
+
+          /* Top statistics — decorative pastel colors */
+          .gt-shell.gt-theme-light .magazine-stat {
+            text-align: center !important;
+            border-color: rgba(79,191,195,.20) !important;
+            box-shadow:
+              0 8px 20px rgba(47,127,134,.06) !important;
+          }
+
+          .gt-shell.gt-theme-light .magazine-stat span,
+          .gt-shell.gt-theme-light .magazine-stat strong {
+            text-align: center !important;
+          }
+
+          .gt-shell.gt-theme-light .magazine-stat span {
+            color: #526d72 !important;
+          }
+
+          .gt-shell.gt-theme-light .magazine-stat:not(.pdf):not(.latest) {
+            background:
+              linear-gradient(
+                180deg,
+                #d8eff1,
+                #bfe1e4
+              ) !important;
+            border-color: rgba(47,127,134,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .magazine-stat:not(.pdf):not(.latest) strong {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .magazine-stat.pdf {
+            background:
+              linear-gradient(
+                180deg,
+                #dfeee6,
+                #c6dfd1
+              ) !important;
+            border-color: rgba(72,157,104,.28) !important;
+          }
+
+          .gt-shell.gt-theme-light .magazine-stat.pdf strong {
+            color: #26724a !important;
+          }
+
+          .gt-shell.gt-theme-light .magazine-stat.latest {
+            background:
+              linear-gradient(
+                180deg,
+                #e7def3,
+                #cec0e4
+              ) !important;
+            border-color: rgba(138,115,184,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .magazine-stat.latest strong {
+            color: #725b9c !important;
+          }
+
+          /* Issue cards */
+          .gt-shell.gt-theme-light .issue-card {
+            border-color: rgba(79,191,195,.22) !important;
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f8fbfb
+              ) !important;
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-card:hover {
+            border-color: rgba(47,127,134,.42) !important;
+            box-shadow:
+              0 16px 34px rgba(47,127,134,.12) !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-cover {
+            background: #eef3f4 !important;
+            border-bottom-color: rgba(79,191,195,.20) !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-cover-empty {
+            color: #64777c !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-content,
+          .gt-shell.gt-theme-light .issue-topline,
+          .gt-shell.gt-theme-light .issue-title,
+          .gt-shell.gt-theme-light .issue-subtitle,
+          .gt-shell.gt-theme-light .issue-description,
+          .gt-shell.gt-theme-light .issue-meta {
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-title,
+          .gt-shell.gt-theme-light .issue-subtitle,
+          .gt-shell.gt-theme-light .issue-description,
+          .gt-shell.gt-theme-light .issue-meta,
+          .gt-shell.gt-theme-light .issue-number {
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-number {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-badge {
+            color: #1f633f !important;
+            background: #dcefe4 !important;
+            border-color: #82bd98 !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-title {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-subtitle {
+            color: #725b9c !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-description {
+            color: #385b60 !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-meta {
+            color: #61767a !important;
+          }
+
+          /* PDF button — Tiffany */
+          .gt-shell.gt-theme-light .issue-pdf-link {
+            border-color: rgba(79,191,195,.42) !important;
+            color: #2f7f86 !important;
+            background: #eef6f6 !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-pdf-link:hover {
+            background: #dff1f2 !important;
+            border-color: #4fbfc3 !important;
+          }
+
+          .gt-shell.gt-theme-light .issue-no-pdf {
+            color: #647176 !important;
+            background: #eef2f3 !important;
+            border-color: #c7d0d3 !important;
+          }
+
+          .gt-shell.gt-theme-light .empty-magazine {
+            border-color: rgba(79,191,195,.30) !important;
+            background: #f5f9f9 !important;
+          }
+
+          .gt-shell.gt-theme-light .empty-magazine h3 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .empty-magazine p {
+            color: #5a7176 !important;
+          }
+
           @media (
             max-width: 1000px
           ) {
