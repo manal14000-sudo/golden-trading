@@ -41,6 +41,9 @@ type GlobalPlatformAlert = {
 const DISMISSED_ALERT_KEY_PREFIX =
   "golden-trading-dismissed-alert:";
 
+const UI_THEME_STORAGE_KEY =
+  "golden-trading-ui-theme";
+
 function resolveActiveItem(
   pathname: string,
   isAdmin: boolean
@@ -334,7 +337,17 @@ export function AppShell({
     useState("/tiger-logo.png");
 
   const [uiTheme, setUiTheme] =
-    useState<"dark" | "light">("dark");
+    useState<"dark" | "light">(() => {
+      if (typeof window === "undefined") {
+        return "dark";
+      }
+
+      return window.localStorage.getItem(
+        UI_THEME_STORAGE_KEY
+      ) === "light"
+        ? "light"
+        : "dark";
+    });
 
   const [membershipType, setMembershipType] =
     useState<
@@ -441,12 +454,19 @@ export function AppShell({
           .maybeSingle();
 
         if (mounted) {
-          setUiTheme(
-            memberProfile?.ui_theme ===
-              "light"
+          const nextUiTheme =
+            memberProfile?.ui_theme === "light"
               ? "light"
-              : "dark"
-          );
+              : "dark";
+
+          setUiTheme(nextUiTheme);
+
+          if (typeof window !== "undefined") {
+            window.localStorage.setItem(
+              UI_THEME_STORAGE_KEY,
+              nextUiTheme
+            );
+          }
 
           if (!isAdmin) {
             const value =
