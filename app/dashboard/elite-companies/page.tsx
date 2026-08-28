@@ -447,6 +447,83 @@ export default async function TraineeEliteCompaniesPage() {
               0 15px 32px rgba(47,127,134,.11) !important;
           }
 
+          /* Colored company cards — light theme only */
+          .gt-shell.gt-theme-light .elite-grid .elite-card:nth-child(7n + 1) {
+            background:
+              linear-gradient(
+                135deg,
+                #d7eeee,
+                #b8dfe1
+              ) !important;
+            border-color: rgba(47,127,134,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-grid .elite-card:nth-child(7n + 2) {
+            background:
+              linear-gradient(
+                135deg,
+                #dce8f5,
+                #bfd4eb
+              ) !important;
+            border-color: rgba(91,143,198,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-grid .elite-card:nth-child(7n + 3) {
+            background:
+              linear-gradient(
+                135deg,
+                #f2ecc8,
+                #e4d997
+              ) !important;
+            border-color: rgba(169,173,67,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-grid .elite-card:nth-child(7n + 4) {
+            background:
+              linear-gradient(
+                135deg,
+                #dfeee6,
+                #c6dfd1
+              ) !important;
+            border-color: rgba(72,157,104,.28) !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-grid .elite-card:nth-child(7n + 5) {
+            background:
+              linear-gradient(
+                135deg,
+                #f2e1e5,
+                #e4c3ca
+              ) !important;
+            border-color: rgba(190,78,91,.26) !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-grid .elite-card:nth-child(7n + 6) {
+            background:
+              linear-gradient(
+                135deg,
+                #e7def3,
+                #cec0e4
+              ) !important;
+            border-color: rgba(138,115,184,.28) !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-grid .elite-card:nth-child(7n) {
+            background:
+              linear-gradient(
+                135deg,
+                #f4e5cf,
+                #e9cda8
+              ) !important;
+            border-color: rgba(190,128,62,.28) !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-grid .elite-card:hover {
+            border-color: rgba(184,134,11,.46) !important;
+            box-shadow:
+              0 16px 34px rgba(47,127,134,.13) !important;
+          }
+
           /* Rank stays gold */
           .gt-shell.gt-theme-light .elite-rank {
             border-color: rgba(163,120,8,.58) !important;
