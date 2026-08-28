@@ -825,13 +825,21 @@ export function AppShell({
         }
 
         .gt-shell.gt-theme-light .gt-brand h1 {
-          color: #d8aa19 !important;
+          color: #b8860b !important;
+          font-size: 23px !important;
+          font-weight: 900 !important;
         }
 
         .gt-shell.gt-theme-light .gt-brand small,
         .gt-shell.gt-theme-light .gt-nav-link,
         .gt-shell.gt-theme-light .gt-user strong {
           color: var(--gt-text);
+        }
+
+        .gt-shell.gt-theme-light .gt-brand small {
+          color: #4f666b !important;
+          font-size: 13px !important;
+          font-weight: 700 !important;
         }
 
         .gt-shell.gt-theme-light .gt-nav-title,
@@ -1378,16 +1386,18 @@ export function AppShell({
 
         .gt-brand h1 {
           margin: 0;
-          color: #f4d35e;
-          font-size: 21px;
+          color: #c79a12;
+          font-size: 23px;
           line-height: 1.3;
+          font-weight: 900;
         }
 
         .gt-brand small {
           display: block;
           margin-top: 5px;
-          color: #c7c8cc;
-          font-size: 12px;
+          color: #8d939b;
+          font-size: 13px;
+          font-weight: 700;
         }
 
         .gt-role-switch {
