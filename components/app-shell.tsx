@@ -1,2613 +1,3373 @@
-"use client";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { createBrowserClient } from "@supabase/ssr";
-import {
-  useEffect,
-  useState,
-} from "react";
-
-import { LogoutButton } from "./logout-button";
-import { RealtimeAutoRefresh } from "./realtime-auto-refresh";
-
-type Props = {
-  name: string;
-  role: "trainee" | "admin";
-  children: React.ReactNode;
-  previewMode?: boolean;
-};
-
-type NavItem = {
-  key: string;
-  href: string;
-  icon: string;
-  label: string;
-};
-
-type GlobalPlatformAlert = {
+type Trade = {
   id: string;
-  symbol: string | null;
-  alert_type: string | null;
-  title: string | null;
-  message: string | null;
-  price: number | null;
+  symbol: string;
+  company_name: string | null;
+  asset_type: string | null;
+  trading_style: string | null;
+  option_type: string | null;
+  strike_price: number | null;
+  expiration_date: string | null;
+  entry_price: number | null;
+  entry_zone: string | null;
+  target_1: number | null;
+  target_2: number | null;
+  target_3: number | null;
+  stop_loss: number | null;
   status: string | null;
-  publish_to_platform: boolean | null;
-  published_at: string | null;
+  notes: string | null;
+  company_logo_path: string | null;
+  chart_image_path: string | null;
+  contract_image_path: string | null;
+  expected_success_rate: number | null;
+  expected_profit: string | null;
+  option_entry_price: number | null;
+  actual_exit_price: number | null;
+  realized_return_percent: number | null;
+  realized_profit_loss: number | null;
+  quantity: number | null;
+  close_reason: string | null;
+  closed_at: string | null;
+  send_to_site: boolean | null;
   created_at: string | null;
 };
 
-const DISMISSED_ALERT_KEY_PREFIX =
-  "golden-trading-dismissed-alert:";
-
-function resolveActiveItem(
-  pathname: string,
-  isAdmin: boolean
-) {
-  const routes: Array<[string, string]> =
-    isAdmin
-      ? [
-          ["admin-trading", "/admin/trading"],
-          ["admin-trades", "/admin/manage-trades"],
-          ["admin-members", "/admin/members"],
-          ["admin-zones", "/admin/manage-zones"],
-          ["admin-watchlist", "/admin/manage-watchlist"],
-          ["admin-magazine", "/admin/manage-magazine"],
-          ["admin-insights", "/admin/manage-lights"],
-          ["admin-alerts", "/admin/manage-alerts"],
-          ["admin-tradingview", "/admin/tradingview-tools"],
-          ["admin-academy", "/admin/academy"],
-          ["admin-favorites", "/admin/favorites"],
-          ["admin-elite", "/admin/elite-companies"],
-          ["admin-sharia", "/admin/sharia-filter"],
-          ["admin-archive", "/admin/archive"],
-          ["admin-attachments", "/admin/attachments"],
-          ["admin-reports", "/admin/reports"],
-          ["admin-settings", "/admin/settings"],
-        ]
-      : [
-          ["trainee-trading", "/dashboard/trading"],
-          ["trainee-watchlist", "/dashboard/watchlist"],
-          ["trainee-zones", "/dashboard/zones"],
-          ["trainee-alerts", "/dashboard/alerts"],
-          ["trainee-insights", "/dashboard/lights"],
-          ["trainee-academy", "/dashboard/academy"],
-          ["trainee-magazine", "/dashboard/magazine"],
-          ["trainee-favorites", "/dashboard/favorites"],
-          ["trainee-elite", "/dashboard/elite-companies"],
-          ["trainee-sharia", "/dashboard/sharia-filter"],
-          ["trainee-attachments", "/dashboard/attachments"],
-          ["trainee-archive", "/dashboard/archive"],
-          ["trainee-settings", "/dashboard/settings"],
-        ];
-
-  for (const [key, href] of routes) {
-    if (
-      pathname === href ||
-      pathname.startsWith(`${href}/`)
-    ) {
-      return key;
-    }
+function statusLabel(status: string | null) {
+  switch (status) {
+    case "waiting":
+      return "قائمة المراقبة";
+    case "entered":
+      return "تم الدخول";
+    case "open":
+      return "مفتوحة";
+    case "target1":
+      return "تحقق الهدف الأول";
+    case "target2":
+      return "تحقق الهدف الثاني";
+    case "target3":
+      return "تحقق الهدف الثالث";
+    case "stopped":
+      return "وقف خسارة";
+    case "closed":
+      return "مغلقة";
+    default:
+      return status || "—";
   }
-
-  return isAdmin
-    ? "admin-home"
-    : "trainee-home";
 }
 
-const adminItems: NavItem[] = [
-  {
-    key: "admin-home",
-    href: "/admin",
-    icon: "⌂",
-    label: "لوحة المدربة",
-  },
-  {
-    key: "admin-trading",
-    href: "/admin/trading",
-    icon: "📈",
-    label: "التداول",
-  },
-  {
-    key: "admin-trades",
-    href: "/admin/manage-trades",
-    icon: "🚀",
-    label: "إدارة الصفقات",
-  },
-  {
-    key: "admin-watchlist",
-    href: "/admin/manage-watchlist",
-    icon: "👀",
-    label: "إدارة المراقبة",
-  },
-  {
-    key: "admin-zones",
-    href: "/admin/manage-zones",
-    icon: "📍",
-    label: "إدارة المناطق",
-  },
-  {
-    key: "admin-alerts",
-    href: "/admin/manage-alerts",
-    icon: "🔔",
-    label: "إرسال التنبيهات",
-  },
-  {
-    key: "admin-tradingview",
-    href: "/admin/tradingview-tools",
-    icon: "🧩",
-    label: "TradingView",
-  },
-  {
-    key: "admin-insights",
-    href: "/admin/manage-lights",
-    icon: "✨",
-    label: "إدارة الإضاءات",
-  },
-  {
-    key: "admin-academy",
-    href: "/admin/academy",
-    icon: "🎓",
-    label: "إدارة الأكاديمية",
-  },
-  {
-    key: "admin-magazine",
-    href: "/admin/manage-magazine",
-    icon: "📰",
-    label: "إدارة المجلة",
-  },
-  {
-    key: "admin-attachments",
-    href: "/admin/attachments",
-    icon: "🧰",
-    label: "الأدوات المساعدة",
-  },
-  {
-    key: "admin-members",
-    href: "/admin/members",
-    icon: "👥",
-    label: "الأعضاء",
-  },
-  {
-    key: "admin-favorites",
-    href: "/admin/favorites",
-    icon: "⭐",
-    label: "المفضلة",
-  },
-  {
-    key: "admin-elite",
-    href: "/admin/elite-companies",
-    icon: "🏆",
-    label: "قائمة النخبة",
-  },
-  {
-    key: "admin-sharia",
-    href: "/admin/sharia-filter",
-    icon: "☪️",
-    label: "فلتر شرعية الأسهم",
-  },
-  {
-    key: "admin-archive",
-    href: "/admin/archive",
-    icon: "🗂️",
-    label: "الأرشيف",
-  },
-  {
-    key: "admin-reports",
-    href: "/admin/reports",
-    icon: "▰",
-    label: "التقارير",
-  },
-  {
-    key: "admin-settings",
-    href: "/admin/settings",
-    icon: "⚙️",
-    label: "الإعدادات",
-  },
-];
+function tradingStyleLabel(value: string | null) {
+  switch (value) {
+    case "weekly":
+      return "مضاربة أسبوعية";
+    case "swing":
+      return "مضاربة شهرية";
+    case "investment":
+      return "استثمار";
+    default:
+      return "مضاربة لحظية";
+  }
+}
 
-const traineeItems: NavItem[] = [
-  {
-    key: "trainee-home",
-    href: "/dashboard",
-    icon: "⌂",
-    label: "الرئيسية",
-  },
-  {
-    key: "trainee-trading",
-    href: "/dashboard/trading",
-    icon: "📈",
-    label: "التداول",
-  },
-  {
-    key: "trainee-watchlist",
-    href: "/dashboard/watchlist",
-    icon: "👀",
-    label: "قائمة المراقبة",
-  },
-  {
-    key: "trainee-zones",
-    href: "/dashboard/zones",
-    icon: "📍",
-    label: "المناطق",
-  },
-  {
-    key: "trainee-alerts",
-    href: "/dashboard/alerts",
-    icon: "🔔",
-    label: "التنبيهات",
-  },
-  {
-    key: "trainee-insights",
-    href: "/dashboard/lights",
-    icon: "✨",
-    label: "الإضاءات",
-  },
-  {
-    key: "trainee-academy",
-    href: "/dashboard/academy",
-    icon: "🎓",
-    label: "الأكاديمية",
-  },
-  {
-    key: "trainee-magazine",
-    href: "/dashboard/magazine",
-    icon: "📰",
-    label: "المجلة",
-  },
-  {
-    key: "trainee-favorites",
-    href: "/dashboard/favorites",
-    icon: "⭐",
-    label: "المفضلة",
-  },
-  {
-    key: "trainee-elite",
-    href: "/dashboard/elite-companies",
-    icon: "🏆",
-    label: "قائمة النخبة",
-  },
-  {
-    key: "trainee-sharia",
-    href: "/dashboard/sharia-filter",
-    icon: "☪️",
-    label: "فلتر شرعية الأسهم",
-  },
-  {
-    key: "trainee-archive",
-    href: "/dashboard/archive",
-    icon: "🗂️",
-    label: "الأرشيف",
-  },
-  {
-    key: "trainee-attachments",
-    href: "/dashboard/attachments",
-    icon: "🧰",
-    label: "الأدوات المساعدة",
-  },
-  {
-    key: "trainee-settings",
-    href: "/dashboard/settings",
-    icon: "⚙️",
-    label: "الإعدادات",
-  },
-];
+function formatDate(value: string | null) {
+  if (!value) return "—";
 
-export function AppShell({
-  name,
-  role,
-  children,
-  previewMode = false,
-}: Props) {
-  const pathname = usePathname();
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
 
-  const isAdmin = role === "admin";
+  return new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+    timeZone: "Asia/Riyadh",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
 
-  const items =
-    isAdmin && previewMode
-      ? traineeItems
-      : isAdmin
-        ? adminItems
-        : traineeItems;
+function formatExpiry(value: string | null) {
+  if (!value) return "—";
+  const parts = value.split("-");
+  if (parts.length === 3) {
+    const [year, month, day] = parts;
+    return `${day}-${month}-${year}`;
+  }
+  return value;
+}
 
-  const [menuOpen, setMenuOpen] =
-    useState(false);
+function closeReasonLabel(value: string | null) {
+  switch (value) {
+    case "target":
+      return "تحقق هدف";
+    case "stop_loss":
+      return "وقف خسارة";
+    case "plan_end":
+      return "انتهاء الخطة";
+    case "manual_exit":
+      return "خروج يدوي";
+    default:
+      return "—";
+  }
+}
 
-  const [pendingActiveItem, setPendingActiveItem] =
-    useState<string | null>(null);
 
-  const routeActiveItem =
-    resolveActiveItem(
-      pathname,
-      isAdmin
+function tradeAccentClass(index: number) {
+  const tones = [
+    "tone-teal",
+    "tone-blue",
+    "tone-lemon",
+    "tone-mint",
+    "tone-orange",
+    "tone-pink",
+    "tone-purple",
+  ];
+
+  return tones[index % tones.length];
+}
+
+
+export default async function TraineeTradingPage() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    redirect("/login");
+  }
+
+  const {
+    data: profile,
+    error: profileError,
+  } = await supabase
+    .from("profiles")
+    .select("full_name, role, subscription_status, membership_status")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError) {
+    throw new Error(
+      "خطأ قراءة ملف المستخدم: " + profileError.message
     );
+  }
 
-  const activeItem =
-    pendingActiveItem ||
-    routeActiveItem;
+  if (!profile) {
+    throw new Error("لم يتم العثور على ملف المستخدم.");
+  }
 
-  const [platformName, setPlatformName] =
-    useState("التداول الذهبي");
+  if (profile.role === "admin") {
+    redirect("/admin");
+  }
 
-  const [platformLogo, setPlatformLogo] =
-    useState("/tiger-logo.png");
+  const membershipStatus =
+    profile.membership_status || "pending";
+  const subscriptionStatus =
+    profile.subscription_status || "inactive";
 
-  const [uiTheme, setUiTheme] =
-    useState<"dark" | "light">("dark");
+  if (
+    membershipStatus !== "approved" ||
+    subscriptionStatus !== "active"
+  ) {
+    await supabase.auth.signOut();
 
-  const [membershipType, setMembershipType] =
-    useState<
-      "silver" | "gold" | "diamond" | null
-    >(null);
+    const reason =
+      membershipStatus === "pending"
+        ? "pending"
+        : membershipStatus === "rejected"
+          ? "rejected"
+          : membershipStatus === "suspended"
+            ? "suspended"
+            : "inactive";
 
-  const [telegramUrl, setTelegramUrl] =
-    useState("");
+    redirect(`/login?membership=${reason}`);
+  }
 
-  const [telegramVisible, setTelegramVisible] =
-    useState(false);
+  const [
+    {
+      data: tradesData,
+      error: tradesError,
+    },
+    {
+      data: favoriteRows,
+      error: favoritesError,
+    },
+  ] = await Promise.all([
+    supabase
+      .from("trades")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        asset_type,
+        trading_style,
+        option_type,
+        strike_price,
+        expiration_date,
+        entry_price,
+        entry_zone,
+        target_1,
+        target_2,
+        target_3,
+        stop_loss,
+        status,
+        notes,
+        company_logo_path,
+        chart_image_path,
+        contract_image_path,
+        expected_success_rate,
+        expected_profit,
+        option_entry_price,
+        actual_exit_price,
+        realized_return_percent,
+        realized_profit_loss,
+        quantity,
+        close_reason,
+        closed_at,
+        send_to_site,
+        created_at
+      `)
+      .eq("send_to_site", true)
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(50),
 
-  const [globalAlerts, setGlobalAlerts] =
-    useState<GlobalPlatformAlert[]>([]);
+    supabase
+      .from("favorites")
+      .select("item_id")
+      .eq("user_id", user.id)
+      .eq("item_type", "trade"),
+  ]);
 
-  const [alertsExpanded, setAlertsExpanded] =
-    useState(false);
+  if (tradesError) {
+    throw new Error(
+      "تعذر قراءة الصفقات: " +
+        tradesError.message
+    );
+  }
 
-  const [dismissStateReady, setDismissStateReady] =
-    useState(false);
+  if (favoritesError) {
+    throw new Error(
+      "تعذر قراءة المفضلة: " +
+        favoritesError.message
+    );
+  }
 
-  useEffect(() => {
-    let mounted = true;
+  const trades =
+    (tradesData || []) as Trade[];
 
-    async function loadBrandSettings() {
-      const supabase = createBrowserClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-      );
-
-      const {
-        data,
-        error,
-      } = await supabase
-        .from("app_settings")
-        .select("setting_key, setting_value")
-        .in("setting_key", [
-          "platform_name",
-          "platform_logo_path",
-          "telegram_channel_url",
-          "telegram_channel_visible",
-        ]);
-
-      if (
-        error ||
-        !mounted ||
-        !data
-      ) {
-        return;
-      }
-
-      const settingsMap = new Map(
-        data.map((item) => [
-          item.setting_key,
-          item.setting_value,
+  const paths = Array.from(
+    new Set(
+      trades
+        .flatMap((trade) => [
+          trade.company_logo_path,
+          trade.chart_image_path,
+          trade.contract_image_path,
         ])
-      );
-
-      setPlatformName(
-        settingsMap.get("platform_name") ||
-          "التداول الذهبي"
-      );
-
-      setPlatformLogo(
-        settingsMap.get("platform_logo_path") ||
-          "/tiger-logo.png"
-      );
-
-      const nextTelegramUrl =
-        settingsMap.get("telegram_channel_url") ||
-        "";
-
-      const nextTelegramVisible =
-        settingsMap.get(
-          "telegram_channel_visible"
-        ) !== "false";
-
-      setTelegramUrl(nextTelegramUrl);
-      setTelegramVisible(
-        Boolean(
-          nextTelegramVisible &&
-          nextTelegramUrl
+        .filter(
+          (path): path is string =>
+            Boolean(path)
         )
+    )
+  );
+
+  const signedUrlMap =
+    new Map<string, string>();
+
+  if (paths.length > 0) {
+    const {
+      data: signedData,
+      error: signedError,
+    } = await supabase.storage
+      .from("trade-charts")
+      .createSignedUrls(paths, 60 * 60);
+
+    if (!signedError && signedData) {
+      signedData.forEach((item, index) => {
+        const path = paths[index];
+
+        if (path && item?.signedUrl) {
+          signedUrlMap.set(
+            path,
+            item.signedUrl
+          );
+        }
+      });
+    }
+  }
+
+  const favoriteTradeIds = new Set(
+    (favoriteRows || []).map((row) =>
+      String(row.item_id)
+    )
+  );
+
+  async function toggleTradeFavorite(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } = await actionSupabase.auth.getUser();
+
+    if (
+      actionUserError ||
+      !actionUser
+    ) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+      error: actionProfileError,
+    } = await actionSupabase
+      .from("profiles")
+      .select(
+        "role, membership_status, subscription_status"
+      )
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (
+      actionProfileError ||
+      !actionProfile ||
+      actionProfile.role !== "trainee" ||
+      actionProfile.membership_status !== "approved" ||
+      actionProfile.subscription_status !== "active"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية تعديل المفضلة."
       );
+    }
 
-      const {
-        data: {
-          user: currentUser,
-        },
-      } = await supabase.auth.getUser();
+    const tradeId = String(
+      formData.get("trade_id") || ""
+    ).trim();
 
-      if (
-        currentUser &&
-        mounted
-      ) {
-        const {
-          data: memberProfile,
-        } = await supabase
-          .from("profiles")
-          .select(
-            "membership_type, ui_theme"
-          )
-          .eq("id", currentUser.id)
-          .maybeSingle();
+    const favoriteAction = String(
+      formData.get("favorite_action") || ""
+    ).trim();
 
-        if (mounted) {
-          setUiTheme(
-            memberProfile?.ui_theme ===
-              "light"
-              ? "light"
-              : "dark"
+    if (!tradeId) {
+      throw new Error(
+        "معرّف الصفقة غير موجود."
+      );
+    }
+
+    const {
+      data: visibleTrade,
+      error: tradeReadError,
+    } = await actionSupabase
+      .from("trades")
+      .select("id, send_to_site")
+      .eq("id", tradeId)
+      .maybeSingle();
+
+    if (
+      tradeReadError ||
+      !visibleTrade ||
+      !visibleTrade.send_to_site
+    ) {
+      throw new Error(
+        "الصفقة غير متاحة حاليًا."
+      );
+    }
+
+    if (favoriteAction === "remove") {
+      const { error } =
+        await actionSupabase
+          .from("favorites")
+          .delete()
+          .eq("user_id", actionUser.id)
+          .eq("item_type", "trade")
+          .eq("item_id", tradeId);
+
+      if (error) {
+        throw new Error(
+          "تعذر حذف الصفقة من المفضلة: " +
+            error.message
+        );
+      }
+    } else {
+      const { error } =
+        await actionSupabase
+          .from("favorites")
+          .upsert(
+            {
+              user_id: actionUser.id,
+              item_type: "trade",
+              item_id: tradeId,
+            },
+            {
+              onConflict:
+                "user_id,item_type,item_id",
+              ignoreDuplicates: true,
+            }
           );
 
-          if (!isAdmin) {
-            const value =
-              memberProfile
-                ?.membership_type;
-
-            setMembershipType(
-              value === "silver" ||
-              value === "gold" ||
-              value === "diamond"
-                ? value
-                : null
-            );
-          }
-        }
+      if (error) {
+        throw new Error(
+          "تعذر إضافة الصفقة إلى المفضلة: " +
+            error.message
+        );
       }
     }
 
-    loadBrandSettings();
+    redirect("/dashboard/trading");
+  }
 
-    const handleFocus = () => {
-      loadBrandSettings();
-    };
-
-    window.addEventListener(
-      "focus",
-      handleFocus
-    );
-
-    return () => {
-      mounted = false;
-      window.removeEventListener(
-        "focus",
-        handleFocus
-      );
-    };
-  }, [isAdmin]);
-
-  useEffect(() => {
-    let mounted = true;
-
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-    );
-
-    function isDismissed(alertId: string) {
-      if (typeof window === "undefined") {
-        return false;
-      }
-
-      return (
-        window.localStorage.getItem(
-          `${DISMISSED_ALERT_KEY_PREFIX}${alertId}`
-        ) === "1"
-      );
-    }
-
-    async function loadGlobalAlerts() {
-      const {
-        data,
-        error,
-      } = await supabase
-        .from("alerts")
-        .select(`
-          id,
-          symbol,
-          alert_type,
-          title,
-          message,
-          price,
-          status,
-          publish_to_platform,
-          published_at,
-          created_at
-        `)
-        .eq("status", "published")
-        .eq("publish_to_platform", true)
-        .order("published_at", {
-          ascending: false,
-          nullsFirst: false,
-        })
-        .order("created_at", {
-          ascending: false,
-        })
-        .limit(5);
-
-      if (
-        error ||
-        !mounted
-      ) {
-        return;
-      }
-
-      const visibleAlerts =
-        ((data || []) as GlobalPlatformAlert[])
-          .filter(
-            (alert) =>
-              alert?.id &&
-              !isDismissed(
-                String(alert.id)
-              )
-          )
-          .slice(0, 5);
-
-      setGlobalAlerts(visibleAlerts);
-      setDismissStateReady(true);
-    }
-
-    loadGlobalAlerts();
-
-    const alertsChannel = supabase
-      .channel("app-shell-global-platform-alerts")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "alerts",
-        },
-        () => {
-          loadGlobalAlerts();
-        }
+  const activeCount =
+    trades.filter((trade) =>
+      ["entered", "open"].includes(
+        trade.status || ""
       )
-      .subscribe();
+    ).length;
 
-    const fallbackTimer =
-      window.setInterval(
-        loadGlobalAlerts,
-        30_000
-      );
+  const targetCount =
+    trades.filter((trade) =>
+      ["target1", "target2", "target3"].includes(
+        trade.status || ""
+      )
+    ).length;
 
-    const handleFocus = () => {
-      loadGlobalAlerts();
-    };
-
-    const handleVisibility = () => {
-      if (
-        document.visibilityState ===
-        "visible"
-      ) {
-        loadGlobalAlerts();
-      }
-    };
-
-    window.addEventListener(
-      "focus",
-      handleFocus
-    );
-
-    document.addEventListener(
-      "visibilitychange",
-      handleVisibility
-    );
-
-    return () => {
-      mounted = false;
-
-      window.clearInterval(
-        fallbackTimer
-      );
-
-      window.removeEventListener(
-        "focus",
-        handleFocus
-      );
-
-      document.removeEventListener(
-        "visibilitychange",
-        handleVisibility
-      );
-
-      supabase.removeChannel(
-        alertsChannel
-      );
-    };
-  }, []);
-
-  useEffect(() => {
-    setMenuOpen(false);
-    setPendingActiveItem(null);
-  }, [pathname]);
-
-  function selectItem(key: string) {
-    setPendingActiveItem(key);
-
-    if (
-      typeof window !== "undefined" &&
-      window.innerWidth <= 900
-    ) {
-      setMenuOpen(false);
-    }
-  }
-
-  function dismissGlobalAlert(
-    alertId: string
-  ) {
-    if (
-      typeof window !== "undefined"
-    ) {
-      window.localStorage.setItem(
-        `${DISMISSED_ALERT_KEY_PREFIX}${alertId}`,
-        "1"
-      );
-    }
-
-    setGlobalAlerts(
-      (current) =>
-        current.filter(
-          (alert) =>
-            String(alert.id) !==
-            String(alertId)
-        )
-    );
-  }
-
-  function getItemHref(item: NavItem) {
-    if (!isAdmin || !previewMode) {
-      return item.href;
-    }
-
-    if (item.key === "trainee-home") {
-      return "/admin/trainee-preview";
-    }
-
-    return `/admin/trainee-preview?section=${encodeURIComponent(
-      item.key
-    )}`;
-  }
-
-  function membershipTypeLabel() {
-    switch (membershipType) {
-      case "silver":
-        return "🥈 العضوية الفضية";
-      case "gold":
-        return "🥇 العضوية الذهبية";
-      case "diamond":
-        return "💎 العضوية الماسية";
-      default:
-        return "⭐ العضوية";
-    }
-  }
-
-  function membershipTypeDescription() {
-    switch (membershipType) {
-      case "silver":
-        return "حساب نشط — عضوية فضية.";
-      case "gold":
-        return "حساب نشط — عضوية ذهبية.";
-      case "diamond":
-        return "حساب نشط — عضوية ماسية.";
-      default:
-        return "حساب نشط في التداول الذهبي.";
-    }
-  }
-
-  function membershipTypeClass() {
-    switch (membershipType) {
-      case "silver":
-        return "silver";
-      case "gold":
-        return "gold";
-      case "diamond":
-        return "diamond";
-      default:
-        return "unset";
-    }
-  }
+  const closedCount =
+    trades.filter((trade) =>
+      ["stopped", "closed"].includes(
+        trade.status || ""
+      )
+    ).length;
 
   return (
-    <div
-      className={`gt-shell ${
-        uiTheme === "light"
-          ? "gt-theme-light"
-          : "gt-theme-dark"
-      }`}
-      data-theme={uiTheme}
+    <AppShell
+      name={
+        profile.full_name ||
+        user.email ||
+        "عضو"
+      }
+      role="trainee"
     >
-      <RealtimeAutoRefresh />
-      <style>{`
-.gt-shell {
-          --gt-font-family:
-            -apple-system,
-            BlinkMacSystemFont,
-            "Segoe UI Variable Text",
-            "Segoe UI Semibold",
-            "Segoe UI",
-            "Noto Sans Arabic",
-            "Helvetica Neue",
-            Arial,
-            Tahoma,
-            sans-serif;
-
-          --gt-font-xs: 15px;
-          --gt-font-sm: 15px;
-          --gt-font-md: 16px;
-          --gt-font-lg: 18px;
-          --gt-font-xl: 18px;
-          --gt-font-2xl: 22px;
-
-          font-family: var(--gt-font-family);
-          font-size: var(--gt-font-md);
-          line-height: 1.85;
-          text-rendering: optimizeLegibility;
-          -webkit-font-smoothing: antialiased;
-          -moz-osx-font-smoothing: grayscale;
-
-          --gt-bg: #090b0f;
-          --gt-text: #ffffff;
-          --gt-text-soft: #c7c8cc;
-          --gt-muted: #94979f;
-          --gt-accent: #f4d35e;
-          --gt-accent-strong: #d8aa19;
-          --gt-sidebar-top: rgba(18,19,22,.98);
-          --gt-sidebar-bottom: rgba(9,10,13,.98);
-          --gt-topbar: rgba(10,11,14,.88);
-          --gt-border: rgba(216,170,25,.22);
-          --gt-card: rgba(255,255,255,.025);
-
-          height: 100vh;
-          min-height: 100vh;
-          overflow: hidden;
-          background:
-            radial-gradient(
-              circle at 85% 10%,
-              rgba(216,170,25,.08),
-              transparent 28%
-            ),
-            var(--gt-bg);
-          color: var(--gt-text);
-          direction: rtl;
-        }
-
-        .gt-shell.gt-theme-light {
-          --gt-bg: #F1F7F8;
-          --gt-text: #17343A;
-          --gt-text-soft: #3F5B5E;
-          --gt-muted: #5A7176;
-          --gt-accent: #4FBFC3;
-          --gt-accent-strong: #2F7F86;
-          --gt-sidebar-top: rgba(246,250,250,.99);
-          --gt-sidebar-bottom: rgba(230,242,241,.99);
-          --gt-topbar: rgba(255,255,255,.94);
-          --gt-border: rgba(79,191,195,.30);
-          --gt-card: rgba(255,255,255,.92);
-
-          background:
-            radial-gradient(
-              circle at 82% 10%,
-              rgba(79,191,195,.13),
-              transparent 30%
-            ),
-            linear-gradient(
-              135deg,
-              #F6FAFB,
-              #EDF6F7 48%,
-              #F4F5E3
-            );
-          color: var(--gt-text);
-        }
-
-        .gt-shell.gt-theme-light .gt-sidebar {
-          background:
-            linear-gradient(
-              180deg,
-              #d9f2f3 0%,
-              #c8e9eb 48%,
-              #b9dfe2 100%
-            );
-          border-left:
-            1px solid rgba(47,127,134,.28);
-          box-shadow:
-            -10px 0 30px rgba(47,127,134,.12);
-        }
-
-        .gt-shell.gt-theme-light .gt-brand {
-          border-bottom:
-            1px solid rgba(79,191,195,.22);
-        }
-
-        .gt-shell.gt-theme-light .gt-brand-logo {
-          border-color:
-            rgba(79,191,195,.42);
-          box-shadow:
-            0 0 18px rgba(79,191,195,.14);
-        }
-
-        .gt-shell.gt-theme-light .gt-brand h1 {
-          color: #b8860b !important;
-          font-size: 23px !important;
-          font-weight: 900 !important;
-        }
-
-        .gt-shell.gt-theme-light .gt-brand small,
-        .gt-shell.gt-theme-light .gt-user strong {
-          color: var(--gt-text);
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-side-card.gt-membership.silver strong {
-          color: #5a6268 !important;
-          font-size: 16px !important;
-          font-weight: 900 !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-side-card.gt-membership.silver p {
-          color: #4f666b !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-shell.gt-theme-light .gt-nav-link {
-          color: #244b51;
-          font-size: 19px;
-          font-weight: 800;
-        }
-
-        .gt-shell.gt-theme-light .gt-brand small {
-          color: #4f666b !important;
-          font-size: 13px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-shell.gt-theme-light .gt-nav-title {
-          color: #315f66;
-          font-size: 14px;
-          font-weight: 900;
-        }
-
-        .gt-shell.gt-theme-light .gt-side-card p,
-        .gt-shell.gt-theme-light .gt-global-alerts-count {
-          color: var(--gt-muted);
-        }
-
-        .gt-shell.gt-theme-light .gt-role-link,
-        .gt-shell.gt-theme-light .gt-side-card {
-          background: rgba(255,255,255,.74);
-          border-color:
-            rgba(79,191,195,.22);
-          color: #385D63;
-        }
-
-        .gt-shell.gt-theme-light .gt-role-link:hover,
-        .gt-shell.gt-theme-light .gt-nav-link:hover {
-          color: #17343a;
-          background:
-            rgba(255,255,255,.48);
-          border-color:
-            rgba(47,127,134,.26);
-          box-shadow:
-            0 6px 16px rgba(47,127,134,.08);
-        }
-
-        .gt-shell.gt-theme-light .gt-role-link.gt-role-active {
-          color: #ffffff;
-          background:
-            linear-gradient(
-              135deg,
-              #63C9CC,
-              #8ADBDD
-            );
-          border-color: #4FBFC3;
-          box-shadow:
-            0 0 18px rgba(79,191,195,.18);
-        }
-
-        .gt-shell.gt-theme-light .gt-nav-link.gt-active,
-        .gt-shell.gt-theme-light .gt-nav-link.gt-active:hover {
-          color: #17343a;
-          background:
-            linear-gradient(
-              90deg,
-              rgba(255,255,255,.78),
-              rgba(255,255,255,.52)
-            );
-          border-color:
-            rgba(47,127,134,.46);
-          box-shadow:
-            inset 4px 0 0 #2f7f86,
-            0 6px 18px rgba(47,127,134,.10);
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-nav-link.gt-active::before,
-        .gt-shell.gt-theme-light
-        .gt-nav-link.gt-active:hover::before {
-          background: #2f7f86;
-          box-shadow:
-            0 0 10px rgba(47,127,134,.32);
-        }
-
-        .gt-shell.gt-theme-light .gt-topbar {
-          background: var(--gt-topbar);
-          border-bottom:
-            1px solid rgba(79,191,195,.22);
-          box-shadow:
-            0 5px 20px rgba(47,127,134,.06);
-        }
-
-        .gt-shell.gt-theme-light .gt-logout button,
-        .gt-shell.gt-theme-light .gt-logout a {
-          background:
-            linear-gradient(
-              180deg,
-              #4FBFC3,
-              #276D75
-            ) !important;
-          color: #ffffff !important;
-          border-color: #276D75 !important;
-          box-shadow:
-            0 6px 16px
-            rgba(39,109,117,.16) !important;
-        }
-
-        .gt-shell.gt-theme-light .gt-logout button:hover,
-        .gt-shell.gt-theme-light .gt-logout a:hover {
-          background:
-            linear-gradient(
-              180deg,
-              #287f7b,
-              #215C63
-            ) !important;
-          border-color: #215C63 !important;
-          color: #ffffff !important;
-        }
-
-        .gt-shell.gt-theme-light .gt-mobile-menu {
-          border-color:
-            rgba(79,191,195,.34);
-          background:
-            rgba(79,191,195,.09);
-          color: #2F7F86;
-        }
-
-        .gt-shell.gt-theme-light .gt-user-role.admin {
-          color: #2F7F86;
-        }
-
-        .gt-shell.gt-theme-light .gt-user-role.trainee {
-          color: #3b9d75;
-        }
-
-        .gt-shell.gt-theme-light .gt-telegram-link {
-          border-color:
-            rgba(91,170,225,.28);
-          background:
-            rgba(91,170,225,.10);
-          color: #367fb3;
-        }
-
-        .gt-shell.gt-theme-light .gt-preview-banner {
-          border-bottom:
-            1px solid rgba(79,191,195,.30);
-          background:
-            linear-gradient(
-              90deg,
-              rgba(216,238,236,.97),
-              rgba(238,242,205,.97)
-            );
-          color: #315F66;
-        }
-
-        .gt-shell.gt-theme-light .gt-preview-back {
-          color: #2F7F86;
-          border-color:
-            rgba(79,191,195,.32);
-          background:
-            rgba(255,255,255,.58);
-        }
-
-        .gt-shell.gt-theme-light .gt-global-alerts-toggle {
-          border-color:
-            rgba(222,101,113,.24);
-          background:
-            rgba(255,235,237,.90);
-          color: #a64e59;
-        }
-
-        /* ===== LIGHT THEME: INNER PAGES ===== */
-        .gt-shell.gt-theme-light .gt-page-content {
-          color: #17343A;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(h1,h2,h3,h4,h5,h6) {
-          color: #2F7F86 !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(p,label,dt,dd,li) {
-          color: #2E4F54;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="card"],
-          [class*="panel"],
-          [class*="box"],
-          [class*="section"],
-          [class*="summary"],
-          [class*="widget"]
-        ):not(.trading-page *)
-         :not([class*="alert"])
-         :not([class*="danger"])
-         :not([class*="error"])
-         :not([class*="success"]) {
-          background:
-            #FFFFFF !important;
-          border-color:
-            rgba(79,191,195,.22) !important;
-          color: #17343A;
-          box-shadow:
-            0 10px 26px
-            rgba(47,127,134,.07);
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="title"],
-          [class*="heading"]
-        ):not(.trading-page *)
-         :not([class*="alert"]) {
-          color: #2F7F86 !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="subtitle"],
-          [class*="description"],
-          [class*="helper"],
-          [class*="muted"],
-          [class*="meta"],
-          [class*="note"]
-        ):not([class*="danger"])
-         :not([class*="error"]) {
-          color: #506B70 !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(input,textarea,select) {
-          background:
-            #FFFFFF !important;
-          color: #17343A !important;
-          border-color:
-            rgba(79,191,195,.30) !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(input,textarea,select):focus {
-          border-color: #4FBFC3 !important;
-          box-shadow:
-            0 0 0 3px
-            rgba(79,191,195,.11) !important;
-          outline: none;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        input::placeholder,
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        textarea::placeholder {
-          color: #718689 !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        table {
-          background:
-            rgba(255,255,255,.96) !important;
-          color: #17343A !important;
-          border-color:
-            rgba(79,191,195,.18) !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(thead,tbody,tr,th,td) {
-          border-color:
-            rgba(79,191,195,.18) !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(thead,th) {
-          background:
-            rgba(210,232,230,.86) !important;
-          color: #2F7F86 !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        tbody tr:nth-child(even) {
-          background:
-            rgba(239,245,244,.84);
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        tbody tr:hover {
-          background:
-            rgba(219,237,235,.72);
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="tab"],
-          [class*="filter"],
-          [class*="chip"],
-          [class*="pill"]
-        ):not([class*="active"])
-         :not([class*="success"])
-         :not([class*="danger"]) {
-          background:
-            rgba(230,242,241,.94) !important;
-          border-color:
-            rgba(79,191,195,.22) !important;
-          color: #3A646A !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="tab"],
-          [class*="filter"],
-          [class*="chip"],
-          [class*="pill"]
-        )[class*="active"] {
-          background:
-            rgba(79,191,195,.12) !important;
-          border-color:
-            rgba(79,191,195,.34) !important;
-          color: #2F7F86 !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="empty"],
-          [class*="placeholder"]
-        ) {
-          background:
-            rgba(244,248,248,.92) !important;
-          border-color:
-            rgba(79,191,195,.18) !important;
-          color: #5A7176 !important;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="call"],
-          [class*="profit"],
-          [class*="positive"],
-          [class*="success"]
-        ) {
-          color: #248a58;
-        }
-
-        .gt-shell.gt-theme-light
-        .gt-page-content
-        :is(
-          [class*="put"],
-          [class*="loss"],
-          [class*="negative"],
-          [class*="danger"],
-          [class*="error"]
-        ) {
-          color: #c94f5d;
-        }
-
-        /* ===== GLOBAL TYPOGRAPHY ===== */
-        .gt-shell,
-        .gt-shell button,
-        .gt-shell input,
-        .gt-shell textarea,
-        .gt-shell select {
-          font-family: var(--gt-font-family) !important;
-        }
-
-        .gt-shell button,
-        .gt-shell input,
-        .gt-shell textarea,
-        .gt-shell select {
-          font-size: 16px;
-        }
-
-        .gt-nav-text {
-          font-size: 16px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-nav-title {
-          font-size: 12px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-brand h1 {
-          font-size: 22px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-brand small {
-          font-size: 13px !important;
-          font-weight: 500 !important;
-        }
-
-        .gt-user strong {
-          font-size: 16px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-user-role {
-          font-size: 13px !important;
-          font-weight: 600 !important;
-        }
-
-        .gt-side-card strong {
-          font-size: 14px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-side-card p {
-          font-size: 13px !important;
-          line-height: 1.8 !important;
-        }
-
-        .gt-page-content {
-          font-size: 16px;
-        }
-
-        .gt-page-content
-        :is(p,li,label,td,th,button,input,textarea,select) {
-          font-size: 16px;
-        }
-
-        .gt-page-content
-        :is(
-          [class*="helper"],
-          [class*="muted"],
-          [class*="meta"],
-          [class*="note"],
-          small
-        ) {
-          font-size: 14px !important;
-          line-height: 1.8;
-        }
-
-        .gt-page-content
-        :is(
-          h1,
-          .page-title,
-          [class*="page-title"]
-        ) {
-          font-size: clamp(34px,3.4vw,42px) !important;
-          line-height: 1.3 !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-page-content
-        :is(
-          h2,
-          [class*="section-title"]
-        ) {
-          font-size: clamp(26px,2.5vw,32px) !important;
-          line-height: 1.4 !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-page-content
-        :is(
-          h3,
-          [class*="card-title"],
-          [class*="panel-title"]
-        ) {
-          font-size: 17px !important;
-          line-height: 1.65 !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-page-content table th {
-          font-size: 15px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-page-content table td {
-          font-size: 15px !important;
-          font-weight: 500;
-        }
-
-        .gt-global-alert-title {
-          font-size: 16px !important;
-          font-weight: 700 !important;
-        }
-
-        .gt-global-alert-message {
-          font-size: 13px !important;
-          font-weight: 600 !important;
-        }
-
-        @media (max-width:600px) {
-          .gt-nav-text {
-            font-size: 17px !important;
+      <section className="trading-page">
+        <style>{`
+          .trading-page {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 24px;
           }
 
-          .gt-user strong {
-            font-size: 16px !important;
+          .trading-hero {
+            position: relative;
+            overflow: hidden;
+            padding: 26px;
+            margin-bottom: 18px;
+            border-radius: 19px;
+            border: 1px solid rgba(216,170,25,.28);
+            background:
+              radial-gradient(
+                circle at 84% 0%,
+                rgba(216,170,25,.16),
+                transparent 34%
+              ),
+              linear-gradient(
+                180deg,
+                #17191e,
+                #0e1014
+              );
           }
 
-          .gt-page-content
-          :is(p,li,label,td,th,button,input,textarea,select) {
+          .trading-hero::after {
+            content: "📈";
+            position: absolute;
+            left: 24px;
+            top: 4px;
+            font-size: 82px;
+            opacity: .05;
+            pointer-events: none;
+          }
+
+          .trading-hero h1 {
+            margin: 0;
+            color: #f4d35e;
+            font-size: clamp(30px,4vw,42px);
+            font-weight: 1000;
+          }
+
+          .trading-hero p {
+            max-width: 850px;
+            margin: 9px 0 0;
+            color: #c4c7cd;
             font-size: 15px;
-          }
-        }
-
-        .gt-sidebar {
-          position: fixed;
-          top: 0;
-          right: 0;
-          bottom: 0;
-          width: 285px;
-          z-index: 60;
-          overflow-y: scroll;
-          overflow-x: hidden;
-          scrollbar-gutter: stable;
-          direction: ltr;
-          padding: 18px 14px;
-          box-sizing: border-box;
-
-          background:
-            linear-gradient(
-              180deg,
-              rgba(18,19,22,.98),
-              rgba(9,10,13,.98)
-            );
-
-          border-left:
-            1px solid rgba(216,170,25,.22);
-
-          box-shadow:
-            -8px 0 30px rgba(0,0,0,.28);
-
-          transition:
-            transform .25s ease,
-            box-shadow .25s ease;
-        }
-
-        .gt-sidebar > * {
-          direction: rtl;
-        }
-
-        .gt-sidebar,
-        .gt-content {
-          scrollbar-width: thin;
-          scrollbar-color:
-            rgba(47,127,134,.72)
-            rgba(255,255,255,.10);
-        }
-
-        .gt-sidebar::-webkit-scrollbar,
-        .gt-content::-webkit-scrollbar {
-          width: 11px;
-        }
-
-        .gt-sidebar::-webkit-scrollbar-track,
-        .gt-content::-webkit-scrollbar-track {
-          background: rgba(255,255,255,.08);
-        }
-
-        .gt-sidebar::-webkit-scrollbar-thumb,
-        .gt-content::-webkit-scrollbar-thumb {
-          background:
-            linear-gradient(
-              180deg,
-              #63c9cc,
-              #2f7f86
-            );
-          border-radius: 999px;
-          border: 2px solid transparent;
-          background-clip: padding-box;
-        }
-
-        .gt-sidebar::-webkit-scrollbar-thumb:hover,
-        .gt-content::-webkit-scrollbar-thumb:hover {
-          background:
-            linear-gradient(
-              180deg,
-              #4fbfc3,
-              #276d75
-            );
-          border: 2px solid transparent;
-          background-clip: padding-box;
-        }
-
-        .gt-shell.gt-theme-dark .gt-sidebar,
-        .gt-shell.gt-theme-dark .gt-content {
-          scrollbar-color:
-            rgba(216,170,25,.72)
-            rgba(255,255,255,.05);
-        }
-
-        .gt-shell.gt-theme-dark
-        .gt-sidebar::-webkit-scrollbar-thumb,
-        .gt-shell.gt-theme-dark
-        .gt-content::-webkit-scrollbar-thumb {
-          background:
-            linear-gradient(
-              180deg,
-              #f4d35e,
-              #b78612
-            );
-          border: 2px solid transparent;
-          background-clip: padding-box;
-        }
-
-        .gt-brand {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 5px 5px 18px;
-          margin-bottom: 10px;
-
-          border-bottom:
-            1px solid rgba(216,170,25,.16);
-        }
-
-        .gt-brand > div {
-          flex: 1;
-          min-width: 0;
-          text-align: center;
-        }
-
-        .gt-brand-logo {
-          width: 64px;
-          height: 64px;
-          object-fit: contain;
-          flex-shrink: 0;
-
-          border-radius: 50%;
-          border:
-            1px solid rgba(216,170,25,.45);
-
-          box-shadow:
-            0 0 18px rgba(216,170,25,.14);
-        }
-
-        .gt-brand h1 {
-          margin: 0;
-          color: #c79a12;
-          font-size: 23px;
-          line-height: 1.3;
-          font-weight: 900;
-          text-align: center;
-          white-space: nowrap;
-          letter-spacing: 0;
-        }
-
-        .gt-brand small {
-          display: block;
-          width: 100%;
-          margin-top: 5px;
-          color: #8d939b;
-          font-size: 13px;
-          font-weight: 700;
-          line-height: 1.45;
-          text-align: center;
-          white-space: nowrap;
-        }
-
-        .gt-role-switch {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 8px;
-          margin: 12px 0 18px;
-        }
-
-        .gt-role-link {
-          min-height: 42px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 8px 10px;
-          box-sizing: border-box;
-
-          color: #d7d7d7;
-          text-decoration: none;
-          text-align: center;
-          font-size: 13px;
-          font-weight: 800;
-
-          border-radius: 10px;
-          border:
-            1px solid rgba(216,170,25,.35);
-
-          background:
-            rgba(216,170,25,.035);
-
-          transition:
-            transform .14s ease,
-            color .18s ease,
-            background .18s ease,
-            border-color .18s ease,
-            box-shadow .18s ease;
-        }
-
-        .gt-role-link:hover {
-          color: #ffe56c;
-          background:
-            rgba(216,170,25,.10);
-          border-color:
-            rgba(244,211,94,.75);
-          transform: translateY(-1px);
-        }
-
-        .gt-role-link:active {
-          transform: scale(.97);
-        }
-
-        .gt-role-link.gt-role-active {
-          color: #15120a;
-          background:
-            linear-gradient(
-              135deg,
-              #c99508,
-              #f4d35e
-            );
-
-          border-color: #f4d35e;
-
-          box-shadow:
-            0 0 20px
-            rgba(216,170,25,.20);
-        }
-
-        .gt-nav-title {
-          margin: 7px 10px 9px;
-          color: #777b84;
-          font-size: 11px;
-          font-weight: 800;
-        }
-
-        .gt-nav {
-          display: grid;
-          gap: 5px;
-        }
-
-        .gt-nav-link {
-          position: relative;
-
-          display: flex;
-          align-items: center;
-          gap: 11px;
-
-          width: 100%;
-          min-height: 46px;
-          padding: 9px 12px;
-          box-sizing: border-box;
-
-          color: #e8e8e8;
-          text-decoration: none;
-
-          border-radius: 10px;
-          border:
-            1px solid transparent;
-
-          background: transparent;
-
-          cursor: pointer;
-
-          transition:
-            color .18s ease,
-            background .18s ease,
-            border-color .18s ease,
-            transform .12s ease,
-            box-shadow .18s ease;
-        }
-
-        .gt-nav-link::before {
-          content: "";
-          position: absolute;
-          right: 0;
-          top: 25%;
-          bottom: 25%;
-          width: 3px;
-
-          border-radius: 5px;
-
-          background: transparent;
-
-          transition:
-            background .18s ease,
-            box-shadow .18s ease;
-        }
-
-        .gt-nav-link:hover {
-          color: #f7e7a2;
-
-          background:
-            rgba(255,255,255,.035);
-
-          border-color:
-            rgba(255,255,255,.08);
-
-          transform:
-            translateX(-1px);
-
-          box-shadow:
-            0 5px 18px
-            rgba(0,0,0,.10);
-        }
-
-        .gt-nav-link:hover::before {
-          background:
-            rgba(255,255,255,.18);
-        }
-
-        .gt-nav-link.gt-active:hover {
-          color: #f4d35e;
-
-          background:
-            linear-gradient(
-              90deg,
-              rgba(216,170,25,.04),
-              rgba(216,170,25,.14)
-            );
-
-          border-color:
-            rgba(244,211,94,.40);
-        }
-
-        .gt-nav-link.gt-active:hover::before {
-          background: #f4d35e;
-        }
-
-        .gt-nav-link:active {
-          transform:
-            translateX(-1px)
-            scale(.98);
-        }
-
-        .gt-nav-link.gt-active {
-          color: #f4d35e;
-
-          background:
-            linear-gradient(
-              90deg,
-              rgba(216,170,25,.04),
-              rgba(216,170,25,.14)
-            );
-
-          border-color:
-            rgba(244,211,94,.40);
-
-          box-shadow:
-            inset 0 0 16px
-            rgba(216,170,25,.035);
-        }
-
-        .gt-nav-link.gt-active::before {
-          background: #f4d35e;
-
-          box-shadow:
-            0 0 10px
-            rgba(244,211,94,.55);
-        }
-
-        .gt-nav-icon {
-          width: 25px;
-          flex: 0 0 25px;
-          display: inline-flex;
-          justify-content: center;
-          align-items: center;
-
-          font-size: 18px;
-
-          transition:
-            transform .18s ease,
-            filter .18s ease;
-        }
-
-        .gt-nav-link:hover
-        .gt-nav-icon {
-          transform: scale(1.11);
-          filter: brightness(1.18);
-        }
-
-        .gt-nav-text {
-          font-size: 14px;
-          font-weight: 800;
-        }
-
-        .gt-nav-text {
-          font-size: 19px !important;
-          font-weight: 900 !important;
-          line-height: 1.45 !important;
-        }
-
-        .gt-side-card {
-          margin-top: 20px;
-          padding: 14px;
-
-          border-radius: 12px;
-
-          border:
-            1px solid rgba(216,170,25,.20);
-
-          background:
-            rgba(255,255,255,.025);
-        }
-
-        .gt-side-card strong {
-          color: #f4d35e;
-        }
-
-        .gt-side-card.gt-membership.silver {
-          border-color: rgba(210,215,222,.26);
-          background: rgba(210,215,222,.035);
-        }
-
-        .gt-side-card.gt-membership.silver strong {
-          color: #e2e5e9;
-        }
-
-        .gt-side-card.gt-membership.gold {
-          border-color: rgba(244,211,94,.30);
-          background: rgba(216,170,25,.05);
-        }
-
-        .gt-side-card.gt-membership.gold strong {
-          color: #f4d35e;
-        }
-
-        .gt-side-card.gt-membership.diamond {
-          border-color: rgba(120,205,255,.30);
-          background: rgba(80,180,235,.045);
-        }
-
-        .gt-side-card.gt-membership.diamond strong {
-          color: #9fdcff;
-        }
-
-        .gt-side-card.gt-membership.unset strong {
-          color: #c8cbd1;
-        }
-
-        .gt-side-card p {
-          margin: 7px 0 0;
-          color: #94979f;
-          line-height: 1.7;
-          font-size: 12px;
-        }
-
-        .gt-telegram-link {
-          margin-top: 10px;
-          min-height: 43px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          padding: 9px 12px;
-          box-sizing: border-box;
-          border-radius: 11px;
-          border: 1px solid rgba(60,170,255,.30);
-          background: rgba(40,145,220,.07);
-          color: #8fd3ff;
-          text-decoration: none;
-          font-size: 13px;
-          font-weight: 900;
-          transition:
-            transform .14s ease,
-            background .18s ease,
-            border-color .18s ease,
-            box-shadow .18s ease;
-        }
-
-        .gt-telegram-link:hover {
-          transform: translateY(-1px);
-          background: rgba(40,145,220,.14);
-          border-color: rgba(100,195,255,.65);
-          box-shadow:
-            0 8px 20px rgba(20,120,200,.10);
-        }
-
-        .gt-telegram-link:active {
-          transform: scale(.98);
-        }
-
-        .gt-telegram-icon {
-          width: 22px;
-          height: 22px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          flex: 0 0 22px;
-          line-height: 1;
-        }
-
-        .gt-telegram-icon svg {
-          display: block;
-        }
-
-        .gt-content {
-          height: 100vh;
-          min-height: 0;
-          margin-right: 285px;
-          overflow-y: scroll;
-          overflow-x: hidden;
-          direction: ltr;
-          scrollbar-gutter: stable;
-
-          transition:
-            margin-right .25s ease;
-        }
-
-        .gt-content > * {
-          direction: rtl;
-        }
-
-        .gt-topbar {
-          position: sticky;
-          top: 0;
-          z-index: 40;
-
-          min-height: 72px;
-          padding: 12px 22px;
-
-          display: flex;
-          align-items: center;
-          gap: 15px;
-
-          box-sizing: border-box;
-
-          background:
-            var(--gt-topbar);
-
-          backdrop-filter: blur(14px);
-
-          border-bottom:
-            1px solid rgba(216,170,25,.16);
-        }
-
-        .gt-mobile-menu {
-          display: none;
-
-          width: 44px;
-          height: 44px;
-
-          align-items: center;
-          justify-content: center;
-
-          border-radius: 10px;
-
-          border:
-            1px solid rgba(216,170,25,.42);
-
-          background:
-            rgba(216,170,25,.07);
-
-          color: #f4d35e;
-
-          font-size: 23px;
-          cursor: pointer;
-
-          transition:
-            transform .13s ease,
-            background .18s ease,
-            border-color .18s ease;
-        }
-
-        .gt-mobile-menu:hover {
-          background:
-            rgba(216,170,25,.15);
-
-          border-color: #f4d35e;
-        }
-
-        .gt-mobile-menu:active {
-          transform: scale(.94);
-        }
-
-        .gt-user {
-          min-width: 0;
-        }
-
-        .gt-user strong {
-          display: block;
-          color: var(--gt-text);
-          font-size: 15px;
-
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .gt-user-role {
-          margin-top: 3px;
-          font-size: 12px;
-          font-weight: 800;
-        }
-
-        .gt-user-role.admin {
-          color: #f4d35e;
-        }
-
-        .gt-user-role.trainee {
-          color: #69e58c;
-        }
-
-        .gt-logout {
-          margin-right: auto;
-          flex-shrink: 0;
-        }
-
-        .gt-page-content {
-          width: 100%;
-          min-width: 0;
-        }
-
-        .gt-global-alerts {
-          display: grid;
-          gap: 8px;
-          padding: 10px 18px 0;
-        }
-
-        .gt-global-alerts-toolbar {
-          display: flex;
-          align-items: center;
-          justify-content: flex-start;
-          gap: 8px;
-        }
-
-        .gt-global-alerts-toggle {
-          min-height: 32px;
-          padding: 6px 11px;
-          border-radius: 9px;
-          border:
-            1px solid rgba(255,120,120,.28);
-          background:
-            rgba(105,18,24,.42);
-          color: #ffd7d9;
-          font-size: 11px;
-          font-weight: 900;
-          cursor: pointer;
-          transition:
-            transform .12s ease,
-            background .18s ease,
-            border-color .18s ease,
-            color .18s ease;
-        }
-
-        .gt-global-alerts-toggle:hover {
-          background:
-            rgba(130,24,31,.58);
-          border-color:
-            rgba(255,150,150,.46);
-          color: #fff;
-          transform: translateY(-1px);
-        }
-
-        .gt-global-alerts-toggle:active {
-          transform: scale(.97);
-        }
-
-        .gt-global-alerts-count {
-          color: #b9bcc4;
-          font-size: 12px;
-          font-weight: 800;
-        }
-
-        .gt-global-alert {
-          position: relative;
-          display: flex;
-          align-items: flex-start;
-          gap: 12px;
-          padding: 12px 46px 12px 14px;
-          border-radius: 12px;
-          border: 1px solid rgba(255,100,100,.38);
-          background:
-            linear-gradient(
-              135deg,
-              rgba(105,18,24,.97),
-              rgba(58,12,17,.97)
-            );
-          box-shadow:
-            0 10px 24px rgba(0,0,0,.20);
-        }
-
-        .gt-global-alert-icon {
-          flex: 0 0 auto;
-          width: 30px;
-          height: 30px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 9px;
-          background:
-            rgba(255,255,255,.08);
-          font-size: 16px;
-        }
-
-        .gt-global-alert-body {
-          min-width: 0;
-          flex: 1;
-        }
-
-        .gt-global-alert-title {
-          color: #fff;
-          font-size: 14px;
-          font-weight: 1000;
-          line-height: 1.5;
-        }
-
-        .gt-global-alert-message {
-          margin-top: 3px;
-          color: #ffd7d9;
-          font-size: 12px;
-          font-weight: 800;
-          line-height: 1.7;
-          white-space: pre-wrap;
-        }
-
-        .gt-global-alert-symbol {
-          display: inline-flex;
-          align-items: center;
-          margin-inline-start: 6px;
-          padding: 2px 7px;
-          border-radius: 999px;
-          border:
-            1px solid rgba(255,255,255,.18);
-          background:
-            rgba(255,255,255,.06);
-          color: #fff2f2;
-          direction: ltr;
-          font-size: 11px;
-          font-weight: 1000;
-        }
-
-        .gt-global-alert-close {
-          position: absolute;
-          top: 9px;
-          inset-inline-end: 9px;
-          width: 29px;
-          height: 29px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 8px;
-          border:
-            1px solid rgba(255,255,255,.16);
-          background:
-            rgba(0,0,0,.14);
-          color: #fff;
-          font-size: 14px;
-          font-weight: 1000;
-          cursor: pointer;
-          transition:
-            transform .12s ease,
-            background .18s ease,
-            border-color .18s ease;
-        }
-
-        .gt-global-alert-close:hover {
-          background:
-            rgba(255,255,255,.10);
-          border-color:
-            rgba(255,255,255,.32);
-          transform:
-            translateY(-1px);
-        }
-
-        .gt-global-alert-close:active {
-          transform: scale(.94);
-        }
-
-        .gt-preview-banner {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          flex-wrap: wrap;
-          padding: 10px 18px;
-          border-bottom:
-            1px solid rgba(244,211,94,.30);
-          background:
-            linear-gradient(
-              90deg,
-              rgba(91,70,12,.92),
-              rgba(45,35,8,.94)
-            );
-          color: #fff3bf;
-          font-size: 13px;
-          font-weight: 900;
-        }
-
-        .gt-preview-back {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          min-height: 34px;
-          padding: 6px 11px;
-          border-radius: 9px;
-          border:
-            1px solid rgba(244,211,94,.44);
-          background:
-            rgba(244,211,94,.08);
-          color: #f4d35e;
-          text-decoration: none;
-          font-size: 12px;
-          font-weight: 1000;
-          transition:
-            background .18s ease,
-            border-color .18s ease,
-            transform .12s ease;
-        }
-
-        .gt-preview-back:hover {
-          background:
-            rgba(244,211,94,.15);
-          border-color: #f4d35e;
-          transform: translateY(-1px);
-        }
-
-        .gt-overlay {
-          display: none;
-        }
-
-        @media (max-width: 1100px) {
-          .gt-sidebar {
-            width: 270px;
+            line-height: 1.9;
           }
 
-          .gt-content {
-            margin-right: 270px;
+          .trade-kpis {
+            display: grid;
+            grid-template-columns:
+              repeat(4, minmax(0,1fr));
+            gap: 11px;
+            margin-bottom: 18px;
           }
 
-          .gt-brand h1 {
-            font-size: 21px !important;
+          .trade-kpi {
+            padding: 15px 17px;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,.075);
+            background:
+              linear-gradient(
+                180deg,
+                rgba(22,24,29,.98),
+                rgba(14,16,20,.98)
+              );
+          }
+
+          .trade-kpi span {
+            display: block;
+            margin-bottom: 7px;
+            color: #9fa4ad;
+            font-size: 12px;
+            font-weight: 800;
+          }
+
+          .trade-kpi strong {
+            display: block;
+            font-size: 25px;
+            font-weight: 1000;
+          }
+
+          .trade-kpi.total strong {
+            color: #f4d35e;
+          }
+
+          .trade-kpi.active strong {
+            color: #69e58c;
+          }
+
+          .trade-kpi.targets strong {
+            color: #78b7ff;
+          }
+
+          .trade-kpi.closed strong {
+            color: #ff8a8a;
+          }
+
+          .trades-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(2, minmax(0,1fr));
+            gap: 16px;
+          }
+
+          .trade-card {
+            --trade-accent: #d8aa19;
+            --trade-accent-soft: rgba(216,170,25,.14);
+            overflow: hidden;
+            border-radius: 19px;
+            border: 1px solid color-mix(in srgb, var(--trade-accent) 42%, transparent);
+            background:
+              radial-gradient(
+                circle at 82% 0%,
+                var(--trade-accent-soft),
+                transparent 31%
+              ),
+              linear-gradient(
+                180deg,
+                rgba(18,20,24,.995),
+                rgba(8,10,14,.995)
+              );
+            box-shadow:
+              0 14px 34px rgba(0,0,0,.24),
+              inset 0 1px 0 rgba(255,255,255,.025);
+            transition:
+              transform .16s ease,
+              border-color .18s ease,
+              box-shadow .18s ease;
+          }
+
+          .trade-card.tone-green {
+            --trade-accent: #4fd072;
+            --trade-accent-soft: rgba(79,208,114,.13);
+          }
+
+          .trade-card.tone-blue {
+            --trade-accent: #5b9cff;
+            --trade-accent-soft: rgba(91,156,255,.13);
+          }
+
+          .trade-card.tone-purple {
+            --trade-accent: #a768f5;
+            --trade-accent-soft: rgba(167,104,245,.13);
+          }
+
+          .trade-card.tone-red {
+            --trade-accent: #ef6262;
+            --trade-accent-soft: rgba(239,98,98,.13);
+          }
+
+          .trade-card.tone-teal {
+            --trade-accent: #43c7c4;
+            --trade-accent-soft: rgba(67,199,196,.13);
+          }
+
+          .trade-card.tone-orange {
+            --trade-accent: #f2a94b;
+            --trade-accent-soft: rgba(242,169,75,.13);
+          }
+
+          .trade-card:hover {
+            transform: translateY(-3px);
+            border-color: color-mix(in srgb, var(--trade-accent) 68%, transparent);
+            box-shadow:
+              0 20px 44px rgba(0,0,0,.30),
+              0 0 0 1px color-mix(in srgb, var(--trade-accent) 12%, transparent);
+          }
+
+          .trade-head {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 16px;
+            border-bottom:
+              1px solid color-mix(in srgb, var(--trade-accent) 34%, transparent);
+            background:
+              linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--trade-accent) 34%, #15171b),
+                color-mix(in srgb, var(--trade-accent) 18%, #101217)
+              );
+          }
+
+          .trade-head::after {
+            content: "";
+            position: absolute;
+            right: 0;
+            left: 0;
+            bottom: -1px;
+            height: 2px;
+            background:
+              linear-gradient(
+                90deg,
+                transparent,
+                var(--trade-accent),
+                transparent
+              );
+            opacity: .55;
+          }
+
+          .trade-title-wrap {
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+          }
+
+          .trade-avatar {
+            width: 44px;
+            height: 44px;
+            flex: 0 0 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 13px;
+            border:
+              1px solid color-mix(in srgb, var(--trade-accent) 60%, transparent);
+            background:
+              linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--trade-accent) 22%, #111318),
+                rgba(7,9,12,.86)
+              );
+            color: #fff;
+            font-size: 13px;
+            font-weight: 1000;
+            letter-spacing: .3px;
+            direction: ltr;
+            box-shadow:
+              inset 0 0 18px var(--trade-accent-soft);
+          }
+
+          .trade-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            padding: 4px;
+            box-sizing: border-box;
+            background: rgba(255,255,255,.94);
+          }
+
+          .trade-title-text {
+            min-width: 0;
+          }
+
+          .trade-symbol {
+            color: #fff;
+            font-size: 26px;
+            font-weight: 1000;
+            direction: ltr;
+            line-height: 1.05;
+            text-shadow:
+              0 0 18px var(--trade-accent-soft);
+          }
+
+          .trade-company {
+            margin-top: 4px;
+            color: rgba(255,255,255,.82);
+            font-size: 13px;
+            font-weight: 800;
+            overflow: hidden;
+            text-overflow: ellipsis;
             white-space: nowrap;
           }
-        }
 
-        @media (max-width: 900px) {
-          .gt-sidebar {
-            width: min(86vw, 310px);
-
-            transform:
-              translateX(105%);
-
-            box-shadow:
-              -12px 0 35px
-              rgba(0,0,0,.5);
+          .trade-head-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 0 0 auto;
           }
 
-          .gt-sidebar.gt-open {
-            transform:
-              translateX(0);
+          .trade-head .trade-favorite-button {
+            background: rgba(6,8,11,.38);
+            border-color: rgba(255,255,255,.18);
+            color: rgba(255,255,255,.72);
+            backdrop-filter: blur(8px);
           }
 
-          .gt-content {
-            margin-right: 0;
-            height: 100vh;
-            overflow-y: scroll;
-          }
-
-          .gt-mobile-menu {
-            display: inline-flex;
-          }
-
-          .gt-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 50;
-
+          .trade-head .trade-favorite-button:hover,
+          .trade-head .trade-favorite-button.active {
+            color: #fff;
+            border-color:
+              color-mix(in srgb, var(--trade-accent) 72%, white 8%);
             background:
-              rgba(0,0,0,.58);
-
-            backdrop-filter:
-              blur(2px);
-
-            cursor: pointer;
+              color-mix(in srgb, var(--trade-accent) 20%, rgba(8,10,14,.82));
           }
 
-          .gt-overlay.gt-show {
+          .trade-head .status-pill {
+            color: #fff;
+            background: rgba(6,8,11,.34);
+            border-color: rgba(255,255,255,.16);
+            backdrop-filter: blur(8px);
+          }
+
+          .trade-favorite-form {
+            margin: 0;
+          }
+
+          .trade-favorite-button {
+            width: 38px;
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            border: 1px solid rgba(216,170,25,.28);
+            background: rgba(216,170,25,.055);
+            color: #8f939c;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+            transition:
+              transform .14s ease,
+              color .18s ease,
+              background .18s ease,
+              border-color .18s ease,
+              box-shadow .18s ease;
+          }
+
+          .trade-favorite-button:hover {
+            transform: translateY(-1px);
+            color: #f4d35e;
+            border-color: rgba(244,211,94,.62);
+            background: rgba(216,170,25,.12);
+          }
+
+          .trade-favorite-button:active {
+            transform: scale(.95);
+          }
+
+          .trade-favorite-button.active {
+            color: #f4d35e;
+            border-color: rgba(244,211,94,.56);
+            background: rgba(216,170,25,.13);
+            box-shadow: 0 0 16px rgba(216,170,25,.12);
+          }
+
+          .status-pill {
+            flex: 0 0 auto;
+            min-width: 105px;
+            padding: 6px 9px;
+            border-radius: 999px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 1000;
+            border: 1px solid transparent;
+          }
+
+          .status-pill.waiting {
+            color: #ffd84d;
+            background: rgba(216,170,25,.07);
+            border-color: rgba(216,170,25,.23);
+          }
+
+          .status-pill.entered,
+          .status-pill.open {
+            color: #76ee97;
+            background: rgba(60,180,90,.09);
+            border-color: rgba(80,210,115,.28);
+          }
+
+          .status-pill.target1,
+          .status-pill.target2,
+          .status-pill.target3 {
+            color: #f4d35e;
+            background: rgba(216,170,25,.10);
+            border-color: rgba(244,211,94,.30);
+          }
+
+          .status-pill.stopped {
+            color: #ff8f8f;
+            background: rgba(180,40,40,.11);
+            border-color: rgba(255,100,100,.28);
+          }
+
+          .status-pill.closed {
+            color: #c0c3ca;
+            background: rgba(140,140,140,.08);
+            border-color: rgba(180,180,180,.18);
+          }
+
+          .trade-type-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 16px 0;
+          }
+
+          .trade-type-row::before {
+            content: "";
+            width: 4px;
+            height: 28px;
+            border-radius: 999px;
+            background: var(--trade-accent);
+            box-shadow:
+              0 0 12px var(--trade-accent-soft);
+          }
+
+          .trade-type {
+            flex: 1;
+          }
+
+          .trade-type {
+            display: inline-flex;
+            gap: 7px;
+            align-items: center;
+            color: #dfe1e5;
+            font-size: 13px;
+            font-weight: 900;
+          }
+
+          .option-badge {
+            min-width: 74px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 1000;
+          }
+
+          .option-badge.call {
+            color: #a8ffd0;
+            background: rgba(42,175,100,.14);
+            border: 1px solid rgba(86,229,151,.42);
+          }
+
+          .option-badge.put {
+            color: #ffc0c5;
+            background: rgba(205,67,80,.14);
+            border: 1px solid rgba(255,112,126,.42);
+          }
+
+          .option-badge.stock {
+            color: #ffe996;
+            background: rgba(216,170,25,.08);
+            border: 1px solid rgba(244,211,94,.28);
+          }
+
+          .trade-body {
+            padding: 14px 16px 16px;
+          }
+
+          .trade-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(2, minmax(0,1fr));
+            gap: 8px;
+          }
+
+          .trade-box {
+            padding: 10px 11px;
+            border-radius: 11px;
+            border:
+              1px solid rgba(255,255,255,.065);
+            background:
+              linear-gradient(
+                180deg,
+                rgba(255,255,255,.032),
+                rgba(255,255,255,.016)
+              );
+          }
+
+          .trade-box span {
+            display: block;
+            margin-bottom: 4px;
+            color: #a8acb4;
+            font-size: 11px;
+            font-weight: 800;
+          }
+
+          .trade-box strong {
+            color: #fff;
+            font-size: 15px;
+            font-weight: 1000;
+          }
+
+          .trade-box.stop strong {
+            color: #ff8a8a;
+          }
+
+          .trade-box.target strong {
+            color: #69e58c;
+          }
+
+          .trade-result {
+            margin-top: 14px;
+            padding: 15px;
+            border-radius: 14px;
+            border:
+              1px solid color-mix(in srgb, var(--trade-accent) 38%, transparent);
+            background:
+              radial-gradient(
+                circle at 92% 10%,
+                var(--trade-accent-soft),
+                transparent 38%
+              ),
+              linear-gradient(
+                180deg,
+                rgba(17,19,23,.98),
+                rgba(8,10,13,.98)
+              );
+            box-shadow:
+              inset 4px 0 0
+              color-mix(in srgb, var(--trade-accent) 82%, white 6%);
+          }
+
+          .trade-result-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom:
+              1px solid rgba(255,255,255,.07);
+          }
+
+          .trade-result-title strong {
+            color: #fff;
+            font-size: 15px;
+            font-weight: 1000;
+          }
+
+          .trade-result-subtitle {
+            display: block;
+            margin-top: 3px;
+            color: #a8acb4;
+            font-size: 10px;
+            font-weight: 800;
+          }
+
+          .realized-return {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 112px;
+            padding: 9px 13px;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: 1000;
+            direction: ltr;
+          }
+
+          .realized-return.positive {
+            color: #8affaa;
+            background: rgba(45,175,85,.12);
+            border: 1px solid rgba(105,229,140,.34);
+          }
+
+          .realized-return.negative {
+            color: #ff9b9b;
+            background: rgba(190,50,55,.12);
+            border: 1px solid rgba(255,100,100,.34);
+          }
+
+          .realized-return.neutral {
+            color: #d5d7dc;
+            background: rgba(150,150,150,.08);
+            border: 1px solid rgba(190,190,190,.20);
+          }
+
+          .trade-result-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(2, minmax(0,1fr));
+            gap: 8px;
+          }
+
+          .trade-result-box {
+            padding: 9px 10px;
+            border-radius: 10px;
+            background: rgba(0,0,0,.16);
+            border: 1px solid rgba(255,255,255,.055);
+          }
+
+          .trade-result-box span {
+            display: block;
+            margin-bottom: 4px;
+            color: #a8acb4;
+            font-size: 11px;
+            font-weight: 800;
+          }
+
+          .trade-result-box strong {
+            color: #fff;
+            font-size: 14px;
+            font-weight: 1000;
+          }
+
+          .trade-result-box.profit strong {
+            color: #69e58c;
+          }
+
+          .trade-result-box.loss strong {
+            color: #ff8a8a;
+          }
+
+          .trade-note {
+            margin-top: 10px;
+            padding: 10px 11px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,.055);
+            background: rgba(255,255,255,.025);
+            color: #f3f4f6;
+            font-size: 14px;
+            line-height: 1.75;
+            font-weight: 800;
+            white-space: pre-wrap;
+          }
+
+          .trade-media {
+            display: grid;
+            grid-template-columns:
+              repeat(2, minmax(0,1fr));
+            gap: 9px;
+            margin-top: 11px;
+          }
+
+          .trade-media-box {
+            overflow: hidden;
+            min-height: 135px;
+            border-radius: 11px;
+            border: 1px solid rgba(216,170,25,.18);
+            background: #080a0e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+
+          .trade-media-box img {
+            width: 100%;
+            height: 100%;
+            max-height: 220px;
+            object-fit: contain;
             display: block;
           }
 
-          .gt-topbar {
-            padding:
-              10px 14px;
+          .trade-media-empty {
+            padding: 22px 12px;
+            color: #777c85;
+            text-align: center;
+            font-size: 11px;
           }
-        }
 
-        @media (max-width: 600px) {
-          .gt-topbar {
+          .trade-meta {
+            margin-top: 10px;
+            color: #858a94;
+            font-size: 10px;
+            line-height: 1.6;
+          }
+
+          .empty-trades {
+            grid-column: 1 / -1;
+            padding: 58px 20px;
+            text-align: center;
+            border-radius: 17px;
+            border: 1px dashed rgba(216,170,25,.27);
+            color: #9ea3ac;
+            background: rgba(255,255,255,.015);
+          }
+
+          .empty-trades strong {
+            display: block;
+            margin-bottom: 7px;
+            color: #f4d35e;
+            font-size: 20px;
+          }
+
+
+          /* =========================================
+             LIGHT THEME — TRADING PAGE
+             Different pastel banner per symbol
+             ========================================= */
+
+          .gt-theme-light .trading-page {
+            color: #17343a;
+          }
+
+          .gt-theme-light .trading-hero {
+            border-color: rgba(79,191,195,.34);
+            background:
+              radial-gradient(
+                circle at 84% 0%,
+                rgba(79,191,195,.20),
+                transparent 34%
+              ),
+              linear-gradient(
+                135deg,
+                #eef8f8,
+                #f8fbfb 48%,
+                #f4f5e3
+              );
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08);
+          }
+
+          .gt-theme-light .trading-hero h1 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-theme-light .trading-hero p {
+            color: #3f5b60 !important;
+            font-weight: 700;
+          }
+
+          .gt-theme-light .trade-kpi {
+            background: #ffffff !important;
+            border-color: rgba(79,191,195,.24) !important;
+            box-shadow:
+              0 8px 18px rgba(47,127,134,.07);
+          }
+
+          .gt-theme-light .trade-kpi.total {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #e6f5f5
+              ) !important;
+            border-color: #9fd4d6 !important;
+          }
+
+          .gt-theme-light .trade-kpi.active {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #e5f3ea
+              ) !important;
+            border-color: #abd4b9 !important;
+          }
+
+          .gt-theme-light .trade-kpi.targets {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #e5eef8
+              ) !important;
+            border-color: #b2cbe5 !important;
+          }
+
+          .gt-theme-light .trade-kpi.closed {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f8e8eb
+              ) !important;
+            border-color: #e2b3bb !important;
+          }
+
+          .gt-theme-light .trade-kpi span {
+            color: #35575c !important;
+            font-size: 15px;
+            font-weight: 900;
+          }
+
+          .gt-theme-light .trade-kpi.total strong {
+            color: #2f7f86 !important;
+          }
+
+          .gt-theme-light .trade-kpi.active strong {
+            color: #247a4e !important;
+          }
+
+          .gt-theme-light .trade-kpi.targets strong {
+            color: #356f9f !important;
+          }
+
+          .gt-theme-light .trade-kpi.closed strong {
+            color: #b33f4c !important;
+          }
+
+          .gt-theme-light .trade-card {
+            background: #ffffff !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 46%,
+                #d8e6e7
+              ) !important;
+            box-shadow:
+              0 14px 30px rgba(47,127,134,.09),
+              inset 0 1px 0 rgba(255,255,255,.8);
+          }
+
+          /* Different, richer pastel banner for each trade card */
+          .gt-theme-light .trade-card.tone-teal {
+            --trade-accent: #329ea6;
+            --trade-accent-soft: rgba(50,158,166,.26);
+            --trade-banner-a: #9edadd;
+            --trade-banner-b: #74c6cb;
+          }
+
+          .gt-theme-light .trade-card.tone-blue {
+            --trade-accent: #5b8fc6;
+            --trade-accent-soft: rgba(91,143,198,.25);
+            --trade-banner-a: #b8d5ee;
+            --trade-banner-b: #8ebbe0;
+          }
+
+          .gt-theme-light .trade-card.tone-lemon {
+            --trade-accent: #a9ad43;
+            --trade-accent-soft: rgba(169,173,67,.25);
+            --trade-banner-a: #e6e99a;
+            --trade-banner-b: #d5db73;
+          }
+
+          .gt-theme-light .trade-card.tone-mint {
+            --trade-accent: #62a980;
+            --trade-accent-soft: rgba(98,169,128,.25);
+            --trade-banner-a: #bce0c9;
+            --trade-banner-b: #91cba7;
+          }
+
+          .gt-theme-light .trade-card.tone-orange {
+            --trade-accent: #d08b46;
+            --trade-accent-soft: rgba(208,139,70,.25);
+            --trade-banner-a: #f1c996;
+            --trade-banner-b: #e9ad69;
+          }
+
+          .gt-theme-light .trade-card.tone-pink {
+            --trade-accent: #bf6f8b;
+            --trade-accent-soft: rgba(191,111,139,.25);
+            --trade-banner-a: #e9b7c8;
+            --trade-banner-b: #d98da7;
+          }
+
+          .gt-theme-light .trade-card.tone-purple {
+            --trade-accent: #8a73b8;
+            --trade-accent-soft: rgba(138,115,184,.25);
+            --trade-banner-a: #d4c4ea;
+            --trade-banner-b: #b7a0d8;
+          }
+
+          .gt-theme-light .trade-card:hover {
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 72%,
+                #ffffff
+              ) !important;
+            box-shadow:
+              0 18px 36px rgba(47,127,134,.12),
+              0 0 0 1px
+              color-mix(
+                in srgb,
+                var(--trade-accent) 18%,
+                transparent
+              );
+          }
+
+          .gt-theme-light .trade-head {
+            background:
+              linear-gradient(
+                135deg,
+                var(--trade-banner-a),
+                var(--trade-banner-b)
+              ) !important;
+            border-bottom:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 44%,
+                #ffffff
+              ) !important;
+          }
+
+          .gt-theme-light .trade-head::after {
+            opacity: .72;
+          }
+
+          .gt-theme-light .trade-symbol {
+            color: #17343a !important;
+            text-shadow: none;
+          }
+
+          .gt-theme-light .trade-company {
+            color: #294b50 !important;
+            font-weight: 900 !important;
+          }
+
+          .gt-theme-light .trade-avatar {
+            background: rgba(255,255,255,.84) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 54%,
+                #ffffff
+              ) !important;
+            color: #17343a !important;
+          }
+
+          .gt-theme-light .trade-head .trade-favorite-button {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 16%,
+                transparent
+              ) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 54%,
+                transparent
+              ) !important;
+            color: #17343a !important;
+            backdrop-filter: none !important;
+          }
+
+          .gt-theme-light
+          .trade-head
+          .trade-favorite-button:hover,
+          .gt-theme-light
+          .trade-head
+          .trade-favorite-button.active {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 28%,
+                transparent
+              ) !important;
+            color: #17343a !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 48%,
+                #ffffff
+              ) !important;
+          }
+
+          .gt-theme-light .trade-head .status-pill {
+            color: #17343a !important;
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 14%,
+                transparent
+              ) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 48%,
+                transparent
+              ) !important;
+            backdrop-filter: none !important;
+          }
+
+          .gt-theme-light .trade-type-row {
+            background:
+              linear-gradient(
+                180deg,
+                color-mix(
+                  in srgb,
+                  var(--trade-accent) 10%,
+                  #ffffff
+                ),
+                #ffffff
+              ) !important;
+          }
+
+          .gt-theme-light .trade-type {
+            color: #304f54 !important;
+          }
+
+          .gt-theme-light .trade-head-actions,
+          .gt-theme-light .trade-favorite-form,
+          .gt-theme-light .trade-type,
+          .gt-theme-light .trade-type span {
+            background: transparent !important;
+            box-shadow: none !important;
+          }
+
+          .gt-theme-light .option-badge.call {
+            color: #1f6f4f !important;
+            background: #e4f2e9 !important;
+            border-color: #9fcbb0 !important;
+          }
+
+          .gt-theme-light .option-badge.put {
+            color: #a43f4b !important;
+            background: #f7e5e8 !important;
+            border-color: #dfadb5 !important;
+          }
+
+          .gt-theme-light .option-badge.stock {
+            color: #665313 !important;
+            background: #f2e8ad !important;
+            border-color: #d4bf6b !important;
+          }
+
+          .gt-theme-light .trade-body {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f7faf9
+              );
+          }
+
+          .gt-theme-light .trade-box {
+            background: #ffffff !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 38%,
+                #dce7e7
+              ) !important;
+            box-shadow:
+              0 4px 10px rgba(47,127,134,.045);
+          }
+
+          .gt-theme-light .trade-box span {
+            color: #4d666a !important;
+            font-size: 13px;
+            font-weight: 900;
+          }
+
+          .gt-theme-light .trade-box strong {
+            color: #17343a !important;
+          }
+
+          .gt-theme-light .trade-box.target strong {
+            color: #247a4e !important;
+          }
+
+          .gt-theme-light .trade-box.stop strong {
+            color: #b33f4c !important;
+          }
+
+          .gt-theme-light .trade-result {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f1f7f7
+              ) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 34%,
+                #dce7e7
+              ) !important;
+          }
+
+          .gt-theme-light .trade-result-title {
+            border-bottom-color: #d9e5e5 !important;
+          }
+
+          .gt-theme-light .trade-result-title strong {
+            color: #17343a !important;
+          }
+
+          .gt-theme-light .trade-result-subtitle {
+            color: #536b6e !important;
+          }
+
+          .gt-theme-light .trade-result-box {
+            background: #ffffff !important;
+            border-color: #d7e4e4 !important;
+          }
+
+          .gt-theme-light .trade-result-box span {
+            color: #536b6e !important;
+          }
+
+          .gt-theme-light .trade-result-box strong {
+            color: #17343a !important;
+          }
+
+          .gt-theme-light .trade-note {
+            background: #eef5f4 !important;
+            border-color: #c7dedd !important;
+            color: #304f54 !important;
+          }
+
+          .gt-theme-light .trade-media-box {
+            background: #f5f9f9 !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 30%,
+                #dce7e7
+              ) !important;
+          }
+
+          .gt-theme-light .trade-media-empty {
+            color: #657b7f !important;
+          }
+
+          .gt-theme-light .trade-meta {
+            color: #5a7176 !important;
+          }
+
+          .gt-theme-light .empty-trades {
+            background: #ffffff !important;
+            border-color: rgba(79,191,195,.34) !important;
+            color: #536b6e !important;
+          }
+
+          .gt-theme-light .empty-trades strong {
+            color: #2f7f86 !important;
+          }
+
+
+          /* ===== FINAL LIGHT TRADING REFINEMENTS ===== */
+
+          /* Remove every unwanted white block inside the colored banner */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-wrap,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-text,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-company,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-head-actions,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-form {
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-text,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-company {
+            padding: 0 !important;
+            border-radius: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-button {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 30%,
+                transparent
+              ) !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 75%,
+                #ffffff
+              ) !important;
+            box-shadow: none !important;
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .status-pill {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 28%,
+                transparent
+              ) !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 72%,
+                #ffffff
+              ) !important;
+            color: #17343a !important;
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type-row,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type > span {
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type > span {
+            background: transparent !important;
+            border: 0 !important;
+          }
+
+          /* KPI cards: centered and easier to read */
+          .trade-kpi {
+            text-align: center;
+            display: flex;
+            min-height: 104px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+          }
+
+          .trade-kpi span {
+            width: 100%;
+            text-align: center;
+            font-size: 16px;
+            line-height: 1.5;
+            font-weight: 900;
+          }
+
+          .trade-kpi strong {
+            width: 100%;
+            text-align: center;
+            font-size: 28px;
+            line-height: 1.15;
+          }
+
+          /* Make trade details more readable */
+          .trade-box {
             min-height: 66px;
-            gap: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
           }
 
-          .gt-user strong {
-            max-width: 155px;
-            font-size: 13px;
+          .trade-box span {
+            font-size: 15px;
+            line-height: 1.5;
+            font-weight: 900;
           }
 
-          .gt-user-role {
-            font-size: 11px;
+          .trade-box strong {
+            font-size: 17px;
+            line-height: 1.45;
+            font-weight: 1000;
           }
 
-          .gt-mobile-menu {
-            width: 40px;
-            height: 40px;
+          .trade-type {
+            font-size: 15px;
+            line-height: 1.5;
+            font-weight: 900;
           }
 
-          .gt-brand-logo {
-            width: 58px;
-            height: 58px;
+          .status-pill {
+            min-width: 118px;
+            font-size: 14px;
+            line-height: 1.45;
+            font-weight: 1000;
           }
 
-          .gt-global-alerts {
-            padding:
-              8px 10px 0;
+          .trade-symbol {
+            font-size: 28px;
           }
 
-          .gt-global-alert {
-            padding:
-              11px 42px 11px 11px;
-            gap: 9px;
+          .trade-company {
+            font-size: 14px;
+            line-height: 1.45;
           }
 
-          .gt-global-alert-title {
-            font-size: 13px;
+          .option-badge {
+            font-size: 14px;
+            line-height: 1.4;
           }
 
-          .gt-global-alert-message {
-            font-size: 11px;
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box span {
+            color: #34565b !important;
+            font-size: 15px !important;
           }
 
-          .gt-role-switch {
-            grid-template-columns:
-              1fr;
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box strong {
+            font-size: 17px !important;
           }
-        }
-      `}</style>
 
-      <div
-        className={
-          menuOpen
-            ? "gt-overlay gt-show"
-            : "gt-overlay"
-        }
-        onClick={() =>
-          setMenuOpen(false)
-        }
-        aria-hidden="true"
-      />
-
-      <aside
-        className={
-          menuOpen
-            ? "gt-sidebar gt-open"
-            : "gt-sidebar"
-        }
-      >
-        <div className="gt-brand">
-          <img
-            src={platformLogo}
-            width={64}
-            height={64}
-            alt={`شعار ${platformName}`}
-            className="gt-brand-logo"
-          />
-
-          <div>
-            <h1>
-              {platformName}
-            </h1>
-
-            <small>
-              تعلّم • تداول • احتراف
-            </small>
-          </div>
-        </div>
-
-        {isAdmin ? (
-          <div className="gt-role-switch">
-            <Link
-              href="/admin/trainee-preview"
-              className={
-                previewMode
-                  ? "gt-role-link gt-role-active"
-                  : "gt-role-link"
-              }
-              onClick={() =>
-                setMenuOpen(false)
-              }
-            >
-              واجهة المتدربة
-            </Link>
-
-            <Link
-              href="/admin"
-              className={
-                previewMode
-                  ? "gt-role-link"
-                  : "gt-role-link gt-role-active"
-              }
-              onClick={() =>
-                setMenuOpen(false)
-              }
-            >
-              لوحة المدربة
-            </Link>
-          </div>
-        ) : null}
-
-        <div className="gt-nav-title">
-          القائمة الرئيسية
-        </div>
-
-        <nav className="gt-nav">
-          {items.map((item) => {
-            const active =
-              activeItem === item.key;
-
-            return (
-              <Link
-                key={item.key}
-                href={getItemHref(item)}
-                className={
-                  active
-                    ? "gt-nav-link gt-active"
-                    : "gt-nav-link"
-                }
-                aria-current={
-                  active
-                    ? "page"
-                    : undefined
-                }
-                onClick={() =>
-                  selectItem(item.key)
-                }
-              >
-                <span className="gt-nav-icon">
-                  {item.icon}
-                </span>
-
-                <span className="gt-nav-text">
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div
-          className={
-            !isAdmin
-              ? `gt-side-card gt-membership ${membershipTypeClass()}`
-              : "gt-side-card"
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-kpi span {
+            color: #294e54 !important;
+            font-size: 16px !important;
           }
-        >
-          <strong>
-            {isAdmin && previewMode
-              ? "👁️ وضع المعاينة"
-              : isAdmin
-                ? "🐯 حساب المدربة"
-                : membershipTypeLabel()}
-          </strong>
 
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type {
+            color: #294e54 !important;
+            font-size: 15px !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill {
+            font-size: 14px !important;
+          }
+
+
+          /* ===== TRADING TYPOGRAPHY + BANNER CLEANUP ===== */
+
+          /* Correct hierarchy:
+             field label (e.g. Strike / سعر الدخول) < field value (e.g. 300) */
+          .trade-box span {
+            font-size: 16px !important;
+            line-height: 1.45 !important;
+            font-weight: 900 !important;
+          }
+
+          .trade-box strong {
+            font-size: 18px !important;
+            line-height: 1.4 !important;
+            font-weight: 1000 !important;
+          }
+
+          /* English label such as Strike should NOT look larger than its value */
+          .trade-box span[dir="ltr"],
+          .trade-box span:lang(en) {
+            font-size: 16px !important;
+            font-weight: 900 !important;
+          }
+
+          /* KPI titles centered and clearer */
+          .trade-kpi {
+            text-align: center !important;
+            align-items: center !important;
+            justify-content: center !important;
+          }
+
+          .trade-kpi span {
+            display: block !important;
+            width: 100% !important;
+            text-align: center !important;
+            font-size: 17px !important;
+            line-height: 1.45 !important;
+            font-weight: 900 !important;
+          }
+
+          .trade-kpi strong {
+            display: block !important;
+            width: 100% !important;
+            text-align: center !important;
+            font-size: 29px !important;
+          }
+
+          /* Status text on banner clearer */
+          .status-pill {
+            font-size: 15px !important;
+            line-height: 1.4 !important;
+            font-weight: 1000 !important;
+          }
+
+          /* Completely remove the white rectangular backgrounds
+             behind symbol/company/favorite/status in LIGHT theme */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-wrap,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-text,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-company,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-head-actions,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-form {
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-text {
+            padding: 0 !important;
+            margin: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-company {
+            display: block !important;
+            padding: 0 !important;
+            margin-inline: 0 !important;
+            background: none !important;
+            border-radius: 0 !important;
+          }
+
+          /* Favorite star: icon only, no square */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-button,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-button:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-button.active {
+            width: 34px !important;
+            height: 34px !important;
+            min-width: 34px !important;
+            padding: 0 !important;
+            background: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            color: #2d555b !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-button:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-favorite-button.active {
+            color: #8a6810 !important;
+            transform: scale(1.08);
+          }
+
+          /* Status: no white pill; use a darker tint from the card banner */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .status-pill {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 34%,
+                transparent
+              ) !important;
+            background-image: none !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 68%,
+                #ffffff
+              ) !important;
+            box-shadow: none !important;
+            color: #17343a !important;
+          }
+
+          /* Type row: remove accidental white boxes behind text */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type > span {
+            background: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type {
+            font-size: 16px !important;
+            line-height: 1.45 !important;
+            font-weight: 900 !important;
+            color: #294e54 !important;
+          }
+
+
+          /* ===== ISOLATED BANNER ELEMENTS =====
+             Avoid any global card/title/button background rules */
+          .trade-banner-name {
+            min-width: 0;
+            display: block;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .trade-banner-symbol {
+            display: block;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+            color: #fff;
+            font-size: 28px;
+            line-height: 1.05;
+            font-weight: 1000;
+            direction: ltr;
+            text-shadow:
+              0 0 18px var(--trade-accent-soft);
+          }
+
+          .trade-banner-company {
+            display: block;
+            margin-top: 4px !important;
+            padding: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+            color: rgba(255,255,255,.82);
+            font-size: 14px;
+            line-height: 1.45;
+            font-weight: 900;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          .trade-banner-star {
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            outline: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            box-shadow: none !important;
+            color: rgba(255,255,255,.84);
+            font-size: 24px;
+            line-height: 1;
+            cursor: pointer;
+            transition:
+              transform .14s ease,
+              color .18s ease;
+          }
+
+          .trade-banner-star:hover {
+            transform: scale(1.08);
+            color: #fff;
+          }
+
+          .trade-banner-star:active {
+            transform: scale(.96);
+          }
+
+          .trade-banner-star.active {
+            color: #f4d35e;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-name,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-company,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star.active {
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-symbol {
+            color: #17343a !important;
+            text-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-company {
+            color: #294b50 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star {
+            color: #315f66 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star.active {
+            color: #8a6810 !important;
+          }
+
+
+          /* ===== LIGHT BANNER MATCH DARK-THEME FEEL =====
+             Symbol/company/star/status all visually belong to the banner */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-name,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-company {
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-symbol {
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 58%,
+                #17343a
+              ) !important;
+            text-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-company {
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 42%,
+                #24474d
+              ) !important;
+            font-weight: 900 !important;
+          }
+
+          /* Star uses the same accent family as the banner — no white square */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star {
+            width: 36px !important;
+            height: 36px !important;
+            min-width: 36px !important;
+            border-radius: 10px !important;
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 28%,
+                transparent
+              ) !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 58%,
+                #ffffff
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 66%,
+                #17343a
+              ) !important;
+            box-shadow:
+              inset 0 0 12px
+              color-mix(
+                in srgb,
+                var(--trade-accent) 15%,
+                transparent
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star.active {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 40%,
+                transparent
+              ) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 72%,
+                #ffffff
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 78%,
+                #17343a
+              ) !important;
+          }
+
+          /* Status uses a stronger shade from the same banner color */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .status-pill {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 34%,
+                transparent
+              ) !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 66%,
+                #ffffff
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 54%,
+                #17343a
+              ) !important;
+            box-shadow:
+              inset 0 0 12px
+              color-mix(
+                in srgb,
+                var(--trade-accent) 14%,
+                transparent
+              ) !important;
+          }
+
+          /* Let the type row visually continue the banner identity */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type-row {
+            background:
+              linear-gradient(
+                180deg,
+                color-mix(
+                  in srgb,
+                  var(--trade-accent) 9%,
+                  #ffffff
+                ),
+                #ffffff
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type-row::before {
+            background: var(--trade-accent) !important;
+            box-shadow:
+              0 0 10px var(--trade-accent-soft) !important;
+          }
+
+
+          /* ===== HARD RESET FOR BANNER ITEMS =====
+             This deliberately cancels any broad AppShell/light-theme styles
+             that may be painting white backgrounds on these elements. */
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-name,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-company {
+            all: unset !important;
+            display: block !important;
+            box-sizing: border-box !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-name {
+            min-width: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-symbol {
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 58%,
+                #17343a
+              ) !important;
+            font-family: inherit !important;
+            font-size: 28px !important;
+            font-weight: 1000 !important;
+            line-height: 1.05 !important;
+            direction: ltr !important;
+            text-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-company {
+            margin-top: 4px !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 40%,
+                #24474d
+              ) !important;
+            font-family: inherit !important;
+            font-size: 14px !important;
+            font-weight: 900 !important;
+            line-height: 1.45 !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            white-space: nowrap !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star,
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star:focus,
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star:active,
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star.active {
+            all: unset !important;
+            box-sizing: border-box !important;
+            width: 36px !important;
+            height: 36px !important;
+            min-width: 36px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            cursor: pointer !important;
+            font-family: inherit !important;
+            font-size: 24px !important;
+            font-weight: 900 !important;
+            line-height: 1 !important;
+            border-radius: 10px !important;
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 30%,
+                transparent
+              ) !important;
+            background-color: transparent !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 62%,
+                #ffffff
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 65%,
+                #17343a
+              ) !important;
+            box-shadow:
+              inset 0 0 12px
+              color-mix(
+                in srgb,
+                var(--trade-accent) 16%,
+                transparent
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          button.trade-banner-star.active {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 42%,
+                transparent
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 78%,
+                #17343a
+              ) !important;
+            transform: scale(1.06) !important;
+          }
+
+
+          /* ===== BANNER STYLE BORROWED FROM ADMIN PAGE IDEA =====
+             Name/company/star use the SAME accent family as the banner.
+             Status pill stays as-is. */
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-title-wrap {
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-name {
+            min-width: 0 !important;
+            padding: 6px 9px !important;
+            border-radius: 10px !important;
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 22%,
+                transparent
+              ) !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 46%,
+                transparent
+              ) !important;
+            box-shadow:
+              inset 0 0 14px
+              color-mix(
+                in srgb,
+                var(--trade-accent) 10%,
+                transparent
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-company {
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-symbol {
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 64%,
+                #17343a
+              ) !important;
+            font-size: 28px !important;
+            font-weight: 1000 !important;
+            line-height: 1.05 !important;
+            text-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-company {
+            margin-top: 3px !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 46%,
+                #24474d
+              ) !important;
+            font-size: 14px !important;
+            font-weight: 900 !important;
+            line-height: 1.4 !important;
+          }
+
+          /* Favorite button follows admin-page behavior:
+             translucent dark/accent control, never white. */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star:focus,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star:active,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star.active {
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            width: 38px !important;
+            height: 38px !important;
+            min-width: 38px !important;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            border-radius: 10px !important;
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 30%,
+                rgba(23,52,58,.10)
+              ) !important;
+            background-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 30%,
+                rgba(23,52,58,.10)
+              ) !important;
+            background-image: none !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 62%,
+                transparent
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 68%,
+                #17343a
+              ) !important;
+            box-shadow:
+              inset 0 0 14px
+              color-mix(
+                in srgb,
+                var(--trade-accent) 14%,
+                transparent
+              ) !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star.active {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 44%,
+                rgba(23,52,58,.12)
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 82%,
+                #17343a
+              ) !important;
+            transform: translateY(-1px) !important;
+          }
+
+
+          /* ===== FINAL: EXACT DARK-THEME BANNER LOGIC =====
+             Keep symbol/company directly on the banner.
+             Keep status pill as-is.
+             Star uses accent tint, never white. */
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-name {
+            min-width: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-company {
+            padding: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-symbol {
+            color: #17343a !important;
+            text-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .trade-banner-company {
+            color: #294b50 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star:focus,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star:active,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star.active {
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            width: 38px !important;
+            height: 38px !important;
+            min-width: 38px !important;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            border-radius: 10px !important;
+
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 34%,
+                rgba(23,52,58,.10)
+              ) !important;
+            background-color: transparent !important;
+            background-image: none !important;
+
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 62%,
+                rgba(23,52,58,.18)
+              ) !important;
+
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 70%,
+                #17343a
+              ) !important;
+
+            box-shadow:
+              inset 0 0 12px
+              color-mix(
+                in srgb,
+                var(--trade-accent) 16%,
+                transparent
+              ) !important;
+
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          button.trade-banner-star.active {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 48%,
+                rgba(23,52,58,.12)
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 86%,
+                #17343a
+              ) !important;
+          }
+
+
+          /* ===== STRONGER STATUS PILLS IN LIGHT THEME ===== */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill {
+            font-size: 15px !important;
+            font-weight: 1000 !important;
+            line-height: 1.4 !important;
+            padding: 8px 12px !important;
+            box-shadow:
+              0 4px 10px rgba(23,52,58,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.waiting {
+            color: #5b4704 !important;
+            background: rgba(214,176,45,.34) !important;
+            border-color: rgba(176,137,18,.72) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.target1,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.target2,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.target3 {
+            color: #594200 !important;
+            background: rgba(202,166,50,.36) !important;
+            border-color: rgba(171,129,10,.76) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.entered,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.open {
+            color: #1d603e !important;
+            background: rgba(91,185,126,.26) !important;
+            border-color: rgba(67,148,98,.62) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.stopped {
+            color: #8f303b !important;
+            background: rgba(219,111,123,.24) !important;
+            border-color: rgba(184,70,83,.60) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .status-pill.closed {
+            color: #4f5960 !important;
+            background: rgba(136,148,155,.22) !important;
+            border-color: rgba(105,118,126,.48) !important;
+          }
+
+          @media (max-width: 1050px) {
+            .trades-grid {
+              grid-template-columns: 1fr;
+            }
+          }
+
+          @media (max-width: 800px) {
+            .trade-kpis {
+              grid-template-columns:
+                repeat(2, minmax(0,1fr));
+            }
+          }
+
+          @media (max-width: 560px) {
+            .trading-page {
+              padding: 13px;
+            }
+
+            .trading-hero {
+              padding: 20px 17px;
+            }
+
+            .trade-kpis,
+            .trade-grid,
+            .trade-media,
+            .trade-result-grid {
+              grid-template-columns: 1fr;
+            }
+
+            .trade-head,
+            .trade-type-row {
+              align-items: flex-start;
+              flex-direction: column;
+            }
+
+            .trade-head-actions {
+              width: 100%;
+              justify-content: space-between;
+            }
+
+            .trade-title-wrap {
+              width: 100%;
+            }
+
+            .trade-company {
+              white-space: normal;
+            }
+
+            .trade-type-row::before {
+              width: 34px;
+              height: 4px;
+            }
+          }
+        `}</style>
+
+        <div className="trading-hero">
+          <h1>📈 التداول</h1>
           <p>
-            {isAdmin && previewMode
-              ? "تشاهدين الآن الواجهة كما تظهر للمتدربين والمتدربات، بدون تغيير صلاحيات حسابك."
-              : isAdmin
-                ? "لديك صلاحيات إدارة المنصة والمحتوى والعضويات."
-                : membershipTypeDescription()}
+            الصفقات المنشورة على المنصة مع
+            تفاصيل الدخول والأهداف ووقف الخسارة
+            وحالة الصفقة وصور الشارت والعقد.
           </p>
         </div>
 
-        {!isAdmin &&
-        telegramVisible &&
-        telegramUrl ? (
-          <a
-            href={telegramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="gt-telegram-link"
-          >
-            <span
-              className="gt-telegram-icon"
-              aria-hidden="true"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                fill="currentColor"
-              >
-                <path d="M21.7 2.3a1.2 1.2 0 0 0-1.24-.2L2.6 9.2c-.8.32-.78 1.46.03 1.75l4.56 1.64 1.78 5.5c.25.78 1.24.96 1.74.31l2.56-3.3 4.94 3.65c.69.5 1.67.13 1.84-.7l3.36-14.55a1.2 1.2 0 0 0-.71-1.2ZM9.47 12.06l8.62-5.34-6.94 6.57-.27 2.62-1.41-3.85Z"/>
-              </svg>
-            </span>
-            <span>
-              الانضمام إلى قناة التنبيهات
-            </span>
-          </a>
-        ) : null}
-      </aside>
-
-      <main className="gt-content">
-        {isAdmin && previewMode ? (
-          <div className="gt-preview-banner">
-            <span>
-              👁️ أنتِ الآن في معاينة واجهة المتدربة
-            </span>
-
-            <Link
-              href="/admin"
-              className="gt-preview-back"
-            >
-              العودة للوحة المدربة
-            </Link>
+        <div className="trade-kpis">
+          <div className="trade-kpi total">
+            <span>إجمالي الصفقات</span>
+            <strong>{trades.length}</strong>
           </div>
-        ) : null}
 
-        <header className="gt-topbar">
-          <button
-            type="button"
-            className="gt-mobile-menu"
-            onClick={() =>
-              setMenuOpen(
-                (current) =>
-                  !current
-              )
-            }
-            aria-label={
-              menuOpen
-                ? "إغلاق القائمة"
-                : "فتح القائمة"
-            }
-            aria-expanded={menuOpen}
-          >
-            {menuOpen ? "✕" : "☰"}
-          </button>
+          <div className="trade-kpi active">
+            <span>صفقات نشطة</span>
+            <strong>{activeCount}</strong>
+          </div>
 
-          <div className="gt-user">
-            <strong>
-              مرحبًا، {name}
-            </strong>
+          <div className="trade-kpi targets">
+            <span>حققت أهدافًا</span>
+            <strong>{targetCount}</strong>
+          </div>
 
-            <div
-              className={
-                isAdmin
-                  ? "gt-user-role admin"
-                  : "gt-user-role trainee"
-              }
-            >
-              {isAdmin && previewMode
-                ? "👁️ معاينة واجهة المتدربة"
-                : isAdmin
-                  ? "المدربة / الإدارة"
-                  : "عضو نشط"}
+          <div className="trade-kpi closed">
+            <span>مغلقة / وقف</span>
+            <strong>{closedCount}</strong>
+          </div>
+        </div>
+
+        <div className="trades-grid">
+          {trades.length === 0 ? (
+            <div className="empty-trades">
+              <strong>
+                لا توجد صفقات منشورة حاليًا
+              </strong>
+              عند نشر صفقة إلى الموقع من لوحة
+              المدربة ستظهر هنا مباشرة.
             </div>
-          </div>
+          ) : (
+            trades.map((trade, index) => {
+              const chartUrl =
+                trade.chart_image_path
+                  ? signedUrlMap.get(
+                      trade.chart_image_path
+                    )
+                  : undefined;
 
-          <div className="gt-logout">
-            <LogoutButton />
-          </div>
-        </header>
+              const contractUrl =
+                trade.contract_image_path
+                  ? signedUrlMap.get(
+                      trade.contract_image_path
+                    )
+                  : undefined;
 
-        {dismissStateReady &&
-        globalAlerts.length > 0 &&
-        pathname !== "/dashboard" ? (
-          <div
-            className="gt-global-alerts"
-            aria-live="polite"
-          >
-            {(alertsExpanded
-              ? globalAlerts
-              : globalAlerts.slice(0, 1)
-            ).map((alert) => (
-              <div
-                key={alert.id}
-                className="gt-global-alert"
-              >
-                <span
-                  className="gt-global-alert-icon"
-                  aria-hidden="true"
+              const companyLogoUrl =
+                trade.company_logo_path
+                  ? signedUrlMap.get(
+                      trade.company_logo_path
+                    )
+                  : undefined;
+
+              const optionClass =
+                trade.asset_type === "stock"
+                  ? "stock"
+                  : trade.option_type === "put"
+                    ? "put"
+                    : "call";
+
+              const optionLabel =
+                trade.asset_type === "stock"
+                  ? "سهم"
+                  : trade.option_type === "put"
+                    ? "PUT"
+                    : "CALL";
+
+              return (
+                <article
+                  key={trade.id}
+                  className={`trade-card ${tradeAccentClass(
+                    index
+                  )}`}
                 >
-                  🔔
-                </span>
+                  <div className="trade-head">
+                    <div className="trade-title-wrap">
+                      {companyLogoUrl ? (
+                        <div
+                          className="trade-avatar"
+                          title={`شعار ${trade.company_name || trade.symbol}`}
+                        >
+                          <img
+                            src={companyLogoUrl}
+                            alt={`شعار ${trade.company_name || trade.symbol}`}
+                            loading="lazy"
+                          />
+                        </div>
+                      ) : null}
 
-                <div className="gt-global-alert-body">
-                  <div className="gt-global-alert-title">
-                    {alert.title ||
-                      "تنبيه جديد"}
+                      <div className="trade-banner-name">
+                        <div className="trade-banner-symbol">
+                          {trade.symbol}
+                        </div>
 
-                    {alert.symbol ? (
-                      <span className="gt-global-alert-symbol">
-                        {alert.symbol}
+                        {trade.company_name ? (
+                          <div className="trade-banner-company">
+                            {trade.company_name}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="trade-head-actions">
+                      <form
+                        action={toggleTradeFavorite}
+                        className="trade-favorite-form"
+                      >
+                        <input
+                          type="hidden"
+                          name="trade_id"
+                          value={trade.id}
+                        />
+                        <input
+                          type="hidden"
+                          name="favorite_action"
+                          value={
+                            favoriteTradeIds.has(
+                              String(trade.id)
+                            )
+                              ? "remove"
+                              : "add"
+                          }
+                        />
+                        <button
+                          type="submit"
+                          className={`trade-banner-star ${
+                            favoriteTradeIds.has(
+                              String(trade.id)
+                            )
+                              ? "active"
+                              : ""
+                          }`}
+                          title={
+                            favoriteTradeIds.has(
+                              String(trade.id)
+                            )
+                              ? "إزالة من المفضلة"
+                              : "إضافة إلى المفضلة"
+                          }
+                          aria-label={
+                            favoriteTradeIds.has(
+                              String(trade.id)
+                            )
+                              ? "إزالة من المفضلة"
+                              : "إضافة إلى المفضلة"
+                          }
+                        >
+                          {favoriteTradeIds.has(
+                            String(trade.id)
+                          )
+                            ? "★"
+                            : "☆"}
+                        </button>
+                      </form>
+
+                      <span
+                        className={`status-pill ${trade.status || "waiting"}`}
+                      >
+                        {statusLabel(
+                          trade.status
+                        )}
                       </span>
-                    ) : null}
+                    </div>
                   </div>
 
-                  {alert.message ? (
-                    <div className="gt-global-alert-message">
-                      {alert.message}
+                  <div className="trade-type-row">
+                    <div className="trade-type">
+                      <span>
+                        {trade.asset_type ===
+                        "option"
+                          ? "🎟️ أوبشن"
+                          : "📊 سهم"}
+                      </span>
+                      <span>
+                        •
+                      </span>
+                      <span>
+                        {tradingStyleLabel(
+                          trade.trading_style
+                        )}
+                      </span>
                     </div>
-                  ) : null}
-                </div>
 
-                <button
-                  type="button"
-                  className="gt-global-alert-close"
-                  onClick={() =>
-                    dismissGlobalAlert(
-                      String(alert.id)
-                    )
-                  }
-                  aria-label="إخفاء التنبيه"
-                  title="إخفاء التنبيه"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
+                    <span
+                      className={`option-badge ${optionClass}`}
+                    >
+                      {optionLabel}
+                    </span>
+                  </div>
 
-            {globalAlerts.length > 1 ? (
-              <div className="gt-global-alerts-toolbar">
-                <button
-                  type="button"
-                  className="gt-global-alerts-toggle"
-                  onClick={() =>
-                    setAlertsExpanded(
-                      (current) => !current
-                    )
-                  }
-                  aria-expanded={alertsExpanded}
-                >
-                  {alertsExpanded
-                    ? "إخفاء التنبيهات السابقة"
-                    : "عرض آخر 5 تنبيهات"}
-                </button>
+                  <div className="trade-body">
+                    <div className="trade-grid">
+                      <div className="trade-box">
+                        <span>سعر الدخول</span>
+                        <strong>
+                          {trade.entry_price ?? "—"}
+                        </strong>
+                      </div>
 
-                <span className="gt-global-alerts-count">
-                  {globalAlerts.length} تنبيهات حديثة
-                </span>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+                      <div className="trade-box">
+                        <span>منطقة الدخول</span>
+                        <strong>
+                          {trade.entry_zone || "—"}
+                        </strong>
+                      </div>
 
-        <div className="gt-page-content">
-          {children}
+                      {trade.asset_type ===
+                      "option" ? (
+                        <>
+                          <div className="trade-box">
+                            <span>Strike</span>
+                            <strong>
+                              {trade.strike_price ??
+                                "—"}
+                            </strong>
+                          </div>
+
+                          <div className="trade-box">
+                            <span>
+                              انتهاء العقد
+                            </span>
+                            <strong>
+                              {formatExpiry(
+                                trade.expiration_date
+                              )}
+                            </strong>
+                          </div>
+                        </>
+                      ) : null}
+
+                      <div className="trade-box target">
+                        <span>الهدف الأول</span>
+                        <strong>
+                          {trade.target_1 ?? "—"}
+                        </strong>
+                      </div>
+
+                      <div className="trade-box target">
+                        <span>الهدف الثاني</span>
+                        <strong>
+                          {trade.target_2 ?? "—"}
+                        </strong>
+                      </div>
+
+                      <div className="trade-box target">
+                        <span>الهدف الثالث</span>
+                        <strong>
+                          {trade.target_3 ?? "—"}
+                        </strong>
+                      </div>
+
+                      <div className="trade-box stop">
+                        <span>وقف الخسارة</span>
+                        <strong>
+                          {trade.stop_loss ?? "—"}
+                        </strong>
+                      </div>
+
+                      <div className="trade-box">
+                        <span>
+                          نسبة النجاح المتوقعة
+                        </span>
+                        <strong>
+                          {trade.expected_success_rate !==
+                            null &&
+                          trade.expected_success_rate !==
+                            undefined
+                            ? `${trade.expected_success_rate}%`
+                            : "—"}
+                        </strong>
+                      </div>
+
+                      <div className="trade-box">
+                        <span>
+                          الربح المتوقع
+                        </span>
+                        <strong>
+                          {trade.expected_profit ||
+                            "—"}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {["closed", "stopped"].includes(
+                      trade.status || ""
+                    ) &&
+                    trade.realized_return_percent !== null &&
+                    trade.realized_return_percent !== undefined ? (
+                      <div className="trade-result">
+                        <div className="trade-result-title">
+                          <div>
+                            <strong>
+                              📊 النتيجة الفعلية للصفقة
+                            </strong>
+                            <span className="trade-result-subtitle">
+                              نتيجة محققة بعد إغلاق الصفقة
+                            </span>
+                          </div>
+
+                          <span
+                            className={`realized-return ${
+                              trade.realized_return_percent > 0
+                                ? "positive"
+                                : trade.realized_return_percent < 0
+                                  ? "negative"
+                                  : "neutral"
+                            }`}
+                          >
+                            {trade.realized_return_percent > 0
+                              ? "+"
+                              : ""}
+                            {trade.realized_return_percent}%
+                          </span>
+                        </div>
+
+                        <div className="trade-result-grid">
+                          {trade.asset_type === "option" ? (
+                            <div className="trade-result-box">
+                              <span>سعر شراء العقد الفعلي</span>
+                              <strong>
+                                {trade.option_entry_price ?? "—"}
+                              </strong>
+                            </div>
+                          ) : (
+                            <div className="trade-result-box">
+                              <span>سعر دخول السهم</span>
+                              <strong>
+                                {trade.entry_price ?? "—"}
+                              </strong>
+                            </div>
+                          )}
+
+                          <div className="trade-result-box">
+                            <span>
+                              {trade.asset_type === "option"
+                                ? "سعر بيع العقد الفعلي"
+                                : "سعر الخروج الفعلي"}
+                            </span>
+                            <strong>
+                              {trade.actual_exit_price ?? "—"}
+                            </strong>
+                          </div>
+
+                          <div className="trade-result-box">
+                            <span>سبب الإغلاق</span>
+                            <strong>
+                              {closeReasonLabel(
+                                trade.close_reason
+                              )}
+                            </strong>
+                          </div>
+
+                          {trade.quantity !== null &&
+                          trade.quantity !== undefined ? (
+                            <div className="trade-result-box">
+                              <span>
+                                {trade.asset_type === "option"
+                                  ? "عدد العقود"
+                                  : "عدد الأسهم"}
+                              </span>
+                              <strong>
+                                {trade.quantity}
+                              </strong>
+                            </div>
+                          ) : null}
+
+                          {trade.realized_profit_loss !== null &&
+                          trade.realized_profit_loss !== undefined ? (
+                            <div
+                              className={`trade-result-box ${
+                                trade.realized_profit_loss > 0
+                                  ? "profit"
+                                  : trade.realized_profit_loss < 0
+                                    ? "loss"
+                                    : ""
+                              }`}
+                            >
+                              <span>
+                                الربح / الخسارة الفعلية
+                              </span>
+                              <strong dir="ltr">
+                                {trade.realized_profit_loss > 0
+                                  ? "+"
+                                  : ""}
+                                ${trade.realized_profit_loss}
+                              </strong>
+                            </div>
+                          ) : null}
+
+                          {trade.closed_at ? (
+                            <div className="trade-result-box">
+                              <span>وقت إغلاق الصفقة</span>
+                              <strong>
+                                {formatDate(
+                                  trade.closed_at
+                                )}
+                              </strong>
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {trade.notes ? (
+                      <div className="trade-note">
+                        📝 {trade.notes}
+                      </div>
+                    ) : null}
+
+                    <div className="trade-media">
+                      <div className="trade-media-box">
+                        {chartUrl ? (
+                          <a
+                            href={chartUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="فتح صورة الشارت"
+                          >
+                            <img
+                              src={chartUrl}
+                              alt={`شارت ${trade.symbol}`}
+                              loading="lazy"
+                            />
+                          </a>
+                        ) : (
+                          <div className="trade-media-empty">
+                            لا توجد صورة شارت.
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="trade-media-box">
+                        {contractUrl ? (
+                          <a
+                            href={contractUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="فتح صورة العقد"
+                          >
+                            <img
+                              src={contractUrl}
+                              alt={`عقد ${trade.symbol}`}
+                              loading="lazy"
+                            />
+                          </a>
+                        ) : (
+                          <div className="trade-media-empty">
+                            لا توجد صورة عقد.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="trade-meta">
+                      نُشرت:{" "}
+                      {formatDate(
+                        trade.created_at
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })
+          )}
         </div>
-      </main>
-    </div>
+      </section>
+    </AppShell>
   );
 }
