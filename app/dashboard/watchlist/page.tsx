@@ -1094,8 +1094,8 @@ export default async function TraineeWatchlistPage() {
           @media (min-width: 761px) and (max-width: 1180px) {
             .trainee-watchlist-page {
               padding: 12px 4px !important;
-              width: calc(100% + 18px) !important;
-              margin-inline: -9px !important;
+              width: calc(100% + 8px) !important;
+              margin-inline: -4px !important;
               box-sizing: border-box !important;
             }
 
