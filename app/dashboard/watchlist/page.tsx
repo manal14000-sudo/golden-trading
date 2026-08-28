@@ -975,6 +975,116 @@ export default async function TraineeWatchlistPage() {
             }
           }
 
+
+          /* =========================================
+             FINAL WATCHLIST LIGHT-THEME CLEANUP
+             - remove white boxes behind banner text
+             - make "جاهزة للدخول" a stronger gold pill
+             ========================================= */
+
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-watch-banner,
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-watch-top,
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-watch-top > div,
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-watch-symbol,
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-watch-company,
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-watch-actions,
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-favorite-form {
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-watch-symbol,
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-watch-company {
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            outline: 0 !important;
+            padding: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-watch-symbol {
+            color: #17343a !important;
+            font-weight: 1000 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-watch-company {
+            color: #294b50 !important;
+            font-weight: 900 !important;
+          }
+
+          /* Golden cylinder like the stronger trading status pills */
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-watch-status.ready {
+            min-height: 36px !important;
+            padding: 8px 13px !important;
+            border-radius: 999px !important;
+            color: #5b4300 !important;
+            background:
+              linear-gradient(
+                180deg,
+                rgba(244,211,94,.60),
+                rgba(205,159,35,.40)
+              ) !important;
+            background-color: transparent !important;
+            border:
+              1px solid rgba(163,120,8,.78) !important;
+            box-shadow:
+              inset 0 0 12px rgba(255,235,142,.26),
+              0 4px 10px rgba(135,101,12,.12) !important;
+            font-size: 15px !important;
+            line-height: 1.35 !important;
+            font-weight: 1000 !important;
+            white-space: nowrap !important;
+          }
+
+          /* Keep the favorite star integrated with the banner, not white */
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-favorite-button,
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-favorite-button:hover,
+          .gt-shell.gt-theme-light
+          .trainee-watchlist-page
+          .trainee-favorite-button.active {
+            background:
+              linear-gradient(
+                180deg,
+                rgba(244,211,94,.42),
+                rgba(205,159,35,.28)
+              ) !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border-color: rgba(163,120,8,.66) !important;
+            color: #6a5000 !important;
+            box-shadow:
+              inset 0 0 10px rgba(255,235,142,.20) !important;
+          }
+
           @media (max-width: 1150px) {
             .trainee-watchlist-grid {
               grid-template-columns: repeat(2,minmax(0,1fr));
