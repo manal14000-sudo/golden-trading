@@ -113,6 +113,36 @@ function displayValue(
   return escapeHtml(value);
 }
 
+function displayDollar(
+  value: string | number | null | undefined
+) {
+  if (
+    value === null ||
+    value === undefined ||
+    value === ""
+  ) {
+    return "—";
+  }
+
+  return `$${displayValue(value)}`;
+}
+
+function displayDollarRange(
+  value: string | null | undefined
+) {
+  if (!value || !value.trim()) {
+    return "—";
+  }
+
+  const safe = escapeHtml(value.trim());
+
+  return safe.replace(
+    /(^|[^\w$])(-?\d+(?:\.\d+)?)/g,
+    (_match, before, number) =>
+      `${before}$${number}`
+  );
+}
+
 function formatExpirationDate(
   value: string | null | undefined
 ) {
@@ -284,14 +314,14 @@ async function sendNewTradeTelegram(
   }
 
   lines.push(
-    `🟢 الدخول: ${displayValue(
+    `🟢 الدخول: ${displayDollar(
       trade.entry_price
     )}`
   );
 
   if (trade.entry_zone) {
     lines.push(
-      `📍 منطقة الدخول: ${displayValue(
+      `📍 منطقة الدخول: ${displayDollarRange(
         trade.entry_zone
       )}`
     );
@@ -317,16 +347,16 @@ async function sendNewTradeTelegram(
   }
 
   lines.push(
-    `🛑 وقف الخسارة: ${displayValue(
+    `🛑 وقف الخسارة: ${displayDollar(
       trade.stop_loss
     )}`,
-    `🎯 هدف 1: ${displayValue(
+    `🎯 هدف 1: ${displayDollar(
       trade.target_1
     )}`,
-    `🎯 هدف 2: ${displayValue(
+    `🎯 هدف 2: ${displayDollar(
       trade.target_2
     )}`,
-    `🎯 هدف 3: ${displayValue(
+    `🎯 هدف 3: ${displayDollar(
       trade.target_3
     )}`
   );
@@ -446,13 +476,13 @@ function nextTargetLine(
   status: string
 ) {
   if (status === "target1") {
-    return `➡️ الهدف التالي: ${displayValue(
+    return `➡️ الهدف التالي: ${displayDollar(
       trade.target_2
     )}`;
   }
 
   if (status === "target2") {
-    return `➡️ الهدف التالي: ${displayValue(
+    return `➡️ الهدف التالي: ${displayDollar(
       trade.target_3
     )}`;
   }
@@ -473,7 +503,7 @@ async function sendStatusTelegram(
   switch (status) {
     case "entered":
       title = `🟢 <b>تم الدخول — ${symbol}</b>`;
-      detail = `الدخول: ${displayValue(
+      detail = `الدخول: ${displayDollar(
         trade.entry_price
       )}`;
       break;
@@ -498,21 +528,21 @@ async function sendStatusTelegram(
 
     case "target1":
       title = `✅ <b>تحقق الهدف الأول — ${symbol}</b>`;
-      detail = `🎯 الهدف 1: ${displayValue(
+      detail = `🎯 الهدف 1: ${displayDollar(
         trade.target_1
       )}`;
       break;
 
     case "target2":
       title = `✅✅ <b>تحقق الهدف الثاني — ${symbol}</b>`;
-      detail = `🎯 الهدف 2: ${displayValue(
+      detail = `🎯 الهدف 2: ${displayDollar(
         trade.target_2
       )}`;
       break;
 
     case "target3":
       title = `🏆 <b>تحقق الهدف الثالث — ${symbol}</b>`;
-      detail = `🎯 الهدف 3: ${displayValue(
+      detail = `🎯 الهدف 3: ${displayDollar(
         trade.target_3
       )}`;
       break;
@@ -557,7 +587,7 @@ async function sendStatusTelegram(
   ) {
     lines.push(
       "",
-      `💵 سعر الخروج الفعلي: ${displayValue(
+      `💵 سعر الخروج الفعلي: ${displayDollar(
         trade.actual_exit_price
       )}`
     );
@@ -643,7 +673,7 @@ function platformAlertPayload(
         message:
           trade.entry_price !== null &&
           trade.entry_price !== undefined
-            ? `تم الدخول على ${symbol} عند ${trade.entry_price}`
+            ? `تم الدخول على ${symbol} عند $${trade.entry_price}`
             : `تم الدخول على ${symbol}`,
         price:
           trade.entry_price ?? null,
@@ -686,7 +716,7 @@ function platformAlertPayload(
         message:
           trade.target_1 !== null &&
           trade.target_1 !== undefined
-            ? `تحقق الهدف الأول لـ ${symbol} عند ${trade.target_1}`
+            ? `تحقق الهدف الأول لـ ${symbol} عند $${trade.target_1}`
             : `تحقق الهدف الأول لـ ${symbol}`,
         price:
           trade.target_1 ?? null,
@@ -699,7 +729,7 @@ function platformAlertPayload(
         message:
           trade.target_2 !== null &&
           trade.target_2 !== undefined
-            ? `تحقق الهدف الثاني لـ ${symbol} عند ${trade.target_2}`
+            ? `تحقق الهدف الثاني لـ ${symbol} عند $${trade.target_2}`
             : `تحقق الهدف الثاني لـ ${symbol}`,
         price:
           trade.target_2 ?? null,
@@ -712,7 +742,7 @@ function platformAlertPayload(
         message:
           trade.target_3 !== null &&
           trade.target_3 !== undefined
-            ? `تحقق الهدف الثالث لـ ${symbol} عند ${trade.target_3}`
+            ? `تحقق الهدف الثالث لـ ${symbol} عند $${trade.target_3}`
             : `تحقق الهدف الثالث لـ ${symbol}`,
         price:
           trade.target_3 ?? null,
@@ -735,7 +765,7 @@ function platformAlertPayload(
         message:
           trade.actual_exit_price !== null &&
           trade.actual_exit_price !== undefined
-            ? `تم إغلاق صفقة ${symbol} عند سعر خروج فعلي ${trade.actual_exit_price}${realizedText}`
+            ? `تم إغلاق صفقة ${symbol} عند سعر خروج فعلي $${trade.actual_exit_price}${realizedText}`
             : `تم إغلاق صفقة ${symbol} على وقف الخسارة${realizedText}.`,
         price:
           trade.actual_exit_price ??
@@ -761,7 +791,7 @@ function platformAlertPayload(
         message:
           trade.actual_exit_price !== null &&
           trade.actual_exit_price !== undefined
-            ? `تم الخروج من صفقة ${symbol} عند ${trade.actual_exit_price}${realizedText}`
+            ? `تم الخروج من صفقة ${symbol} عند $${trade.actual_exit_price}${realizedText}`
             : `تم إنهاء تحديثات صفقة ${symbol}${realizedText}.`,
         price:
           trade.actual_exit_price ?? null,
