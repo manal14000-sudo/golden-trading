@@ -603,6 +603,225 @@ export default async function TraineeLightsPage() {
             line-height: 1.8;
           }
 
+
+          /* =========================================
+             LIGHT THEME — TRADING LIGHTS
+             Colors only. Existing typography and sizing stay unchanged.
+             ========================================= */
+
+          .gt-shell.gt-theme-light .trainee-lights-page {
+            color: #17343a;
+          }
+
+          .gt-shell.gt-theme-light .lights-hero {
+            border-color: rgba(79,191,195,.30) !important;
+            background:
+              radial-gradient(
+                circle at 85% 0%,
+                rgba(79,191,195,.17),
+                transparent 34%
+              ),
+              linear-gradient(
+                135deg,
+                #eef8f8,
+                #f7fbfb 54%,
+                #f2f4dd
+              ) !important;
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .lights-hero h1 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .lights-hero p {
+            color: #385b60 !important;
+          }
+
+          /* Top statistics — decorative pastel colors */
+          .gt-shell.gt-theme-light .lights-stat {
+            text-align: center !important;
+            border-color: rgba(79,191,195,.20) !important;
+            box-shadow:
+              0 8px 20px rgba(47,127,134,.06) !important;
+          }
+
+          .gt-shell.gt-theme-light .lights-stat span,
+          .gt-shell.gt-theme-light .lights-stat strong {
+            text-align: center !important;
+          }
+
+          .gt-shell.gt-theme-light .lights-stat span {
+            color: #526d72 !important;
+          }
+
+          .gt-shell.gt-theme-light .lights-stat:not(.text):not(.image) {
+            background:
+              linear-gradient(
+                180deg,
+                #d8eff1,
+                #bfe1e4
+              ) !important;
+            border-color: rgba(47,127,134,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .lights-stat:not(.text):not(.image) strong {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .lights-stat.text {
+            background:
+              linear-gradient(
+                180deg,
+                #dce8f5,
+                #bfd4eb
+              ) !important;
+            border-color: rgba(91,143,198,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .lights-stat.text strong {
+            color: #426f9f !important;
+          }
+
+          .gt-shell.gt-theme-light .lights-stat.image {
+            background:
+              linear-gradient(
+                180deg,
+                #e8def3,
+                #d0c1e6
+              ) !important;
+            border-color: rgba(138,115,184,.30) !important;
+          }
+
+          .gt-shell.gt-theme-light .lights-stat.image strong {
+            color: #725b9c !important;
+          }
+
+          /* Main light cards */
+          .gt-shell.gt-theme-light .light-card {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #f8fbfb
+              ) !important;
+            border-color: rgba(79,191,195,.22) !important;
+            box-shadow:
+              0 12px 28px rgba(47,127,134,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .light-card:hover {
+            border-color: rgba(47,127,134,.38) !important;
+            box-shadow:
+              0 16px 34px rgba(47,127,134,.12) !important;
+          }
+
+          /* Different colored header banners by content type */
+          .gt-shell.gt-theme-light .light-card.text .light-card-head {
+            background:
+              linear-gradient(
+                135deg,
+                #b8d5ee,
+                #8ebbe0
+              ) !important;
+            border-bottom-color: rgba(91,143,198,.32) !important;
+          }
+
+          .gt-shell.gt-theme-light .light-card.image .light-card-head {
+            background:
+              linear-gradient(
+                135deg,
+                #d4c4ea,
+                #b7a0d8
+              ) !important;
+            border-bottom-color: rgba(138,115,184,.32) !important;
+          }
+
+          .gt-shell.gt-theme-light .light-card-head,
+          .gt-shell.gt-theme-light .light-title-area,
+          .gt-shell.gt-theme-light .light-title,
+          .gt-shell.gt-theme-light .light-date {
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light .light-title,
+          .gt-shell.gt-theme-light .light-date {
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+          }
+
+          .gt-shell.gt-theme-light .light-title {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .light-date {
+            color: #385b60 !important;
+          }
+
+          /* Type pill — gold cylinder, clearly visible */
+          .gt-shell.gt-theme-light .light-type {
+            color: #5b4300 !important;
+            border-color: rgba(163,120,8,.70) !important;
+            background:
+              linear-gradient(
+                180deg,
+                rgba(244,211,94,.56),
+                rgba(205,159,35,.34)
+              ) !important;
+            box-shadow:
+              inset 0 0 10px rgba(255,235,142,.20),
+              0 3px 8px rgba(135,101,12,.08) !important;
+          }
+
+          .gt-shell.gt-theme-light .light-text-body {
+            color: #294b50 !important;
+            background: #ffffff !important;
+          }
+
+          .gt-shell.gt-theme-light .light-text-accent {
+            background:
+              linear-gradient(
+                90deg,
+                transparent,
+                rgba(79,191,195,.78),
+                transparent
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light .light-image-area {
+            background: #ffffff !important;
+          }
+
+          .gt-shell.gt-theme-light .light-image-frame {
+            border-color: rgba(79,191,195,.22) !important;
+            background: #eef3f4 !important;
+          }
+
+          .gt-shell.gt-theme-light .light-image-open-hint {
+            border-color: rgba(47,127,134,.42) !important;
+            background: rgba(238,248,248,.92) !important;
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .light-image-missing {
+            color: #64777c !important;
+          }
+
+          .gt-shell.gt-theme-light .empty-lights {
+            border-color: rgba(79,191,195,.30) !important;
+            background: #f5f9f9 !important;
+          }
+
+          .gt-shell.gt-theme-light .empty-lights h3 {
+            color: #2f7f86 !important;
+          }
+
+          .gt-shell.gt-theme-light .empty-lights p {
+            color: #5a7176 !important;
+          }
+
           @media (
             max-width: 1000px
           ) {
@@ -752,7 +971,7 @@ export default async function TraineeLightsPage() {
               return (
                 <article
                   key={light.id}
-                  className="light-card"
+                  className={`light-card ${light.light_type}`}
                 >
                   <div className="light-card-head">
                     <div className="light-title-area">
