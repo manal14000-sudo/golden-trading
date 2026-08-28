@@ -1984,6 +1984,325 @@ export default async function TraineeTradingPage() {
             color: #294e54 !important;
           }
 
+
+          /* ===== ISOLATED BANNER ELEMENTS =====
+             Avoid any global card/title/button background rules */
+          .trade-banner-name {
+            min-width: 0;
+            display: block;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .trade-banner-symbol {
+            display: block;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+            color: #fff;
+            font-size: 28px;
+            line-height: 1.05;
+            font-weight: 1000;
+            direction: ltr;
+            text-shadow:
+              0 0 18px var(--trade-accent-soft);
+          }
+
+          .trade-banner-company {
+            display: block;
+            margin-top: 4px !important;
+            padding: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+            color: rgba(255,255,255,.82);
+            font-size: 14px;
+            line-height: 1.45;
+            font-weight: 900;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          .trade-banner-star {
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            outline: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            box-shadow: none !important;
+            color: rgba(255,255,255,.84);
+            font-size: 24px;
+            line-height: 1;
+            cursor: pointer;
+            transition:
+              transform .14s ease,
+              color .18s ease;
+          }
+
+          .trade-banner-star:hover {
+            transform: scale(1.08);
+            color: #fff;
+          }
+
+          .trade-banner-star:active {
+            transform: scale(.96);
+          }
+
+          .trade-banner-star.active {
+            color: #f4d35e;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-name,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-company,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star.active {
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-symbol {
+            color: #17343a !important;
+            text-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-company {
+            color: #294b50 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star {
+            color: #315f66 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star.active {
+            color: #8a6810 !important;
+          }
+
+
+          /* ===== LIGHT BANNER MATCH DARK-THEME FEEL =====
+             Symbol/company/star/status all visually belong to the banner */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-name,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-symbol,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-company {
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-symbol {
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 58%,
+                #17343a
+              ) !important;
+            text-shadow: none !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-company {
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 42%,
+                #24474d
+              ) !important;
+            font-weight: 900 !important;
+          }
+
+          /* Star uses the same accent family as the banner — no white square */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star {
+            width: 36px !important;
+            height: 36px !important;
+            min-width: 36px !important;
+            border-radius: 10px !important;
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 28%,
+                transparent
+              ) !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 58%,
+                #ffffff
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 66%,
+                #17343a
+              ) !important;
+            box-shadow:
+              inset 0 0 12px
+              color-mix(
+                in srgb,
+                var(--trade-accent) 15%,
+                transparent
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star:hover,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-banner-star.active {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 40%,
+                transparent
+              ) !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 72%,
+                #ffffff
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 78%,
+                #17343a
+              ) !important;
+          }
+
+          /* Status uses a stronger shade from the same banner color */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-head
+          .status-pill {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 34%,
+                transparent
+              ) !important;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 66%,
+                #ffffff
+              ) !important;
+            color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 54%,
+                #17343a
+              ) !important;
+            box-shadow:
+              inset 0 0 12px
+              color-mix(
+                in srgb,
+                var(--trade-accent) 14%,
+                transparent
+              ) !important;
+          }
+
+          /* Let the type row visually continue the banner identity */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type-row {
+            background:
+              linear-gradient(
+                180deg,
+                color-mix(
+                  in srgb,
+                  var(--trade-accent) 9%,
+                  #ffffff
+                ),
+                #ffffff
+              ) !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-type-row::before {
+            background: var(--trade-accent) !important;
+            box-shadow:
+              0 0 10px var(--trade-accent-soft) !important;
+          }
+
           @media (max-width: 1050px) {
             .trades-grid {
               grid-template-columns: 1fr;
@@ -2138,13 +2457,13 @@ export default async function TraineeTradingPage() {
                         </div>
                       ) : null}
 
-                      <div className="trade-title-text">
-                        <div className="trade-symbol">
+                      <div className="trade-banner-name">
+                        <div className="trade-banner-symbol">
                           {trade.symbol}
                         </div>
 
                         {trade.company_name ? (
-                          <div className="trade-company">
+                          <div className="trade-banner-company">
                             {trade.company_name}
                           </div>
                         ) : null}
@@ -2174,7 +2493,7 @@ export default async function TraineeTradingPage() {
                         />
                         <button
                           type="submit"
-                          className={`trade-favorite-button ${
+                          className={`trade-banner-star ${
                             favoriteTradeIds.has(
                               String(trade.id)
                             )
