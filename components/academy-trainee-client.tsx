@@ -952,6 +952,362 @@ export function AcademyTraineeClient({
         .image-modal-card{position:relative;width:min(1100px,96vw);max-height:92vh;display:flex;align-items:center;justify-content:center}
         .image-modal-card img{display:block;max-width:100%;max-height:88vh;object-fit:contain;border-radius:14px;border:1px solid rgba(244,211,94,.32);box-shadow:0 20px 60px rgba(0,0,0,.5)}
         .image-modal-close{position:absolute;top:-12px;left:-12px;width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:#17191e;color:#fff;font-size:20px;font-weight:1000;cursor:pointer}
+
+        /* =========================================
+           LIGHT THEME — ACADEMY
+           Colors only. Existing font sizes, card sizes,
+           spacing and responsive behavior stay unchanged.
+           ========================================= */
+
+        .gt-shell.gt-theme-light .academy-page{
+          color:#17343a !important;
+        }
+
+        .gt-shell.gt-theme-light .academy-head h1{
+          color:#2f7f86 !important;
+        }
+
+        .gt-shell.gt-theme-light .academy-head p{
+          color:#385b60 !important;
+        }
+
+        /* Tabs */
+        .gt-shell.gt-theme-light .tabs{
+          border-color:rgba(79,191,195,.24) !important;
+          background:rgba(247,251,251,.96) !important;
+          box-shadow:0 10px 24px rgba(47,127,134,.08) !important;
+        }
+
+        .gt-shell.gt-theme-light .tabs::-webkit-scrollbar-thumb{
+          background:#94cfd2 !important;
+        }
+
+        .gt-shell.gt-theme-light .tab{
+          border-color:rgba(79,191,195,.22) !important;
+          background:#eef6f6 !important;
+          color:#3b6268 !important;
+        }
+
+        .gt-shell.gt-theme-light .tab:hover,
+        .gt-shell.gt-theme-light .tab.active{
+          border-color:#4fbfc3 !important;
+          color:#17343a !important;
+          background:linear-gradient(135deg,#9edadd,#74c6cb) !important;
+        }
+
+        /* Section heading */
+        .gt-shell.gt-theme-light .section-page-head{
+          border-color:rgba(79,191,195,.22) !important;
+          background:linear-gradient(135deg,#eef8f8,#f7fbfb 58%,#f2f4dd) !important;
+          box-shadow:0 8px 20px rgba(47,127,134,.06) !important;
+        }
+
+        .gt-shell.gt-theme-light .section-page-head h2{
+          color:#2f7f86 !important;
+        }
+
+        .gt-shell.gt-theme-light .section-page-head p{
+          color:#4d686d !important;
+        }
+
+        /* Main content cards */
+        .gt-shell.gt-theme-light .academy-page .card{
+          border-color:rgba(79,191,195,.22) !important;
+          background:linear-gradient(180deg,#ffffff,#f7faf9) !important;
+          box-shadow:0 10px 24px rgba(47,127,134,.07) !important;
+        }
+
+        .gt-shell.gt-theme-light .academy-page .card:hover{
+          border-color:rgba(47,127,134,.42) !important;
+          box-shadow:0 14px 30px rgba(47,127,134,.11) !important;
+        }
+
+        .gt-shell.gt-theme-light .placeholder{
+          color:#2f7f86 !important;
+          background:linear-gradient(135deg,#d8eff1,#bfe1e4) !important;
+        }
+
+        .gt-shell.gt-theme-light .body,
+        .gt-shell.gt-theme-light .body h3,
+        .gt-shell.gt-theme-light .body p{
+          background:transparent !important;
+          box-shadow:none !important;
+        }
+
+        .gt-shell.gt-theme-light .body h3{
+          color:#17343a !important;
+        }
+
+        .gt-shell.gt-theme-light .body p{
+          color:#526d72 !important;
+        }
+
+        /* Chips */
+        .gt-shell.gt-theme-light .chip{
+          color:#5f4a08 !important;
+          border-color:#c9b95e !important;
+          background:#eee7b7 !important;
+        }
+
+        .gt-shell.gt-theme-light .chip.green{
+          color:#1f633f !important;
+          border-color:#82bd98 !important;
+          background:#dcefe4 !important;
+        }
+
+        .gt-shell.gt-theme-light .chip.locked{
+          color:#5d676b !important;
+          border-color:#bcc5c8 !important;
+          background:#e9edef !important;
+        }
+
+        /* Course buttons */
+        .gt-shell.gt-theme-light .course-open-btn{
+          border-color:#4fbfc3 !important;
+          background:linear-gradient(135deg,#9edadd,#74c6cb) !important;
+          color:#17343a !important;
+        }
+
+        .gt-shell.gt-theme-light .course-open-btn.loading{
+          background:linear-gradient(135deg,#75c4c8,#4fbfc3) !important;
+          box-shadow:0 0 0 3px rgba(79,191,195,.11),0 10px 24px rgba(47,127,134,.14) !important;
+        }
+
+        .gt-shell.gt-theme-light .gold-btn,
+        .gt-shell.gt-theme-light .course-material-open,
+        .gt-shell.gt-theme-light .lesson-open{
+          border-color:rgba(79,191,195,.38) !important;
+          background:#eef6f6 !important;
+          color:#2f7f86 !important;
+        }
+
+        .gt-shell.gt-theme-light .gold-btn:hover:not(:disabled),
+        .gt-shell.gt-theme-light .course-material-open:hover:not(:disabled),
+        .gt-shell.gt-theme-light .lesson-open:hover:not(:disabled){
+          border-color:#4fbfc3 !important;
+          background:#dff1f2 !important;
+        }
+
+        .gt-shell.gt-theme-light .gold-btn.loading,
+        .gt-shell.gt-theme-light .course-material-open.loading,
+        .gt-shell.gt-theme-light .lesson-open.loading{
+          background:linear-gradient(135deg,#75c4c8,#4fbfc3) !important;
+          color:#17343a !important;
+          border-color:#4fbfc3 !important;
+          box-shadow:0 0 0 3px rgba(79,191,195,.10) !important;
+        }
+
+        .gt-shell.gt-theme-light .complete-btn{
+          border-color:#82bd98 !important;
+          background:#dcefe4 !important;
+          color:#1f633f !important;
+        }
+
+        /* Course panel */
+        .gt-shell.gt-theme-light .course-panel{
+          border-color:rgba(79,191,195,.26) !important;
+          background:#f7faf9 !important;
+          box-shadow:0 10px 24px rgba(47,127,134,.06) !important;
+        }
+
+        .gt-shell.gt-theme-light .course-panel.flash{
+          border-color:#4fbfc3 !important;
+          box-shadow:0 0 0 3px rgba(79,191,195,.10),0 16px 34px rgba(47,127,134,.10) !important;
+          background:linear-gradient(180deg,rgba(79,191,195,.10),#f7faf9 42%) !important;
+        }
+
+        .gt-shell.gt-theme-light .course-panel-head h2{
+          color:#2f7f86 !important;
+        }
+
+        .gt-shell.gt-theme-light .course-panel-head p{
+          color:#526d72 !important;
+        }
+
+        .gt-shell.gt-theme-light .course-material-card{
+          border-color:rgba(79,191,195,.20) !important;
+          background:#ffffff !important;
+        }
+
+        .gt-shell.gt-theme-light .course-material-thumb,
+        .gt-shell.gt-theme-light .course-material-icon{
+          border-color:rgba(79,191,195,.22) !important;
+          background:#eef6f6 !important;
+        }
+
+        .gt-shell.gt-theme-light .course-material-info strong{
+          color:#17343a !important;
+        }
+
+        .gt-shell.gt-theme-light .course-material-info p{
+          color:#526d72 !important;
+        }
+
+        /* Topic / lesson panel */
+        .gt-shell.gt-theme-light .topic-panel{
+          border-color:rgba(79,191,195,.26) !important;
+          background:#f7faf9 !important;
+        }
+
+        .gt-shell.gt-theme-light .topic-panel.flash{
+          border-color:#4fbfc3 !important;
+          box-shadow:0 0 0 3px rgba(79,191,195,.10),0 16px 34px rgba(47,127,134,.10) !important;
+          background:linear-gradient(180deg,rgba(79,191,195,.10),#f7faf9 42%) !important;
+        }
+
+        .gt-shell.gt-theme-light .topic-panel-head{
+          border-bottom-color:rgba(79,191,195,.18) !important;
+        }
+
+        .gt-shell.gt-theme-light .topic-panel-head h2{
+          color:#2f7f86 !important;
+        }
+
+        .gt-shell.gt-theme-light .close-btn{
+          border-color:rgba(138,115,184,.34) !important;
+          background:#eee8f7 !important;
+          color:#69538f !important;
+        }
+
+        .gt-shell.gt-theme-light .lesson{
+          border-color:rgba(79,191,195,.20) !important;
+          background:#ffffff !important;
+          color:#17343a !important;
+        }
+
+        .gt-shell.gt-theme-light .lesson.opened{
+          border-color:rgba(184,134,11,.34) !important;
+          background:#f5efcf !important;
+        }
+
+        .gt-shell.gt-theme-light .lesson.completed{
+          border-color:rgba(72,157,104,.36) !important;
+          background:#e2f1e7 !important;
+        }
+
+        .gt-shell.gt-theme-light .lesson small{
+          color:#61767a !important;
+        }
+
+        .gt-shell.gt-theme-light .progress{
+          background:#dce6e8 !important;
+        }
+
+        .gt-shell.gt-theme-light .progress span{
+          background:linear-gradient(90deg,#75c4c8,#4fbfc3) !important;
+        }
+
+        .gt-shell.gt-theme-light .empty{
+          color:#61767a !important;
+          border-color:rgba(79,191,195,.26) !important;
+          background:#f8fbfb !important;
+        }
+
+        /* Live sections — semantic colors remain meaningful */
+        .gt-shell.gt-theme-light .live-section-label{
+          border-color:rgba(79,191,195,.24) !important;
+          background:#eef6f6 !important;
+          color:#2f7f86 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-box{
+          border-color:rgba(207,102,115,.42) !important;
+          background:linear-gradient(135deg,#f6e1e4,#f1c9cf) !important;
+        }
+
+        .gt-shell.gt-theme-light .live-box h2{
+          color:#913743 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-box.upcoming{
+          border-color:rgba(184,134,11,.34) !important;
+          background:linear-gradient(135deg,#f3edc9,#e8dda0) !important;
+        }
+
+        .gt-shell.gt-theme-light .live-box.upcoming h2{
+          color:#7b6507 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-box.ended{
+          border-color:#c7d0d3 !important;
+          background:#eef2f3 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-box.ended h2{
+          color:#647176 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-card.live-active{
+          border-color:#cf6673 !important;
+          box-shadow:0 0 22px rgba(207,102,115,.12) !important;
+        }
+
+        .gt-shell.gt-theme-light .live-card.upcoming-card{
+          border-color:rgba(184,134,11,.34) !important;
+        }
+
+        .gt-shell.gt-theme-light .live-status.live{
+          color:#fff !important;
+          background:#b84652 !important;
+          border-color:#d87983 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-status.scheduled{
+          color:#6e5700 !important;
+          background:#efe5b5 !important;
+          border-color:#c8ad55 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-status.ended{
+          color:#5d676b !important;
+          background:#e5eaec !important;
+          border-color:#bcc5c8 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-date{
+          background:#f7faf9 !important;
+          border-color:rgba(79,191,195,.20) !important;
+          color:#294b50 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-note{
+          color:#526d72 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-goals-text{
+          border-color:rgba(79,191,195,.22) !important;
+          background:#eef6f6 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-goals-text strong{
+          color:#2f7f86 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-goals-text p{
+          color:#294b50 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-goals-image-title{
+          color:#2f7f86 !important;
+        }
+
+        .gt-shell.gt-theme-light .live-goals-image{
+          border-color:rgba(79,191,195,.28) !important;
+        }
+
+        /* Keep the live entry button red because it indicates an active live event */
+        .gt-shell.gt-theme-light .live-btn{
+          border-color:#d87983 !important;
+          background:#b84652 !important;
+          color:#fff !important;
+        }
+
+        .gt-shell.gt-theme-light .live-btn.loading{
+          background:linear-gradient(135deg,#9f3440,#cf6673) !important;
+          border-color:#d87983 !important;
+          box-shadow:0 0 0 3px rgba(207,102,115,.10) !important;
+        }
+
         @media(max-width:720px){
           .academy-page{padding:12px}
           .tabs{top:6px;margin-bottom:14px;padding:8px}
