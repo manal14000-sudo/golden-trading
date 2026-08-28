@@ -251,10 +251,13 @@ async function sendNewTradeTelegram(
   supabase: Awaited<
     ReturnType<typeof createClient>
   >,
-  trade: TelegramTrade
+  trade: TelegramTrade,
+  mode: "new" | "update" = "new"
 ) {
   const lines = [
-    "📣 <b>فتح صفقة تدريبية جديدة</b>",
+    mode === "update"
+      ? "✏️ <b>تحديث على صفقة تدريبية</b>"
+      : "📣 <b>فتح صفقة تدريبية جديدة</b>",
     "",
     `📊 الرمز: <b>${displayValue(
       trade.symbol
@@ -274,7 +277,7 @@ async function sendNewTradeTelegram(
     trade.strike_price !== undefined
   ) {
     lines.push(
-      `🎟️ سعر التنفيذ: ${displayValue(
+      `🎟️ الاسترايك: ${displayValue(
         trade.strike_price
       )}`
     );
@@ -423,7 +426,7 @@ async function sendNewTradeTelegram(
             `🧾 <b>صورة عقد الأوبشن — ${displayValue(
               trade.symbol
             )}</b>\n` +
-            "للتأكد من بيانات العقد وسعر التنفيذ وتاريخ الانتهاء.",
+            "للتأكد من بيانات العقد والاسترايك وتاريخ الانتهاء.",
           parse_mode: "HTML",
         }
       );
@@ -1501,17 +1504,14 @@ export async function updateTrade(
       ]);
   }
 
-  if (
-    sendToTelegram &&
-    newStatus !==
-      existingTrade.status
-  ) {
-    await sendStatusTelegram(
+  if (sendToTelegram) {
+    await sendNewTradeTelegram(
+      supabase,
       {
         ...existingTrade,
         ...updatePayload,
       },
-      newStatus
+      "update"
     );
   }
 
