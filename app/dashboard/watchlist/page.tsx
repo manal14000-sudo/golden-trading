@@ -1091,6 +1091,64 @@ export default async function TraineeWatchlistPage() {
              Slightly expand the grid horizontally instead of
              switching to one card per row.
              ========================================= */
+
+          /* =========================================
+             DESKTOP / LAPTOP — slightly smaller cards
+             Keep 2-3 columns, but cap each card width so
+             they don't feel oversized on wide screens.
+             ========================================= */
+          @media (min-width: 1181px) {
+            .trainee-watchlist-grid {
+              grid-template-columns:
+                repeat(3, minmax(260px, 320px)) !important;
+              justify-content: center !important;
+              gap: 14px !important;
+            }
+
+            .trainee-watch-card {
+              width: 100% !important;
+              max-width: 320px !important;
+              min-height: 200px !important;
+              padding: 16px !important;
+            }
+
+            .trainee-watch-banner {
+              margin: -16px -16px 13px !important;
+              padding: 14px 16px 13px !important;
+            }
+
+            .trainee-watch-symbol {
+              font-size: 24px !important;
+            }
+
+            .trainee-watch-company {
+              font-size: 13px !important;
+            }
+
+            .trainee-watch-status {
+              font-size: 13px !important;
+              padding: 7px 10px !important;
+            }
+
+            .trainee-watch-status.ready {
+              font-size: 14px !important;
+              padding: 7px 11px !important;
+            }
+
+            .trainee-watch-level {
+              padding: 10px 11px !important;
+            }
+
+            .trainee-watch-note {
+              font-size: 14px !important;
+              line-height: 1.75 !important;
+            }
+
+            .trainee-watch-footer {
+              font-size: 11px !important;
+            }
+          }
+
           @media (min-width: 761px) and (max-width: 1180px) {
             .trainee-watchlist-page {
               padding: 12px 4px !important;
@@ -1100,23 +1158,25 @@ export default async function TraineeWatchlistPage() {
             }
 
             .trainee-watchlist-grid {
-              grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-              gap: 10px !important;
+              grid-template-columns: repeat(2, minmax(0, 245px)) !important;
+              justify-content: center !important;
+              gap: 8px !important;
               width: 100% !important;
               margin: 0 !important;
             }
 
             .trainee-watch-card {
               width: 100% !important;
+              max-width: 245px !important;
               min-width: 0 !important;
               min-height: 0 !important;
-              padding: 13px !important;
+              padding: 11px !important;
               box-sizing: border-box !important;
             }
 
             .trainee-watch-banner {
-              margin: -13px -13px 12px !important;
-              padding: 13px 13px 12px !important;
+              margin: -11px -11px 10px !important;
+              padding: 11px 11px 10px !important;
               border-radius: 16px 16px 0 0 !important;
               overflow: hidden !important;
             }
@@ -1126,7 +1186,7 @@ export default async function TraineeWatchlistPage() {
               flex-direction: row !important;
               align-items: flex-start !important;
               justify-content: space-between !important;
-              gap: 8px !important;
+              gap: 6px !important;
               margin-bottom: 0 !important;
               min-width: 0 !important;
             }
@@ -1141,17 +1201,17 @@ export default async function TraineeWatchlistPage() {
               flex-direction: row !important;
               align-items: center !important;
               justify-content: flex-end !important;
-              gap: 6px !important;
+              gap: 5px !important;
               flex: 0 0 auto !important;
               min-width: 0 !important;
               max-width: 62% !important;
             }
 
             .trainee-favorite-button {
-              width: 35px !important;
-              height: 35px !important;
-              min-width: 35px !important;
-              flex: 0 0 35px !important;
+              width: 32px !important;
+              height: 32px !important;
+              min-width: 32px !important;
+              flex: 0 0 32px !important;
             }
 
             .trainee-watch-status,
@@ -1163,40 +1223,40 @@ export default async function TraineeWatchlistPage() {
               min-width: 0 !important;
               max-width: 100% !important;
               white-space: nowrap !important;
-              font-size: 13px !important;
-              line-height: 1.35 !important;
-              padding: 7px 9px !important;
+              font-size: 12px !important;
+              line-height: 1.3 !important;
+              padding: 6px 8px !important;
               box-sizing: border-box !important;
             }
 
             .trainee-watch-symbol {
-              font-size: 23px !important;
+              font-size: 21px !important;
               line-height: 1.1 !important;
               white-space: nowrap !important;
             }
 
             .trainee-watch-company {
               margin-top: 5px !important;
-              font-size: 12px !important;
-              line-height: 1.4 !important;
+              font-size: 11px !important;
+              line-height: 1.35 !important;
               white-space: nowrap !important;
               overflow: hidden !important;
               text-overflow: ellipsis !important;
             }
 
             .trainee-watch-level {
-              padding: 10px !important;
-              gap: 8px !important;
+              padding: 8px 9px !important;
+              gap: 6px !important;
             }
 
             .trainee-watch-note {
-              font-size: 14px !important;
-              line-height: 1.7 !important;
+              font-size: 13px !important;
+              line-height: 1.65 !important;
             }
 
             .trainee-watch-footer {
-              font-size: 11px !important;
-              line-height: 1.6 !important;
+              font-size: 10px !important;
+              line-height: 1.55 !important;
               overflow: hidden !important;
             }
 
