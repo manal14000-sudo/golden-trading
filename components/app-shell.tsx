@@ -1052,6 +1052,7 @@ export function AppShell({
           [class*="summary"],
           [class*="widget"]
         ):not(.trading-page *)
+         :not(.trainee-watchlist-page *)
          :not([class*="alert"])
          :not([class*="danger"])
          :not([class*="error"])
@@ -1072,6 +1073,7 @@ export function AppShell({
           [class*="title"],
           [class*="heading"]
         ):not(.trading-page *)
+         :not(.trainee-watchlist-page *)
          :not([class*="alert"]) {
           color: #2F7F86 !important;
         }
@@ -1085,7 +1087,8 @@ export function AppShell({
           [class*="muted"],
           [class*="meta"],
           [class*="note"]
-        ):not([class*="danger"])
+        ):not(.trainee-watchlist-page *)
+         :not([class*="danger"])
          :not([class*="error"]) {
           color: #506B70 !important;
         }
@@ -1165,7 +1168,8 @@ export function AppShell({
           [class*="filter"],
           [class*="chip"],
           [class*="pill"]
-        ):not([class*="active"])
+        ):not(.trainee-watchlist-page *)
+         :not([class*="active"])
          :not([class*="success"])
          :not([class*="danger"]) {
           background:
@@ -1182,7 +1186,7 @@ export function AppShell({
           [class*="filter"],
           [class*="chip"],
           [class*="pill"]
-        )[class*="active"] {
+        )[class*="active"]:not(.trainee-watchlist-page *) {
           background:
             rgba(79,191,195,.12) !important;
           border-color:
@@ -1195,7 +1199,7 @@ export function AppShell({
         :is(
           [class*="empty"],
           [class*="placeholder"]
-        ) {
+        ):not(.trainee-watchlist-page *) {
           background:
             rgba(244,248,248,.92) !important;
           border-color:
@@ -1224,6 +1228,89 @@ export function AppShell({
           [class*="error"]
         ) {
           color: #c94f5d;
+        }
+
+
+        /* ===== WATCHLIST: CUSTOM LIGHT THEME =====
+           Let the page own its banner/card colors instead of the
+           generic AppShell white-card rules. */
+
+        .gt-shell.gt-theme-light
+        .trainee-watchlist-page
+        :is(
+          .trainee-watch-banner,
+          .trainee-watch-top,
+          .trainee-watch-top > div,
+          .trainee-watch-symbol,
+          .trainee-watch-company,
+          .trainee-watch-actions,
+          .trainee-favorite-form
+        ) {
+          background: transparent !important;
+          background-color: transparent !important;
+          background-image: none !important;
+          box-shadow: none !important;
+        }
+
+        .gt-shell.gt-theme-light
+        .trainee-watchlist-page
+        :is(
+          .trainee-watch-symbol,
+          .trainee-watch-company
+        ) {
+          border: 0 !important;
+          border-radius: 0 !important;
+          outline: 0 !important;
+          padding: 0 !important;
+        }
+
+        /* "جاهزة للدخول" — a strong gold cylinder like trade status pills */
+        .gt-shell.gt-theme-light
+        .trainee-watchlist-page
+        .trainee-watch-status.ready {
+          min-height: 36px !important;
+          padding: 8px 13px !important;
+          border-radius: 999px !important;
+          color: #5b4300 !important;
+          background:
+            linear-gradient(
+              180deg,
+              rgba(244,211,94,.62),
+              rgba(205,159,35,.42)
+            ) !important;
+          border:
+            1px solid rgba(163,120,8,.80) !important;
+          box-shadow:
+            inset 0 0 12px rgba(255,235,142,.28),
+            0 4px 10px rgba(135,101,12,.13) !important;
+          font-size: 15px !important;
+          line-height: 1.35 !important;
+          font-weight: 900 !important;
+          white-space: nowrap !important;
+        }
+
+        /* Favorite star: gold, integrated with the banner, never white */
+        .gt-shell.gt-theme-light
+        .trainee-watchlist-page
+        .trainee-favorite-button,
+        .gt-shell.gt-theme-light
+        .trainee-watchlist-page
+        .trainee-favorite-button:hover,
+        .gt-shell.gt-theme-light
+        .trainee-watchlist-page
+        .trainee-favorite-button.active {
+          background:
+            linear-gradient(
+              180deg,
+              rgba(244,211,94,.44),
+              rgba(205,159,35,.30)
+            ) !important;
+          border-color:
+            rgba(163,120,8,.68) !important;
+          color: #6a5000 !important;
+          box-shadow:
+            inset 0 0 10px
+            rgba(255,235,142,.20) !important;
         }
 
         /* ===== GLOBAL TYPOGRAPHY ===== */
