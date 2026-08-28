@@ -716,6 +716,220 @@ export default async function TraineeSettingsPage({
             margin-top: 14px;
           }
 
+          /* =========================================
+             LIGHT THEME — SETTINGS
+             Richer Tiffany + stronger contrast
+             ========================================= */
+
+          .gt-theme-light .trainee-settings-page {
+            color: #173033;
+          }
+
+          .gt-theme-light .trainee-settings-hero h2 {
+            color: #185e5b !important;
+          }
+
+          .gt-theme-light .trainee-settings-hero p {
+            color: #405c5f !important;
+          }
+
+          .gt-theme-light .trainee-settings-success {
+            background: #d7ecdf !important;
+            border-color: #8fc2a0 !important;
+            color: #1f6542 !important;
+          }
+
+          .gt-theme-light .settings-card {
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #edf3f2
+              ) !important;
+            border-color: #8fbfbb !important;
+            box-shadow:
+              0 10px 24px
+              rgba(24,94,91,.10);
+          }
+
+          .gt-theme-light .settings-card h3 {
+            color: #185e5b !important;
+          }
+
+          .gt-theme-light .settings-field {
+            color: #203f42 !important;
+          }
+
+          .gt-theme-light .settings-input {
+            background: #ffffff !important;
+            color: #102f32 !important;
+            border-color: #86b8b4 !important;
+          }
+
+          .gt-theme-light .settings-input:focus {
+            border-color: #2f8f8a !important;
+            box-shadow:
+              0 0 0 3px
+              rgba(47,143,138,.14) !important;
+          }
+
+          .gt-theme-light .settings-readonly {
+            background: #dfe9e8 !important;
+            color: #465f62 !important;
+            border-color: #adc9c6 !important;
+          }
+
+          .gt-theme-light .settings-helper {
+            color: #536b6e !important;
+          }
+
+          .gt-theme-light .settings-save {
+            background:
+              linear-gradient(
+                180deg,
+                #2f8f8a,
+                #185e5b
+              ) !important;
+            color: #ffffff !important;
+            border-color: #185e5b !important;
+            box-shadow:
+              0 7px 18px
+              rgba(24,94,91,.18);
+          }
+
+          .gt-theme-light .settings-save:hover:not(:disabled) {
+            background:
+              linear-gradient(
+                180deg,
+                #287f7b,
+                #124c49
+              ) !important;
+            border-color: #124c49 !important;
+            color: #ffffff !important;
+          }
+
+          .gt-theme-light .membership-row {
+            background: #ffffff !important;
+            border-color: #b4cecb !important;
+          }
+
+          .gt-theme-light .membership-row span {
+            color: #3f5b5e !important;
+          }
+
+          .gt-theme-light .membership-row strong {
+            color: #102f32 !important;
+          }
+
+          .gt-theme-light .membership-badge.silver {
+            color: #46565d !important;
+            border-color: #aebdc3 !important;
+            background: #dde5e8 !important;
+          }
+
+          .gt-theme-light .membership-badge.gold {
+            color: #5f4d12 !important;
+            border-color: #c7af4f !important;
+            background: #eadf96 !important;
+          }
+
+          .gt-theme-light .membership-badge.diamond {
+            color: #245777 !important;
+            border-color: #8bb9d4 !important;
+            background: #cfe4f1 !important;
+          }
+
+          .gt-theme-light .membership-badge.unset {
+            color: #465f62 !important;
+            border-color: #b7cbc8 !important;
+            background: #e5eeed !important;
+          }
+
+          .gt-theme-light .settings-lock-note {
+            background: #e9edb8 !important;
+            border-color: #c3ca71 !important;
+            color: #50551f !important;
+          }
+
+          .gt-theme-light .theme-intro {
+            color: #405c5f !important;
+          }
+
+          .gt-theme-light .theme-option-box {
+            background: #ffffff !important;
+            border-color: #9fc6c2 !important;
+            box-shadow:
+              0 7px 18px
+              rgba(24,94,91,.08);
+          }
+
+          .gt-theme-light
+          .theme-option:hover
+          .theme-option-box {
+            border-color: #5ca9a4 !important;
+          }
+
+          .gt-theme-light
+          .theme-option input:checked +
+          .theme-option-box {
+            border-color: #2f8f8a !important;
+            box-shadow:
+              0 0 0 3px
+              rgba(47,143,138,.14),
+              0 10px 24px
+              rgba(24,94,91,.10) !important;
+          }
+
+          .gt-theme-light .theme-option-title {
+            color: #102f32 !important;
+          }
+
+          .gt-theme-light .theme-option-check {
+            color: #185e5b !important;
+          }
+
+          .gt-theme-light .theme-description {
+            color: #536b6e !important;
+          }
+
+          .gt-theme-light .theme-preview.light {
+            background: #f3f7f6 !important;
+            border-color: #86b8b4 !important;
+          }
+
+          .gt-theme-light
+          .theme-preview.light
+          .theme-preview-side {
+            background: #8ecbc6 !important;
+            border-color: #57aaa4 !important;
+          }
+
+          .gt-theme-light
+          .theme-preview.light
+          .theme-preview-top {
+            background: #2f8f8a !important;
+          }
+
+          .gt-theme-light
+          .theme-preview.light
+          .theme-preview-main {
+            background:
+              linear-gradient(
+                135deg,
+                #cfe5e3,
+                #e4e9a9,
+                #cfe0ec
+              ) !important;
+            border-color: #aacdca !important;
+          }
+
+          .gt-theme-light
+          .theme-preview.light
+          .theme-preview-pill {
+            background: #d5df8c !important;
+            border-color: #aeb95d !important;
+          }
+
           @media (max-width: 900px) {
             .trainee-settings-grid {
               grid-template-columns: 1fr;
