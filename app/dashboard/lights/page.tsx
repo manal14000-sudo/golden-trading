@@ -315,8 +315,9 @@ export default async function TraineeLightsPage() {
             display: block;
             margin-bottom: 7px;
             color: #9fa4ad;
-            font-size: 12px;
-            font-weight: 800;
+            font-size: 15px;
+            font-weight: 900;
+            line-height: 1.55;
           }
 
           .lights-stat strong {
