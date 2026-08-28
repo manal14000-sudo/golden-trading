@@ -863,6 +863,12 @@ export function AcademyTraineeClient({
         .lesson-open.loading{background:linear-gradient(135deg,#8a6a0f,#f4d35e)!important;color:#171208!important;border-color:#f4d35e!important;box-shadow:0 0 0 3px rgba(244,211,94,.09)}
         .live-btn.loading{background:linear-gradient(135deg,#7d1d25,#ff7b83)!important;border-color:#ff9ca3!important;box-shadow:0 0 0 3px rgba(255,100,110,.10)}
         .live-card{border-color:rgba(255,95,105,.38)}
+        .academy-live-card-title{
+          margin:0;
+          font-size:1.15rem !important;
+          line-height:1.55 !important;
+          font-weight:800 !important;
+        }
         .live-card.live-active{border-color:#ff5e68;box-shadow:0 0 26px rgba(180,35,45,.18)}
         .live-card.upcoming-card{border-color:rgba(244,211,94,.3)}
         .live-card.ended-card{opacity:.76}
@@ -1416,7 +1422,7 @@ export function AcademyTraineeClient({
                   key={item.id}
                 >
                   <div className="body">
-                    <h3>
+                    <h3 className="academy-live-card-title">
                       {topic?.title ||
                         item.title ||
                         "لقاء مباشر"}
@@ -1531,7 +1537,7 @@ export function AcademyTraineeClient({
                   key={item.id}
                 >
                   <div className="body">
-                    <h3>
+                    <h3 className="academy-live-card-title">
                       {topic?.title ||
                         item.title ||
                         "لقاء قادم"}
@@ -1623,7 +1629,7 @@ export function AcademyTraineeClient({
                   key={item.id}
                 >
                   <div className="body">
-                    <h3>
+                    <h3 className="academy-live-card-title">
                       {topic?.title ||
                         item.title ||
                         "لقاء مباشر"}
