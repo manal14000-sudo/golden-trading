@@ -946,8 +946,8 @@ export default async function AdminPage() {
           }
 
           .admin-summary-card {
-            min-height: 0;
-            height: 250px;
+            min-height: 280px;
+            height: auto;
             padding: 15px;
             overflow: hidden;
             display: flex;
@@ -957,6 +957,11 @@ export default async function AdminPage() {
           .admin-summary-card.latest {
             border-color:
               rgba(244,211,94,.55);
+          }
+
+          .admin-summary-card.latest,
+          .admin-summary-card.zoom {
+            min-height: 310px;
           }
 
           .admin-summary-head {
@@ -1047,7 +1052,7 @@ export default async function AdminPage() {
           .admin-latest-time {
             margin-top: 7px;
             display: inline-flex;
-            align-items: center;
+            align-items: flex-start;
             gap: 7px;
             padding: 7px 10px;
             border-radius: 9px;
@@ -1057,6 +1062,10 @@ export default async function AdminPage() {
             font-size: 12px;
             font-weight: 900;
             line-height: 1.6;
+            max-width: 100%;
+            box-sizing: border-box;
+            white-space: normal;
+            overflow-wrap: anywhere;
           }
 
           .admin-latest-note {
@@ -1072,6 +1081,8 @@ export default async function AdminPage() {
             font-size: 13px;
             font-weight: 800;
             line-height: 1.7;
+            overflow-wrap: anywhere;
+            word-break: break-word;
           }
 
           .admin-open-card {
@@ -1367,7 +1378,13 @@ export default async function AdminPage() {
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
-            margin-top: 8px;
+            margin-top: 10px;
+          }
+
+          .admin-summary-card.zoom
+          .admin-zoom-actions {
+            margin-top: auto;
+            padding-top: 10px;
           }
 
           .admin-zoom-link {
@@ -1505,6 +1522,13 @@ export default async function AdminPage() {
                   minmax(0,1fr)
                 );
             }
+
+            .admin-summary-card,
+            .admin-summary-card.latest,
+            .admin-summary-card.zoom {
+              height: auto;
+              min-height: 300px;
+            }
           }
 
           @media (max-width: 1200px) {
@@ -1556,9 +1580,31 @@ export default async function AdminPage() {
               grid-template-columns: 1fr;
             }
 
-            .admin-summary-card {
+            .admin-summary-card,
+            .admin-summary-card.latest,
+            .admin-summary-card.zoom {
               height: auto;
-              min-height: 210px;
+              min-height: 0;
+            }
+
+            .admin-summary-card {
+              padding: 14px;
+            }
+
+            .admin-live-compact-row {
+              flex-direction: column;
+              align-items: stretch;
+            }
+
+            .admin-live-image-link {
+              width: 100%;
+              height: 150px;
+            }
+
+            .admin-summary-card.zoom
+            .admin-zoom-actions {
+              margin-top: 10px;
+              padding-top: 0;
             }
 
             .admin-alert-banner {
