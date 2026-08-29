@@ -1043,7 +1043,7 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-box.target strong {
-            color: #69e58c;
+            color: #7fbe95;
           }
 
           .trade-result {
