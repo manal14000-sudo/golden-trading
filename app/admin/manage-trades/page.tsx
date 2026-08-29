@@ -15,7 +15,17 @@ import {
   deleteTrade,
 } from "./actions";
 
-export default async function ManageTradesPage() {
+export default async function ManageTradesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{
+    note_saved?: string;
+    note_error?: string;
+  }>;
+}) {
+  const resolvedSearchParams =
+    (await searchParams) || {};
+
   const supabase = await createClient();
 
   const {
@@ -182,109 +192,152 @@ export default async function ManageTradesPage() {
   ) {
     "use server";
 
-    const actionSupabase =
-      await createClient();
+    const backToPage =
+      "/admin/manage-trades";
 
-    const {
-      data: { user: actionUser },
-      error: actionUserError,
-    } =
-      await actionSupabase.auth.getUser();
+    try {
+      const actionSupabase =
+        await createClient();
 
-    if (
-      actionUserError ||
-      !actionUser
-    ) {
-      redirect("/login");
-    }
+      const {
+        data: { user: actionUser },
+        error: actionUserError,
+      } =
+        await actionSupabase.auth.getUser();
 
-    const {
-      data: actionProfile,
-      error: actionProfileError,
-    } =
-      await actionSupabase
-        .from("profiles")
-        .select("role")
-        .eq("id", actionUser.id)
-        .maybeSingle();
+      if (
+        actionUserError ||
+        !actionUser
+      ) {
+        redirect("/login");
+      }
 
-    if (
-      actionProfileError ||
-      !actionProfile ||
-      actionProfile.role !== "admin"
-    ) {
-      throw new Error(
-        "ليس لديك صلاحية إضافة تحديثات الصفقات."
+      const {
+        data: actionProfile,
+        error: actionProfileError,
+      } =
+        await actionSupabase
+          .from("profiles")
+          .select("role")
+          .eq("id", actionUser.id)
+          .maybeSingle();
+
+      if (
+        actionProfileError ||
+        !actionProfile ||
+        actionProfile.role !== "admin"
+      ) {
+        console.error(
+          "TRADE NOTE ADMIN CHECK ERROR:",
+          actionProfileError
+        );
+
+        redirect(
+          `${backToPage}?note_error=permission`
+        );
+      }
+
+      const tradeId = String(
+        formData.get("trade_id") || ""
+      ).trim();
+
+      const note = String(
+        formData.get("trade_note") || ""
+      ).trim();
+
+      if (!tradeId) {
+        redirect(
+          `${backToPage}?note_error=trade`
+        );
+      }
+
+      if (!note) {
+        redirect(
+          `${backToPage}?note_error=empty`
+        );
+      }
+
+      const {
+        data: tradeExists,
+        error: tradeExistsError,
+      } =
+        await actionSupabase
+          .from("trades")
+          .select("id")
+          .eq("id", tradeId)
+          .maybeSingle();
+
+      if (
+        tradeExistsError ||
+        !tradeExists
+      ) {
+        console.error(
+          "TRADE NOTE TRADE READ ERROR:",
+          tradeExistsError
+        );
+
+        redirect(
+          `${backToPage}?note_error=trade`
+        );
+      }
+
+      const { error } =
+        await actionSupabase
+          .from("trade_notes")
+          .insert({
+            trade_id: tradeId,
+            note,
+            created_by:
+              actionUser.id,
+          });
+
+      if (error) {
+        console.error(
+          "TRADE NOTE INSERT ERROR:",
+          error
+        );
+
+        redirect(
+          `${backToPage}?note_error=save`
+        );
+      }
+
+      revalidatePath(
+        "/admin/manage-trades"
+      );
+      revalidatePath(
+        "/admin/trading"
+      );
+      revalidatePath(
+        "/dashboard/trading"
+      );
+
+      redirect(
+        `${backToPage}?note_saved=1`
+      );
+    } catch (error) {
+      // Next.js redirect throws internally; rethrow redirect responses.
+      if (
+        error &&
+        typeof error === "object" &&
+        "digest" in error &&
+        String(
+          (error as { digest?: string }).digest || ""
+        ).startsWith("NEXT_REDIRECT")
+      ) {
+        throw error;
+      }
+
+      console.error(
+        "ADD TRADE NOTE UNEXPECTED ERROR:",
+        error
+      );
+
+      redirect(
+        `${backToPage}?note_error=unexpected`
       );
     }
-
-    const tradeId = String(
-      formData.get("trade_id") || ""
-    ).trim();
-
-    const note = String(
-      formData.get("trade_note") || ""
-    ).trim();
-
-    if (!tradeId) {
-      throw new Error(
-        "معرّف الصفقة غير صالح."
-      );
-    }
-
-    if (!note) {
-      throw new Error(
-        "اكتبي نص التحديث أولًا."
-      );
-    }
-
-    const {
-      data: tradeExists,
-      error: tradeExistsError,
-    } =
-      await actionSupabase
-        .from("trades")
-        .select("id")
-        .eq("id", tradeId)
-        .maybeSingle();
-
-    if (
-      tradeExistsError ||
-      !tradeExists
-    ) {
-      throw new Error(
-        "الصفقة غير موجودة."
-      );
-    }
-
-    const { error } =
-      await actionSupabase
-        .from("trade_notes")
-        .insert({
-          trade_id: tradeId,
-          note,
-          created_by:
-            actionUser.id,
-        });
-
-    if (error) {
-      throw new Error(
-        "تعذر حفظ تحديث الصفقة: " +
-          error.message
-      );
-    }
-
-    revalidatePath(
-      "/admin/manage-trades"
-    );
-    revalidatePath(
-      "/admin/trading"
-    );
-    revalidatePath(
-      "/dashboard/trading"
-    );
   }
-
 
   const {
     data: favoriteRows,
@@ -1827,6 +1880,43 @@ export default async function ManageTradesPage() {
             </strong>
           </div>
         </div>
+
+        {resolvedSearchParams.note_saved ===
+        "1" ? (
+          <div
+            style={{
+              marginBottom: 14,
+              padding: "11px 13px",
+              borderRadius: 11,
+              border:
+                "1px solid rgba(80,210,115,.30)",
+              background:
+                "rgba(60,180,90,.09)",
+              color: "#8ff0aa",
+              fontWeight: 900,
+            }}
+          >
+            ✅ تم حفظ تحديث الصفقة بنجاح.
+          </div>
+        ) : null}
+
+        {resolvedSearchParams.note_error ? (
+          <div
+            style={{
+              marginBottom: 14,
+              padding: "11px 13px",
+              borderRadius: 11,
+              border:
+                "1px solid rgba(255,100,100,.30)",
+              background:
+                "rgba(180,40,40,.09)",
+              color: "#ff9b9b",
+              fontWeight: 900,
+            }}
+          >
+            ❌ تعذر حفظ تحديث الصفقة. لم تتعطل الصفحة؛ راجعي سجل Vercel إذا استمرت المشكلة.
+          </div>
+        ) : null}
 
         <div className="trade-card">
           <h3>
