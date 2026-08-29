@@ -341,14 +341,29 @@ function telegramTradingDaysLabel(
   return `${days} أيام تداول`;
 }
 
-function riyadhTime() {
+function riyadhTelegramDate() {
   return new Intl.DateTimeFormat(
-    "en-GB",
+    "ar-SA-u-ca-gregory-nu-latn",
     {
       timeZone: "Asia/Riyadh",
-      hour: "2-digit",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }
+  )
+    .format(new Date())
+    .replace("،", "");
+}
+
+function riyadhTime() {
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory-nu-latn",
+    {
+      timeZone: "Asia/Riyadh",
+      hour: "numeric",
       minute: "2-digit",
-      hour12: false,
+      hour12: true,
     }
   ).format(new Date());
 }
@@ -572,7 +587,8 @@ async function sendNewTradeTelegram(
 
   lines.push(
     "",
-    `⏱️ الوقت: ${riyadhTime()}`,
+    `🗓️ ${riyadhTelegramDate()}`,
+    `🕒 ${riyadhTime()}`,
     "",
     "📚 المحتوى والصفقات المعروضة ضمن البرنامج التدريبي ولأغراض تعليمية."
   );
@@ -837,7 +853,8 @@ async function sendStatusTelegram(
 
   lines.push(
     "",
-    `⏱️ الوقت: ${riyadhTime()}`
+    `🗓️ ${riyadhTelegramDate()}`,
+    `🕒 ${riyadhTime()}`
   );
 
   return telegramRequest(
