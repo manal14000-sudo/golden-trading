@@ -130,6 +130,11 @@ export function DashboardAlert({
     setDismissStateReady,
   ] = useState(false);
 
+  const [
+    alertsExpanded,
+    setAlertsExpanded,
+  ] = useState(false);
+
   useEffect(() => {
     setAlerts((current) =>
       mergeAlerts(
@@ -379,6 +384,14 @@ export function DashboardAlert({
       ]
     );
 
+  const recentAlerts =
+    visibleAlerts.slice(0, 5);
+
+  const displayedAlerts =
+    alertsExpanded
+      ? recentAlerts
+      : recentAlerts.slice(0, 1);
+
   function dismissAlert(
     alertId: string
   ) {
@@ -411,7 +424,7 @@ export function DashboardAlert({
 
   return (
     <div className="platform-alert-stack">
-      {visibleAlerts.map(
+      {displayedAlerts.map(
         (alert) => (
           <div
             key={alert.id}
@@ -487,6 +500,29 @@ export function DashboardAlert({
           </div>
         )
       )}
+
+      {recentAlerts.length > 1 ? (
+        <div className="platform-alert-toolbar">
+          <button
+            type="button"
+            className="platform-alert-toggle"
+            onClick={() =>
+              setAlertsExpanded(
+                (current) => !current
+              )
+            }
+            aria-expanded={alertsExpanded}
+          >
+            {alertsExpanded
+              ? "إخفاء التنبيهات السابقة"
+              : "عرض آخر 5 تنبيهات"}
+          </button>
+
+          <span className="platform-alert-count">
+            {recentAlerts.length} تنبيهات حديثة
+          </span>
+        </div>
+      ) : null}
 
       <style jsx>{`
         .platform-alert-stack {
@@ -660,6 +696,49 @@ export function DashboardAlert({
         .platform-alert-close:active {
           transform:
             scale(.94);
+        }
+
+        .platform-alert-toolbar {
+          display: flex;
+          align-items: center;
+          justify-content: flex-start;
+          gap: 10px;
+          flex-wrap: wrap;
+          padding: 2px 4px 0;
+        }
+
+        .platform-alert-toggle {
+          appearance: none;
+          border:
+            1px solid
+            rgba(244,211,94,.32);
+          background:
+            rgba(216,170,25,.07);
+          color: #f4d35e;
+          padding: 7px 11px;
+          border-radius: 9px;
+          font-size: 11px;
+          font-weight: 1000;
+          cursor: pointer;
+          transition:
+            background .18s ease,
+            border-color .18s ease,
+            transform .12s ease;
+        }
+
+        .platform-alert-toggle:hover {
+          background:
+            rgba(216,170,25,.14);
+          border-color:
+            rgba(244,211,94,.62);
+          transform:
+            translateY(-1px);
+        }
+
+        .platform-alert-count {
+          color: #aeb3bb;
+          font-size: 11px;
+          font-weight: 900;
         }
 
         @media (max-width: 700px) {
