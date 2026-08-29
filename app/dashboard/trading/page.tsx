@@ -136,10 +136,13 @@ function priceWithDollar(
   }
 
   return (
-    <>
+    <bdi
+      dir="ltr"
+      className="currency-amount"
+    >
       <span className="currency-dollar">$</span>
       {value}
-    </>
+    </bdi>
   );
 }
 
@@ -155,18 +158,27 @@ function rangeWithDollar(
     .split(/(-?\d+(?:\.\d+)?)/g);
 
   return (
-    <>
+    <span className="currency-range">
       {parts.map((part, index) =>
         /^-?\d+(?:\.\d+)?$/.test(part) ? (
-          <span key={index}>
+          <bdi
+            key={index}
+            dir="ltr"
+            className="currency-amount"
+          >
             <span className="currency-dollar">$</span>
             {part}
-          </span>
+          </bdi>
         ) : (
-          <span key={index}>{part}</span>
+          <span
+            key={index}
+            className="currency-separator"
+          >
+            {part}
+          </span>
         )
       )}
-    </>
+    </span>
   );
 }
 
@@ -2969,18 +2981,46 @@ export default async function TraineeTradingPage() {
               height: 4px;
             }
           }
-          /* FINAL: unify every dollar sign in trade price fields */
+          /* FINAL: dollar sign is brighter than field labels and stays before each value */
           .gt-shell .trading-page .trade-box .currency-dollar,
           .gt-shell .trading-page .trade-box strong .currency-dollar,
           .gt-shell.gt-theme-light .trading-page .trade-box .currency-dollar,
           .gt-shell.gt-theme-light .trading-page .trade-box strong .currency-dollar {
-            color: #b18416 !important;
+            color: #e1b72c !important;
             display: inline !important;
             width: auto !important;
             margin: 0 2px 0 0 !important;
-            font-weight: 900 !important;
+            font-weight: 1000 !important;
             line-height: inherit !important;
             vertical-align: baseline !important;
+          }
+
+          .gt-shell .trading-page .currency-amount,
+          .gt-shell .trading-page .currency-range,
+          .gt-shell .trading-page .currency-separator {
+            display: inline !important;
+            width: auto !important;
+            margin: 0 !important;
+            line-height: inherit !important;
+            unicode-bidi: isolate;
+          }
+
+          .gt-shell .trading-page .currency-amount {
+            direction: ltr !important;
+            white-space: nowrap;
+            color: inherit !important;
+            font-size: inherit !important;
+            font-weight: inherit !important;
+          }
+
+          .gt-shell .trading-page .currency-range {
+            direction: rtl;
+          }
+
+          .gt-shell .trading-page .currency-separator {
+            color: inherit !important;
+            font-size: inherit !important;
+            font-weight: inherit !important;
           }
 
         `}</style>
