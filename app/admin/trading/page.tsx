@@ -12,6 +12,7 @@ type Trade = {
   option_type: string | null;
   strike_price: number | null;
   expiration_date: string | null;
+  risk_level: string | null;
   entry_price: number | null;
   entry_zone: string | null;
   target_1: number | null;
@@ -96,6 +97,214 @@ function formatExpiry(value: string | null) {
     return `${day}-${month}-${year}`;
   }
   return value;
+}
+
+function riskLabel(
+  value: string | null
+) {
+  switch (value) {
+    case "low":
+      return "🟢 منخفضة";
+    case "high":
+      return "🔴 عالية";
+    case "medium":
+    default:
+      return "🟡 متوسطة";
+  }
+}
+
+function riskClass(
+  value: string | null
+) {
+  switch (value) {
+    case "low":
+      return "risk-low";
+    case "high":
+      return "risk-high";
+    case "medium":
+    default:
+      return "risk-medium";
+  }
+}
+
+function riyadhDateKey() {
+  const parts =
+    new Intl.DateTimeFormat(
+      "en-CA",
+      {
+        timeZone: "Asia/Riyadh",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }
+    ).formatToParts(new Date());
+
+  const map =
+    new Map(
+      parts.map((part) => [
+        part.type,
+        part.value,
+      ])
+    );
+
+  return `${map.get("year")}-${map.get("month")}-${map.get("day")}`;
+}
+
+function parseDateOnly(
+  value: string
+) {
+  const [
+    year,
+    month,
+    day,
+  ] = value
+    .slice(0, 10)
+    .split("-")
+    .map(Number);
+
+  if (!year || !month || !day) {
+    return null;
+  }
+
+  return new Date(
+    Date.UTC(
+      year,
+      month - 1,
+      day
+    )
+  );
+}
+
+function tradingDaysRemaining(
+  expirationDate:
+    | string
+    | null
+) {
+  if (!expirationDate) {
+    return null;
+  }
+
+  const today =
+    parseDateOnly(
+      riyadhDateKey()
+    );
+
+  const expiry =
+    parseDateOnly(
+      expirationDate
+    );
+
+  if (!today || !expiry) {
+    return null;
+  }
+
+  if (
+    expiry.getTime() <
+    today.getTime()
+  ) {
+    return -1;
+  }
+
+  if (
+    expiry.getTime() ===
+    today.getTime()
+  ) {
+    return 0;
+  }
+
+  let count = 0;
+  const cursor =
+    new Date(today);
+
+  cursor.setUTCDate(
+    cursor.getUTCDate() + 1
+  );
+
+  while (
+    cursor.getTime() <=
+    expiry.getTime()
+  ) {
+    const day =
+      cursor.getUTCDay();
+
+    if (
+      day !== 0 &&
+      day !== 6
+    ) {
+      count += 1;
+    }
+
+    cursor.setUTCDate(
+      cursor.getUTCDate() + 1
+    );
+  }
+
+  return count;
+}
+
+function tradingDaysLabel(
+  expirationDate:
+    | string
+    | null
+) {
+  const days =
+    tradingDaysRemaining(
+      expirationDate
+    );
+
+  if (days === null) {
+    return "—";
+  }
+
+  if (days < 0) {
+    return "انتهى العقد";
+  }
+
+  if (days === 0) {
+    return "⚠️ ينتهي اليوم";
+  }
+
+  if (days === 1) {
+    return "⏳ يوم تداول واحد";
+  }
+
+  if (days === 2) {
+    return "⏳ يومان تداول";
+  }
+
+  return `⏳ ${days} أيام تداول`;
+}
+
+function tradingDaysClass(
+  expirationDate:
+    | string
+    | null
+) {
+  const days =
+    tradingDaysRemaining(
+      expirationDate
+    );
+
+  if (
+    days === null ||
+    days < 0
+  ) {
+    return "expiry-muted";
+  }
+
+  if (days <= 1) {
+    return "expiry-danger";
+  }
+
+  if (days <= 3) {
+    return "expiry-warning";
+  }
+
+  if (days <= 5) {
+    return "expiry-caution";
+  }
+
+  return "expiry-safe";
 }
 
 function closeReasonLabel(value: string | null) {
@@ -259,6 +468,7 @@ export default async function AdminTradingPage() {
         option_type,
         strike_price,
         expiration_date,
+        risk_level,
         entry_price,
         entry_zone,
         target_1,
@@ -929,6 +1139,118 @@ export default async function AdminTradingPage() {
             color: #ff8a8a;
           }
 
+          .risk-value,
+          .expiry-value {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            width: fit-content;
+            max-width: 100%;
+            margin-inline: auto;
+            padding: 5px 9px;
+            border-radius: 999px;
+            font-size: 12px !important;
+            font-weight: 1000 !important;
+            line-height: 1.45;
+            white-space: nowrap;
+          }
+
+          .risk-value.risk-low {
+            color: #86efac !important;
+            background: rgba(34,197,94,.10);
+            border: 1px solid rgba(74,222,128,.28);
+          }
+
+          .risk-value.risk-medium {
+            color: #f4d35e !important;
+            background: rgba(216,170,25,.10);
+            border: 1px solid rgba(244,211,94,.30);
+          }
+
+          .risk-value.risk-high {
+            color: #ff9ca3 !important;
+            background: rgba(185,45,55,.12);
+            border: 1px solid rgba(255,110,120,.32);
+          }
+
+          .expiry-value.expiry-safe {
+            color: #86efac !important;
+            background: rgba(34,197,94,.09);
+            border: 1px solid rgba(74,222,128,.24);
+          }
+
+          .expiry-value.expiry-caution {
+            color: #f4d35e !important;
+            background: rgba(216,170,25,.09);
+            border: 1px solid rgba(244,211,94,.28);
+          }
+
+          .expiry-value.expiry-warning {
+            color: #ffbf69 !important;
+            background: rgba(245,158,11,.10);
+            border: 1px solid rgba(251,191,36,.28);
+          }
+
+          .expiry-value.expiry-danger {
+            color: #ff9ca3 !important;
+            background: rgba(185,45,55,.12);
+            border: 1px solid rgba(255,110,120,.32);
+          }
+
+          .expiry-value.expiry-muted {
+            color: #b8bcc4 !important;
+            background: rgba(140,140,140,.08);
+            border: 1px solid rgba(180,180,180,.18);
+          }
+
+          .gt-shell.gt-theme-light .risk-value.risk-low {
+            color: #1f7a45 !important;
+            background: #e9f7ef !important;
+            border-color: #b9e4ca !important;
+          }
+
+          .gt-shell.gt-theme-light .risk-value.risk-medium {
+            color: #8a6d16 !important;
+            background: #fff8d9 !important;
+            border-color: #eadb99 !important;
+          }
+
+          .gt-shell.gt-theme-light .risk-value.risk-high {
+            color: #b33f4c !important;
+            background: #fff0f1 !important;
+            border-color: #efc3c8 !important;
+          }
+
+          .gt-shell.gt-theme-light .expiry-value.expiry-safe {
+            color: #247a4e !important;
+            background: #eaf7f0 !important;
+            border-color: #bde4cf !important;
+          }
+
+          .gt-shell.gt-theme-light .expiry-value.expiry-caution {
+            color: #8a6d16 !important;
+            background: #fff8dc !important;
+            border-color: #eadb99 !important;
+          }
+
+          .gt-shell.gt-theme-light .expiry-value.expiry-warning {
+            color: #a65b12 !important;
+            background: #fff3e3 !important;
+            border-color: #f0d0a9 !important;
+          }
+
+          .gt-shell.gt-theme-light .expiry-value.expiry-danger {
+            color: #b33f4c !important;
+            background: #fff0f1 !important;
+            border-color: #efc3c8 !important;
+          }
+
+          .gt-shell.gt-theme-light .expiry-value.expiry-muted {
+            color: #697078 !important;
+            background: #f3f5f6 !important;
+            border-color: #d8dde0 !important;
+          }
+
           .trade-box.target strong {
             color: #5fd386;
           }
@@ -1463,6 +1785,34 @@ export default async function AdminTradingPage() {
                             </span>
                             <strong>
                               {formatExpiry(
+                                trade.expiration_date
+                              )}
+                            </strong>
+                          </div>
+
+                          <div className="trade-box">
+                            <span>المخاطرة</span>
+                            <strong
+                              className={`risk-value ${riskClass(
+                                trade.risk_level
+                              )}`}
+                            >
+                              {riskLabel(
+                                trade.risk_level
+                              )}
+                            </strong>
+                          </div>
+
+                          <div className="trade-box">
+                            <span>
+                              المتبقي للعقد
+                            </span>
+                            <strong
+                              className={`expiry-value ${tradingDaysClass(
+                                trade.expiration_date
+                              )}`}
+                            >
+                              {tradingDaysLabel(
                                 trade.expiration_date
                               )}
                             </strong>
