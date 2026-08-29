@@ -90,6 +90,24 @@ function checked(
   );
 }
 
+function normalizeRiskLevel(
+  value: FormDataEntryValue | null
+) {
+  const risk = String(
+    value || "medium"
+  ).trim();
+
+  if (
+    risk === "low" ||
+    risk === "medium" ||
+    risk === "high"
+  ) {
+    return risk;
+  }
+
+  return "medium";
+}
+
 function escapeHtml(
   value: string | number | null | undefined
 ) {
@@ -1045,6 +1063,13 @@ export async function createTrade(
         ) || ""
       ) || null,
 
+    risk_level:
+      normalizeRiskLevel(
+        formData.get(
+          "risk_level"
+        )
+      ),
+
     entry_price: numberOrNull(
       formData.get(
         "entry_price"
@@ -1201,6 +1226,7 @@ export async function updateTrade(
       option_type,
       strike_price,
       expiration_date,
+      risk_level,
       entry_price,
       entry_zone,
       target_1,
@@ -1390,6 +1416,15 @@ export async function updateTrade(
     );
 
   const updatePayload = {
+    risk_level:
+      normalizeRiskLevel(
+        formData.get(
+          "risk_level"
+        ) ||
+          existingTrade.risk_level ||
+          "medium"
+      ),
+
     entry_price: numberOrNull(
       formData.get(
         "entry_price"
