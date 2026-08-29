@@ -2969,6 +2969,20 @@ export default async function TraineeTradingPage() {
               height: 4px;
             }
           }
+          /* FINAL: unify every dollar sign in trade price fields */
+          .gt-shell .trading-page .trade-box .currency-dollar,
+          .gt-shell .trading-page .trade-box strong .currency-dollar,
+          .gt-shell.gt-theme-light .trading-page .trade-box .currency-dollar,
+          .gt-shell.gt-theme-light .trading-page .trade-box strong .currency-dollar {
+            color: #b18416 !important;
+            display: inline !important;
+            width: auto !important;
+            margin: 0 2px 0 0 !important;
+            font-weight: 900 !important;
+            line-height: inherit !important;
+            vertical-align: baseline !important;
+          }
+
         `}</style>
 
         <div className="trading-hero">
