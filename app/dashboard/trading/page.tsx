@@ -3659,6 +3659,44 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+          /* FINAL OVERRIDE — risk / expiry pills
+             Keep this at the end so page typography rules do not enlarge them. */
+          .gt-shell .trading-page
+          .trade-box strong.risk-value,
+          .gt-shell .trading-page
+          .trade-box strong.expiry-value,
+          .gt-shell.gt-theme-light .trading-page
+          .trade-box strong.risk-value,
+          .gt-shell.gt-theme-light .trading-page
+          .trade-box strong.expiry-value {
+            font-size: 7px !important;
+            line-height: 1.25 !important;
+            min-height: 30px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+          }
+
+          .gt-shell .trading-page
+          .trade-box strong.risk-value,
+          .gt-shell.gt-theme-light .trading-page
+          .trade-box strong.risk-value {
+            justify-content: flex-start !important;
+            text-align: right !important;
+            direction: rtl;
+            padding-right: 12px;
+          }
+
+          .gt-shell .trading-page
+          .trade-box strong.expiry-value,
+          .gt-shell.gt-theme-light .trading-page
+          .trade-box strong.expiry-value {
+            justify-content: center !important;
+            text-align: center !important;
+          }
+
         `}</style>
 
         <div className="trading-hero">
