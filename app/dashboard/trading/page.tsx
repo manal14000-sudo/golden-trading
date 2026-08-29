@@ -153,31 +153,32 @@ function rangeWithDollar(
     return <>—</>;
   }
 
-  const parts = value
-    .trim()
-    .split(/(-?\d+(?:\.\d+)?)/g);
+  const numbers =
+    value.match(/\d+(?:\.\d+)?/g) || [];
+
+  if (numbers.length === 0) {
+    return <>{value}</>;
+  }
 
   return (
     <span className="currency-range">
-      {parts.map((part, index) =>
-        /^-?\d+(?:\.\d+)?$/.test(part) ? (
+      {numbers.map((number, index) => (
+        <span key={`${number}-${index}`}>
+          {index > 0 ? (
+            <span className="currency-separator">
+              {" - "}
+            </span>
+          ) : null}
+
           <bdi
-            key={index}
             dir="ltr"
             className="currency-amount"
           >
             <span className="currency-dollar">$</span>
-            {part}
+            {number}
           </bdi>
-        ) : (
-          <span
-            key={index}
-            className="currency-separator"
-          >
-            {part}
-          </span>
-        )
-      )}
+        </span>
+      ))}
     </span>
   );
 }
