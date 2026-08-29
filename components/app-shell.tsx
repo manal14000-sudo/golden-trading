@@ -297,6 +297,45 @@ const traineeItems: NavItem[] = [
   },
 ];
 
+function formatGlobalAlertDateTime(
+  value: string | null | undefined
+) {
+  if (!value) {
+    return null;
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return {
+    date: new Intl.DateTimeFormat(
+      "ar-SA-u-ca-gregory-nu-latn",
+      {
+        timeZone: "Asia/Riyadh",
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }
+    )
+      .format(date)
+      .replace("،", ""),
+
+    time: new Intl.DateTimeFormat(
+      "ar-SA-u-ca-gregory-nu-latn",
+      {
+        timeZone: "Asia/Riyadh",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      }
+    ).format(date),
+  };
+}
+
 export function AppShell({
   name,
   role,
@@ -2102,6 +2141,29 @@ export function AppShell({
           white-space: pre-wrap;
         }
 
+        .gt-global-alert-datetime {
+          flex: 0 0 auto;
+          min-width: 150px;
+          margin-inline-start: auto;
+          padding: 2px 4px 0 10px;
+          color: rgba(255,235,237,.82);
+          text-align: left;
+          direction: rtl;
+          font-size: 10px;
+          font-weight: 800;
+          line-height: 1.65;
+          white-space: nowrap;
+        }
+
+        .gt-global-alert-date,
+        .gt-global-alert-time {
+          display: block;
+        }
+
+        .gt-global-alert-time {
+          color: rgba(255,215,217,.72);
+        }
+
         .gt-global-alert-symbol {
           display: inline-flex;
           align-items: center;
@@ -2315,6 +2377,16 @@ export function AppShell({
 
           .gt-global-alert-message {
             font-size: 11px;
+          }
+
+          .gt-global-alert-datetime {
+            flex-basis: 100%;
+            min-width: 0;
+            margin-inline-start: 39px;
+            padding: 2px 0 0;
+            text-align: right;
+            font-size: 9px;
+            white-space: normal;
           }
 
           .gt-role-switch {
@@ -2589,6 +2661,25 @@ export function AppShell({
                     </div>
                   ) : null}
                 </div>
+
+                {(() => {
+                  const alertDateTime =
+                    formatGlobalAlertDateTime(
+                      alert.published_at ||
+                        alert.created_at
+                    );
+
+                  return alertDateTime ? (
+                    <div className="gt-global-alert-datetime">
+                      <span className="gt-global-alert-date">
+                        {alertDateTime.date}
+                      </span>
+                      <span className="gt-global-alert-time">
+                        {alertDateTime.time}
+                      </span>
+                    </div>
+                  ) : null;
+                })()}
 
                 <button
                   type="button"
