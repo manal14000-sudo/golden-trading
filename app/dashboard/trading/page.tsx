@@ -1053,6 +1053,13 @@ export default async function TraineeTradingPage() {
             white-space: nowrap;
           }
 
+          .risk-value {
+            justify-content: flex-start !important;
+            text-align: right;
+            direction: rtl;
+            padding-right: 12px;
+          }
+
           .trade-head-actions {
             display: flex;
             align-items: center;
@@ -1315,7 +1322,7 @@ export default async function TraineeTradingPage() {
             padding: 5px 8px;
             box-sizing: border-box;
             border-radius: 999px;
-            font-size: 12px !important;
+            font-size: 11px !important;
             font-weight: 1000 !important;
             line-height: 1.45;
             text-align: center;
