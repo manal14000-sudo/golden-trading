@@ -36,6 +36,13 @@ type Trade = {
   created_at: string | null;
 };
 
+type TradeNote = {
+  id: string | number;
+  trade_id: string | number;
+  note: string;
+  created_at: string;
+};
+
 function statusLabel(status: string | null) {
   switch (status) {
     case "waiting":
@@ -519,6 +526,62 @@ export default async function TraineeTradingPage() {
 
   const trades =
     (tradesData || []) as Trade[];
+
+  const tradeIds =
+    trades.map((trade) =>
+      String(trade.id)
+    );
+
+  const {
+    data: tradeNotesData,
+    error: tradeNotesError,
+  } =
+    tradeIds.length > 0
+      ? await supabase
+          .from("trade_notes")
+          .select(
+            "id, trade_id, note, created_at"
+          )
+          .in("trade_id", tradeIds)
+          .order("created_at", {
+            ascending: false,
+          })
+      : {
+          data: [],
+          error: null,
+        };
+
+  if (tradeNotesError) {
+    console.error(
+      "TRAINEE TRADE NOTES READ ERROR:",
+      tradeNotesError
+    );
+  }
+
+  const notesByTradeId =
+    new Map<string, TradeNote[]>();
+
+  for (
+    const note of
+      (tradeNotesError
+        ? []
+        : tradeNotesData || [])
+  ) {
+    const key =
+      String(note.trade_id);
+
+    const current =
+      notesByTradeId.get(key) || [];
+
+    current.push(
+      note as TradeNote
+    );
+
+    notesByTradeId.set(
+      key,
+      current
+    );
+  }
 
   const paths = Array.from(
     new Set(
@@ -1490,6 +1553,128 @@ export default async function TraineeTradingPage() {
             color: #ff8a8a;
           }
 
+          .trade-updates {
+            margin-top: 12px;
+            border-radius: 13px;
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                var(--trade-accent) 34%,
+                transparent
+              );
+            overflow: hidden;
+            background:
+              linear-gradient(
+                180deg,
+                rgba(255,255,255,.035),
+                rgba(255,255,255,.018)
+              );
+          }
+
+          .trade-update-latest {
+            padding: 12px 13px;
+          }
+
+          .trade-update-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 7px;
+          }
+
+          .trade-update-head strong {
+            color: #f4d35e;
+            font-size: 13px;
+            font-weight: 1000;
+          }
+
+          .trade-update-time {
+            color: #9fa4ad;
+            font-size: 10px;
+            font-weight: 900;
+          }
+
+          .trade-update-text {
+            color: #f3f4f6;
+            font-size: 14px;
+            line-height: 1.8;
+            font-weight: 800;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+          }
+
+          .trade-update-history {
+            border-top:
+              1px solid
+              rgba(255,255,255,.065);
+          }
+
+          .trade-update-history > summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 10px 13px;
+            color: #c9ccd2;
+            font-size: 12px;
+            font-weight: 900;
+            background:
+              rgba(255,255,255,.018);
+          }
+
+          .trade-update-history > summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .trade-update-history > summary:hover {
+            color: #f4d35e;
+            background:
+              rgba(216,170,25,.055);
+          }
+
+          .trade-update-history-list {
+            display: grid;
+            gap: 8px;
+            padding: 10px 12px 12px;
+          }
+
+          .trade-update-history-item {
+            padding: 9px 10px;
+            border-radius: 9px;
+            border:
+              1px solid
+              rgba(255,255,255,.055);
+            background:
+              rgba(255,255,255,.022);
+          }
+
+          .trade-update-history-item time {
+            display: block;
+            margin-bottom: 5px;
+            color: #8f949d;
+            font-size: 10px;
+            font-weight: 900;
+          }
+
+          .trade-update-history-item p {
+            margin: 0;
+            color: #e7e9ec;
+            font-size: 12px;
+            line-height: 1.75;
+            font-weight: 800;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+          }
+
+          .trade-update-original-label {
+            display: inline-block;
+            margin-bottom: 5px;
+            color: #b8bcc4;
+            font-size: 10px;
+            font-weight: 900;
+          }
+
           .trade-note {
             margin-top: 10px;
             padding: 10px 11px;
@@ -1963,6 +2148,56 @@ export default async function TraineeTradingPage() {
 
           .gt-theme-light .trade-result-box strong {
             color: #17343a !important;
+          }
+
+          .gt-theme-light .trade-updates {
+            background: #ffffff !important;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 34%,
+                #dce7e7
+              ) !important;
+          }
+
+          .gt-theme-light .trade-update-head strong {
+            color: #2f7f86 !important;
+          }
+
+          .gt-theme-light .trade-update-time {
+            color: #657b7f !important;
+          }
+
+          .gt-theme-light .trade-update-text {
+            color: #304f54 !important;
+          }
+
+          .gt-theme-light .trade-update-history {
+            border-top-color: #d9e5e5 !important;
+          }
+
+          .gt-theme-light .trade-update-history > summary {
+            color: #466267 !important;
+            background: #f4f8f8 !important;
+          }
+
+          .gt-theme-light .trade-update-history > summary:hover {
+            color: #2f7f86 !important;
+            background: #eaf5f5 !important;
+          }
+
+          .gt-theme-light .trade-update-history-item {
+            background: #f8fbfb !important;
+            border-color: #dbe7e7 !important;
+          }
+
+          .gt-theme-light .trade-update-history-item time,
+          .gt-theme-light .trade-update-original-label {
+            color: #657b7f !important;
+          }
+
+          .gt-theme-light .trade-update-history-item p {
+            color: #304f54 !important;
           }
 
           .gt-theme-light .trade-note {
@@ -3473,6 +3708,21 @@ export default async function TraineeTradingPage() {
                     ? "PUT"
                     : "CALL";
 
+              const tradeUpdates =
+                notesByTradeId.get(
+                  String(trade.id)
+                ) || [];
+
+              const latestTradeUpdate =
+                tradeUpdates[0] || null;
+
+              const olderTradeUpdates =
+                tradeUpdates.slice(1);
+
+              const previousUpdatesCount =
+                olderTradeUpdates.length +
+                (trade.notes ? 1 : 0);
+
               return (
                 <article
                   key={trade.id}
@@ -3841,9 +4091,105 @@ export default async function TraineeTradingPage() {
                       </div>
                     ) : null}
 
-                    {trade.notes ? (
-                      <div className="trade-note">
-                        📝 {trade.notes}
+                    {latestTradeUpdate ? (
+                      <div className="trade-updates">
+                        <div className="trade-update-latest">
+                          <div className="trade-update-head">
+                            <strong>
+                              🆕 آخر تحديث للصفقة
+                            </strong>
+
+                            <span className="trade-update-time">
+                              {formatDate(
+                                latestTradeUpdate.created_at
+                              )}
+                            </span>
+                          </div>
+
+                          <div className="trade-update-text">
+                            {
+                              latestTradeUpdate.note
+                            }
+                          </div>
+                        </div>
+
+                        {previousUpdatesCount >
+                        0 ? (
+                          <details className="trade-update-history">
+                            <summary>
+                              ▾ عرض التحديثات السابقة (
+                              {
+                                previousUpdatesCount
+                              }
+                              )
+                            </summary>
+
+                            <div className="trade-update-history-list">
+                              {olderTradeUpdates.map(
+                                (note) => (
+                                  <div
+                                    key={
+                                      note.id
+                                    }
+                                    className="trade-update-history-item"
+                                  >
+                                    <time>
+                                      {formatDate(
+                                        note.created_at
+                                      )}
+                                    </time>
+
+                                    <p>
+                                      {
+                                        note.note
+                                      }
+                                    </p>
+                                  </div>
+                                )
+                              )}
+
+                              {trade.notes ? (
+                                <div className="trade-update-history-item">
+                                  <span className="trade-update-original-label">
+                                    الملاحظة الأصلية عند نشر الصفقة
+                                  </span>
+
+                                  <time>
+                                    {formatDate(
+                                      trade.created_at
+                                    )}
+                                  </time>
+
+                                  <p>
+                                    {
+                                      trade.notes
+                                    }
+                                  </p>
+                                </div>
+                              ) : null}
+                            </div>
+                          </details>
+                        ) : null}
+                      </div>
+                    ) : trade.notes ? (
+                      <div className="trade-updates">
+                        <div className="trade-update-latest">
+                          <div className="trade-update-head">
+                            <strong>
+                              📝 ملاحظة الصفقة
+                            </strong>
+
+                            <span className="trade-update-time">
+                              {formatDate(
+                                trade.created_at
+                              )}
+                            </span>
+                          </div>
+
+                          <div className="trade-update-text">
+                            {trade.notes}
+                          </div>
+                        </div>
                       </div>
                     ) : null}
 
