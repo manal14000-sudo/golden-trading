@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { SubmitTradeButton } from "@/components/submit-trade-button";
@@ -105,6 +106,179 @@ export default async function ManageTradesPage() {
     throw new Error(
       "تعذر قراءة الصفقات: " +
         tradesError.message
+    );
+  }
+
+  const tradeIds =
+    (trades || []).map((trade) =>
+      Number(trade.id)
+    );
+
+  const {
+    data: tradeNotes,
+    error: tradeNotesError,
+  } =
+    tradeIds.length > 0
+      ? await supabase
+          .from("trade_notes")
+          .select(
+            "id, trade_id, note, created_at"
+          )
+          .in("trade_id", tradeIds)
+          .order("created_at", {
+            ascending: false,
+          })
+      : {
+          data: [],
+          error: null,
+        };
+
+  if (tradeNotesError) {
+    throw new Error(
+      "تعذر قراءة تحديثات الصفقات: " +
+        tradeNotesError.message
+    );
+  }
+
+  const notesByTradeId =
+    new Map<
+      string,
+      {
+        id: number;
+        trade_id: number;
+        note: string;
+        created_at: string;
+      }[]
+    >();
+
+  for (const note of tradeNotes || []) {
+    const key = String(note.trade_id);
+    const current =
+      notesByTradeId.get(key) || [];
+
+    current.push(
+      note as {
+        id: number;
+        trade_id: number;
+        note: string;
+        created_at: string;
+      }
+    );
+
+    notesByTradeId.set(
+      key,
+      current
+    );
+  }
+
+  async function addTradeNote(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } =
+      await actionSupabase.auth.getUser();
+
+    if (
+      actionUserError ||
+      !actionUser
+    ) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+      error: actionProfileError,
+    } =
+      await actionSupabase
+        .from("profiles")
+        .select("role")
+        .eq("id", actionUser.id)
+        .maybeSingle();
+
+    if (
+      actionProfileError ||
+      !actionProfile ||
+      actionProfile.role !== "admin"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية إضافة تحديثات الصفقات."
+      );
+    }
+
+    const tradeId = Number(
+      formData.get("trade_id")
+    );
+
+    const note = String(
+      formData.get("trade_note") || ""
+    ).trim();
+
+    if (
+      !Number.isFinite(tradeId) ||
+      tradeId <= 0
+    ) {
+      throw new Error(
+        "معرّف الصفقة غير صالح."
+      );
+    }
+
+    if (!note) {
+      throw new Error(
+        "اكتبي نص التحديث أولًا."
+      );
+    }
+
+    const {
+      data: tradeExists,
+      error: tradeExistsError,
+    } =
+      await actionSupabase
+        .from("trades")
+        .select("id")
+        .eq("id", tradeId)
+        .maybeSingle();
+
+    if (
+      tradeExistsError ||
+      !tradeExists
+    ) {
+      throw new Error(
+        "الصفقة غير موجودة."
+      );
+    }
+
+    const { error } =
+      await actionSupabase
+        .from("trade_notes")
+        .insert({
+          trade_id: tradeId,
+          note,
+          created_by:
+            actionUser.id,
+        });
+
+    if (error) {
+      throw new Error(
+        "تعذر حفظ تحديث الصفقة: " +
+          error.message
+      );
+    }
+
+    revalidatePath(
+      "/admin/manage-trades"
+    );
+    revalidatePath(
+      "/admin/trading"
+    );
+    revalidatePath(
+      "/dashboard/trading"
     );
   }
 
@@ -440,6 +614,32 @@ export default async function ManageTradesPage() {
     }
 
     return "expiry-safe";
+  }
+
+  function formatTradeNoteDate(
+    value: string | null | undefined
+  ) {
+    if (!value) {
+      return "—";
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return "—";
+    }
+
+    return new Intl.DateTimeFormat(
+      "ar-SA-u-ca-gregory",
+      {
+        timeZone: "Asia/Riyadh",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }
+    ).format(date);
   }
 
   function statusClass(
@@ -1082,6 +1282,149 @@ export default async function ManageTradesPage() {
                 94,
                 .12
               );
+          }
+
+          .trade-update-box {
+            min-width: 260px;
+            max-width: 360px;
+            margin: 0 auto;
+            text-align: right;
+          }
+
+          .trade-update-latest {
+            padding: 10px 11px;
+            border-radius: 11px;
+            border: 1px solid rgba(244,211,94,.24);
+            background: rgba(216,170,25,.055);
+          }
+
+          .trade-update-latest-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 7px;
+          }
+
+          .trade-update-latest-head strong {
+            color: #f4d35e;
+            font-size: 12px;
+          }
+
+          .trade-update-date {
+            color: #aeb3bc;
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+          }
+
+          .trade-update-text {
+            color: #f1f2f4;
+            font-size: 12px;
+            line-height: 1.75;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+          }
+
+          .trade-update-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+          }
+
+          .trade-update-panel {
+            margin-top: 8px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,.08);
+            background: #101217;
+            padding: 9px;
+          }
+
+          .trade-update-panel > summary {
+            list-style: none;
+            cursor: pointer;
+            color: #f4d35e;
+            font-size: 11px;
+            font-weight: 900;
+          }
+
+          .trade-update-panel > summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .trade-update-history {
+            display: grid;
+            gap: 7px;
+            margin-top: 9px;
+          }
+
+          .trade-update-history-item {
+            padding: 8px 9px;
+            border-radius: 9px;
+            border: 1px solid rgba(255,255,255,.065);
+            background: rgba(255,255,255,.025);
+          }
+
+          .trade-update-history-item time {
+            display: block;
+            margin-bottom: 5px;
+            color: #9fa4ad;
+            font-size: 10px;
+            font-weight: 800;
+          }
+
+          .trade-update-history-item p {
+            margin: 0;
+            color: #e8eaed;
+            font-size: 11px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+          }
+
+          .trade-update-add textarea {
+            width: 100%;
+            box-sizing: border-box;
+            min-height: 88px;
+            margin-top: 9px;
+            padding: 9px;
+            resize: vertical;
+            border-radius: 9px;
+            border: 1px solid #4a3b20;
+            background: #0d0f13;
+            color: #fff;
+            font: inherit;
+            line-height: 1.7;
+          }
+
+          .trade-update-add textarea:focus {
+            outline: none;
+            border-color: #d8aa19;
+            box-shadow: 0 0 0 3px rgba(216,170,25,.08);
+          }
+
+          .trade-update-legacy {
+            margin-top: 8px;
+            padding: 8px 9px;
+            border-radius: 9px;
+            border: 1px dashed rgba(180,180,180,.18);
+            background: rgba(140,140,140,.045);
+          }
+
+          .trade-update-legacy strong {
+            display: block;
+            margin-bottom: 4px;
+            color: #b8bcc4;
+            font-size: 10px;
+          }
+
+          .trade-update-legacy p {
+            margin: 0;
+            color: #d5d8dd;
+            font-size: 11px;
+            line-height: 1.7;
+            white-space: pre-wrap;
           }
 
           .trade-table-wrap {
@@ -3095,8 +3438,158 @@ export default async function ManageTradesPage() {
                               centeredCellStyle
                             }
                           >
-                            {trade.notes ||
-                              "-"}
+                            {(() => {
+                              const updates =
+                                notesByTradeId.get(
+                                  String(
+                                    trade.id
+                                  )
+                                ) || [];
+
+                              const latest =
+                                updates[0] ||
+                                null;
+
+                              const older =
+                                updates.slice(
+                                  1
+                                );
+
+                              return (
+                                <div className="trade-update-box">
+                                  {latest ? (
+                                    <div className="trade-update-latest">
+                                      <div className="trade-update-latest-head">
+                                        <strong>
+                                          🆕 آخر تحديث
+                                        </strong>
+
+                                        <span className="trade-update-date">
+                                          {formatTradeNoteDate(
+                                            latest.created_at
+                                          )}
+                                        </span>
+                                      </div>
+
+                                      <div className="trade-update-text">
+                                        {
+                                          latest.note
+                                        }
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="trade-update-latest">
+                                      <div className="trade-update-latest-head">
+                                        <strong>
+                                          📝 لا يوجد تحديث جديد
+                                        </strong>
+                                      </div>
+
+                                      <div className="trade-update-text">
+                                        أضيفي أول تحديث لهذه الصفقة.
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {trade.notes ? (
+                                    <div className="trade-update-legacy">
+                                      <strong>
+                                        الملاحظة السابقة
+                                      </strong>
+                                      <p>
+                                        {
+                                          trade.notes
+                                        }
+                                      </p>
+                                    </div>
+                                  ) : null}
+
+                                  <details className="trade-update-panel">
+                                    <summary>
+                                      ▾ عرض التحديثات السابقة (
+                                      {
+                                        older.length
+                                      }
+                                      )
+                                    </summary>
+
+                                    <div className="trade-update-history">
+                                      {older.length >
+                                      0 ? (
+                                        older.map(
+                                          (
+                                            note
+                                          ) => (
+                                            <div
+                                              key={
+                                                note.id
+                                              }
+                                              className="trade-update-history-item"
+                                            >
+                                              <time>
+                                                {formatTradeNoteDate(
+                                                  note.created_at
+                                                )}
+                                              </time>
+
+                                              <p>
+                                                {
+                                                  note.note
+                                                }
+                                              </p>
+                                            </div>
+                                          )
+                                        )
+                                      ) : (
+                                        <div className="trade-update-history-item">
+                                          <p>
+                                            لا توجد تحديثات أقدم حتى الآن.
+                                          </p>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </details>
+
+                                  <details className="trade-update-panel trade-update-add">
+                                    <summary>
+                                      ➕ إضافة تحديث جديد
+                                    </summary>
+
+                                    <form
+                                      action={
+                                        addTradeNote
+                                      }
+                                    >
+                                      <input
+                                        type="hidden"
+                                        name="trade_id"
+                                        value={
+                                          trade.id
+                                        }
+                                      />
+
+                                      <textarea
+                                        name="trade_note"
+                                        required
+                                        placeholder="مثال: الشركة حاليًا عند مقاومة، يفضل تأمين جزء من الربح..."
+                                      />
+
+                                      <AdminActionButton
+                                        variant="gold"
+                                        pendingText="جاري حفظ التحديث..."
+                                        fullWidth
+                                        style={{
+                                          marginTop:
+                                            8,
+                                        }}
+                                      >
+                                        💾 حفظ التحديث
+                                      </AdminActionButton>
+                                    </form>
+                                  </details>
+                                </div>
+                              );
+                            })()}
                           </td>
 
                           <td
