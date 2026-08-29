@@ -163,7 +163,10 @@ function rangeWithDollar(
   return (
     <span className="currency-range">
       {numbers.map((number, index) => (
-        <span key={`${number}-${index}`}>
+        <span
+          key={`${number}-${index}`}
+          className="currency-range-part"
+        >
           {index > 0 ? (
             <span className="currency-separator">
               {" - "}
@@ -3017,7 +3020,19 @@ export default async function TraineeTradingPage() {
           .gt-shell .trading-page .currency-range {
             direction: ltr !important;
             unicode-bidi: isolate;
-            white-space: nowrap;
+            white-space: nowrap !important;
+            display: inline !important;
+          }
+
+          .gt-shell .trading-page .currency-range-part {
+            display: inline !important;
+            width: auto !important;
+            margin: 0 !important;
+            white-space: nowrap !important;
+            color: inherit !important;
+            font-size: inherit !important;
+            font-weight: inherit !important;
+            line-height: inherit !important;
           }
 
           .gt-shell .trading-page .currency-separator {
