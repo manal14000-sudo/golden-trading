@@ -1236,6 +1236,99 @@ export default async function AdminTradingPage() {
             }
           }
 
+
+          /* FINAL iPAD/TABLET TUNING
+             Keep desktop layout unchanged.
+             iPad landscape: 2 cards + adaptive card header.
+             iPad portrait: 1 card.
+          */
+          @media (min-width: 760px) and (max-width: 1180px) and (orientation: landscape) {
+            .trades-grid {
+              grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+
+            .trade-head {
+              align-items: flex-start !important;
+              gap: 10px !important;
+            }
+
+            .trade-title-wrap {
+              flex: 1 1 auto !important;
+              min-width: 0 !important;
+            }
+
+            .trade-title-text {
+              min-width: 0 !important;
+              flex: 1 1 auto !important;
+            }
+
+            .trade-symbol {
+              white-space: nowrap !important;
+              overflow: hidden !important;
+              text-overflow: ellipsis !important;
+              max-width: 100% !important;
+              font-size: 24px !important;
+            }
+
+            .trade-company {
+              white-space: nowrap !important;
+              overflow: hidden !important;
+              text-overflow: ellipsis !important;
+              max-width: 100% !important;
+            }
+
+            .trade-head-actions {
+              flex: 0 0 auto !important;
+              display: flex !important;
+              flex-direction: column !important;
+              align-items: stretch !important;
+              gap: 7px !important;
+            }
+
+            .trade-head .status-pill {
+              min-width: 104px !important;
+              max-width: 116px !important;
+              font-size: 12px !important;
+              padding: 6px 8px !important;
+              white-space: normal !important;
+              line-height: 1.35 !important;
+            }
+
+            .trade-head .trade-favorite-button {
+              align-self: flex-end !important;
+            }
+
+            .trade-avatar {
+              width: 40px !important;
+              height: 40px !important;
+              flex-basis: 40px !important;
+            }
+          }
+
+          @media (min-width: 760px) and (max-width: 1180px) and (orientation: portrait) {
+            .trades-grid {
+              grid-template-columns: 1fr !important;
+            }
+          }
+
+          /* Extra protection for narrow tablet cards */
+          @media (min-width: 760px) and (max-width: 980px) {
+            .trade-head {
+              flex-wrap: wrap !important;
+            }
+
+            .trade-head-actions {
+              width: 100% !important;
+              flex-direction: row !important;
+              justify-content: flex-start !important;
+              align-items: center !important;
+            }
+
+            .trade-head .status-pill {
+              max-width: none !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
