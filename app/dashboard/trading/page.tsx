@@ -974,7 +974,7 @@ export default async function TraineeTradingPage() {
           .trade-box span {
             display: block;
             margin-bottom: 4px;
-            color: #a8acb4;
+            color: #c6a94a;
             font-size: 11px;
             font-weight: 800;
           }
@@ -1005,11 +1005,21 @@ export default async function TraineeTradingPage() {
             display: inline !important;
             width: auto !important;
             margin: 0 !important;
+            color: inherit !important;
+            font-size: inherit !important;
+            font-weight: inherit !important;
+            line-height: inherit !important;
           }
 
           .trade-box strong > span > .currency-dollar {
             display: inline !important;
             margin: 0 2px 0 0 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box strong > span {
+            color: inherit !important;
           }
 
           .trade-box.stop strong {
@@ -1552,7 +1562,7 @@ export default async function TraineeTradingPage() {
           }
 
           .gt-theme-light .trade-box span {
-            color: #4d666a !important;
+            color: #8a6d16 !important;
             font-size: 13px;
             font-weight: 900;
           }
@@ -1832,7 +1842,7 @@ export default async function TraineeTradingPage() {
           .gt-shell.gt-theme-light
           .trading-page
           .trade-box span {
-            color: #34565b !important;
+            color: #8a6d16 !important;
             font-size: 15px !important;
           }
 
