@@ -1322,7 +1322,7 @@ export default async function TraineeTradingPage() {
             padding: 5px 8px;
             box-sizing: border-box;
             border-radius: 999px;
-            font-size: 11px !important;
+            font-size: 9px !important;
             font-weight: 1000 !important;
             line-height: 1.45;
             text-align: center;
