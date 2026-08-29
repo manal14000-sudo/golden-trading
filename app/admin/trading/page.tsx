@@ -140,6 +140,53 @@ function tradeAccentClass(symbol: string) {
 }
 
 
+function DollarPrice({
+  value,
+}: {
+  value: number | null | undefined;
+}) {
+  if (value === null || value === undefined) {
+    return <>—</>;
+  }
+
+  return (
+    <>
+      <span className="currency-dollar">$</span>
+      {value}
+    </>
+  );
+}
+
+function DollarRange({
+  value,
+}: {
+  value: string | null | undefined;
+}) {
+  if (!value || !value.trim()) {
+    return <>—</>;
+  }
+
+  const parts = value
+    .trim()
+    .split(/(-?\d+(?:\.\d+)?)/g);
+
+  return (
+    <>
+      {parts.map((part, index) =>
+        /^-?\d+(?:\.\d+)?$/.test(part) ? (
+          <span key={index}>
+            <span className="currency-dollar">$</span>
+            {part}
+          </span>
+        ) : (
+          <span key={index}>{part}</span>
+        )
+      )}
+    </>
+  );
+}
+
+
 export default async function AdminTradingPage() {
   const supabase = await createClient();
 
@@ -814,6 +861,17 @@ export default async function AdminTradingPage() {
             font-weight: 1000;
           }
 
+          .currency-dollar {
+            color: #d8aa19;
+            font-weight: 900;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .currency-dollar {
+            color: #b98a00 !important;
+          }
+
           .trade-box.stop strong {
             color: #ff8a8a;
           }
@@ -1267,14 +1325,14 @@ export default async function AdminTradingPage() {
                       <div className="trade-box">
                         <span>سعر الدخول</span>
                         <strong>
-                          {trade.entry_price ?? "—"}
+                          <DollarPrice value={trade.entry_price} />
                         </strong>
                       </div>
 
                       <div className="trade-box">
                         <span>منطقة الدخول</span>
                         <strong>
-                          {trade.entry_zone || "—"}
+                          <DollarRange value={trade.entry_zone} />
                         </strong>
                       </div>
 
@@ -1305,28 +1363,28 @@ export default async function AdminTradingPage() {
                       <div className="trade-box target">
                         <span>الهدف الأول</span>
                         <strong>
-                          {trade.target_1 ?? "—"}
+                          <DollarPrice value={trade.target_1} />
                         </strong>
                       </div>
 
                       <div className="trade-box target">
                         <span>الهدف الثاني</span>
                         <strong>
-                          {trade.target_2 ?? "—"}
+                          <DollarPrice value={trade.target_2} />
                         </strong>
                       </div>
 
                       <div className="trade-box target">
                         <span>الهدف الثالث</span>
                         <strong>
-                          {trade.target_3 ?? "—"}
+                          <DollarPrice value={trade.target_3} />
                         </strong>
                       </div>
 
                       <div className="trade-box stop">
                         <span>وقف الخسارة</span>
                         <strong>
-                          {trade.stop_loss ?? "—"}
+                          <DollarPrice value={trade.stop_loss} />
                         </strong>
                       </div>
 
