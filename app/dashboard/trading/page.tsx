@@ -3014,7 +3014,9 @@ export default async function TraineeTradingPage() {
           }
 
           .gt-shell .trading-page .currency-range {
-            direction: rtl;
+            direction: ltr !important;
+            unicode-bidi: isolate;
+            white-space: nowrap;
           }
 
           .gt-shell .trading-page .currency-separator {
