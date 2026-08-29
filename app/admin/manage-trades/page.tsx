@@ -597,16 +597,6 @@ export default async function ManageTradesPage() {
             font-weight: 900;
           }
 
-          .currency-mark {
-            color: #8f949d;
-            font-weight: 800;
-            margin-inline-end: 2px;
-          }
-
-          .gt-shell.gt-theme-light .currency-mark {
-            color: #7a858a !important;
-          }
-
           .quick-actions {
             display: flex;
             flex-wrap: wrap;
@@ -2394,7 +2384,8 @@ export default async function ManageTradesPage() {
                           >
                             {trade.entry_price !== null &&
                             trade.entry_price !== undefined
-                              ? <><span className="currency-mark">$</span>{trade.entry_price}</> : "-"}
+                              ? `$${trade.entry_price}`
+                              : "-"}
                           </td>
 
                           <td
@@ -2478,7 +2469,8 @@ export default async function ManageTradesPage() {
                           >
                             {trade.target_1 !== null &&
                             trade.target_1 !== undefined
-                              ? <><span className="currency-mark">$</span>{trade.target_1}</> : "-"}
+                              ? `$${trade.target_1}`
+                              : "-"}
                           </td>
 
                           <td
@@ -2488,7 +2480,8 @@ export default async function ManageTradesPage() {
                           >
                             {trade.target_2 !== null &&
                             trade.target_2 !== undefined
-                              ? <><span className="currency-mark">$</span>{trade.target_2}</> : "-"}
+                              ? `$${trade.target_2}`
+                              : "-"}
                           </td>
 
                           <td
@@ -2498,7 +2491,8 @@ export default async function ManageTradesPage() {
                           >
                             {trade.target_3 !== null &&
                             trade.target_3 !== undefined
-                              ? <><span className="currency-mark">$</span>{trade.target_3}</> : "-"}
+                              ? `$${trade.target_3}`
+                              : "-"}
                           </td>
 
                           <td
@@ -2510,7 +2504,8 @@ export default async function ManageTradesPage() {
                           >
                             {trade.stop_loss !== null &&
                             trade.stop_loss !== undefined
-                              ? <><span className="currency-mark">$</span>{trade.stop_loss}</> : "-"}
+                              ? `$${trade.stop_loss}`
+                              : "-"}
                           </td>
 
                           <td
