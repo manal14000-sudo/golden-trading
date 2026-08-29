@@ -579,6 +579,99 @@ export default async function ManageAlertsPage() {
     );
   }
 
+
+  async function deleteSingleAlert(
+    formData: FormData
+  ) {
+    "use server";
+
+    const {
+      supabase: actionSupabase,
+    } = await checkAdmin();
+
+    const alertId = String(
+      formData.get("alert_id") || ""
+    ).trim();
+
+    if (!alertId) {
+      throw new Error(
+        "معرف التنبيه غير موجود."
+      );
+    }
+
+    const { error } =
+      await actionSupabase
+        .from("alerts")
+        .delete()
+        .eq("id", alertId);
+
+    if (error) {
+      throw new Error(
+        "تعذر حذف التنبيه: " +
+          error.message
+      );
+    }
+
+    revalidatePath(
+      "/admin/manage-alerts"
+    );
+    revalidatePath(
+      "/admin/manage-alerts/archive"
+    );
+    revalidatePath(
+      "/admin"
+    );
+    revalidatePath(
+      "/dashboard"
+    );
+    revalidatePath(
+      "/dashboard/alerts"
+    );
+    revalidatePath(
+      "/dashboard/alerts/archive"
+    );
+  }
+
+  async function clearAllAlerts() {
+    "use server";
+
+    const {
+      supabase: actionSupabase,
+    } = await checkAdmin();
+
+    const { error } =
+      await actionSupabase
+        .from("alerts")
+        .delete()
+        .not("id", "is", null);
+
+    if (error) {
+      throw new Error(
+        "تعذر تصفير جميع التنبيهات: " +
+          error.message
+      );
+    }
+
+    revalidatePath(
+      "/admin/manage-alerts"
+    );
+    revalidatePath(
+      "/admin/manage-alerts/archive"
+    );
+    revalidatePath(
+      "/admin"
+    );
+    revalidatePath(
+      "/dashboard"
+    );
+    revalidatePath(
+      "/dashboard/alerts"
+    );
+    revalidatePath(
+      "/dashboard/alerts/archive"
+    );
+  }
+
   const {
     data: rulesData,
     error: rulesError,
@@ -732,6 +825,67 @@ export default async function ManageAlertsPage() {
             transform:translateY(-1px);
             background:rgba(216,170,25,.13);
             border-color:rgba(244,211,94,.65)
+          }
+
+          .alerts-head-actions{
+            display:flex;
+            align-items:center;
+            gap:9px;
+            flex-wrap:wrap
+          }
+
+          .delete-alert-button,
+          .clear-alerts-button{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            border-radius:9px;
+            font-weight:1000;
+            cursor:pointer;
+            transition:
+              transform .12s ease,
+              background .18s ease,
+              border-color .18s ease,
+              opacity .18s ease;
+          }
+
+          .delete-alert-button{
+            min-height:34px;
+            padding:0 11px;
+            border:1px solid #71363b;
+            background:#351619;
+            color:#ff9aa1;
+            font-size:11px
+          }
+
+          .delete-alert-button:hover{
+            background:#4a1d22;
+            border-color:#a84e58
+          }
+
+          .clear-alerts-button{
+            min-height:38px;
+            padding:0 14px;
+            border:1px solid #a63f49;
+            background:#4a171c;
+            color:#ffd6d9;
+            font-size:12px
+          }
+
+          .clear-alerts-button:hover{
+            background:#6a2027;
+            border-color:#d45b67
+          }
+
+          .delete-alert-button:active,
+          .clear-alerts-button:active{
+            transform:scale(.97)
+          }
+
+          .delete-alert-button:disabled,
+          .clear-alerts-button:disabled{
+            cursor:wait;
+            opacity:.72
           }
 
           .alerts-grid{
@@ -1373,6 +1527,32 @@ export default async function ManageAlertsPage() {
                           ❌ رفض
                         </button>
                       </form>
+
+                      <form
+                        action={
+                          deleteSingleAlert
+                        }
+                        className="delete-alert-form"
+                        data-alert-label={
+                          alert.symbol ||
+                          "هذا التنبيه"
+                        }
+                      >
+                        <input
+                          type="hidden"
+                          name="alert_id"
+                          value={
+                            alert.id
+                          }
+                        />
+
+                        <button
+                          type="submit"
+                          className="delete-alert-button"
+                        >
+                          🗑️ حذف
+                        </button>
+                      </form>
                     </div>
                   </div>
                 )
@@ -1387,12 +1567,27 @@ export default async function ManageAlertsPage() {
               🕘 آخر التنبيهات — أحدث 15
             </h2>
 
-            <a
-              href="/admin/manage-alerts/archive"
-              className="alerts-archive-link"
-            >
-              📚 عرض أرشيف التنبيهات
-            </a>
+            <div className="alerts-head-actions">
+              <a
+                href="/admin/manage-alerts/archive"
+                className="alerts-archive-link"
+              >
+                📚 عرض أرشيف التنبيهات
+              </a>
+
+              <form
+                id="clear-all-alerts-form"
+                action={clearAllAlerts}
+              >
+                <button
+                  id="clear-all-alerts-button"
+                  type="submit"
+                  className="clear-alerts-button"
+                >
+                  🗑️ تصفير جميع التنبيهات
+                </button>
+              </form>
+            </div>
           </div>
 
           {recentAlerts.length === 0 ? (
@@ -1467,6 +1662,34 @@ export default async function ManageAlertsPage() {
                         )
                       )}
                     </div>
+
+                    <div className="review-actions">
+                      <form
+                        action={
+                          deleteSingleAlert
+                        }
+                        className="delete-alert-form"
+                        data-alert-label={
+                          alert.symbol ||
+                          "هذا التنبيه"
+                        }
+                      >
+                        <input
+                          type="hidden"
+                          name="alert_id"
+                          value={
+                            alert.id
+                          }
+                        />
+
+                        <button
+                          type="submit"
+                          className="delete-alert-button"
+                        >
+                          🗑️ حذف التنبيه
+                        </button>
+                      </form>
+                    </div>
                   </div>
                 ))}
             </div>
@@ -1515,6 +1738,79 @@ export default async function ManageAlertsPage() {
                     button.textContent = "🔔 حفظ وإرسال التنبيه";
                   }
                 });
+
+
+                function setupDeleteAlertForms() {
+                  var forms = document.querySelectorAll(".delete-alert-form");
+
+                  forms.forEach(function (form) {
+                    if (form.dataset.deleteReady === "1") {
+                      return;
+                    }
+
+                    form.dataset.deleteReady = "1";
+
+                    form.addEventListener("submit", function (event) {
+                      var label =
+                        form.getAttribute("data-alert-label") ||
+                        "هذا التنبيه";
+
+                      var ok = window.confirm(
+                        "هل تريدين حذف " +
+                        label +
+                        "؟\\n\\nسيختفي من لوحة المدربة والمتدربين ومن سجل التنبيهات."
+                      );
+
+                      if (!ok) {
+                        event.preventDefault();
+                        return;
+                      }
+
+                      var button =
+                        form.querySelector(".delete-alert-button");
+
+                      if (button) {
+                        button.disabled = true;
+                        button.textContent = "⏳ جارٍ الحذف...";
+                      }
+                    });
+                  });
+                }
+
+                function setupClearAllAlertsForm() {
+                  var form =
+                    document.getElementById("clear-all-alerts-form");
+                  var button =
+                    document.getElementById("clear-all-alerts-button");
+
+                  if (
+                    !form ||
+                    !button ||
+                    form.dataset.clearReady === "1"
+                  ) {
+                    return;
+                  }
+
+                  form.dataset.clearReady = "1";
+
+                  form.addEventListener("submit", function (event) {
+                    var ok = window.confirm(
+                      "⚠️ تأكيد تصفير جميع التنبيهات\\n\\nسيتم حذف جميع التنبيهات نهائيًا من:\\n• لوحة المدربة\\n• صفحة المتدربين\\n• سجل وأرشيف التنبيهات\\n\\nلن يتم حذف الصفقات أو قواعد TradingView. هل تريدين المتابعة؟"
+                    );
+
+                    if (!ok) {
+                      event.preventDefault();
+                      return;
+                    }
+
+                    button.disabled = true;
+                    button.textContent =
+                      "⏳ جارٍ تصفير التنبيهات...";
+                  });
+                }
+
+                setupDeleteAlertForms();
+                setupClearAllAlertsForm();
               })();
             `,
           }}
