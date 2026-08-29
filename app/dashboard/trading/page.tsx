@@ -986,14 +986,30 @@ export default async function TraineeTradingPage() {
           }
 
           .currency-dollar {
+            display: inline !important;
+            width: auto !important;
+            margin: 0 2px 0 0 !important;
             color: #d8aa19;
             font-weight: 900;
+            line-height: inherit !important;
+            vertical-align: baseline;
           }
 
           .gt-shell.gt-theme-light
           .trading-page
           .currency-dollar {
             color: #b98a00 !important;
+          }
+
+          .trade-box strong > span {
+            display: inline !important;
+            width: auto !important;
+            margin: 0 !important;
+          }
+
+          .trade-box strong > span > .currency-dollar {
+            display: inline !important;
+            margin: 0 2px 0 0 !important;
           }
 
           .trade-box.stop strong {
