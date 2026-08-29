@@ -131,20 +131,42 @@ function tradeAccentClass(index: number) {
 function priceWithDollar(
   value: number | null | undefined
 ) {
-  return value !== null && value !== undefined
-    ? `$${value}`
-    : "—";
+  if (value === null || value === undefined) {
+    return <>—</>;
+  }
+
+  return (
+    <>
+      <span className="currency-dollar">$</span>
+      {value}
+    </>
+  );
 }
 
 function rangeWithDollar(
   value: string | null | undefined
 ) {
-  if (!value || !value.trim()) return "—";
+  if (!value || !value.trim()) {
+    return <>—</>;
+  }
 
-  return value.trim().replace(
-    /(^|[^\w$])(-?\d+(?:\.\d+)?)/g,
-    (_match, before, number) =>
-      `${before}$${number}`
+  const parts = value
+    .trim()
+    .split(/(-?\d+(?:\.\d+)?)/g);
+
+  return (
+    <>
+      {parts.map((part, index) =>
+        /^-?\d+(?:\.\d+)?$/.test(part) ? (
+          <span key={index}>
+            <span className="currency-dollar">$</span>
+            {part}
+          </span>
+        ) : (
+          <span key={index}>{part}</span>
+        )
+      )}
+    </>
   );
 }
 
@@ -961,6 +983,17 @@ export default async function TraineeTradingPage() {
             color: #fff;
             font-size: 15px;
             font-weight: 1000;
+          }
+
+          .currency-dollar {
+            color: #d8aa19;
+            font-weight: 900;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .currency-dollar {
+            color: #b98a00 !important;
           }
 
           .trade-box.stop strong {
