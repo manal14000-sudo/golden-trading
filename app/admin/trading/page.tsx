@@ -1205,6 +1205,29 @@ export default async function AdminTradingPage() {
             color: #e1b72c !important;
           }
 
+
+          /* DESKTOP ONLY — preserve existing iPad/tablet/mobile rules exactly */
+          @media
+            (min-width: 1100px)
+            and (max-width: 1499px)
+            and (hover: hover)
+            and (pointer: fine) {
+            .trades-grid {
+              grid-template-columns:
+                repeat(3, minmax(0, 1fr)) !important;
+            }
+          }
+
+          @media
+            (min-width: 1500px)
+            and (hover: hover)
+            and (pointer: fine) {
+            .trades-grid {
+              grid-template-columns:
+                repeat(4, minmax(0, 1fr)) !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
