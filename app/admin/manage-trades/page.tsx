@@ -204,13 +204,13 @@ export default async function ManageTradesPage() {
         return "تعديل المتوسط";
 
       case "target1":
-        return "تحقق الهدف الأول";
+        return "تحقق الهدف الأول ($)";
 
       case "target2":
-        return "تحقق الهدف الثاني";
+        return "تحقق الهدف الثاني ($)";
 
       case "target3":
-        return "تحقق الهدف الثالث";
+        return "تحقق الهدف الثالث ($)";
 
       case "stopped":
         return "وقف خسارة";
@@ -595,6 +595,16 @@ export default async function ManageTradesPage() {
           .result-neutral {
             color: #c8cbd1;
             font-weight: 900;
+          }
+
+          .currency-mark {
+            color: #8f949d;
+            font-weight: 800;
+            margin-inline-end: 2px;
+          }
+
+          .gt-shell.gt-theme-light .currency-mark {
+            color: #7a858a !important;
           }
 
           .quick-actions {
@@ -1316,7 +1326,7 @@ export default async function ManageTradesPage() {
               </label>
 
               <label>
-                سعر الدخول
+                سعر الدخول ($)
                 <input
                   name="entry_price"
                   type="number"
@@ -1357,7 +1367,7 @@ export default async function ManageTradesPage() {
               </label>
 
               <label>
-                منطقة الدخول
+                منطقة الدخول ($)
                 <input
                   name="entry_zone"
                   placeholder="2.10 - 2.20"
@@ -1368,7 +1378,7 @@ export default async function ManageTradesPage() {
               </label>
 
               <label>
-                الهدف الأول
+                الهدف الأول ($)
                 <input
                   name="target_1"
                   type="number"
@@ -1381,7 +1391,7 @@ export default async function ManageTradesPage() {
               </label>
 
               <label>
-                الهدف الثاني
+                الهدف الثاني ($)
                 <input
                   name="target_2"
                   type="number"
@@ -1394,7 +1404,7 @@ export default async function ManageTradesPage() {
               </label>
 
               <label>
-                الهدف الثالث
+                الهدف الثالث ($)
                 <input
                   name="target_3"
                   type="number"
@@ -1407,7 +1417,7 @@ export default async function ManageTradesPage() {
               </label>
 
               <label>
-                وقف الخسارة
+                وقف الخسارة ($)
                 <input
                   name="stop_loss"
                   type="number"
@@ -1497,15 +1507,15 @@ export default async function ManageTradesPage() {
                   </option>
 
                   <option value="target1">
-                    تحقق الهدف الأول
+                    تحقق الهدف الأول ($)
                   </option>
 
                   <option value="target2">
-                    تحقق الهدف الثاني
+                    تحقق الهدف الثاني ($)
                   </option>
 
                   <option value="target3">
-                    تحقق الهدف الثالث
+                    تحقق الهدف الثالث ($)
                   </option>
 
                   <option value="stopped">
@@ -1903,7 +1913,7 @@ export default async function ManageTradesPage() {
                           action={closeTradeWithResult}
                           className="close-result-form"
                         >
-                          <h4>🛑 تسجيل نتيجة وقف الخسارة</h4>
+                          <h4>🛑 تسجيل نتيجة وقف الخسارة ($)</h4>
                           <p>
                             أدخلي سعر الخروج الفعلي، وسيحسب النظام العائد المحقق تلقائيًا.
                           </p>
@@ -1980,7 +1990,7 @@ export default async function ManageTradesPage() {
                             fullWidth
                             style={{ marginTop: 12 }}
                           >
-                            🛑 حفظ وقف الخسارة والنتيجة
+                            🛑 حفظ وقف الخسارة ($) والنتيجة
                           </AdminActionButton>
                         </form>
                       </details>
@@ -2382,8 +2392,9 @@ export default async function ManageTradesPage() {
                               centeredCellStyle
                             }
                           >
-                            {trade.entry_price ??
-                              "-"}
+                            {trade.entry_price !== null &&
+                            trade.entry_price !== undefined
+                              ? <><span className="currency-mark">$</span>{trade.entry_price}</> : "-"}
                           </td>
 
                           <td
@@ -2465,8 +2476,9 @@ export default async function ManageTradesPage() {
                               centeredCellStyle
                             }
                           >
-                            {trade.target_1 ??
-                              "-"}
+                            {trade.target_1 !== null &&
+                            trade.target_1 !== undefined
+                              ? <><span className="currency-mark">$</span>{trade.target_1}</> : "-"}
                           </td>
 
                           <td
@@ -2474,8 +2486,9 @@ export default async function ManageTradesPage() {
                               centeredCellStyle
                             }
                           >
-                            {trade.target_2 ??
-                              "-"}
+                            {trade.target_2 !== null &&
+                            trade.target_2 !== undefined
+                              ? <><span className="currency-mark">$</span>{trade.target_2}</> : "-"}
                           </td>
 
                           <td
@@ -2483,8 +2496,9 @@ export default async function ManageTradesPage() {
                               centeredCellStyle
                             }
                           >
-                            {trade.target_3 ??
-                              "-"}
+                            {trade.target_3 !== null &&
+                            trade.target_3 !== undefined
+                              ? <><span className="currency-mark">$</span>{trade.target_3}</> : "-"}
                           </td>
 
                           <td
@@ -2494,8 +2508,9 @@ export default async function ManageTradesPage() {
                                 "#ff8a8a",
                             }}
                           >
-                            {trade.stop_loss ??
-                              "-"}
+                            {trade.stop_loss !== null &&
+                            trade.stop_loss !== undefined
+                              ? <><span className="currency-mark">$</span>{trade.stop_loss}</> : "-"}
                           </td>
 
                           <td
@@ -2807,7 +2822,7 @@ export default async function ManageTradesPage() {
                                     />
 
                                     <label>
-                                      سعر الدخول
+                                      سعر الدخول ($)
 
                                       <input
                                         type="number"
@@ -2863,7 +2878,7 @@ export default async function ManageTradesPage() {
                                     </label>
 
                                     <label>
-                                      الهدف الأول
+                                      الهدف الأول ($)
 
                                       <input
                                         type="number"
@@ -2880,7 +2895,7 @@ export default async function ManageTradesPage() {
                                     </label>
 
                                     <label>
-                                      الهدف الثاني
+                                      الهدف الثاني ($)
 
                                       <input
                                         type="number"
@@ -2897,7 +2912,7 @@ export default async function ManageTradesPage() {
                                     </label>
 
                                     <label>
-                                      الهدف الثالث
+                                      الهدف الثالث ($)
 
                                       <input
                                         type="number"
@@ -2914,7 +2929,7 @@ export default async function ManageTradesPage() {
                                     </label>
 
                                     <label>
-                                      وقف الخسارة
+                                      وقف الخسارة ($)
 
                                       <input
                                         type="number"
@@ -2996,15 +3011,15 @@ export default async function ManageTradesPage() {
                                         </option>
 
                                         <option value="target1">
-                                          تحقق الهدف الأول
+                                          تحقق الهدف الأول ($)
                                         </option>
 
                                         <option value="target2">
-                                          تحقق الهدف الثاني
+                                          تحقق الهدف الثاني ($)
                                         </option>
 
                                         <option value="target3">
-                                          تحقق الهدف الثالث
+                                          تحقق الهدف الثالث ($)
                                         </option>
 
                                         <option value="stopped">
