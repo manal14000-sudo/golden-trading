@@ -1305,17 +1305,20 @@ export default async function TraineeTradingPage() {
 
           .risk-value,
           .expiry-value {
-            display: inline-flex !important;
+            display: flex !important;
             align-items: center;
             justify-content: center;
-            width: fit-content;
+            width: 100%;
+            min-height: 34px;
             max-width: 100%;
-            margin-inline: auto;
-            padding: 5px 9px;
+            margin: 0;
+            padding: 5px 8px;
+            box-sizing: border-box;
             border-radius: 999px;
-            font-size: 13px !important;
+            font-size: 12px !important;
             font-weight: 1000 !important;
             line-height: 1.45;
+            text-align: center;
             white-space: nowrap;
           }
 
@@ -1429,6 +1432,15 @@ export default async function TraineeTradingPage() {
             color: #697078 !important;
             background: #f3f5f6 !important;
             border-color: #d8dde0 !important;
+          }
+
+          .trade-box:has(.risk-value),
+          .trade-box:has(.expiry-value) {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 74px;
+            box-sizing: border-box;
           }
 
           .trade-box.stop strong {
