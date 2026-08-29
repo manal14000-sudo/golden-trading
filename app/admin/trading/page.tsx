@@ -150,10 +150,13 @@ function DollarPrice({
   }
 
   return (
-    <>
+    <bdi
+      dir="ltr"
+      className="currency-amount"
+    >
       <span className="currency-dollar">$</span>
       {value}
-    </>
+    </bdi>
   );
 }
 
@@ -166,23 +169,36 @@ function DollarRange({
     return <>—</>;
   }
 
-  const parts = value
-    .trim()
-    .split(/(-?\d+(?:\.\d+)?)/g);
+  const numbers =
+    value.match(/\d+(?:\.\d+)?/g) || [];
+
+  if (numbers.length === 0) {
+    return <>{value}</>;
+  }
 
   return (
-    <>
-      {parts.map((part, index) =>
-        /^-?\d+(?:\.\d+)?$/.test(part) ? (
-          <span key={index}>
+    <span className="currency-range">
+      {numbers.map((number, index) => (
+        <span
+          key={`${number}-${index}`}
+          className="currency-range-part"
+        >
+          {index > 0 ? (
+            <span className="currency-separator">
+              {" - "}
+            </span>
+          ) : null}
+
+          <bdi
+            dir="ltr"
+            className="currency-amount"
+          >
             <span className="currency-dollar">$</span>
-            {part}
-          </span>
-        ) : (
-          <span key={index}>{part}</span>
-        )
-      )}
-    </>
+            {number}
+          </bdi>
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -850,7 +866,7 @@ export default async function AdminTradingPage() {
           .trade-box span {
             display: block;
             margin-bottom: 4px;
-            color: #a8acb4;
+            color: #b7bbc4;
             font-size: 11px;
             font-weight: 800;
           }
@@ -865,26 +881,47 @@ export default async function AdminTradingPage() {
             display: inline !important;
             width: auto !important;
             margin: 0 2px 0 0 !important;
-            color: #d8aa19;
-            font-weight: 900;
+            color: #e1b72c !important;
+            font-weight: 1000 !important;
             line-height: inherit !important;
-            vertical-align: baseline;
+            vertical-align: baseline !important;
           }
 
-          .gt-shell.gt-theme-light
-          .trading-page
-          .currency-dollar {
-            color: #b98a00 !important;
-          }
-
-          .trade-box strong > span {
+          .trade-box strong > span,
+          .currency-amount,
+          .currency-range,
+          .currency-range-part,
+          .currency-separator {
             display: inline !important;
             width: auto !important;
             margin: 0 !important;
+            color: inherit !important;
+            font-size: inherit !important;
+            font-weight: inherit !important;
+            line-height: inherit !important;
           }
 
-          .trade-box strong > span > .currency-dollar {
+          .currency-amount {
+            direction: ltr !important;
+            unicode-bidi: isolate;
+            white-space: nowrap;
+          }
+
+          .currency-range {
+            direction: ltr !important;
+            unicode-bidi: isolate;
+            white-space: nowrap !important;
+          }
+
+          .currency-range-part {
+            white-space: nowrap !important;
+          }
+
+          .trade-box strong > span > .currency-dollar,
+          .trade-box .currency-dollar {
+            color: #e1b72c !important;
             display: inline !important;
+            width: auto !important;
             margin: 0 2px 0 0 !important;
           }
 
@@ -893,7 +930,7 @@ export default async function AdminTradingPage() {
           }
 
           .trade-box.target strong {
-            color: #69e58c;
+            color: #5fd386;
           }
 
           .trade-result {
@@ -1134,6 +1171,40 @@ export default async function AdminTradingPage() {
               height: 4px;
             }
           }
+          /* ADMIN TRADING — match trainee light-theme field colors */
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box span {
+            color: #8a6d16 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box strong {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box.target strong {
+            color: #247a4e !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box.stop strong {
+            color: #b33f4c !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box .currency-dollar,
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box strong .currency-dollar {
+            color: #e1b72c !important;
+          }
+
         `}</style>
 
         <div className="trading-hero">
