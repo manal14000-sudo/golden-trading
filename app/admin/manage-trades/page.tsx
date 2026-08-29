@@ -66,6 +66,7 @@ export default async function ManageTradesPage() {
       option_type,
       strike_price,
       expiration_date,
+      risk_level,
       entry_price,
       entry_zone,
       target_1,
@@ -221,6 +222,224 @@ export default async function ManageTradesPage() {
       default:
         return status || "-";
     }
+  }
+
+
+  function riskLabel(
+    risk: string | null | undefined
+  ) {
+    switch (risk) {
+      case "low":
+        return "🟢 مخاطرة منخفضة";
+      case "high":
+        return "🔴 مخاطرة عالية";
+      case "medium":
+      default:
+        return "🟡 مخاطرة متوسطة";
+    }
+  }
+
+  function riskClass(
+    risk: string | null | undefined
+  ) {
+    switch (risk) {
+      case "low":
+        return "risk-low";
+      case "high":
+        return "risk-high";
+      case "medium":
+      default:
+        return "risk-medium";
+    }
+  }
+
+  function riyadhDateKey() {
+    const parts =
+      new Intl.DateTimeFormat(
+        "en-CA",
+        {
+          timeZone: "Asia/Riyadh",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }
+      ).formatToParts(new Date());
+
+    const map =
+      new Map(
+        parts.map((part) => [
+          part.type,
+          part.value,
+        ])
+      );
+
+    return `${map.get("year")}-${map.get("month")}-${map.get("day")}`;
+  }
+
+  function parseDateOnly(
+    value: string
+  ) {
+    const [
+      year,
+      month,
+      day,
+    ] = value
+      .slice(0, 10)
+      .split("-")
+      .map(Number);
+
+    if (
+      !year ||
+      !month ||
+      !day
+    ) {
+      return null;
+    }
+
+    return new Date(
+      Date.UTC(
+        year,
+        month - 1,
+        day
+      )
+    );
+  }
+
+  function tradingDaysRemaining(
+    expirationDate:
+      | string
+      | null
+      | undefined
+  ) {
+    if (!expirationDate) {
+      return null;
+    }
+
+    const todayKey =
+      riyadhDateKey();
+
+    const today =
+      parseDateOnly(todayKey);
+
+    const expiry =
+      parseDateOnly(
+        expirationDate
+      );
+
+    if (!today || !expiry) {
+      return null;
+    }
+
+    if (
+      expiry.getTime() <
+      today.getTime()
+    ) {
+      return -1;
+    }
+
+    if (
+      expiry.getTime() ===
+      today.getTime()
+    ) {
+      return 0;
+    }
+
+    let count = 0;
+
+    const cursor =
+      new Date(today);
+
+    cursor.setUTCDate(
+      cursor.getUTCDate() + 1
+    );
+
+    while (
+      cursor.getTime() <=
+      expiry.getTime()
+    ) {
+      const day =
+        cursor.getUTCDay();
+
+      if (
+        day !== 0 &&
+        day !== 6
+      ) {
+        count += 1;
+      }
+
+      cursor.setUTCDate(
+        cursor.getUTCDate() + 1
+      );
+    }
+
+    return count;
+  }
+
+  function expiryTradingLabel(
+    expirationDate:
+      | string
+      | null
+      | undefined
+  ) {
+    const days =
+      tradingDaysRemaining(
+        expirationDate
+      );
+
+    if (days === null) {
+      return "لا يوجد تاريخ انتهاء";
+    }
+
+    if (days < 0) {
+      return "انتهى العقد";
+    }
+
+    if (days === 0) {
+      return "⚠️ ينتهي اليوم";
+    }
+
+    if (days === 1) {
+      return "⏳ متبقي يوم تداول واحد";
+    }
+
+    if (days === 2) {
+      return "⏳ متبقي يومان تداول";
+    }
+
+    return `⏳ متبقي ${days} أيام تداول`;
+  }
+
+  function expiryTradingClass(
+    expirationDate:
+      | string
+      | null
+      | undefined
+  ) {
+    const days =
+      tradingDaysRemaining(
+        expirationDate
+      );
+
+    if (
+      days === null ||
+      days < 0
+    ) {
+      return "expiry-muted";
+    }
+
+    if (days <= 1) {
+      return "expiry-danger";
+    }
+
+    if (days <= 3) {
+      return "expiry-warning";
+    }
+
+    if (days <= 5) {
+      return "expiry-caution";
+    }
+
+    return "expiry-safe";
   }
 
   function statusClass(
@@ -714,6 +933,93 @@ export default async function ManageTradesPage() {
               );
           }
 
+
+          .risk-pill,
+          .expiry-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 118px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 1000;
+            line-height: 1.5;
+            white-space: nowrap;
+          }
+
+          .risk-low {
+            color: #86efac;
+            background:
+              rgba(34,197,94,.10);
+            border:
+              1px solid
+              rgba(74,222,128,.28);
+          }
+
+          .risk-medium {
+            color: #f4d35e;
+            background:
+              rgba(216,170,25,.10);
+            border:
+              1px solid
+              rgba(244,211,94,.30);
+          }
+
+          .risk-high {
+            color: #ff9ca3;
+            background:
+              rgba(185,45,55,.12);
+            border:
+              1px solid
+              rgba(255,110,120,.32);
+          }
+
+          .expiry-safe {
+            color: #86efac;
+            background:
+              rgba(34,197,94,.09);
+            border:
+              1px solid
+              rgba(74,222,128,.24);
+          }
+
+          .expiry-caution {
+            color: #f4d35e;
+            background:
+              rgba(216,170,25,.09);
+            border:
+              1px solid
+              rgba(244,211,94,.28);
+          }
+
+          .expiry-warning {
+            color: #ffbf69;
+            background:
+              rgba(245,158,11,.10);
+            border:
+              1px solid
+              rgba(251,191,36,.28);
+          }
+
+          .expiry-danger {
+            color: #ff9ca3;
+            background:
+              rgba(185,45,55,.12);
+            border:
+              1px solid
+              rgba(255,110,120,.32);
+          }
+
+          .expiry-muted {
+            color: #b8bcc4;
+            background:
+              rgba(140,140,140,.08);
+            border:
+              1px solid
+              rgba(180,180,180,.18);
+          }
+
           .trade-favorite-button {
             width: 34px;
             height: 34px;
@@ -787,7 +1093,7 @@ export default async function ManageTradesPage() {
             width: 100%;
             border-collapse:
               collapse;
-            min-width: 1980px;
+            min-width: 2220px;
             text-align: center;
           }
 
@@ -1316,6 +1622,29 @@ export default async function ManageTradesPage() {
               </label>
 
               <label>
+                مستوى المخاطرة
+                <select
+                  name="risk_level"
+                  defaultValue="medium"
+                  style={
+                    inputStyle
+                  }
+                >
+                  <option value="low">
+                    منخفضة
+                  </option>
+
+                  <option value="medium">
+                    متوسطة
+                  </option>
+
+                  <option value="high">
+                    عالية
+                  </option>
+                </select>
+              </label>
+
+              <label>
                 سعر الدخول ($)
                 <input
                   name="entry_price"
@@ -1685,6 +2014,38 @@ export default async function ManageTradesPage() {
                             trade.status
                           )}
                         </span>
+                      </div>
+
+                      <div
+                        style={{
+                          marginTop: 7,
+                          display: "flex",
+                          flexWrap: "wrap",
+                          gap: 6,
+                        }}
+                      >
+                        <span
+                          className={`risk-pill ${riskClass(
+                            trade.risk_level
+                          )}`}
+                        >
+                          {riskLabel(
+                            trade.risk_level
+                          )}
+                        </span>
+
+                        {trade.asset_type ===
+                          "option" ? (
+                          <span
+                            className={`expiry-pill ${expiryTradingClass(
+                              trade.expiration_date
+                            )}`}
+                          >
+                            {expiryTradingLabel(
+                              trade.expiration_date
+                            )}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
 
@@ -2160,6 +2521,22 @@ export default async function ManageTradesPage() {
                         tableHeaderStyle
                       }
                     >
+                      المخاطرة
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
+                      المتبقي للعقد
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
                       الدخول
                     </th>
 
@@ -2374,6 +2751,43 @@ export default async function ManageTradesPage() {
                               >
                                 سهم
                               </span>
+                            )}
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            <span
+                              className={`risk-pill ${riskClass(
+                                trade.risk_level
+                              )}`}
+                            >
+                              {riskLabel(
+                                trade.risk_level
+                              )}
+                            </span>
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            {trade.asset_type ===
+                            "option" ? (
+                              <span
+                                className={`expiry-pill ${expiryTradingClass(
+                                  trade.expiration_date
+                                )}`}
+                              >
+                                {expiryTradingLabel(
+                                  trade.expiration_date
+                                )}
+                              </span>
+                            ) : (
+                              "—"
                             )}
                           </td>
 
@@ -2816,7 +3230,45 @@ export default async function ManageTradesPage() {
                                       }
                                     />
 
-                                    <label>
+                                                                        <label
+                                      style={{
+                                        display:
+                                          "block",
+                                        marginTop:
+                                          10,
+                                        color:
+                                          "#f1f2f4",
+                                        fontSize:
+                                          12,
+                                        fontWeight:
+                                          800,
+                                      }}
+                                    >
+                                      مستوى المخاطرة
+
+                                      <select
+                                        name="risk_level"
+                                        defaultValue={
+                                          trade.risk_level ||
+                                          "medium"
+                                        }
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      >
+                                        <option value="low">
+                                          منخفضة
+                                        </option>
+                                        <option value="medium">
+                                          متوسطة
+                                        </option>
+                                        <option value="high">
+                                          عالية
+                                        </option>
+                                      </select>
+                                    </label>
+
+<label>
                                       سعر الدخول ($)
 
                                       <input
