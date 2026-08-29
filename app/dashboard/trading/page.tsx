@@ -3670,9 +3670,9 @@ export default async function TraineeTradingPage() {
           .trade-box strong.risk-value,
           .gt-shell.gt-theme-light .trading-page
           .trade-box strong.expiry-value {
-            font-size: 7px !important;
-            line-height: 1.25 !important;
-            min-height: 30px;
+            font-size: 13px !important;
+            line-height: 1.35 !important;
+            min-height: 32px;
             padding-top: 4px;
             padding-bottom: 4px;
             -webkit-text-size-adjust: 100%;
