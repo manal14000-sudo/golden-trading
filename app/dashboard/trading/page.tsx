@@ -1206,142 +1206,26 @@ export default async function AdminTradingPage() {
           }
 
 
-          /* FINAL RESPONSIVE TRADING GRID
-             >=1500px: 4 cards
-             1100-1499px: 3 cards
-             760-1099px: 2 cards
-             <760px: 1 card
+          /* FINAL DESKTOP-ONLY GRID
+             Preserve the original tablet/iPad behavior exactly.
+             Apply denser columns only to mouse/trackpad desktop-class screens.
           */
-          @media (min-width: 1500px) {
-            .trades-grid {
-              grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-            }
-          }
-
-          @media (min-width: 1100px) and (max-width: 1499px) {
+          @media
+            (min-width: 1100px)
+            and (max-width: 1499px)
+            and (hover: hover)
+            and (pointer: fine) {
             .trades-grid {
               grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
             }
           }
 
-          @media (min-width: 760px) and (max-width: 1099px) {
-            .trades-grid {
-              grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            }
-          }
-
-          @media (max-width: 759px) {
-            .trades-grid {
-              grid-template-columns: 1fr !important;
-            }
-          }
-
-
-          /* FINAL iPAD/TABLET TUNING
-             Keep desktop layout unchanged.
-             iPad landscape: 2 cards + adaptive card header.
-             iPad portrait: 1 card.
-          */
-          @media (min-width: 760px) and (max-width: 1180px) and (orientation: landscape) {
-            .trades-grid {
-              grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            }
-
-            .trade-head {
-              align-items: flex-start !important;
-              gap: 10px !important;
-            }
-
-            .trade-title-wrap {
-              flex: 1 1 auto !important;
-              min-width: 0 !important;
-            }
-
-            .trade-title-text {
-              min-width: 0 !important;
-              flex: 1 1 auto !important;
-            }
-
-            .trade-symbol {
-              white-space: nowrap !important;
-              overflow: hidden !important;
-              text-overflow: ellipsis !important;
-              max-width: 100% !important;
-              font-size: 24px !important;
-            }
-
-            .trade-company {
-              white-space: nowrap !important;
-              overflow: hidden !important;
-              text-overflow: ellipsis !important;
-              max-width: 100% !important;
-            }
-
-            .trade-head-actions {
-              flex: 0 0 auto !important;
-              display: flex !important;
-              flex-direction: column !important;
-              align-items: stretch !important;
-              gap: 7px !important;
-            }
-
-            .trade-head .status-pill {
-              min-width: 104px !important;
-              max-width: 116px !important;
-              font-size: 12px !important;
-              padding: 6px 8px !important;
-              white-space: normal !important;
-              line-height: 1.35 !important;
-            }
-
-            .trade-head .trade-favorite-button {
-              align-self: flex-end !important;
-            }
-
-            .trade-avatar {
-              width: 40px !important;
-              height: 40px !important;
-              flex-basis: 40px !important;
-            }
-          }
-
-          @media (min-width: 760px) and (max-width: 1180px) and (orientation: portrait) {
-            .trades-grid {
-              grid-template-columns: 1fr !important;
-            }
-          }
-
-          /* Extra protection for narrow tablet cards */
-          @media (min-width: 760px) and (max-width: 980px) {
-            .trade-head {
-              flex-wrap: wrap !important;
-            }
-
-            .trade-head-actions {
-              width: 100% !important;
-              flex-direction: row !important;
-              justify-content: flex-start !important;
-              align-items: center !important;
-            }
-
-            .trade-head .status-pill {
-              max-width: none !important;
-            }
-          }
-
-
-          /* FINAL iPAD LANDSCAPE OVERRIDE
-             Detect touch/tablet landscape so iPad stays at 2 cards,
-             while normal laptop/desktop breakpoints remain unchanged.
-          */
           @media
-            (min-width: 760px)
-            and (max-width: 1366px)
-            and (orientation: landscape)
-            and (hover: none)
-            and (pointer: coarse) {
+            (min-width: 1500px)
+            and (hover: hover)
+            and (pointer: fine) {
             .trades-grid {
-              grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+              grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
             }
           }
 
