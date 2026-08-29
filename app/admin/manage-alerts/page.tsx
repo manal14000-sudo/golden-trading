@@ -99,12 +99,31 @@ function telegramAlertTypeLabel(type: string) {
   }
 }
 
-function riyadhDateTime() {
-  return new Intl.DateTimeFormat("ar-SA", {
-    timeZone: "Asia/Riyadh",
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date());
+function riyadhTelegramDate() {
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory-nu-latn",
+    {
+      timeZone: "Asia/Riyadh",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }
+  )
+    .format(new Date())
+    .replace("،", "");
+}
+
+function riyadhTelegramTime() {
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory-nu-latn",
+    {
+      timeZone: "Asia/Riyadh",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }
+  ).format(new Date());
 }
 
 async function sendTelegram(params: {
@@ -152,7 +171,8 @@ async function sendTelegram(params: {
 
   lines.push(
     "",
-    `🕒 ${riyadhDateTime()}`
+    `🗓️ ${riyadhTelegramDate()}`,
+    `🕒 ${riyadhTelegramTime()}`
   );
 
   const response = await fetch(
