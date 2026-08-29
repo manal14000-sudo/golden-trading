@@ -1591,6 +1591,13 @@ export default async function TraineeTradingPage() {
             font-weight: 1000;
           }
 
+          .trade-update-new-icon {
+            color: #ff4d4f !important;
+            font-size: 15px;
+            font-weight: 1000;
+            line-height: 1;
+          }
+
           .trade-update-time {
             color: #9fa4ad;
             font-size: 10px;
@@ -2162,6 +2169,10 @@ export default async function TraineeTradingPage() {
 
           .gt-theme-light .trade-update-head strong {
             color: #2f7f86 !important;
+          }
+
+          .gt-theme-light .trade-update-new-icon {
+            color: #d92d36 !important;
           }
 
           .gt-theme-light .trade-update-time {
@@ -4096,7 +4107,10 @@ export default async function TraineeTradingPage() {
                         <div className="trade-update-latest">
                           <div className="trade-update-head">
                             <strong>
-                              🆕 آخر تحديث للصفقة
+                              <span className="trade-update-new-icon">
+                                ●
+                              </span>{" "}
+                              آخر تحديث للصفقة
                             </strong>
 
                             <span className="trade-update-time">
