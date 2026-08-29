@@ -1205,6 +1205,37 @@ export default async function AdminTradingPage() {
             color: #e1b72c !important;
           }
 
+
+          /* FINAL RESPONSIVE TRADING GRID
+             >=1500px: 4 cards
+             1100-1499px: 3 cards
+             760-1099px: 2 cards
+             <760px: 1 card
+          */
+          @media (min-width: 1500px) {
+            .trades-grid {
+              grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            }
+          }
+
+          @media (min-width: 1100px) and (max-width: 1499px) {
+            .trades-grid {
+              grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            }
+          }
+
+          @media (min-width: 760px) and (max-width: 1099px) {
+            .trades-grid {
+              grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+          }
+
+          @media (max-width: 759px) {
+            .trades-grid {
+              grid-template-columns: 1fr !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
