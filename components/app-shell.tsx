@@ -2145,6 +2145,7 @@ export function AppShell({
           flex: 0 0 auto;
           min-width: 150px;
           margin-inline-start: auto;
+          margin-left: 18px;
           padding: 2px 4px 0 10px;
           color: rgba(255,235,237,.82);
           text-align: left;
@@ -2383,6 +2384,7 @@ export function AppShell({
             flex-basis: 100%;
             min-width: 0;
             margin-inline-start: 39px;
+            margin-left: 0;
             padding: 2px 0 0;
             text-align: right;
             font-size: 9px;
