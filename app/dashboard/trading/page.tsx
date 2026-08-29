@@ -1329,6 +1329,22 @@ export default async function AdminTradingPage() {
             }
           }
 
+
+          /* FINAL iPAD LANDSCAPE OVERRIDE
+             Detect touch/tablet landscape so iPad stays at 2 cards,
+             while normal laptop/desktop breakpoints remain unchanged.
+          */
+          @media
+            (min-width: 760px)
+            and (max-width: 1366px)
+            and (orientation: landscape)
+            and (hover: none)
+            and (pointer: coarse) {
+            .trades-grid {
+              grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
