@@ -176,6 +176,171 @@ function formatExpirationDate(
   return escapeHtml(value);
 }
 
+function telegramRiskLabel(
+  value: string | null | undefined
+) {
+  switch (value) {
+    case "low":
+      return "🟢 منخفضة";
+    case "high":
+      return "🔴 عالية";
+    case "medium":
+    default:
+      return "🟡 متوسطة";
+  }
+}
+
+function riyadhDateKey() {
+  const parts =
+    new Intl.DateTimeFormat(
+      "en-CA",
+      {
+        timeZone: "Asia/Riyadh",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }
+    ).formatToParts(new Date());
+
+  const map =
+    new Map(
+      parts.map((part) => [
+        part.type,
+        part.value,
+      ])
+    );
+
+  return `${map.get("year")}-${map.get("month")}-${map.get("day")}`;
+}
+
+function parseDateOnly(
+  value: string
+) {
+  const [
+    year,
+    month,
+    day,
+  ] = value
+    .slice(0, 10)
+    .split("-")
+    .map(Number);
+
+  if (!year || !month || !day) {
+    return null;
+  }
+
+  return new Date(
+    Date.UTC(
+      year,
+      month - 1,
+      day
+    )
+  );
+}
+
+function tradingDaysRemaining(
+  expirationDate:
+    | string
+    | null
+    | undefined
+) {
+  if (!expirationDate) {
+    return null;
+  }
+
+  const today =
+    parseDateOnly(
+      riyadhDateKey()
+    );
+
+  const expiry =
+    parseDateOnly(
+      expirationDate
+    );
+
+  if (!today || !expiry) {
+    return null;
+  }
+
+  if (
+    expiry.getTime() <
+    today.getTime()
+  ) {
+    return -1;
+  }
+
+  if (
+    expiry.getTime() ===
+    today.getTime()
+  ) {
+    return 0;
+  }
+
+  let count = 0;
+  const cursor =
+    new Date(today);
+
+  cursor.setUTCDate(
+    cursor.getUTCDate() + 1
+  );
+
+  while (
+    cursor.getTime() <=
+    expiry.getTime()
+  ) {
+    const day =
+      cursor.getUTCDay();
+
+    // Monday-Friday only.
+    if (
+      day !== 0 &&
+      day !== 6
+    ) {
+      count += 1;
+    }
+
+    cursor.setUTCDate(
+      cursor.getUTCDate() + 1
+    );
+  }
+
+  return count;
+}
+
+function telegramTradingDaysLabel(
+  expirationDate:
+    | string
+    | null
+    | undefined
+) {
+  const days =
+    tradingDaysRemaining(
+      expirationDate
+    );
+
+  if (days === null) {
+    return "—";
+  }
+
+  if (days < 0) {
+    return "انتهى العقد";
+  }
+
+  if (days === 0) {
+    return "ينتهي اليوم";
+  }
+
+  if (days === 1) {
+    return "يوم تداول واحد";
+  }
+
+  if (days === 2) {
+    return "يومان تداول";
+  }
+
+  return `${days} أيام تداول`;
+}
+
 function riyadhTime() {
   return new Intl.DateTimeFormat(
     "en-GB",
@@ -228,6 +393,7 @@ type TelegramTrade = {
   option_type?: string | null;
   strike_price?: number | null;
   expiration_date?: string | null;
+  risk_level?: string | null;
   entry_price?: number | null;
   entry_zone?: string | null;
   target_1?: number | null;
@@ -385,6 +551,12 @@ async function sendNewTradeTelegram(
     lines.push(
       `📅 انتهاء العقد: ${formatExpirationDate(
         trade.expiration_date
+      )}`,
+      `⏳ المتبقي للعقد: ${telegramTradingDaysLabel(
+        trade.expiration_date
+      )}`,
+      `🛡️ المخاطرة: ${telegramRiskLabel(
+        trade.risk_level
       )}`
     );
   }
@@ -645,6 +817,20 @@ async function sendStatusTelegram(
     lines.push(
       `📌 سبب الإغلاق: ${closeReasonLabel(
         trade.close_reason
+      )}`
+    );
+  }
+
+  if (
+    trade.asset_type === "option"
+  ) {
+    lines.push(
+      "",
+      `🛡️ المخاطرة: ${telegramRiskLabel(
+        trade.risk_level
+      )}`,
+      `⏳ المتبقي للعقد: ${telegramTradingDaysLabel(
+        trade.expiration_date
       )}`
     );
   }
@@ -1667,6 +1853,7 @@ export async function updateTradeStatus(
       option_type,
       strike_price,
       expiration_date,
+      risk_level,
       entry_price,
       entry_zone,
       target_1,
@@ -1874,6 +2061,7 @@ export async function closeTradeWithResult(
       option_type,
       strike_price,
       expiration_date,
+      risk_level,
       entry_price,
       option_entry_price,
       entry_zone,
