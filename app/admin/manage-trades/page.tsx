@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { SubmitTradeButton } from "@/components/submit-trade-button";
@@ -7,7 +8,6 @@ import { TradeChartUpload } from "@/components/trade-chart-upload";
 import { toggleTradeFavorite } from "./favorite-actions";
 import {
   createTrade,
-  addTradeNote,
   updateTrade,
   updateTradeStatus,
   closeTradeWithResult,
@@ -173,6 +173,115 @@ export default async function ManageTradesPage() {
     notesByTradeId.set(
       key,
       current
+    );
+  }
+
+
+  async function addTradeNote(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } =
+      await actionSupabase.auth.getUser();
+
+    if (
+      actionUserError ||
+      !actionUser
+    ) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+      error: actionProfileError,
+    } =
+      await actionSupabase
+        .from("profiles")
+        .select("role")
+        .eq("id", actionUser.id)
+        .maybeSingle();
+
+    if (
+      actionProfileError ||
+      !actionProfile ||
+      actionProfile.role !== "admin"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية إضافة تحديثات الصفقات."
+      );
+    }
+
+    const tradeId = String(
+      formData.get("trade_id") || ""
+    ).trim();
+
+    const note = String(
+      formData.get("trade_note") || ""
+    ).trim();
+
+    if (!tradeId) {
+      throw new Error(
+        "معرّف الصفقة غير صالح."
+      );
+    }
+
+    if (!note) {
+      throw new Error(
+        "اكتبي نص التحديث أولًا."
+      );
+    }
+
+    const {
+      data: tradeExists,
+      error: tradeExistsError,
+    } =
+      await actionSupabase
+        .from("trades")
+        .select("id")
+        .eq("id", tradeId)
+        .maybeSingle();
+
+    if (
+      tradeExistsError ||
+      !tradeExists
+    ) {
+      throw new Error(
+        "الصفقة غير موجودة."
+      );
+    }
+
+    const { error } =
+      await actionSupabase
+        .from("trade_notes")
+        .insert({
+          trade_id: tradeId,
+          note,
+          created_by:
+            actionUser.id,
+        });
+
+    if (error) {
+      throw new Error(
+        "تعذر حفظ تحديث الصفقة: " +
+          error.message
+      );
+    }
+
+    revalidatePath(
+      "/admin/manage-trades"
+    );
+    revalidatePath(
+      "/admin/trading"
+    );
+    revalidatePath(
+      "/dashboard/trading"
     );
   }
 
