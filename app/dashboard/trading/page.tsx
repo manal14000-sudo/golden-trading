@@ -990,7 +990,7 @@ export default async function TraineeTradingPage() {
           .trade-box span {
             display: block;
             margin-bottom: 4px;
-            color: #c6a94a;
+            color: #b7bbc4;
             font-size: 11px;
             font-weight: 800;
           }
