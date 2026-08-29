@@ -2550,7 +2550,8 @@ export function AppShell({
 
         {dismissStateReady &&
         globalAlerts.length > 0 &&
-        pathname !== "/dashboard" ? (
+        pathname !== "/dashboard" &&
+        pathname !== "/admin" ? (
           <div
             className="gt-global-alerts"
             aria-live="polite"
