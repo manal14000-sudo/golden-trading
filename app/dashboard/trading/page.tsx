@@ -783,7 +783,7 @@ export default async function TraineeTradingPage() {
           .trading-page {
             width: 100%;
             box-sizing: border-box;
-            padding: 24px;
+            padding: 18px;
           }
 
           .trading-hero {
@@ -885,7 +885,7 @@ export default async function TraineeTradingPage() {
             display: grid;
             grid-template-columns:
               repeat(2, minmax(0,1fr));
-            gap: 16px;
+            gap: 12px;
           }
 
           .trade-card {
@@ -3677,7 +3677,7 @@ export default async function TraineeTradingPage() {
             max-width: 100%;
             display: flex;
             align-items: center;
-            gap: 7px;
+            gap: 12px;
             overflow: hidden;
           }
 
@@ -3701,6 +3701,7 @@ export default async function TraineeTradingPage() {
             min-width: 0;
             max-width: 100%;
             overflow: hidden;
+            padding-inline: 2px;
           }
 
           .gt-shell .trading-page .trade-symbol {
@@ -3809,6 +3810,10 @@ export default async function TraineeTradingPage() {
             justify-content: center !important;
             text-align: center !important;
             direction: rtl;
+            white-space: nowrap !important;
+            overflow-wrap: normal !important;
+            word-break: keep-all !important;
+            font-size: 10px !important;
           }
 
           /* Extra breathing room specifically for the 3-column desktop layout */
@@ -3817,13 +3822,22 @@ export default async function TraineeTradingPage() {
             and (max-width: 1499px)
             and (hover: hover)
             and (pointer: fine) {
+            .gt-shell .trading-page {
+              padding-left: 10px;
+              padding-right: 10px;
+            }
+
+            .gt-shell .trading-page .trades-grid {
+              gap: 10px;
+            }
+
             .gt-shell .trading-page .trade-head {
-              gap: 7px;
-              padding: 12px 11px;
+              gap: 8px;
+              padding: 12px 10px;
             }
 
             .gt-shell .trading-page .trade-title-wrap {
-              gap: 6px;
+              gap: 12px;
             }
 
             .gt-shell .trading-page .trade-avatar {
@@ -3833,7 +3847,8 @@ export default async function TraineeTradingPage() {
             }
 
             .gt-shell .trading-page .trade-symbol {
-              font-size: 20px !important;
+              font-size: 19px !important;
+              padding-inline-start: 1px;
             }
 
             .gt-shell .trading-page .trade-company {
@@ -3841,25 +3856,31 @@ export default async function TraineeTradingPage() {
             }
 
             .gt-shell .trading-page .trade-head .status-pill {
-              min-width: 82px;
-              max-width: 90px;
-              font-size: 9.5px !important;
+              min-width: 78px;
+              max-width: 86px;
+              font-size: 9px !important;
             }
 
             .gt-shell .trading-page .trade-head .trade-favorite-button {
-              width: 32px;
-              height: 32px;
-              flex-basis: 32px;
-              font-size: 18px;
+              width: 31px;
+              height: 31px;
+              flex-basis: 31px;
+              font-size: 17px;
             }
 
             .gt-shell .trading-page
-            .trade-box strong.risk-value,
-            .gt-shell .trading-page
-            .trade-box strong.expiry-value {
+            .trade-box strong.risk-value {
               font-size: 9.5px !important;
               line-height: 1.18 !important;
               padding: 4px 4px !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-box strong.expiry-value {
+              font-size: 9px !important;
+              line-height: 1.15 !important;
+              padding: 4px 3px !important;
+              white-space: nowrap !important;
             }
           }
 
