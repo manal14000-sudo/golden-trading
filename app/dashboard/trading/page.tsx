@@ -3677,7 +3677,7 @@ export default async function TraineeTradingPage() {
             max-width: 100%;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 16px;
             overflow: hidden;
           }
 
@@ -3702,6 +3702,7 @@ export default async function TraineeTradingPage() {
             max-width: 100%;
             overflow: hidden;
             padding-inline: 2px;
+            transform: translateX(-6px);
           }
 
           .gt-shell .trading-page .trade-symbol {
@@ -3837,7 +3838,7 @@ export default async function TraineeTradingPage() {
             }
 
             .gt-shell .trading-page .trade-title-wrap {
-              gap: 12px;
+              gap: 16px;
             }
 
             .gt-shell .trading-page .trade-avatar {
@@ -3847,8 +3848,12 @@ export default async function TraineeTradingPage() {
             }
 
             .gt-shell .trading-page .trade-symbol {
-              font-size: 19px !important;
+              font-size: 18px !important;
               padding-inline-start: 1px;
+            }
+
+            .gt-shell .trading-page .trade-title-text {
+              transform: translateX(-8px);
             }
 
             .gt-shell .trading-page .trade-company {
