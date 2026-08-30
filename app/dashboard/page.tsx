@@ -4311,14 +4311,16 @@ export default async function TraineeTradingPage() {
             position: absolute !important;
             left: 50% !important;
             right: auto !important;
-            top: 58px !important;
-            bottom: auto !important;
+            top: auto !important;
+            bottom: 14px !important;
             transform: translateX(-50%) !important;
             margin: 0 !important;
             pointer-events: auto !important;
             z-index: 3 !important;
             white-space: nowrap !important;
-            max-width: 46% !important;
+            width: max-content !important;
+            max-width: 52% !important;
+            text-align: center !important;
           }
 
           /* Slightly larger ticker text only — no position changes */
