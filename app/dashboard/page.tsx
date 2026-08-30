@@ -4308,14 +4308,17 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-head-v8 .trade-status-pill-v8 {
-            position: relative !important;
-            left: auto !important;
+            position: absolute !important;
+            left: 50% !important;
             right: auto !important;
-            top: auto !important;
+            top: 58px !important;
             bottom: auto !important;
-            transform: translateY(10px) !important;
+            transform: translateX(-50%) !important;
             margin: 0 !important;
             pointer-events: auto !important;
+            z-index: 3 !important;
+            white-space: nowrap !important;
+            max-width: 46% !important;
           }
 
           /* Slightly larger ticker text only — no position changes */
