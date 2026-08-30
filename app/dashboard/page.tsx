@@ -4157,6 +4157,89 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+          /* =========================================================
+             V10 FINAL HEADER TUNING
+             - status exactly centered in the whole card
+             - GOOGL nudged slightly left
+             - Arabic company name centered under GOOGL
+             ========================================================= */
+
+          .trade-head.trade-head-v8 {
+            position: relative !important;
+          }
+
+          /* Center "تم الدخول / تحقق الهدف..." relative to the whole header,
+             not relative to the grid column. */
+          .trade-head-v8 .trade-head-center {
+            position: absolute !important;
+            left: 50% !important;
+            top: 50% !important;
+            transform: translate(-50%, -50%) !important;
+            z-index: 5;
+            width: auto !important;
+            min-width: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            pointer-events: none;
+          }
+
+          .trade-head-v8 .trade-status-pill-v8 {
+            margin: 0 !important;
+            pointer-events: auto;
+          }
+
+          /* Give the ticker area enough room while the status stays centered. */
+          .trade-head-v8 .trade-head-right {
+            padding-left: 8px;
+          }
+
+          /* GOOGL only: move the whole name group slightly left. */
+          .trade-head-v8 .trade-banner-name-google {
+            width: max-content !important;
+            max-width: 116px !important;
+            margin-left: auto !important;
+            margin-right: 0 !important;
+            transform: translateX(-10px) !important;
+            text-align: center !important;
+          }
+
+          .trade-head-v8
+          .trade-banner-name-google
+          .trade-banner-symbol-v8 {
+            width: auto !important;
+            text-align: center !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+          }
+
+          .trade-head-v8
+          .trade-banner-name-google
+          .trade-banner-company-v8 {
+            width: 100% !important;
+            text-align: center !important;
+            margin-top: 4px !important;
+          }
+
+          @media
+            (min-width: 1100px)
+            and (max-width: 1499px)
+            and (hover: hover)
+            and (pointer: fine) {
+            .trade-head-v8 .trade-banner-name-google {
+              transform: translateX(-8px) !important;
+              max-width: 108px !important;
+            }
+          }
+
+          @media (max-width: 560px) {
+            .trade-head-v8 .trade-banner-name-google {
+              transform: translateX(-5px) !important;
+              max-width: 96px !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
@@ -4342,7 +4425,13 @@ export default async function TraineeTradingPage() {
                     </div>
 
                     <div className="trade-head-right">
-                      <div className="trade-banner-name trade-banner-name-v8">
+                      <div
+                        className={`trade-banner-name trade-banner-name-v8 ${
+                          trade.symbol === "GOOGL"
+                            ? "trade-banner-name-google"
+                            : ""
+                        }`}
+                      >
                         <div className="trade-banner-symbol trade-banner-symbol-v8">
                           {trade.symbol}
                         </div>
