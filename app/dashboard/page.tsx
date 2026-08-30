@@ -4004,18 +4004,19 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-head-v8 .trade-status-pill-v8 {
-            min-width: 96px !important;
-            max-width: 112px !important;
-            width: auto !important;
-            margin: 0 auto !important;
-            padding: 7px 10px !important;
-            display: inline-flex !important;
-            align-items: center;
-            justify-content: center;
-            text-align: center !important;
+            position: absolute !important;
+            left: 53% !important;
+            right: auto !important;
+            top: auto !important;
+            bottom: 10px !important;
+            transform: translateX(-50%) !important;
+            margin: 0 !important;
+            pointer-events: auto !important;
+            z-index: 3 !important;
             white-space: nowrap !important;
-            font-size: 10px !important;
-            line-height: 1.2 !important;
+            width: max-content !important;
+            max-width: 52% !important;
+            text-align: center !important;
           }
 
           .trade-head-v8 .trade-banner-name-v8 {
@@ -4344,7 +4345,19 @@ export default async function TraineeTradingPage() {
             }
           }
 
-        `}</style>
+        `}
+          /* ===== V9 FINAL TUNING: status lower + compact detail values ===== */
+          .trade-card-v8 .trade-detail-value-v8,
+          .trade-card-v8 .trade-stat-value-v8 {
+            font-size: 0.94em !important;
+          }
+
+          .trade-card-v8 .trade-detail-value-v8 time,
+          .trade-card-v8 .trade-stat-value-v8 time {
+            font-size: 0.94em !important;
+          }
+
+</style>
 
         <div className="trading-hero">
           <h1>📈 التداول</h1>
