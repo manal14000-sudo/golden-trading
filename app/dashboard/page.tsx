@@ -4240,6 +4240,47 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+          /* =========================================================
+             V11 - AAPL + AMD ONLY
+             GOOGL remains exactly as it was in V10.
+             ========================================================= */
+
+          .trade-head-v8 .trade-banner-name-aapl,
+          .trade-head-v8 .trade-banner-name-amd {
+            width: max-content !important;
+            text-align: center !important;
+            transform: translateX(-16px) !important;
+          }
+
+          .trade-head-v8
+          .trade-banner-name-aapl
+          .trade-banner-company-v8,
+          .trade-head-v8
+          .trade-banner-name-amd
+          .trade-banner-company-v8 {
+            width: 100% !important;
+            text-align: center !important;
+          }
+
+          @media
+            (min-width: 1100px)
+            and (max-width: 1499px)
+            and (hover: hover)
+            and (pointer: fine) {
+            .trade-head-v8 .trade-banner-name-aapl,
+            .trade-head-v8 .trade-banner-name-amd {
+              transform: translateX(-12px) !important;
+            }
+          }
+
+          @media (max-width: 560px) {
+            .trade-head-v8 .trade-banner-name-aapl,
+            .trade-head-v8 .trade-banner-name-amd {
+              transform: translateX(-8px) !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
@@ -4429,7 +4470,11 @@ export default async function TraineeTradingPage() {
                         className={`trade-banner-name trade-banner-name-v8 ${
                           trade.symbol === "GOOGL"
                             ? "trade-banner-name-google"
-                            : ""
+                            : trade.symbol === "AAPL"
+                              ? "trade-banner-name-aapl"
+                              : trade.symbol === "AMD"
+                                ? "trade-banner-name-amd"
+                                : ""
                         }`}
                       >
                         <div className="trade-banner-symbol trade-banner-symbol-v8">
