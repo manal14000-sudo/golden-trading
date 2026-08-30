@@ -1066,7 +1066,6 @@ export default async function TraineeTradingPage() {
             align-items: center;
             gap: 9px;
             flex: 0 0 auto;
-            margin-left: 8px;
           }
 
           .trade-head .trade-favorite-button {
@@ -3719,7 +3718,6 @@ export default async function TraineeTradingPage() {
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            transform: translateX(-5px);
           }
 
           .gt-shell .trading-page .trade-company {
@@ -3875,7 +3873,6 @@ export default async function TraineeTradingPage() {
             .gt-shell .trading-page .trade-symbol {
               font-size: 18px !important;
               padding-inline-start: 0;
-              transform: translateX(-7px);
             }
 
             .gt-shell .trading-page .trade-company {
@@ -3898,7 +3895,6 @@ export default async function TraineeTradingPage() {
             .gt-shell .trading-page .trade-head-actions {
               flex-direction: row-reverse;
               gap: 8px;
-              margin-left: 10px;
             }
 
             .gt-shell .trading-page .trade-banner-star {
@@ -3924,178 +3920,7 @@ export default async function TraineeTradingPage() {
             }
           }
 
-        `}
-          /* =========================================================
-             V8 HEADER LAYOUT
-             - logo on the far left
-             - favorite star under the logo on the left
-             - status pill centered
-             - symbol/company on the right
-             ========================================================= */
-          .trade-head.trade-head-v8 {
-            display: grid !important;
-            grid-template-columns: 56px minmax(96px, auto) minmax(0, 1fr);
-            align-items: center;
-            column-gap: 12px;
-            row-gap: 0;
-          }
-
-          .trade-head-v8 .trade-head-left {
-            grid-column: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            justify-content: center;
-            gap: 6px;
-            min-width: 0;
-          }
-
-          .trade-head-v8 .trade-head-center {
-            grid-column: 2;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 0;
-          }
-
-          .trade-head-v8 .trade-head-right {
-            grid-column: 3;
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-            min-width: 0;
-            text-align: right;
-          }
-
-          .trade-head-v8 .trade-avatar {
-            width: 36px !important;
-            height: 36px !important;
-            min-width: 36px;
-            border-radius: 10px;
-            transform: none !important;
-            justify-self: start;
-          }
-
-          .trade-head-v8 .trade-avatar-placeholder {
-            visibility: hidden;
-          }
-
-          .trade-head-v8 .trade-favorite-form-v8 {
-            margin: 0;
-            display: flex;
-            align-items: flex-start;
-            justify-content: flex-start;
-            width: 36px;
-          }
-
-          .trade-head-v8 .trade-banner-star-v8 {
-            width: 26px !important;
-            height: 26px !important;
-            min-width: 26px !important;
-            font-size: 24px !important;
-            line-height: 1 !important;
-            justify-content: flex-start !important;
-            padding: 0 !important;
-          }
-
-          .trade-head-v8 .trade-status-pill-v8 {
-            min-width: 98px;
-            max-width: 132px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto;
-            white-space: nowrap;
-          }
-
-          .trade-head-v8 .trade-banner-name-v8 {
-            display: block;
-            width: 100%;
-            text-align: right;
-            min-width: 0;
-          }
-
-          .trade-head-v8 .trade-banner-symbol-v8 {
-            display: block;
-            text-align: right;
-            direction: ltr;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            font-size: 19px !important;
-            line-height: 1.05 !important;
-          }
-
-          .trade-head-v8 .trade-banner-company-v8 {
-            display: block;
-            text-align: right;
-            margin-top: 4px !important;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            font-size: 11.5px !important;
-            line-height: 1.25 !important;
-          }
-
-          @media
-            (min-width: 1100px)
-            and (max-width: 1499px)
-            and (hover: hover)
-            and (pointer: fine) {
-            .trade-head.trade-head-v8 {
-              grid-template-columns: 50px minmax(88px, auto) minmax(0, 1fr);
-              column-gap: 10px;
-              padding: 12px 12px;
-            }
-
-            .trade-head-v8 .trade-avatar {
-              width: 34px !important;
-              height: 34px !important;
-              min-width: 34px !important;
-            }
-
-            .trade-head-v8 .trade-favorite-form-v8 {
-              width: 34px;
-            }
-
-            .trade-head-v8 .trade-banner-star-v8 {
-              width: 24px !important;
-              height: 24px !important;
-              min-width: 24px !important;
-              font-size: 22px !important;
-            }
-
-            .trade-head-v8 .trade-status-pill-v8 {
-              min-width: 90px;
-              max-width: 118px;
-              font-size: 9px !important;
-            }
-
-            .trade-head-v8 .trade-banner-symbol-v8 {
-              font-size: 17.5px !important;
-            }
-
-            .trade-head-v8 .trade-banner-company-v8 {
-              font-size: 10.5px !important;
-            }
-          }
-
-          @media (max-width: 820px) {
-            .trade-head.trade-head-v8 {
-              grid-template-columns: 48px minmax(86px, auto) minmax(0, 1fr);
-              column-gap: 10px;
-            }
-
-            .trade-head-v8 .trade-banner-symbol-v8 {
-              font-size: 18px !important;
-            }
-
-            .trade-head-v8 .trade-banner-company-v8 {
-              font-size: 11px !important;
-            }
-          }
-
-        </style>
+        `}</style>
 
         <div className="trading-hero">
           <h1>📈 التداول</h1>
@@ -4196,8 +4021,8 @@ export default async function TraineeTradingPage() {
                     index
                   )}`}
                 >
-                  <div className="trade-head trade-head-v8">
-                    <div className="trade-head-left">
+                  <div className="trade-head">
+                    <div className="trade-title-wrap">
                       {companyLogoUrl ? (
                         <div
                           className="trade-avatar"
@@ -4209,16 +4034,25 @@ export default async function TraineeTradingPage() {
                             loading="lazy"
                           />
                         </div>
-                      ) : (
-                        <div
-                          className="trade-avatar trade-avatar-placeholder"
-                          aria-hidden="true"
-                        />
-                      )}
+                      ) : null}
 
+                      <div className="trade-banner-name">
+                        <div className="trade-banner-symbol">
+                          {trade.symbol}
+                        </div>
+
+                        {trade.company_name ? (
+                          <div className="trade-banner-company">
+                            {trade.company_name}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="trade-head-actions">
                       <form
                         action={toggleTradeFavorite}
-                        className="trade-favorite-form trade-favorite-form-v8"
+                        className="trade-favorite-form"
                       >
                         <input
                           type="hidden"
@@ -4238,7 +4072,7 @@ export default async function TraineeTradingPage() {
                         />
                         <button
                           type="submit"
-                          className={`trade-banner-star trade-banner-star-v8 ${
+                          className={`trade-banner-star ${
                             favoriteTradeIds.has(
                               String(trade.id)
                             )
@@ -4267,30 +4101,14 @@ export default async function TraineeTradingPage() {
                             : "☆"}
                         </button>
                       </form>
-                    </div>
 
-                    <div className="trade-head-center">
                       <span
-                        className={`status-pill trade-status-pill-v8 ${trade.status || "waiting"}`}
+                        className={`status-pill ${trade.status || "waiting"}`}
                       >
                         {statusLabel(
                           trade.status
                         )}
                       </span>
-                    </div>
-
-                    <div className="trade-head-right">
-                      <div className="trade-banner-name trade-banner-name-v8">
-                        <div className="trade-banner-symbol trade-banner-symbol-v8">
-                          {trade.symbol}
-                        </div>
-
-                        {trade.company_name ? (
-                          <div className="trade-banner-company trade-banner-company-v8">
-                            {trade.company_name}
-                          </div>
-                        ) : null}
-                      </div>
                     </div>
                   </div>
 
