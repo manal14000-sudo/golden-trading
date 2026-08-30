@@ -4345,19 +4345,37 @@ export default async function TraineeTradingPage() {
             }
           }
 
-        `}
-          /* ===== V9 FINAL TUNING: status lower + compact detail values ===== */
-          .trade-card-v8 .trade-detail-value-v8,
-          .trade-card-v8 .trade-stat-value-v8 {
-            font-size: 0.94em !important;
+          /* ===== V13 FINAL TUNING ===== */
+
+          /* حالة الصفقة: أسفل الهيدر وفي المنتصف مع ميل بسيط لليمين */
+          .trade-head-v8 .trade-status-pill-v8 {
+            position: absolute !important;
+            left: 53% !important;
+            right: auto !important;
+            top: auto !important;
+            bottom: 9px !important;
+            transform: translateX(-50%) !important;
+            margin: 0 !important;
+            pointer-events: auto !important;
+            z-index: 8 !important;
+            white-space: nowrap !important;
+            width: max-content !important;
+            max-width: 54% !important;
+            text-align: center !important;
           }
 
-          .trade-card-v8 .trade-detail-value-v8 time,
-          .trade-card-v8 .trade-stat-value-v8 time {
-            font-size: 0.94em !important;
+          /* تصغير قيم تفاصيل الصفقة درجة بسيطة */
+          .trade-box strong {
+            font-size: 14px !important;
           }
 
-</style>
+          /* التاريخ و Strike أصغر بدرجة إضافية */
+          .trade-box strong.expiry-value,
+          .trade-box:has(> span:first-child:nth-last-child(2)) strong {
+            line-height: 1.25;
+          }
+
+        `}</style>
 
         <div className="trading-hero">
           <h1>📈 التداول</h1>
