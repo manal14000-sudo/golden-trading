@@ -1062,8 +1062,9 @@ export default async function TraineeTradingPage() {
 
           .trade-head-actions {
             display: flex;
+            flex-direction: row-reverse;
             align-items: center;
-            gap: 8px;
+            gap: 9px;
             flex: 0 0 auto;
           }
 
@@ -2734,9 +2735,9 @@ export default async function TraineeTradingPage() {
           .trade-banner-star {
             appearance: none !important;
             -webkit-appearance: none !important;
-            width: 34px;
-            height: 34px;
-            min-width: 34px;
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -2749,8 +2750,9 @@ export default async function TraineeTradingPage() {
             background-color: transparent !important;
             background-image: none !important;
             box-shadow: none !important;
-            color: rgba(255,255,255,.84);
-            font-size: 24px;
+            color: rgba(255,255,255,.90);
+            font-size: 30px;
+            font-weight: 900;
             line-height: 1;
             cursor: pointer;
             transition:
@@ -3675,17 +3677,20 @@ export default async function TraineeTradingPage() {
             flex: 1 1 auto;
             min-width: 0;
             max-width: 100%;
-            display: flex;
+            display: grid;
+            grid-template-columns: 34px minmax(0, 1fr);
             align-items: center;
-            gap: 16px;
+            column-gap: 12px;
             overflow: hidden;
           }
 
           .gt-shell .trading-page .trade-avatar {
             width: 34px;
             height: 34px;
-            flex: 0 0 34px;
             border-radius: 10px;
+            grid-column: 1;
+            justify-self: end;
+            transform: none !important;
           }
 
           .gt-shell .trading-page .trade-avatar img {
@@ -3697,11 +3702,11 @@ export default async function TraineeTradingPage() {
           }
 
           .gt-shell .trading-page .trade-title-text {
-            flex: 1 1 auto;
             min-width: 0;
             max-width: 100%;
             overflow: hidden;
-            padding-inline: 4px;
+            padding-inline: 0 2px;
+            grid-column: 2;
           }
 
           .gt-shell .trading-page .trade-symbol {
@@ -3819,12 +3824,15 @@ export default async function TraineeTradingPage() {
           .gt-shell .trading-page .trade-title-wrap .trade-avatar {
             position: relative;
             z-index: 1;
-            transform: translateX(11px);
           }
 
           .gt-shell .trading-page .trade-title-wrap .trade-title-text {
             position: relative;
             z-index: 2;
+          }
+
+          .gt-shell .trading-page .trade-symbol {
+            padding-right: 1px;
           }
 
           /* Extra breathing room specifically for the 3-column desktop layout */
@@ -3848,23 +3856,23 @@ export default async function TraineeTradingPage() {
             }
 
             .gt-shell .trading-page .trade-title-wrap {
-              gap: 16px;
+              grid-template-columns: 32px minmax(0, 1fr);
+              column-gap: 12px;
             }
 
             .gt-shell .trading-page .trade-avatar {
               width: 32px;
               height: 32px;
-              flex-basis: 32px;
-              transform: translateX(14px);
+              transform: none !important;
             }
 
             .gt-shell .trading-page .trade-title-text {
-              padding-inline: 5px;
+              padding-inline: 0 2px;
             }
 
             .gt-shell .trading-page .trade-symbol {
-              font-size: 18.5px !important;
-              padding-inline-start: 2px;
+              font-size: 18px !important;
+              padding-inline-start: 0;
             }
 
             .gt-shell .trading-page .trade-company {
@@ -3882,6 +3890,18 @@ export default async function TraineeTradingPage() {
               height: 31px;
               flex-basis: 31px;
               font-size: 17px;
+            }
+
+            .gt-shell .trading-page .trade-head-actions {
+              flex-direction: row-reverse;
+              gap: 8px;
+            }
+
+            .gt-shell .trading-page .trade-banner-star {
+              width: 38px;
+              height: 38px;
+              min-width: 38px;
+              font-size: 28px;
             }
 
             .gt-shell .trading-page
