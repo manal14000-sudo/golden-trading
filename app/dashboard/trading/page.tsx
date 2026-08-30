@@ -3660,8 +3660,103 @@ export default async function TraineeTradingPage() {
           }
 
 
-          /* FINAL OVERRIDE — risk / expiry pills
-             Keep this at the end so page typography rules do not enlarge them. */
+          /* =========================================================
+             FINAL CARD LAYOUT FIX
+             - Prevent symbol/logo overlap on narrow desktop cards
+             - Keep header actions contained
+             - Make risk / expiry pills smaller and fully contained
+             ========================================================= */
+
+          .gt-shell .trading-page .trade-head {
+            min-width: 0;
+          }
+
+          .gt-shell .trading-page .trade-title-wrap {
+            flex: 1 1 auto;
+            min-width: 0;
+            max-width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            overflow: hidden;
+          }
+
+          .gt-shell .trading-page .trade-avatar {
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
+            border-radius: 10px;
+          }
+
+          .gt-shell .trading-page .trade-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            padding: 3px;
+            box-sizing: border-box;
+          }
+
+          .gt-shell .trading-page .trade-title-text {
+            flex: 1 1 auto;
+            min-width: 0;
+            max-width: 100%;
+            overflow: hidden;
+          }
+
+          .gt-shell .trading-page .trade-symbol {
+            display: block;
+            max-width: 100%;
+            min-width: 0;
+            font-size: 21px !important;
+            line-height: 1.08 !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .gt-shell .trading-page .trade-company {
+            display: block;
+            max-width: 100%;
+            min-width: 0;
+            margin-top: 3px;
+            font-size: 10.5px !important;
+            line-height: 1.3 !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .gt-shell .trading-page .trade-head-actions {
+            flex: 0 0 auto;
+            min-width: 0;
+            gap: 5px;
+            margin-inline-start: 3px;
+          }
+
+          .gt-shell .trading-page .trade-head .status-pill {
+            min-width: 88px;
+            max-width: 96px;
+            padding: 6px 7px;
+            font-size: 10px !important;
+            line-height: 1.25;
+            white-space: nowrap;
+          }
+
+          .gt-shell .trading-page .trade-head .trade-favorite-button {
+            width: 34px;
+            height: 34px;
+            flex: 0 0 34px;
+            font-size: 19px;
+          }
+
+          .gt-shell .trading-page
+          .trade-box:has(.risk-value),
+          .gt-shell .trading-page
+          .trade-box:has(.expiry-value) {
+            min-width: 0;
+            overflow: hidden;
+          }
+
           .gt-shell .trading-page
           .trade-box strong.risk-value,
           .gt-shell .trading-page
@@ -3670,11 +3765,28 @@ export default async function TraineeTradingPage() {
           .trade-box strong.risk-value,
           .gt-shell.gt-theme-light .trading-page
           .trade-box strong.expiry-value {
-            font-size: 13px !important;
-            line-height: 1.35 !important;
-            min-height: 32px;
-            padding-top: 4px;
-            padding-bottom: 4px;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            min-height: 30px;
+
+            display: flex !important;
+            align-items: center;
+            justify-content: center !important;
+
+            margin: 0;
+            padding: 4px 5px !important;
+            box-sizing: border-box;
+
+            font-size: 10px !important;
+            font-weight: 900 !important;
+            line-height: 1.2 !important;
+            text-align: center !important;
+
+            white-space: normal !important;
+            overflow-wrap: anywhere;
+            word-break: normal;
+
             -webkit-text-size-adjust: 100%;
             text-size-adjust: 100%;
           }
@@ -3683,10 +3795,11 @@ export default async function TraineeTradingPage() {
           .trade-box strong.risk-value,
           .gt-shell.gt-theme-light .trading-page
           .trade-box strong.risk-value {
-            justify-content: flex-start !important;
-            text-align: right !important;
+            justify-content: center !important;
+            text-align: center !important;
             direction: rtl;
-            padding-right: 12px;
+            padding-right: 5px !important;
+            padding-left: 5px !important;
           }
 
           .gt-shell .trading-page
@@ -3695,6 +3808,59 @@ export default async function TraineeTradingPage() {
           .trade-box strong.expiry-value {
             justify-content: center !important;
             text-align: center !important;
+            direction: rtl;
+          }
+
+          /* Extra breathing room specifically for the 3-column desktop layout */
+          @media
+            (min-width: 1100px)
+            and (max-width: 1499px)
+            and (hover: hover)
+            and (pointer: fine) {
+            .gt-shell .trading-page .trade-head {
+              gap: 7px;
+              padding: 12px 11px;
+            }
+
+            .gt-shell .trading-page .trade-title-wrap {
+              gap: 6px;
+            }
+
+            .gt-shell .trading-page .trade-avatar {
+              width: 34px;
+              height: 34px;
+              flex-basis: 34px;
+            }
+
+            .gt-shell .trading-page .trade-symbol {
+              font-size: 20px !important;
+            }
+
+            .gt-shell .trading-page .trade-company {
+              font-size: 10px !important;
+            }
+
+            .gt-shell .trading-page .trade-head .status-pill {
+              min-width: 82px;
+              max-width: 90px;
+              font-size: 9.5px !important;
+            }
+
+            .gt-shell .trading-page .trade-head .trade-favorite-button {
+              width: 32px;
+              height: 32px;
+              flex-basis: 32px;
+              font-size: 18px;
+            }
+
+            .gt-shell .trading-page
+            .trade-box strong.risk-value,
+            .gt-shell .trading-page
+            .trade-box strong.expiry-value {
+              font-size: 9.5px !important;
+              line-height: 1.18 !important;
+              padding: 4px 4px !important;
+            }
           }
 
         `}</style>
