@@ -3847,7 +3847,7 @@ export default async function TraineeTradingPage() {
             }
 
             .gt-shell .trading-page .trades-grid {
-              gap: 10px;
+              gap: 16px;
             }
 
             .gt-shell .trading-page .trade-head {
@@ -3922,17 +3922,18 @@ export default async function TraineeTradingPage() {
 
 
           /* =========================================================
-             V8 HEADER LAYOUT — FINAL
+             V9 HEADER — MATCH REFERENCE IMAGE
              Left: logo + favorite star below it
              Center: trade status
              Right: symbol + company
              ========================================================= */
           .trade-head.trade-head-v8 {
             display: grid !important;
-            grid-template-columns: 52px minmax(92px, 118px) minmax(0, 1fr);
+            grid-template-columns: 52px 112px minmax(0, 1fr);
             align-items: center;
-            column-gap: 10px;
-            min-height: 82px;
+            column-gap: 12px;
+            min-height: 92px;
+            padding: 14px 16px !important;
           }
 
           .trade-head-v8 .trade-head-left {
@@ -3963,12 +3964,17 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-head-v8 .trade-avatar {
-            width: 36px !important;
-            height: 36px !important;
-            min-width: 36px !important;
-            flex: 0 0 36px !important;
-            border-radius: 10px !important;
+            width: 42px !important;
+            height: 42px !important;
+            min-width: 42px !important;
+            flex: 0 0 42px !important;
+            border-radius: 11px !important;
             transform: none !important;
+            box-shadow: 0 0 0 1px rgba(255,255,255,.10);
+          }
+
+          .trade-head-v8 .trade-avatar img {
+            padding: 3px !important;
           }
 
           .trade-head-v8 .trade-avatar-placeholder {
@@ -3976,39 +3982,39 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-head-v8 .trade-favorite-form-v8 {
-            width: 36px;
+            width: 42px;
             margin: 0 !important;
             display: flex;
             align-items: center;
-            justify-content: flex-start;
+            justify-content: center;
           }
 
           .trade-head-v8 .trade-banner-star-v8 {
-            width: 26px !important;
-            height: 26px !important;
-            min-width: 26px !important;
+            width: 28px !important;
+            height: 28px !important;
+            min-width: 28px !important;
             padding: 0 !important;
             margin: 0 !important;
             display: inline-flex !important;
             align-items: center;
             justify-content: center;
-            font-size: 24px !important;
+            font-size: 25px !important;
             line-height: 1 !important;
             transform: none !important;
           }
 
           .trade-head-v8 .trade-status-pill-v8 {
-            min-width: 88px !important;
-            max-width: 118px !important;
+            min-width: 96px !important;
+            max-width: 112px !important;
             width: auto !important;
             margin: 0 auto !important;
-            padding: 6px 8px !important;
+            padding: 7px 10px !important;
             display: inline-flex !important;
             align-items: center;
             justify-content: center;
             text-align: center !important;
             white-space: nowrap !important;
-            font-size: 9.5px !important;
+            font-size: 10px !important;
             line-height: 1.2 !important;
           }
 
@@ -4027,14 +4033,14 @@ export default async function TraineeTradingPage() {
             margin: 0 !important;
             padding: 0 !important;
             color: #fff;
-            font-size: 20px !important;
-            line-height: 1.06 !important;
+            font-size: 27px !important;
+            line-height: 1.02 !important;
             font-weight: 1000 !important;
             direction: ltr;
             text-align: right !important;
             white-space: nowrap !important;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            overflow: visible !important;
+            text-overflow: clip !important;
             transform: none !important;
           }
 
@@ -4048,7 +4054,7 @@ export default async function TraineeTradingPage() {
             white-space: nowrap !important;
             overflow: hidden;
             text-overflow: ellipsis;
-            font-size: 11px !important;
+            font-size: 13px !important;
             line-height: 1.25 !important;
           }
 
@@ -4058,21 +4064,63 @@ export default async function TraineeTradingPage() {
             and (hover: hover)
             and (pointer: fine) {
             .trade-head.trade-head-v8 {
-              grid-template-columns: 48px minmax(86px, 108px) minmax(0, 1fr);
-              column-gap: 9px;
-              padding: 12px 11px !important;
-              min-height: 78px;
+              grid-template-columns: 48px 104px minmax(0, 1fr);
+              column-gap: 10px;
+              padding: 13px 14px !important;
+              min-height: 88px;
             }
 
             .trade-head-v8 .trade-avatar {
-              width: 34px !important;
-              height: 34px !important;
-              min-width: 34px !important;
-              flex-basis: 34px !important;
+              width: 40px !important;
+              height: 40px !important;
+              min-width: 40px !important;
+              flex-basis: 40px !important;
             }
 
             .trade-head-v8 .trade-favorite-form-v8 {
-              width: 34px;
+              width: 40px;
+            }
+
+            .trade-head-v8 .trade-banner-star-v8 {
+              width: 27px !important;
+              height: 27px !important;
+              min-width: 27px !important;
+              font-size: 24px !important;
+            }
+
+            .trade-head-v8 .trade-status-pill-v8 {
+              min-width: 90px !important;
+              max-width: 104px !important;
+              font-size: 9.5px !important;
+              padding: 7px 8px !important;
+            }
+
+            .trade-head-v8 .trade-banner-symbol-v8 {
+              font-size: 24px !important;
+            }
+
+            .trade-head-v8 .trade-banner-company-v8 {
+              font-size: 12px !important;
+            }
+          }
+
+          @media (max-width: 560px) {
+            .trade-head.trade-head-v8 {
+              grid-template-columns: 44px 90px minmax(0, 1fr);
+              column-gap: 8px;
+              min-height: 82px;
+              padding: 12px 10px !important;
+            }
+
+            .trade-head-v8 .trade-avatar {
+              width: 36px !important;
+              height: 36px !important;
+              min-width: 36px !important;
+              flex-basis: 36px !important;
+            }
+
+            .trade-head-v8 .trade-favorite-form-v8 {
+              width: 36px;
             }
 
             .trade-head-v8 .trade-banner-star-v8 {
@@ -4084,26 +4132,19 @@ export default async function TraineeTradingPage() {
 
             .trade-head-v8 .trade-status-pill-v8 {
               min-width: 82px !important;
-              max-width: 104px !important;
-              font-size: 8.5px !important;
+              max-width: 90px !important;
+              font-size: 8px !important;
               padding: 6px 6px !important;
             }
 
             .trade-head-v8 .trade-banner-symbol-v8 {
-              font-size: 18px !important;
+              font-size: 20px !important;
             }
 
             .trade-head-v8 .trade-banner-company-v8 {
-              font-size: 10px !important;
+              font-size: 10.5px !important;
             }
           }
-
-          @media (max-width: 560px) {
-            .trade-head.trade-head-v8 {
-              grid-template-columns: 44px minmax(80px, 100px) minmax(0, 1fr);
-              column-gap: 8px;
-              min-height: 74px;
-            }
 
             .trade-head-v8 .trade-banner-symbol-v8 {
               font-size: 17px !important;
