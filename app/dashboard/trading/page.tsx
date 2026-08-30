@@ -3682,9 +3682,9 @@ export default async function TraineeTradingPage() {
           }
 
           .gt-shell .trading-page .trade-avatar {
-            width: 36px;
-            height: 36px;
-            flex: 0 0 36px;
+            width: 34px;
+            height: 34px;
+            flex: 0 0 34px;
             border-radius: 10px;
           }
 
@@ -3701,15 +3701,14 @@ export default async function TraineeTradingPage() {
             min-width: 0;
             max-width: 100%;
             overflow: hidden;
-            padding-inline: 2px;
-            transform: translateX(-6px);
+            padding-inline: 4px;
           }
 
           .gt-shell .trading-page .trade-symbol {
             display: block;
             max-width: 100%;
             min-width: 0;
-            font-size: 21px !important;
+            font-size: 20px !important;
             line-height: 1.08 !important;
             white-space: nowrap;
             overflow: hidden;
@@ -3817,6 +3816,16 @@ export default async function TraineeTradingPage() {
             font-size: 10px !important;
           }
 
+          .gt-shell .trading-page .trade-title-wrap .trade-avatar {
+            position: relative;
+            z-index: 1;
+          }
+
+          .gt-shell .trading-page .trade-title-wrap .trade-title-text {
+            position: relative;
+            z-index: 2;
+          }
+
           /* Extra breathing room specifically for the 3-column desktop layout */
           @media
             (min-width: 1100px)
@@ -3842,18 +3851,18 @@ export default async function TraineeTradingPage() {
             }
 
             .gt-shell .trading-page .trade-avatar {
-              width: 34px;
-              height: 34px;
-              flex-basis: 34px;
-            }
-
-            .gt-shell .trading-page .trade-symbol {
-              font-size: 18px !important;
-              padding-inline-start: 1px;
+              width: 32px;
+              height: 32px;
+              flex-basis: 32px;
             }
 
             .gt-shell .trading-page .trade-title-text {
-              transform: translateX(-8px);
+              padding-inline: 5px;
+            }
+
+            .gt-shell .trading-page .trade-symbol {
+              font-size: 18.5px !important;
+              padding-inline-start: 2px;
             }
 
             .gt-shell .trading-page .trade-company {
