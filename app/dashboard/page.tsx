@@ -4281,6 +4281,64 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+          /* =========================================================
+             V12 FINAL
+             - Keep AAPL / GOOGL / AMD in their current positions
+             - Enlarge ticker symbols slightly
+             - Center status pill exactly in the whole card header
+             ========================================================= */
+
+          .trade-head.trade-head-v8 {
+            position: relative !important;
+          }
+
+          /* Exact physical center of the entire header */
+          .trade-head-v8 .trade-head-center {
+            position: absolute !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            transform: none !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            z-index: 6 !important;
+            pointer-events: none !important;
+          }
+
+          .trade-head-v8 .trade-status-pill-v8 {
+            position: relative !important;
+            left: auto !important;
+            right: auto !important;
+            top: auto !important;
+            bottom: auto !important;
+            transform: none !important;
+            margin: 0 !important;
+            pointer-events: auto !important;
+          }
+
+          /* Slightly larger ticker text only — no position changes */
+          .trade-head-v8 .trade-banner-symbol-v8 {
+            font-size: 26px !important;
+          }
+
+          @media
+            (min-width: 1100px)
+            and (max-width: 1499px)
+            and (hover: hover)
+            and (pointer: fine) {
+            .trade-head-v8 .trade-banner-symbol-v8 {
+              font-size: 25px !important;
+            }
+          }
+
+          @media (max-width: 560px) {
+            .trade-head-v8 .trade-banner-symbol-v8 {
+              font-size: 21px !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
