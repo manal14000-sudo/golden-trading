@@ -80,6 +80,10 @@ export default async function DashboardPage() {
       error: latestUpdatedTradeError,
     },
     {
+      data: latestTradeNotes,
+      error: latestTradeNoteError,
+    },
+    {
       data: liveMeetingRows,
       error: liveMeetingError,
     },
@@ -170,6 +174,16 @@ export default async function DashboardPage() {
       .limit(1),
 
     supabase
+      .from("trade_notes")
+      .select(
+        "id, trade_id, note, created_at"
+      )
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(1),
+
+    supabase
       .from("academy_content_items")
       .select(
         "id, title, description, external_url, scheduled_at, meeting_code, status, content_type, live_kind, live_state, live_started_at, live_ended_at, live_image_path"
@@ -247,6 +261,13 @@ export default async function DashboardPage() {
     console.error(
       "تعذر قراءة آخر تحديث للصفقة:",
       latestUpdatedTradeError.message
+    );
+  }
+
+  if (latestTradeNoteError) {
+    console.error(
+      "تعذر قراءة آخر ملاحظة للصفقة:",
+      latestTradeNoteError.message
     );
   }
 
@@ -572,9 +593,58 @@ export default async function DashboardPage() {
         latestUpdatedTrades[0].created_at
       : latestTrade?.created_at || null;
 
-  const latestTradeUpdatedLabel =
+  const latestTradeNote =
+    latestTradeNotes &&
+    latestTradeNotes.length > 0
+      ? latestTradeNotes[0]
+      : null;
+
+  const latestTradeFromNote =
+    latestTradeNote && trades
+      ? trades.find(
+          (trade) =>
+            String(trade.id) ===
+            String(latestTradeNote.trade_id)
+        ) || null
+      : null;
+
+  const latestTradeNoteAt =
+    latestTradeNote?.created_at || null;
+
+  const latestTradeUpdatedTime =
+    latestTradeUpdatedAt
+      ? new Date(latestTradeUpdatedAt).getTime()
+      : 0;
+
+  const latestTradeNoteTime =
+    latestTradeNoteAt
+      ? new Date(latestTradeNoteAt).getTime()
+      : 0;
+
+  const latestDashboardTrade =
+    latestTradeFromNote &&
+    latestTradeNoteTime >=
+      latestTradeUpdatedTime
+      ? latestTradeFromNote
+      : latestTrade;
+
+  const latestDashboardUpdateAt =
+    latestTradeFromNote &&
+    latestTradeNoteTime >=
+      latestTradeUpdatedTime
+      ? latestTradeNoteAt
+      : latestTradeUpdatedAt;
+
+  const latestDashboardUpdateNote =
+    latestTradeFromNote &&
+    latestTradeNoteTime >=
+      latestTradeUpdatedTime
+      ? latestTradeNote?.note || ""
+      : latestTrade?.notes || "";
+
+  const latestDashboardUpdateLabel =
     formatTradeUpdateDate(
-      latestTradeUpdatedAt
+      latestDashboardUpdateAt
     );
 
   const firstName =
@@ -2214,30 +2284,30 @@ export default async function DashboardPage() {
               <h3>🕘 آخر تحديث</h3>
             </div>
 
-            {latestTrade ? (
+            {latestDashboardTrade ? (
               <>
                 <div className="latest-symbol">
-                  {latestTrade.symbol}
-                  {latestTrade.option_type
-                    ? ` — ${latestTrade.option_type.toUpperCase()}`
+                  {latestDashboardTrade.symbol}
+                  {latestDashboardTrade.option_type
+                    ? ` — ${latestDashboardTrade.option_type.toUpperCase()}`
                     : ""}
                 </div>
 
                 <div className="latest-action">
                   {statusLabel(
-                    latestTrade.status
+                    latestDashboardTrade.status
                   )}
                 </div>
 
                 <div className="latest-time">
                   <span aria-hidden="true">🗓️</span>
                   <span>
-                    {latestTradeUpdatedLabel}
+                    {latestDashboardUpdateLabel}
                   </span>
                 </div>
 
                 <div className="latest-note">
-                  {latestTrade.notes ||
+                  {latestDashboardUpdateNote ||
                     "تم تحديث بيانات الصفقة مؤخرًا."}
                 </div>
               </>
