@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { AdminActionButton } from "@/components/admin-action-button";
+import { MembersHorizontalScroll } from "@/components/members-horizontal-scroll";
 import {
   updateMembership,
   updateAllMemberships,
@@ -435,18 +436,10 @@ export default async function MembersPage({
           }
 
           .members-table-wrap {
-            /*
-              نجعل الجدول داخل نافذة مستقلة بارتفاع ثابت نسبيًا.
-              بهذه الطريقة يبقى شريط التمرير الأفقي ظاهرًا أسفل
-              نافذة الجدول نفسها، ولا تحتاجين للنزول إلى آخر الصفحة.
-            */
             overflow-x: auto;
-            overflow-y: auto;
-            height: clamp(340px, 46vh, 520px);
-            min-height: 340px;
+            overflow-y: visible;
             border-radius: 12px;
             border: 1px solid rgba(255,255,255,.05);
-            scrollbar-gutter: stable both-edges;
           }
 
           .members-table {
@@ -745,11 +738,6 @@ export default async function MembersPage({
           }
 
           @media (max-width: 700px) {
-            .members-table-wrap {
-              height: 430px;
-              min-height: 320px;
-            }
-
             .members-page {
               padding: 14px;
             }
@@ -890,7 +878,7 @@ export default async function MembersPage({
               لا توجد نتائج مطابقة.
             </div>
           ) : (
-            <div className="members-table-wrap">
+            <MembersHorizontalScroll>
               <table className="members-table">
                 <thead>
                   <tr>
@@ -1178,7 +1166,7 @@ export default async function MembersPage({
                   })}
                 </tbody>
               </table>
-            </div>
+            </MembersHorizontalScroll>
           )}
         </div>
       </section>
