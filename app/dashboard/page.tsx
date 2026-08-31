@@ -4595,6 +4595,157 @@ export default async function TraineeTradingPage() {
             align-self: center !important;
           }
 
+
+          /* =========================================================
+             V16 — GOOGL FINAL POSITION
+             نفس التصميم، فقط إصلاح موضع GOOGL وقوقل
+             ========================================================= */
+
+          /* مجموعة GOOGL تتحرك لليمين حتى لا يُقص أول حرف */
+          .trade-head-v8 .trade-banner-name-google {
+            display: inline-flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: fit-content !important;
+            max-width: none !important;
+            transform: translate(8px, -10px) !important;
+          }
+
+          /* GOOGL نفسها */
+          .trade-head-v8
+          .trade-banner-name-google
+          .trade-banner-symbol-v8 {
+            display: block !important;
+            width: auto !important;
+            margin: 0 auto !important;
+            padding: 0 !important;
+            text-align: center !important;
+            align-self: center !important;
+          }
+
+          /* قوقل في منتصف GOOGL بالضبط */
+          .trade-head-v8
+          .trade-banner-name-google
+          .trade-banner-company-v8 {
+            display: block !important;
+            width: 100% !important;
+            margin: 3px 0 0 !important;
+            padding: 0 !important;
+            text-align: center !important;
+            align-self: center !important;
+            white-space: nowrap !important;
+          }
+
+          @media
+            (min-width: 1100px)
+            and (max-width: 1499px)
+            and (hover: hover)
+            and (pointer: fine) {
+            .trade-head-v8 .trade-banner-name-google {
+              transform: translate(6px, -9px) !important;
+            }
+          }
+
+          @media (max-width: 560px) {
+            .trade-head-v8 .trade-banner-name-google {
+              transform: translate(4px, -7px) !important;
+            }
+          }
+
+
+          /* =========================================================
+             V17 — ضبط GOOGL + محاذاة مضاربة/شهرية
+             ========================================================= */
+
+          /* مضاربة في سطر، وشهرية/أسبوعية في سطر ثانٍ،
+             وكل سطر متمركز فوق الآخر */
+          .trade-type .trading-style-two-lines {
+            display: inline-flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 1px !important;
+            min-width: 72px !important;
+            margin: 0 !important;
+            text-align: center !important;
+            line-height: 1.35 !important;
+            white-space: nowrap !important;
+          }
+
+          .trade-type .trading-style-two-lines > span {
+            display: block !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            text-align: center !important;
+            white-space: nowrap !important;
+          }
+
+          /* تثبيت مجموعة GOOGL داخل البطاقة وعدم قص أول حرف */
+          .trade-head-v8 .trade-banner-name-google {
+            position: relative !important;
+            left: auto !important;
+            right: auto !important;
+            display: inline-flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            width: max-content !important;
+            min-width: max-content !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 4px !important;
+            transform: translate(14px, -10px) !important;
+            overflow: visible !important;
+          }
+
+          .trade-head-v8
+          .trade-banner-name-google
+          .trade-banner-symbol-v8 {
+            position: static !important;
+            display: block !important;
+            width: max-content !important;
+            min-width: max-content !important;
+            max-width: none !important;
+            margin: 0 auto !important;
+            padding: 0 !important;
+            text-align: center !important;
+            overflow: visible !important;
+            white-space: nowrap !important;
+          }
+
+          /* قوقل تحت GOOGL وفي منتصفها تماماً */
+          .trade-head-v8
+          .trade-banner-name-google
+          .trade-banner-company-v8 {
+            position: static !important;
+            display: block !important;
+            width: 100% !important;
+            margin: 4px 0 0 !important;
+            padding: 0 !important;
+            text-align: center !important;
+            align-self: center !important;
+            overflow: visible !important;
+            white-space: nowrap !important;
+          }
+
+          @media
+            (min-width: 1100px)
+            and (max-width: 1499px)
+            and (hover: hover)
+            and (pointer: fine) {
+            .trade-head-v8 .trade-banner-name-google {
+              transform: translate(12px, -9px) !important;
+            }
+          }
+
+          @media (max-width: 560px) {
+            .trade-head-v8 .trade-banner-name-google {
+              transform: translate(6px, -7px) !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
@@ -4815,10 +4966,17 @@ export default async function TraineeTradingPage() {
                       <span>
                         •
                       </span>
-                      <span>
-                        {tradingStyleLabel(
-                          trade.trading_style
-                        )}
+                      <span className="trading-style-two-lines">
+                        <span>مضاربة</span>
+                        <span>
+                          {trade.trading_style === "weekly"
+                            ? "أسبوعية"
+                            : trade.trading_style === "swing"
+                              ? "شهرية"
+                              : trade.trading_style === "investment"
+                                ? "استثمار"
+                                : "لحظية"}
+                        </span>
                       </span>
                     </div>
 
