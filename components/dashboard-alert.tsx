@@ -81,26 +81,24 @@ function formatAlertDate(
     alert.created_at;
 
   if (!value) {
-    return "";
+    return "—";
   }
 
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return "";
+    return "—";
   }
 
   return new Intl.DateTimeFormat(
     "ar-SA-u-ca-gregory",
     {
       timeZone: "Asia/Riyadh",
-      weekday: "long",
       year: "numeric",
-      month: "long",
+      month: "short",
       day: "numeric",
-      hour: "numeric",
+      hour: "2-digit",
       minute: "2-digit",
-      hour12: true,
     }
   ).format(date);
 }
@@ -471,21 +469,23 @@ export function DashboardAlert({
             </div>
 
             <div className="platform-alert-content">
-              <div className="platform-alert-heading">
-                <strong>
-                  {alert.title ||
-                    "تنبيه عاجل"}
-                </strong>
+              <div className="platform-alert-top">
+                <div className="platform-alert-heading">
+                  <strong>
+                    {alert.title ||
+                      "تنبيه عاجل"}
+                  </strong>
 
-                <span className="platform-alert-type">
-                  {alertTypeLabel(
-                    alert.alert_type
-                  )}
+                  <span className="platform-alert-type">
+                    {alertTypeLabel(
+                      alert.alert_type
+                    )}
+                  </span>
+                </div>
+
+                <span className="platform-alert-date">
+                  {formatAlertDate(alert)}
                 </span>
-              </div>
-
-              <div className="platform-alert-date">
-                🗓️ {formatAlertDate(alert)}
               </div>
 
               <div className="platform-alert-message">
@@ -618,12 +618,23 @@ export function DashboardAlert({
           min-width: 0;
         }
 
+        .platform-alert-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          flex-wrap: wrap;
+          margin-bottom: 5px;
+          direction: rtl;
+        }
+
         .platform-alert-heading {
           display: flex;
           align-items: center;
           gap: 8px;
           flex-wrap: wrap;
-          margin-bottom: 5px;
+          margin-bottom: 0;
+          min-width: 0;
         }
 
         .platform-alert-heading strong {
@@ -646,13 +657,12 @@ export function DashboardAlert({
         }
 
         .platform-alert-date {
-          display: inline-flex;
-          align-items: center;
-          margin-bottom: 5px;
-          color: #ffc4c8;
-          font-size: 11px;
-          font-weight: 850;
+          flex: 0 0 auto;
+          color: #9fa4ad;
+          font-size: 10px;
+          font-weight: 900;
           line-height: 1.6;
+          white-space: nowrap;
         }
 
         .platform-alert-message {
