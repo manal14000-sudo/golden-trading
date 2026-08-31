@@ -36,6 +36,13 @@ async function checkAdmin() {
   return supabase;
 }
 
+function revalidateMembershipPages() {
+  revalidatePath("/admin/members");
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/settings");
+}
+
 export async function updateMembership(
   formData: FormData
 ) {
@@ -66,8 +73,10 @@ export async function updateMembership(
     subscriptionStatus = "active";
   } else if (action === "reject") {
     membershipStatus = "rejected";
+    subscriptionStatus = "inactive";
   } else if (action === "suspend") {
     membershipStatus = "suspended";
+    subscriptionStatus = "inactive";
   } else {
     throw new Error(
       "إجراء العضوية غير صالح."
@@ -94,9 +103,68 @@ export async function updateMembership(
     );
   }
 
-  revalidatePath("/admin/members");
-  revalidatePath("/admin");
-  revalidatePath("/dashboard");
+  revalidateMembershipPages();
+}
+
+export async function updateAllMemberships(
+  formData: FormData
+) {
+  const supabase = await checkAdmin();
+
+  const action = String(
+    formData.get("bulk_membership_action") || ""
+  );
+
+  if (
+    action !== "suspend_all" &&
+    action !== "reactivate_all"
+  ) {
+    throw new Error(
+      "إجراء العضويات الجماعي غير صالح."
+    );
+  }
+
+  const now = new Date().toISOString();
+
+  if (action === "suspend_all") {
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        membership_status: "suspended",
+        subscription_status: "inactive",
+        updated_at: now,
+      })
+      .eq("role", "trainee")
+      .neq("membership_status", "rejected");
+
+    if (error) {
+      throw new Error(
+        "تعذر إيقاف عضويات الجميع: " +
+          error.message
+      );
+    }
+  }
+
+  if (action === "reactivate_all") {
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        membership_status: "approved",
+        subscription_status: "active",
+        updated_at: now,
+      })
+      .eq("role", "trainee")
+      .eq("membership_status", "suspended");
+
+    if (error) {
+      throw new Error(
+        "تعذر إعادة تفعيل عضويات الجميع: " +
+          error.message
+      );
+    }
+  }
+
+  revalidateMembershipPages();
 }
 
 export async function updateMemberExpiry(
@@ -158,10 +226,7 @@ export async function updateMemberExpiry(
     );
   }
 
-  revalidatePath("/admin/members");
-  revalidatePath("/admin");
-  revalidatePath("/dashboard");
-  revalidatePath("/dashboard/settings");
+  revalidateMembershipPages();
 }
 
 export async function updateMembershipType(
@@ -219,7 +284,5 @@ export async function updateMembershipType(
     );
   }
 
-  revalidatePath("/admin/members");
-  revalidatePath("/admin");
-  revalidatePath("/dashboard");
+  revalidateMembershipPages();
 }
