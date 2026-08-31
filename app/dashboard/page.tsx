@@ -4565,6 +4565,44 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+          /* =========================================================
+             V16 — GOOGL Arabic label exact centering
+             Keep every other position unchanged
+             ========================================================= */
+
+          .trade-head-v8 .trade-banner-name-google {
+            display: inline-flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: fit-content !important;
+            max-width: none !important;
+          }
+
+          .trade-head-v8
+          .trade-banner-name-google
+          .trade-banner-symbol-v8 {
+            display: block !important;
+            width: auto !important;
+            max-width: none !important;
+            margin: 0 auto !important;
+            padding: 0 !important;
+            text-align: center !important;
+          }
+
+          .trade-head-v8
+          .trade-banner-name-google
+          .trade-banner-company-v8 {
+            display: block !important;
+            width: auto !important;
+            max-width: none !important;
+            margin: 3px auto 0 !important;
+            padding: 0 !important;
+            text-align: center !important;
+            align-self: center !important;
+          }
+
         `}</style>
 
         <div className="trading-hero">
