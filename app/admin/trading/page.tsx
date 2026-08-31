@@ -1749,7 +1749,7 @@ export default async function AdminTradingPage() {
           /* DESKTOP ONLY — preserve existing iPad/tablet/mobile rules exactly */
           @media
             (min-width: 1100px)
-            and (max-width: 1499px)
+            and (max-width: 1899px)
             and (hover: hover)
             and (pointer: fine) {
             .trades-grid {
@@ -1759,7 +1759,7 @@ export default async function AdminTradingPage() {
           }
 
           @media
-            (min-width: 1500px)
+            (min-width: 1900px)
             and (hover: hover)
             and (pointer: fine) {
             .trades-grid {
