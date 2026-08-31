@@ -893,6 +893,24 @@ export default async function DashboardPage() {
           color: #ff6f7b;
         }
 
+        .stat-card.green span {
+          color: #69e58c;
+        }
+
+        .stat-card.red span {
+          color: #ff7a86;
+        }
+
+        .stat-card.active span,
+        .stat-card.active strong {
+          color: #6fd8e8;
+        }
+
+        .stat-card.rate span,
+        .stat-card.rate strong {
+          color: #f4d35e;
+        }
+
         .dashboard-grid {
           display: grid;
           grid-template-columns: repeat(4,minmax(0,1fr));
@@ -1015,6 +1033,34 @@ export default async function DashboardPage() {
           color: #d8bd67;
           border: 1px solid rgba(216,170,25,.14);
           font-size: 11px;
+          line-height: 1.7;
+          max-height: 82px;
+          overflow-y: auto;
+          overflow-x: hidden;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          scrollbar-width: thin;
+          scrollbar-color:
+            rgba(244,211,94,.55)
+            rgba(255,255,255,.04);
+        }
+
+        .latest-note::-webkit-scrollbar {
+          width: 6px;
+        }
+
+        .latest-note::-webkit-scrollbar-track {
+          background: rgba(255,255,255,.04);
+          border-radius: 999px;
+        }
+
+        .latest-note::-webkit-scrollbar-thumb {
+          background: rgba(244,211,94,.55);
+          border-radius: 999px;
+        }
+
+        .latest-note::-webkit-scrollbar-thumb:hover {
+          background: rgba(244,211,94,.78);
         }
 
         .dashboard-grid > .member-live-card {
@@ -1155,20 +1201,34 @@ export default async function DashboardPage() {
         }
 
         .open-trades-table th {
-          color: #171208;
           font-size: 12px;
           padding: 11px 9px;
           text-align: center;
           font-weight: 1000;
           white-space: nowrap;
-          background:
-            linear-gradient(
-              180deg,
-              #f4d35e,
-              #c99f25
-            );
-          border-bottom:
-            1px solid #f4d35e;
+          background: rgba(255,255,255,.025);
+          border-top: 1px solid rgba(255,255,255,.06);
+          border-bottom: 1px solid rgba(244,211,94,.20);
+        }
+
+        .open-trades-table th:nth-child(1) {
+          color: #6fd8e8;
+        }
+
+        .open-trades-table th:nth-child(2) {
+          color: #69e58c;
+        }
+
+        .open-trades-table th:nth-child(3) {
+          color: #ff7a86;
+        }
+
+        .open-trades-table th:nth-child(4) {
+          color: #f4d35e;
+        }
+
+        .open-trades-table th:nth-child(5) {
+          color: #c8a8ff;
         }
 
         .open-trades-table th:first-child {
@@ -1378,6 +1438,24 @@ export default async function DashboardPage() {
           color: #b33f4c !important;
         }
 
+        .gt-theme-light .stat-card.green span {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light .stat-card.red span {
+          color: #b33f4c !important;
+        }
+
+        .gt-theme-light .stat-card.active span,
+        .gt-theme-light .stat-card.active strong {
+          color: #2f7f86 !important;
+        }
+
+        .gt-theme-light .stat-card.rate span,
+        .gt-theme-light .stat-card.rate strong {
+          color: #8a6810 !important;
+        }
+
         .gt-theme-light .market-strip {
           background:
             linear-gradient(
@@ -1529,14 +1607,29 @@ export default async function DashboardPage() {
         }
 
         .gt-theme-light .open-trades-table th {
-          color: #ffffff !important;
-          background:
-            linear-gradient(
-              180deg,
-              #2f9f9a,
-              #1f6f6b
-            ) !important;
-          border-bottom-color: #1f6f6b !important;
+          background: #f7faf9 !important;
+          border-top-color: #d7e6e4 !important;
+          border-bottom-color: #c7d9d6 !important;
+        }
+
+        .gt-theme-light .open-trades-table th:nth-child(1) {
+          color: #2f7f86 !important;
+        }
+
+        .gt-theme-light .open-trades-table th:nth-child(2) {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light .open-trades-table th:nth-child(3) {
+          color: #b33f4c !important;
+        }
+
+        .gt-theme-light .open-trades-table th:nth-child(4) {
+          color: #8a6810 !important;
+        }
+
+        .gt-theme-light .open-trades-table th:nth-child(5) {
+          color: #69538f !important;
         }
 
         .gt-theme-light .open-trades-table td {
