@@ -155,10 +155,6 @@ export function DashboardAlert({
     new Set()
   );
 
-  const [
-    dismissStateReady,
-    setDismissStateReady,
-  ] = useState(false);
 
   const [
     alertsExpanded,
@@ -174,38 +170,6 @@ export function DashboardAlert({
     );
   }, [initialAlerts]);
 
-  useEffect(() => {
-    const dismissed =
-      new Set<string>();
-
-    for (
-      let index = 0;
-      index < window.localStorage.length;
-      index++
-    ) {
-      const key =
-        window.localStorage.key(index);
-
-      if (
-        key?.startsWith(
-          "golden-trading-dismissed-alert:"
-        ) &&
-        window.localStorage.getItem(
-          key
-        ) === "1"
-      ) {
-        dismissed.add(
-          key.replace(
-            "golden-trading-dismissed-alert:",
-            ""
-          )
-        );
-      }
-    }
-
-    setDismissedIds(dismissed);
-    setDismissStateReady(true);
-  }, []);
 
   const fetchPublishedAlerts =
     useCallback(async () => {
@@ -425,14 +389,6 @@ export function DashboardAlert({
   function dismissAlert(
     alertId: string
   ) {
-    const key =
-      `golden-trading-dismissed-alert:${alertId}`;
-
-    window.localStorage.setItem(
-      key,
-      "1"
-    );
-
     setDismissedIds(
       (current) => {
         const next =
@@ -445,10 +401,7 @@ export function DashboardAlert({
     );
   }
 
-  if (
-    !dismissStateReady ||
-    visibleAlerts.length === 0
-  ) {
+  if (visibleAlerts.length === 0) {
     return null;
   }
 
