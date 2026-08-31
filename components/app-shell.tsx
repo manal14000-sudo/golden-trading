@@ -880,104 +880,24 @@ export function AppShell({
       }
 
       const {
-        data: readRows,
-        error: readError,
-      } = await supabase
-        .from("user_section_reads")
-        .select(
-          "section_key, last_seen_at"
-        )
-        .eq(
-          "user_id",
-          currentUser.id
-        );
+        data: badgeRows,
+        error: badgeError,
+      } = await supabase.rpc(
+        "get_my_section_badges",
+        {
+          requested_audience:
+            audience,
+        }
+      );
 
       if (
-        readError ||
+        badgeError ||
         !mounted
       ) {
         console.error(
-          "SECTION READS LOAD ERROR:",
-          readError
+          "SECTION BADGES RPC ERROR:",
+          badgeError
         );
-        return;
-      }
-
-      const lastSeenBySection =
-        new Map<string, string>();
-
-      for (const row of readRows || []) {
-        if (
-          row.section_key &&
-          row.last_seen_at
-        ) {
-          lastSeenBySection.set(
-            String(row.section_key),
-            String(row.last_seen_at)
-          );
-        }
-      }
-
-      const countResults =
-        await Promise.all(
-          TRACKED_SECTION_KEYS.map(
-            async (sectionKey) => {
-              let query = supabase
-                .from("section_activity")
-                .select(
-                  "id",
-                  {
-                    count: "exact",
-                    head: true,
-                  }
-                )
-                .eq(
-                  "section_key",
-                  sectionKey
-                )
-                .in(
-                  "audience",
-                  [audience, "all"]
-                );
-
-              const lastSeen =
-                lastSeenBySection.get(
-                  sectionKey
-                );
-
-              if (lastSeen) {
-                query = query.gt(
-                  "created_at",
-                  lastSeen
-                );
-              }
-
-              const {
-                count,
-                error,
-              } = await query;
-
-              if (error) {
-                console.error(
-                  `SECTION BADGE COUNT ERROR (${sectionKey}):`,
-                  error
-                );
-
-                return [
-                  sectionKey,
-                  0,
-                ] as const;
-              }
-
-              return [
-                sectionKey,
-                count || 0,
-              ] as const;
-            }
-          )
-        );
-
-      if (!mounted) {
         return;
       }
 
@@ -985,14 +905,22 @@ export function AppShell({
         ...EMPTY_SECTION_BADGES,
       };
 
-      for (
-        const [
-          sectionKey,
-          count,
-        ] of countResults
-      ) {
-        nextBadges[sectionKey] =
-          count;
+      for (const row of badgeRows || []) {
+        const sectionKey =
+          String(
+            row.section_key || ""
+          ) as SectionKey;
+
+        if (
+          TRACKED_SECTION_KEYS.includes(
+            sectionKey
+          )
+        ) {
+          nextBadges[sectionKey] =
+            Number(
+              row.unread_count || 0
+            );
+        }
       }
 
       setSectionBadges(
@@ -1065,31 +993,19 @@ export function AppShell({
         return;
       }
 
-      const now =
-        new Date().toISOString();
-
       const {
         error,
-      } = await supabase
-        .from("user_section_reads")
-        .upsert(
-          {
-            user_id:
-              currentUser.id,
-            section_key:
-              currentSection,
-            last_seen_at:
-              now,
-          },
-          {
-            onConflict:
-              "user_id,section_key",
-          }
-        );
+      } = await supabase.rpc(
+        "mark_my_section_seen",
+        {
+          requested_section:
+            currentSection,
+        }
+      );
 
       if (error) {
         console.error(
-          "SECTION READ UPSERT ERROR:",
+          "SECTION READ RPC ERROR:",
           error
         );
         return;
