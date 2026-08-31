@@ -53,6 +53,10 @@ export default async function AdminPage() {
       error: tradesError,
     },
     {
+      data: tradeNotes,
+      error: tradeNotesError,
+    },
+    {
       data: liveMeetingRows,
       error: liveMeetingError,
     },
@@ -115,6 +119,14 @@ export default async function AdminPage() {
         ascending: false,
       })
       .limit(20),
+
+    supabase
+      .from("trade_notes")
+      .select("id, trade_id, note, created_at")
+      .order("created_at", {
+        ascending: false,
+      })
+      .limit(50),
 
     supabase
       .from("academy_content_items")
@@ -188,6 +200,13 @@ export default async function AdminPage() {
     throw new Error(
       "تعذر قراءة الصفقات: " +
         tradesError.message
+    );
+  }
+
+  if (tradeNotesError) {
+    throw new Error(
+      "تعذر قراءة تحديثات الصفقات: " +
+        tradeNotesError.message
     );
   }
 
@@ -403,18 +422,42 @@ export default async function AdminPage() {
         )
       : 0;
 
-  const latestTrade =
-    trades && trades.length > 0
-      ? trades[0]
+  const latestFormalTradeUpdate =
+    tradeNotes && tradeNotes.length > 0
+      ? tradeNotes[0]
       : null;
 
+  const latestFormalTrade =
+    latestFormalTradeUpdate
+      ? trades?.find(
+          (trade) =>
+            String(trade.id) ===
+            String(latestFormalTradeUpdate.trade_id)
+        ) || null
+      : null;
+
+  const latestTrade =
+    latestFormalTrade ||
+    (trades && trades.length > 0
+      ? trades[0]
+      : null);
+
   const latestTradeUpdatedLabel =
-    latestTrade
+    latestFormalTradeUpdate
       ? formatTradeUpdateDate(
-          latestTrade.updated_at ||
-            latestTrade.created_at
+          latestFormalTradeUpdate.created_at
         )
-      : "";
+      : latestTrade
+        ? formatTradeUpdateDate(
+            latestTrade.updated_at ||
+              latestTrade.created_at
+          )
+        : "";
+
+  const latestTradeUpdateNote =
+    latestFormalTradeUpdate?.note ||
+    latestTrade?.notes ||
+    "تم تحديث بيانات الصفقة مؤخرًا.";
 
   function liveKindLabel(
     value: string | null | undefined
@@ -1906,8 +1949,7 @@ export default async function AdminPage() {
                 </div>
 
                 <div className="admin-latest-note">
-                  {latestTrade.notes ||
-                    "تم تحديث بيانات الصفقة مؤخرًا."}
+                  {latestTradeUpdateNote}
                 </div>
               </>
             ) : (
