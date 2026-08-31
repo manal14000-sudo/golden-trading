@@ -337,29 +337,25 @@ function closeReasonLabel(value: string | null) {
 }
 
 
-function tradeAccentClass(symbol: string) {
-  const tones = [
-    "tone-green",
-    "tone-blue",
-    "tone-purple",
-    "tone-red",
-    "tone-teal",
-    "tone-orange",
-  ];
+const tradeAccentTones = [
+  "tone-emerald",
+  "tone-sky",
+  "tone-violet",
+  "tone-rose",
+  "tone-teal",
+  "tone-copper",
+  "tone-indigo",
+  "tone-olive",
+  "tone-wine",
+  "tone-amber",
+];
 
-  const normalized = (symbol || "").trim().toUpperCase();
-
-  const score = normalized
-    .split("")
-    .reduce(
-      (sum, char) =>
-        sum + char.charCodeAt(0),
-      0
-    );
-
-  return tones[
-    score % tones.length
-  ];
+function normalizeTradeSymbol(
+  symbol: string
+) {
+  return (symbol || "")
+    .trim()
+    .toUpperCase();
 }
 
 
@@ -546,6 +542,28 @@ export default async function AdminTradingPage({
 
   const trades =
     (tradesData || []) as Trade[];
+
+  const tradeToneBySymbol =
+    new Map<string, string>();
+
+  for (const trade of trades) {
+    const symbol =
+      normalizeTradeSymbol(
+        trade.symbol
+      );
+
+    if (
+      !tradeToneBySymbol.has(symbol)
+    ) {
+      tradeToneBySymbol.set(
+        symbol,
+        tradeAccentTones[
+          tradeToneBySymbol.size %
+            tradeAccentTones.length
+        ]
+      );
+    }
+  }
 
   const tradeIds =
     trades.map((trade) =>
@@ -816,34 +834,54 @@ export default async function AdminTradingPage({
               box-shadow .18s ease;
           }
 
-          .trade-card.tone-green {
-            --trade-accent: #4fd072;
-            --trade-accent-soft: rgba(79,208,114,.13);
+          .trade-card.tone-emerald {
+            --trade-accent: #55b98a;
+            --trade-accent-soft: rgba(85,185,138,.12);
           }
 
-          .trade-card.tone-blue {
-            --trade-accent: #5b9cff;
-            --trade-accent-soft: rgba(91,156,255,.13);
+          .trade-card.tone-sky {
+            --trade-accent: #6d9fd3;
+            --trade-accent-soft: rgba(109,159,211,.12);
           }
 
-          .trade-card.tone-purple {
-            --trade-accent: #a768f5;
-            --trade-accent-soft: rgba(167,104,245,.13);
+          .trade-card.tone-violet {
+            --trade-accent: #9278c8;
+            --trade-accent-soft: rgba(146,120,200,.12);
           }
 
-          .trade-card.tone-red {
-            --trade-accent: #ef6262;
-            --trade-accent-soft: rgba(239,98,98,.13);
+          .trade-card.tone-rose {
+            --trade-accent: #c47b8b;
+            --trade-accent-soft: rgba(196,123,139,.12);
           }
 
           .trade-card.tone-teal {
-            --trade-accent: #43c7c4;
-            --trade-accent-soft: rgba(67,199,196,.13);
+            --trade-accent: #56aaa5;
+            --trade-accent-soft: rgba(86,170,165,.12);
           }
 
-          .trade-card.tone-orange {
-            --trade-accent: #f2a94b;
-            --trade-accent-soft: rgba(242,169,75,.13);
+          .trade-card.tone-copper {
+            --trade-accent: #bd865c;
+            --trade-accent-soft: rgba(189,134,92,.12);
+          }
+
+          .trade-card.tone-indigo {
+            --trade-accent: #737fb8;
+            --trade-accent-soft: rgba(115,127,184,.12);
+          }
+
+          .trade-card.tone-olive {
+            --trade-accent: #8f9e63;
+            --trade-accent-soft: rgba(143,158,99,.12);
+          }
+
+          .trade-card.tone-wine {
+            --trade-accent: #a86b7c;
+            --trade-accent-soft: rgba(168,107,124,.12);
+          }
+
+          .trade-card.tone-amber {
+            --trade-accent: #b99a55;
+            --trade-accent-soft: rgba(185,154,85,.12);
           }
 
           .trade-card:hover {
@@ -2122,9 +2160,14 @@ export default async function AdminTradingPage({
               return (
                 <article
                   key={trade.id}
-                  className={`trade-card ${tradeAccentClass(
-                    trade.symbol
-                  )}`}
+                  className={`trade-card ${
+                    tradeToneBySymbol.get(
+                      normalizeTradeSymbol(
+                        trade.symbol
+                      )
+                    ) ||
+                    tradeAccentTones[0]
+                  }`}
                 >
                   <div className="trade-head">
                     <div className="trade-title-wrap">
