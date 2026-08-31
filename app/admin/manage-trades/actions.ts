@@ -41,6 +41,49 @@ async function checkAdmin() {
   };
 }
 
+async function recordSectionActivity(
+  supabase: Awaited<
+    ReturnType<typeof createClient>
+  >,
+  createdBy: string,
+  sectionKey:
+    | "trading"
+    | "alerts"
+    | "watchlist"
+    | "zones"
+    | "lights"
+    | "academy",
+  sourceId?: string | null,
+  audience:
+    | "trainee"
+    | "admin"
+    | "all" = "all"
+) {
+  const {
+    error,
+  } = await supabase
+    .from("section_activity")
+    .insert({
+      section_key: sectionKey,
+      audience,
+      source_id:
+        sourceId || null,
+      created_by:
+        createdBy,
+      created_at:
+        new Date().toISOString(),
+    });
+
+  if (error) {
+    // The main publish action must remain successful even
+    // if the visual unread badge cannot be recorded.
+    console.error(
+      `SECTION ACTIVITY INSERT ERROR (${sectionKey}):`,
+      error
+    );
+  }
+}
+
 function numberOrNull(
   value: FormDataEntryValue | null
 ) {
@@ -1441,9 +1484,14 @@ export async function createTrade(
       new Date().toISOString(),
   };
 
-  const { error } = await supabase
+  const {
+    data: createdTrade,
+    error,
+  } = await supabase
     .from("trades")
-    .insert(tradePayload);
+    .insert(tradePayload)
+    .select("id")
+    .single();
 
   if (error) {
     const filesToRemove = [
@@ -1471,6 +1519,19 @@ export async function createTrade(
     await sendNewTradeTelegram(
       supabase,
       tradePayload
+    );
+  }
+
+  if (
+    sendToSite &&
+    createdTrade?.id
+  ) {
+    await recordSectionActivity(
+      supabase,
+      user.id,
+      "trading",
+      String(createdTrade.id),
+      "all"
     );
   }
 
@@ -1891,6 +1952,19 @@ export async function updateTrade(
         ...updatePayload,
       },
       newStatus
+    );
+  }
+
+  if (
+    updatePayload.send_to_site &&
+    !existingTrade.send_to_site
+  ) {
+    await recordSectionActivity(
+      supabase,
+      user.id,
+      "trading",
+      tradeId,
+      "all"
     );
   }
 
@@ -2719,6 +2793,7 @@ export async function toggleTradeVisibility(
 ) {
   const {
     supabase,
+    user,
   } = await checkAdmin();
 
   const tradeId = String(
@@ -2771,6 +2846,16 @@ export async function toggleTradeVisibility(
             error.message
         : "تعذر إخفاء الصفقة عن الأعضاء: " +
             error.message
+    );
+  }
+
+  if (nextVisibility) {
+    await recordSectionActivity(
+      supabase,
+      user.id,
+      "trading",
+      tradeId,
+      "all"
     );
   }
 
