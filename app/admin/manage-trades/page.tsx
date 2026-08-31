@@ -13,6 +13,7 @@ import {
   closeTradeWithResult,
   toggleTradeVisibility,
   deleteTrade,
+  addTradeUpdate,
 } from "./actions";
 
 export default async function ManageTradesPage({
@@ -186,158 +187,6 @@ export default async function ManageTradesPage({
     );
   }
 
-
-  async function addTradeNote(
-    formData: FormData
-  ) {
-    "use server";
-
-    const backToPage =
-      "/admin/manage-trades";
-
-    try {
-      const actionSupabase =
-        await createClient();
-
-      const {
-        data: { user: actionUser },
-        error: actionUserError,
-      } =
-        await actionSupabase.auth.getUser();
-
-      if (
-        actionUserError ||
-        !actionUser
-      ) {
-        redirect("/login");
-      }
-
-      const {
-        data: actionProfile,
-        error: actionProfileError,
-      } =
-        await actionSupabase
-          .from("profiles")
-          .select("role")
-          .eq("id", actionUser.id)
-          .maybeSingle();
-
-      if (
-        actionProfileError ||
-        !actionProfile ||
-        actionProfile.role !== "admin"
-      ) {
-        console.error(
-          "TRADE NOTE ADMIN CHECK ERROR:",
-          actionProfileError
-        );
-
-        redirect(
-          `${backToPage}?note_error=permission`
-        );
-      }
-
-      const tradeId = String(
-        formData.get("trade_id") || ""
-      ).trim();
-
-      const note = String(
-        formData.get("trade_note") || ""
-      ).trim();
-
-      if (!tradeId) {
-        redirect(
-          `${backToPage}?note_error=trade`
-        );
-      }
-
-      if (!note) {
-        redirect(
-          `${backToPage}?note_error=empty`
-        );
-      }
-
-      const {
-        data: tradeExists,
-        error: tradeExistsError,
-      } =
-        await actionSupabase
-          .from("trades")
-          .select("id")
-          .eq("id", tradeId)
-          .maybeSingle();
-
-      if (
-        tradeExistsError ||
-        !tradeExists
-      ) {
-        console.error(
-          "TRADE NOTE TRADE READ ERROR:",
-          tradeExistsError
-        );
-
-        redirect(
-          `${backToPage}?note_error=trade`
-        );
-      }
-
-      const { error } =
-        await actionSupabase
-          .from("trade_notes")
-          .insert({
-            trade_id: tradeId,
-            note,
-            created_by:
-              actionUser.id,
-          });
-
-      if (error) {
-        console.error(
-          "TRADE NOTE INSERT ERROR:",
-          error
-        );
-
-        redirect(
-          `${backToPage}?note_error=save`
-        );
-      }
-
-      revalidatePath(
-        "/admin/manage-trades"
-      );
-      revalidatePath(
-        "/admin/trading"
-      );
-      revalidatePath(
-        "/dashboard/trading"
-      );
-
-      redirect(
-        `${backToPage}?note_saved=1`
-      );
-    } catch (error) {
-      // Next.js redirect throws internally; rethrow redirect responses.
-      if (
-        error &&
-        typeof error === "object" &&
-        "digest" in error &&
-        String(
-          (error as { digest?: string }).digest || ""
-        ).startsWith("NEXT_REDIRECT")
-      ) {
-        throw error;
-      }
-
-      console.error(
-        "ADD TRADE NOTE UNEXPECTED ERROR:",
-        error
-      );
-
-      redirect(
-        `${backToPage}?note_error=unexpected`
-      );
-    }
-  }
 
   const {
     data: favoriteRows,
@@ -3651,7 +3500,7 @@ export default async function ManageTradesPage({
 
                                     <form
                                       action={
-                                        addTradeNote
+                                        addTradeUpdate
                                       }
                                     >
                                       <input
