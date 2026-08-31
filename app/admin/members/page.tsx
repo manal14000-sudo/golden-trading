@@ -435,9 +435,15 @@ export default async function MembersPage({
           }
 
           .members-table-wrap {
-            overflow: auto;
-            max-height: calc(100vh - 190px);
-            min-height: 320px;
+            /*
+              نجعل الجدول داخل نافذة مستقلة بارتفاع ثابت نسبيًا.
+              بهذه الطريقة يبقى شريط التمرير الأفقي ظاهرًا أسفل
+              نافذة الجدول نفسها، ولا تحتاجين للنزول إلى آخر الصفحة.
+            */
+            overflow-x: auto;
+            overflow-y: auto;
+            height: clamp(340px, 46vh, 520px);
+            min-height: 340px;
             border-radius: 12px;
             border: 1px solid rgba(255,255,255,.05);
             scrollbar-gutter: stable both-edges;
@@ -740,7 +746,8 @@ export default async function MembersPage({
 
           @media (max-width: 700px) {
             .members-table-wrap {
-              max-height: calc(100vh - 140px);
+              height: 430px;
+              min-height: 320px;
             }
 
             .members-page {
