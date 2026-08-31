@@ -955,10 +955,10 @@ export default async function TraineeTradingPage() {
           .trade-head {
             position: relative;
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: space-between;
             gap: 12px;
-            padding: 14px 16px;
+            padding: 12px 14px 14px;
             border-bottom:
               1px solid color-mix(in srgb, var(--trade-accent) 34%, transparent);
             background:
@@ -991,7 +991,8 @@ export default async function TraineeTradingPage() {
             flex: 1 1 auto;
             display: flex;
             align-items: center;
-            gap: 9px;
+            gap: 8px;
+            transform: translateX(-6px);
           }
 
           .trade-avatar {
@@ -1037,7 +1038,7 @@ export default async function TraineeTradingPage() {
 
           .trade-symbol {
             color: #fff;
-            font-size: 26px;
+            font-size: 27px;
             font-weight: 1000;
             direction: ltr;
             line-height: 1.05;
@@ -1064,9 +1065,13 @@ export default async function TraineeTradingPage() {
 
           .trade-head-actions {
             display: flex;
-            align-items: center;
-            gap: 8px;
+            flex-direction: column-reverse;
+            align-items: flex-start;
+            justify-content: flex-start;
+            gap: 6px;
             flex: 0 0 auto;
+            min-width: 108px;
+            transform: translateX(-4px);
           }
 
           .trade-head .trade-favorite-button {
@@ -1094,6 +1099,7 @@ export default async function TraineeTradingPage() {
 
           .trade-favorite-form {
             margin: 0;
+            align-self: flex-start;
           }
 
           .trade-favorite-button {
@@ -1142,6 +1148,7 @@ export default async function TraineeTradingPage() {
             flex: 0 0 auto;
             min-width: 105px;
             padding: 6px 9px;
+            margin-top: -2px;
             border-radius: 999px;
             text-align: center;
             font-size: 11px;
@@ -1789,6 +1796,15 @@ export default async function TraineeTradingPage() {
               grid-template-columns:
                 repeat(2, minmax(300px,1fr));
             }
+
+            .trade-title-wrap {
+              transform: translateX(-3px);
+            }
+
+            .trade-head-actions {
+              transform: translateX(-2px);
+              min-width: 104px;
+            }
           }
 
           @media (max-width: 760px) {
@@ -1796,8 +1812,35 @@ export default async function TraineeTradingPage() {
               grid-template-columns: 1fr;
             }
 
+            .trade-head {
+              align-items: flex-start;
+              gap: 10px;
+              padding: 12px 13px 14px;
+            }
+
+            .trade-title-wrap {
+              transform: none;
+            }
+
             .trade-avatar {
               transform: none;
+            }
+
+            .trade-head-actions {
+              transform: none;
+              min-width: 100px;
+              gap: 5px;
+            }
+
+            .status-pill {
+              min-width: 98px;
+              font-size: 10px;
+            }
+
+            .trade-favorite-button {
+              width: 38px;
+              height: 38px;
+              font-size: 24px;
             }
           }
 
