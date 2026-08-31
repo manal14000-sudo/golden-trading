@@ -718,13 +718,12 @@ export default async function DashboardPage() {
           display: inline-flex;
           align-items: center;
           gap: 7px;
-          padding: 8px 12px;
+          padding: 7px 11px;
           border-radius: 999px;
           color: #9cf0bd;
           background: rgba(16,41,27,.82);
           border: 1px solid #235b3b;
-          font-size: 14px;
-          line-height: 1.5;
+          font-size: 12px;
           font-weight: 900;
         }
 
@@ -857,8 +856,7 @@ export default async function DashboardPage() {
 
         .market-strip-label {
           color: #9ea3ac;
-          font-size: 15px;
-          line-height: 1.5;
+          font-size: 11px;
           font-weight: 900;
         }
 
@@ -884,9 +882,7 @@ export default async function DashboardPage() {
 
         .market-strip-time {
           color: #858b95;
-          font-size: 13px;
-          line-height: 1.5;
-          font-weight: 800;
+          font-size: 10px;
         }
 
         .stat-card.red strong {
@@ -901,8 +897,8 @@ export default async function DashboardPage() {
         }
 
         .summary-card {
-          min-height: 280px;
-          height: 280px;
+          min-height: 0;
+          height: 250px;
           padding: 15px;
           overflow: hidden;
           display: flex;
@@ -1018,8 +1014,8 @@ export default async function DashboardPage() {
         }
 
         .dashboard-grid > .member-live-card {
-          height: 280px;
-          min-height: 280px !important;
+          height: 250px;
+          min-height: 0 !important;
           overflow: hidden;
           display: flex !important;
           flex-direction: column !important;
@@ -1297,12 +1293,9 @@ export default async function DashboardPage() {
         }
 
         .gt-theme-light .member-active {
-          color: #245f52;
-          background: #dff0ee;
-          border-color: #8fc3bf;
-          font-size: 14px;
-          line-height: 1.5;
-          font-weight: 900;
+          color: #1f6f4f;
+          background: #e3f1e8;
+          border-color: #a8cfb8;
         }
 
         .gt-theme-light .member-dot {
@@ -1609,17 +1602,7 @@ export default async function DashboardPage() {
         }
 
         .gt-theme-light .market-strip-time {
-          color: #3f5a5e !important;
-          font-size: 13px !important;
-          line-height: 1.5 !important;
-          font-weight: 800 !important;
-        }
-
-        .gt-theme-light .market-strip-label {
-          color: #2f555a !important;
-          font-size: 15px !important;
-          line-height: 1.5 !important;
-          font-weight: 900 !important;
+          color: #4f666a !important;
         }
 
         .gt-theme-light .empty-mini {
@@ -1630,270 +1613,6 @@ export default async function DashboardPage() {
         .dashboard-grid
         .member-live-body {
           color: #3f5f63 !important;
-        }
-
-
-        /* =========================================
-           LIGHT THEME — RICHER DASHBOARD BANNERS
-           ========================================= */
-
-        .favorites-card,
-        .watch-card,
-        .latest-card,
-        .dashboard-grid > .member-live-card {
-          height: 280px !important;
-          min-height: 280px !important;
-          box-sizing: border-box;
-        }
-
-        .gt-theme-light .favorites-card,
-        .gt-theme-light .watch-card,
-        .gt-theme-light .latest-card,
-        .gt-theme-light .dashboard-grid > .member-live-card {
-          position: relative;
-          overflow: hidden;
-          background: #ffffff !important;
-          box-shadow:
-            0 12px 28px rgba(47,127,134,.10) !important;
-        }
-
-        .gt-theme-light .favorites-card {
-          border-color: #c6c95f !important;
-        }
-
-        .gt-theme-light .watch-card {
-          border-color: #78acd4 !important;
-        }
-
-        .gt-theme-light .latest-card {
-          border-color: #55aaa7 !important;
-        }
-
-        .gt-theme-light
-        .dashboard-grid > .member-live-card {
-          border-color: #ca86a2 !important;
-          background:
-            linear-gradient(
-              180deg,
-              #dfa8bd 0px,
-              #c97f9b 54px,
-              #ffffff 54px,
-              #ffffff 100%
-            ) !important;
-          box-shadow:
-            0 12px 28px rgba(126,72,94,.12) !important;
-        }
-
-        .gt-theme-light .favorites-card .summary-card-head,
-        .gt-theme-light .watch-card .summary-card-head,
-        .gt-theme-light .latest-card .summary-card-head {
-          margin: -15px -15px 12px !important;
-          padding: 13px 15px !important;
-          min-height: 48px;
-          border-bottom: 1px solid rgba(23,52,58,.12);
-        }
-
-        .gt-theme-light .favorites-card .summary-card-head {
-          background:
-            linear-gradient(
-              135deg,
-              #eee9b6 0%,
-              #ddd58c 100%
-            ) !important;
-        }
-
-        .gt-theme-light .watch-card .summary-card-head {
-          background:
-            linear-gradient(
-              135deg,
-              #a9cee8 0%,
-              #7db3da 100%
-            ) !important;
-        }
-
-        .gt-theme-light .latest-card .summary-card-head {
-          background:
-            linear-gradient(
-              135deg,
-              #8fd2ce 0%,
-              #60b7b2 100%
-            ) !important;
-        }
-
-        .gt-theme-light .favorites-card .summary-card-head h3,
-        .gt-theme-light .watch-card .summary-card-head h3,
-        .gt-theme-light .latest-card .summary-card-head h3 {
-          color: #17343a !important;
-          font-size: 18px !important;
-          font-weight: 900 !important;
-        }
-
-        .gt-theme-light .favorites-card .view-all,
-        .gt-theme-light .watch-card .view-all,
-        .gt-theme-light .latest-card .view-all {
-          color: #274d52 !important;
-          font-size: 13px !important;
-          font-weight: 900 !important;
-        }
-
-        .gt-theme-light .favorites-card .mini-row,
-        .gt-theme-light .watch-card .mini-row {
-          margin-inline: -2px;
-          padding: 11px 7px;
-        }
-
-        .gt-theme-light .favorites-card .mini-row:hover {
-          background: #f5f2d9 !important;
-          border-radius: 9px;
-        }
-
-        .gt-theme-light .watch-card .mini-row:hover {
-          background: #e4f0f8 !important;
-          border-radius: 9px;
-        }
-
-        .gt-theme-light .latest-card .latest-time {
-          background: #d6eeec !important;
-          border-color: #8fc9c5 !important;
-          color: #28555a !important;
-        }
-
-        .gt-theme-light .latest-card .latest-note {
-          background: #ecefb8 !important;
-          border-color: #c9cf67 !important;
-          color: #4f551b !important;
-        }
-
-        /* Live meeting gets its own pink/fuchsia pastel banner */
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-title {
-          color: #3d2630 !important;
-          font-size: 17px !important;
-          line-height: 1.45 !important;
-          font-weight: 900 !important;
-        }
-
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-date {
-          color: #7a3f58 !important;
-          font-size: 14px !important;
-          font-weight: 900 !important;
-        }
-
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-kind,
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-code {
-          background: #f1dce4 !important;
-          border-color: #cf9cb0 !important;
-          color: #654152 !important;
-        }
-
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-join,
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-enter,
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-link {
-          background:
-            linear-gradient(
-              180deg,
-              #c96f8f,
-              #a95372
-            ) !important;
-          color: #ffffff !important;
-          border-color: #a95372 !important;
-          font-weight: 900 !important;
-        }
-
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-join:hover,
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-enter:hover,
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-link:hover {
-          background:
-            linear-gradient(
-              180deg,
-              #b95f7f,
-              #91415f
-            ) !important;
-        }
-
-
-        /* Open trades — visible Tiffany/blue banner */
-        .gt-theme-light .open-trades-card {
-          overflow: hidden;
-          border-color: #6fb7ba !important;
-          background: #ffffff !important;
-          box-shadow:
-            0 12px 28px rgba(47,127,134,.09) !important;
-        }
-
-        .gt-theme-light
-        .open-trades-card
-        > .summary-card-head {
-          margin: -15px -15px 12px !important;
-          padding: 13px 15px !important;
-          min-height: 50px;
-          background:
-            linear-gradient(
-              135deg,
-              #9fd7d9 0%,
-              #69bcc0 100%
-            ) !important;
-          border-bottom:
-            1px solid rgba(23,52,58,.14) !important;
-        }
-
-        .gt-theme-light
-        .open-trades-card
-        > .summary-card-head h3 {
-          color: #17343a !important;
-          font-size: 18px !important;
-          font-weight: 900 !important;
-        }
-
-        .gt-theme-light
-        .open-trades-card
-        > .summary-card-head .view-all {
-          color: #244b51 !important;
-          font-size: 13px !important;
-          font-weight: 900 !important;
-        }
-
-        /* Keep the live meeting bottom content inside the card */
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-kind,
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-code {
-          margin-top: 7px !important;
-        }
-
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-join,
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-enter,
-        .gt-theme-light
-        .dashboard-grid > .member-live-card
-        .member-live-link {
-          min-height: 38px !important;
-          margin-top: 7px !important;
-          margin-bottom: 0 !important;
         }
 
         @media (max-width:1180px) {
@@ -1920,12 +1639,9 @@ export default async function DashboardPage() {
           }
 
           .summary-card,
-          .favorites-card,
-          .watch-card,
-          .latest-card,
           .dashboard-grid > .member-live-card {
-            height: auto !important;
-            min-height: 230px !important;
+            height: auto;
+            min-height: 210px !important;
           }
 
           .dashboard-grid
@@ -2039,7 +1755,7 @@ export default async function DashboardPage() {
         </div>
 
         <div className="dashboard-grid">
-          <div className="summary-card favorites-card">
+          <div className="summary-card">
             <div className="summary-card-head">
               <h3>⭐ المفضلة</h3>
               <a
@@ -2080,7 +1796,7 @@ export default async function DashboardPage() {
             )}
           </div>
 
-          <div className="summary-card watch-card">
+          <div className="summary-card">
             <div className="summary-card-head">
               <h3>👀 قائمة المراقبة</h3>
               <a
@@ -2116,7 +1832,7 @@ export default async function DashboardPage() {
             )}
           </div>
 
-          <div className="summary-card latest latest-card">
+          <div className="summary-card latest">
             <div className="summary-card-head">
               <h3>🕘 آخر تحديث</h3>
             </div>
