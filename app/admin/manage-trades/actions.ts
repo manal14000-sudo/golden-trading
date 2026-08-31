@@ -2343,6 +2343,18 @@ export async function closeTradeWithResult(
   redirect("/admin/manage-trades");
 }
 
+function tradeUpdateReturnTo(
+  formData: FormData
+) {
+  const value = String(
+    formData.get("return_to") || ""
+  ).trim();
+
+  return value.startsWith("/admin/")
+    ? value
+    : "";
+}
+
 export async function addTradeUpdate(
   formData: FormData
 ) {
@@ -2464,6 +2476,13 @@ export async function addTradeUpdate(
   revalidatePath(
     "/dashboard/alerts"
   );
+
+  const returnTo =
+    tradeUpdateReturnTo(formData);
+
+  if (returnTo) {
+    redirect(returnTo);
+  }
 }
 
 export async function editTradeUpdate(
@@ -2610,8 +2629,90 @@ export async function editTradeUpdate(
   revalidatePath(
     "/dashboard/alerts"
   );
+
+  const returnTo =
+    tradeUpdateReturnTo(formData);
+
+  if (returnTo) {
+    redirect(returnTo);
+  }
 }
 
+
+
+export async function deleteTradeUpdate(
+  formData: FormData
+) {
+  const {
+    supabase,
+  } = await checkAdmin();
+
+  const tradeId = String(
+    formData.get("trade_id") || ""
+  ).trim();
+
+  const noteId = String(
+    formData.get("note_id") || ""
+  ).trim();
+
+  if (!tradeId || !noteId) {
+    throw new Error(
+      "بيانات التحديث المطلوب حذفه غير مكتملة."
+    );
+  }
+
+  const {
+    data: currentNote,
+    error: currentNoteError,
+  } = await supabase
+    .from("trade_notes")
+    .select("id, trade_id")
+    .eq("id", noteId)
+    .eq("trade_id", tradeId)
+    .maybeSingle();
+
+  if (
+    currentNoteError ||
+    !currentNote
+  ) {
+    throw new Error(
+      "تعذر العثور على التحديث المطلوب حذفه."
+    );
+  }
+
+  const { error: deleteError } =
+    await supabase
+      .from("trade_notes")
+      .delete()
+      .eq("id", noteId)
+      .eq("trade_id", tradeId);
+
+  if (deleteError) {
+    throw new Error(
+      "تعذر حذف تحديث الصفقة: " +
+        deleteError.message
+    );
+  }
+
+  revalidatePath(
+    "/admin/trading"
+  );
+  revalidatePath(
+    "/admin/manage-trades"
+  );
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+  revalidatePath(
+    "/dashboard/trading"
+  );
+
+  const returnTo =
+    tradeUpdateReturnTo(formData);
+
+  if (returnTo) {
+    redirect(returnTo);
+  }
+}
 
 export async function toggleTradeVisibility(
   formData: FormData
