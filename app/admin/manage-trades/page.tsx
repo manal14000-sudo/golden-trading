@@ -3817,6 +3817,50 @@ export default async function ManageTradesPage({
                                       }
                                     />
 
+                                    <label
+                                      style={{
+                                        display:
+                                          "block",
+                                        marginTop:
+                                          10,
+                                        color:
+                                          "#f1f2f4",
+                                        fontSize:
+                                          12,
+                                        fontWeight:
+                                          800,
+                                      }}
+                                    >
+                                      أسلوب التداول
+
+                                      <select
+                                        name="trading_style"
+                                        defaultValue={
+                                          trade.trading_style ||
+                                          "scalp"
+                                        }
+                                        style={
+                                          smallInputStyle
+                                        }
+                                      >
+                                        <option value="scalp">
+                                          مضاربة لحظية
+                                        </option>
+
+                                        <option value="weekly">
+                                          مضاربة أسبوعية
+                                        </option>
+
+                                        <option value="swing">
+                                          مضاربة شهرية
+                                        </option>
+
+                                        <option value="investment">
+                                          استثمار
+                                        </option>
+                                      </select>
+                                    </label>
+
                                                                         <label
                                       style={{
                                         display:
