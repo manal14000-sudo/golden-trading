@@ -469,22 +469,16 @@ export function DashboardAlert({
             </div>
 
             <div className="platform-alert-content">
-              <div className="platform-alert-top">
-                <div className="platform-alert-heading">
-                  <strong>
-                    {alert.title ||
-                      "تنبيه عاجل"}
-                  </strong>
+              <div className="platform-alert-heading">
+                <strong>
+                  {alert.title ||
+                    "تنبيه عاجل"}
+                </strong>
 
-                  <span className="platform-alert-type">
-                    {alertTypeLabel(
-                      alert.alert_type
-                    )}
-                  </span>
-                </div>
-
-                <span className="platform-alert-date">
-                  {formatAlertDate(alert)}
+                <span className="platform-alert-type">
+                  {alertTypeLabel(
+                    alert.alert_type
+                  )}
                 </span>
               </div>
 
@@ -511,27 +505,33 @@ export function DashboardAlert({
               </div>
             </div>
 
-            <div className="platform-alert-actions">
-              <Link
-                href={href}
-                className="platform-alert-link"
-              >
-                {hrefLabel}
-              </Link>
+            <div className="platform-alert-side">
+              <span className="platform-alert-date">
+                {formatAlertDate(alert)}
+              </span>
 
-              <button
-                type="button"
-                className="platform-alert-close"
-                onClick={() =>
-                  dismissAlert(
-                    alert.id
-                  )
-                }
-                aria-label="إغلاق التنبيه"
-                title="إغلاق التنبيه"
-              >
-                ×
-              </button>
+              <div className="platform-alert-actions">
+                <Link
+                  href={href}
+                  className="platform-alert-link"
+                >
+                  {hrefLabel}
+                </Link>
+
+                <button
+                  type="button"
+                  className="platform-alert-close"
+                  onClick={() =>
+                    dismissAlert(
+                      alert.id
+                    )
+                  }
+                  aria-label="إغلاق التنبيه"
+                  title="إغلاق التنبيه"
+                >
+                  ×
+                </button>
+              </div>
             </div>
           </div>
         )
@@ -618,22 +618,12 @@ export function DashboardAlert({
           min-width: 0;
         }
 
-        .platform-alert-top {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          flex-wrap: wrap;
-          margin-bottom: 5px;
-          direction: rtl;
-        }
-
         .platform-alert-heading {
           display: flex;
           align-items: center;
           gap: 8px;
           flex-wrap: wrap;
-          margin-bottom: 0;
+          margin-bottom: 5px;
           min-width: 0;
         }
 
@@ -656,13 +646,27 @@ export function DashboardAlert({
           font-weight: 900;
         }
 
+        .platform-alert-side {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          justify-content: center;
+          gap: 9px;
+          min-width: max-content;
+          justify-self: start;
+          align-self: center;
+        }
+
         .platform-alert-date {
-          flex: 0 0 auto;
+          display: block;
+          width: 100%;
           color: #9fa4ad;
           font-size: 10px;
           font-weight: 900;
           line-height: 1.6;
           white-space: nowrap;
+          text-align: left;
+          direction: rtl;
         }
 
         .platform-alert-message {
@@ -691,6 +695,7 @@ export function DashboardAlert({
           display: flex;
           align-items: center;
           gap: 8px;
+          margin-top: 2px;
         }
 
         .platform-alert-link {
@@ -804,11 +809,23 @@ export function DashboardAlert({
             align-items: start;
           }
 
-          .platform-alert-actions {
+          .platform-alert-side {
             grid-column: 1 / -1;
             width: 100%;
-            justify-content:
-              space-between;
+            min-width: 0;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+          }
+
+          .platform-alert-date {
+            width: auto;
+            white-space: normal;
+          }
+
+          .platform-alert-actions {
+            margin-top: 0;
           }
         }
       `}</style>
