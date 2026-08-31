@@ -3,9 +3,11 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { toggleTradeFavorite } from "@/app/admin/manage-trades/favorite-actions";
+import { AdminActionButton } from "@/components/admin-action-button";
 import {
   addTradeUpdate,
   editTradeUpdate,
+  deleteTradeUpdate,
 } from "@/app/admin/manage-trades/actions";
 
 type Trade = {
@@ -424,7 +426,18 @@ function DollarRange({
 }
 
 
-export default async function AdminTradingPage() {
+export default async function AdminTradingPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{
+    update_sent?: string;
+    update_edited?: string;
+    update_deleted?: string;
+  }>;
+}) {
+  const resolvedSearchParams =
+    (await searchParams) || {};
+
   const supabase = await createClient();
 
   const {
@@ -1688,6 +1701,100 @@ export default async function AdminTradingPage() {
             border-color: #2f7f86 !important;
           }
 
+          .trade-update-success {
+            margin-bottom: 16px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(80,210,115,.30);
+            background: rgba(60,180,90,.09);
+            color: #8ff0aa;
+            font-size: 13px;
+            font-weight: 1000;
+            line-height: 1.7;
+          }
+
+          .trade-update-inline-actions {
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            margin-top: 9px;
+          }
+
+          .trade-update-inline-edit {
+            margin-top: 0;
+          }
+
+          .trade-update-inline-edit > summary,
+          .trade-update-delete > summary {
+            width: fit-content;
+            list-style: none;
+            cursor: pointer;
+            padding: 6px 9px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 1000;
+          }
+
+          .trade-update-inline-edit > summary {
+            border: 1px solid rgba(244,211,94,.22);
+            background: rgba(216,170,25,.055);
+            color: #f4d35e;
+          }
+
+          .trade-update-delete > summary {
+            border: 1px solid rgba(255,100,100,.24);
+            background: rgba(180,40,40,.07);
+            color: #ff9b9b;
+          }
+
+          .trade-update-inline-edit > summary::-webkit-details-marker,
+          .trade-update-delete > summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .trade-update-delete-confirm {
+            margin-top: 8px;
+            padding: 10px;
+            border-radius: 9px;
+            border: 1px solid rgba(255,100,100,.18);
+            background: rgba(180,40,40,.045);
+          }
+
+          .trade-update-delete-confirm p {
+            margin: 0 0 8px;
+            color: #d8dadd;
+            font-size: 11px;
+            line-height: 1.7;
+          }
+
+          .gt-theme-light .trade-update-success {
+            color: #247a4e !important;
+            background: #eaf7f0 !important;
+            border-color: #bde4cf !important;
+          }
+
+          .gt-theme-light .trade-update-inline-edit > summary {
+            color: #2f7f86 !important;
+            background: #f4f8f8 !important;
+            border-color: #cbdede !important;
+          }
+
+          .gt-theme-light .trade-update-delete > summary {
+            color: #b33f4c !important;
+            background: #fff0f1 !important;
+            border-color: #efc3c8 !important;
+          }
+
+          .gt-theme-light .trade-update-delete-confirm {
+            background: #fff7f7 !important;
+            border-color: #efd0d3 !important;
+          }
+
+          .gt-theme-light .trade-update-delete-confirm p {
+            color: #6b5154 !important;
+          }
+
           .trade-media {
             display: grid;
             grid-template-columns:
@@ -1901,6 +2008,24 @@ export default async function AdminTradingPage() {
           }
 
         `}</style>
+
+        {resolvedSearchParams.update_sent === "1" ? (
+          <div className="trade-update-success">
+            ✅ تم إرسال تحديث الصفقة بنجاح.
+          </div>
+        ) : null}
+
+        {resolvedSearchParams.update_edited === "1" ? (
+          <div className="trade-update-success">
+            ✅ تم تعديل التحديث وإعادة إرساله بنجاح.
+          </div>
+        ) : null}
+
+        {resolvedSearchParams.update_deleted === "1" ? (
+          <div className="trade-update-success">
+            ✅ تم حذف تحديث الصفقة من المنصة بنجاح.
+          </div>
+        ) : null}
 
         <div className="trading-hero">
           <h1>📈 التداول</h1>
@@ -2379,6 +2504,90 @@ export default async function AdminTradingPage() {
                           <div className="trade-update-text">
                             {latestTradeUpdate.note}
                           </div>
+
+                          <div className="trade-update-inline-actions">
+                            <details className="trade-update-inline-edit">
+                              <summary>✏️ تعديل</summary>
+
+                              <form
+                                action={editTradeUpdate}
+                                className="trade-update-form"
+                              >
+                                <input
+                                  type="hidden"
+                                  name="trade_id"
+                                  value={trade.id}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="note_id"
+                                  value={String(latestTradeUpdate.id)}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="return_to"
+                                  value="/admin/trading?update_edited=1"
+                                />
+
+                                <label
+                                  htmlFor={`trade-update-inline-edit-${trade.id}`}
+                                >
+                                  تعديل آخر تحديث محفوظ
+                                </label>
+
+                                <textarea
+                                  id={`trade-update-inline-edit-${trade.id}`}
+                                  name="trade_note"
+                                  defaultValue={latestTradeUpdate.note}
+                                  required
+                                />
+
+                                <div className="trade-update-form-actions">
+                                  <AdminActionButton
+                                    variant="gold"
+                                    pendingText="جاري حفظ التعديل..."
+                                  >
+                                    💾 حفظ وإعادة الإرسال
+                                  </AdminActionButton>
+                                </div>
+                              </form>
+                            </details>
+
+                            <details className="trade-update-delete">
+                              <summary>🗑️ حذف</summary>
+
+                              <div className="trade-update-delete-confirm">
+                                <p>
+                                  سيتم حذف هذا التحديث من المنصة فقط، ولن يتم حذف رسالة Telegram السابقة.
+                                </p>
+
+                                <form action={deleteTradeUpdate}>
+                                  <input
+                                    type="hidden"
+                                    name="trade_id"
+                                    value={trade.id}
+                                  />
+                                  <input
+                                    type="hidden"
+                                    name="note_id"
+                                    value={String(latestTradeUpdate.id)}
+                                  />
+                                  <input
+                                    type="hidden"
+                                    name="return_to"
+                                    value="/admin/trading?update_deleted=1"
+                                  />
+
+                                  <AdminActionButton
+                                    variant="danger"
+                                    pendingText="جاري حذف التحديث..."
+                                  >
+                                    🗑️ تأكيد الحذف
+                                  </AdminActionButton>
+                                </form>
+                              </div>
+                            </details>
+                          </div>
                         </div>
 
                         {previousUpdatesCount > 0 ? (
@@ -2445,6 +2654,11 @@ export default async function AdminTradingPage() {
                           name="trade_id"
                           value={trade.id}
                         />
+                        <input
+                          type="hidden"
+                          name="return_to"
+                          value="/admin/trading?update_sent=1"
+                        />
 
                         <label htmlFor={`trade-update-${trade.id}`}>
                           اكتب تحديثًا جديدًا لـ {trade.symbol}
@@ -2458,58 +2672,15 @@ export default async function AdminTradingPage() {
                         />
 
                         <div className="trade-update-form-actions">
-                          <button
-                            type="submit"
-                            className="trade-update-send-button"
+                          <AdminActionButton
+                            variant="gold"
+                            pendingText="جاري إرسال التحديث..."
                           >
                             📤 إرسال التحديث
-                          </button>
+                          </AdminActionButton>
                         </div>
                       </form>
 
-                      {latestTradeUpdate ? (
-                        <details className="trade-update-edit-details">
-                          <summary>✏️ تعديل آخر تحديث</summary>
-
-                          <form
-                            action={editTradeUpdate}
-                            className="trade-update-form"
-                          >
-                            <input
-                              type="hidden"
-                              name="trade_id"
-                              value={trade.id}
-                            />
-                            <input
-                              type="hidden"
-                              name="note_id"
-                              value={String(latestTradeUpdate.id)}
-                            />
-
-                            <label
-                              htmlFor={`trade-update-edit-${trade.id}`}
-                            >
-                              تعديل آخر تحديث محفوظ
-                            </label>
-
-                            <textarea
-                              id={`trade-update-edit-${trade.id}`}
-                              name="trade_note"
-                              defaultValue={latestTradeUpdate.note}
-                              required
-                            />
-
-                            <div className="trade-update-form-actions">
-                              <button
-                                type="submit"
-                                className="trade-update-send-button"
-                              >
-                                💾 حفظ وإعادة الإرسال
-                              </button>
-                            </div>
-                          </form>
-                        </details>
-                      ) : null}
                     </details>
 
                     <div className="trade-media">
