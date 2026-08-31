@@ -1151,7 +1151,7 @@ async function publishTradeUpdateToPlatform(
       source: "manual",
       status: "published",
       publish_to_platform: true,
-      publish_to_telegram: false,
+      publish_to_telegram: true,
       created_by: createdBy,
       published_at:
         new Date().toISOString(),
@@ -2391,6 +2391,9 @@ export async function addTradeUpdate(
     );
   }
 
+  const updateTime =
+    new Date().toISOString();
+
   const {
     error: insertError,
   } = await supabase
@@ -2399,6 +2402,7 @@ export async function addTradeUpdate(
       trade_id: tradeId,
       note,
       created_by: user.id,
+      created_at: updateTime,
     });
 
   if (insertError) {
@@ -2408,28 +2412,39 @@ export async function addTradeUpdate(
     );
   }
 
-  if (trade.send_to_site) {
-    await publishTradeUpdateToPlatform(
-      supabase,
-      user.id,
-      trade,
-      note
+  const { error: touchTradeError } =
+    await supabase
+      .from("trades")
+      .update({
+        updated_at: updateTime,
+      })
+      .eq("id", tradeId);
+
+  if (touchTradeError) {
+    throw new Error(
+      "تم حفظ التحديث، لكن تعذر تحديث وقت الصفقة: " +
+        touchTradeError.message
     );
   }
 
-  if (trade.send_to_telegram) {
-    const telegramSent =
-      await sendTradeUpdateTelegram(
-        trade,
-        note
-      );
+  await publishTradeUpdateToPlatform(
+    supabase,
+    user.id,
+    trade,
+    note
+  );
 
-    if (!telegramSent) {
-      console.error(
-        "TRADE UPDATE TELEGRAM ERROR:",
-        tradeId
-      );
-    }
+  const telegramSent =
+    await sendTradeUpdateTelegram(
+      trade,
+      note
+    );
+
+  if (!telegramSent) {
+    console.error(
+      "TRADE UPDATE TELEGRAM ERROR:",
+      tradeId
+    );
   }
 
   revalidatePath(
@@ -2522,14 +2537,16 @@ export async function editTradeUpdate(
     );
   }
 
+  const updateTime =
+    new Date().toISOString();
+
   const {
     error: updateError,
   } = await supabase
     .from("trade_notes")
     .update({
       note,
-      created_at:
-        new Date().toISOString(),
+      created_at: updateTime,
     })
     .eq("id", noteId)
     .eq("trade_id", tradeId);
@@ -2541,28 +2558,39 @@ export async function editTradeUpdate(
     );
   }
 
-  if (trade.send_to_site) {
-    await publishTradeUpdateToPlatform(
-      supabase,
-      user.id,
-      trade,
-      note
+  const { error: touchTradeError } =
+    await supabase
+      .from("trades")
+      .update({
+        updated_at: updateTime,
+      })
+      .eq("id", tradeId);
+
+  if (touchTradeError) {
+    throw new Error(
+      "تم تعديل التحديث، لكن تعذر تحديث وقت الصفقة: " +
+        touchTradeError.message
     );
   }
 
-  if (trade.send_to_telegram) {
-    const telegramSent =
-      await sendTradeUpdateTelegram(
-        trade,
-        note
-      );
+  await publishTradeUpdateToPlatform(
+    supabase,
+    user.id,
+    trade,
+    note
+  );
 
-    if (!telegramSent) {
-      console.error(
-        "EDITED TRADE UPDATE TELEGRAM ERROR:",
-        tradeId
-      );
-    }
+  const telegramSent =
+    await sendTradeUpdateTelegram(
+      trade,
+      note
+    );
+
+  if (!telegramSent) {
+    console.error(
+      "EDITED TRADE UPDATE TELEGRAM ERROR:",
+      tradeId
+    );
   }
 
   revalidatePath(
