@@ -884,7 +884,7 @@ export default async function TraineeTradingPage() {
           .trades-grid {
             display: grid;
             grid-template-columns:
-              repeat(2, minmax(0,1fr));
+              repeat(3, minmax(320px,1fr));
             gap: 12px;
           }
 
@@ -988,15 +988,17 @@ export default async function TraineeTradingPage() {
 
           .trade-title-wrap {
             min-width: 0;
+            flex: 1 1 auto;
             display: flex;
             align-items: center;
-            gap: 11px;
+            gap: 9px;
           }
 
           .trade-avatar {
-            width: 44px;
-            height: 44px;
-            flex: 0 0 44px;
+            width: 42px;
+            height: 42px;
+            flex: 0 0 42px;
+            transform: translateX(-3px);
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -1095,16 +1097,16 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-favorite-button {
-            width: 38px;
-            height: 38px;
+            width: 40px;
+            height: 40px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             border-radius: 10px;
-            border: 1px solid rgba(216,170,25,.28);
-            background: rgba(216,170,25,.055);
-            color: #8f939c;
-            font-size: 22px;
+            border: 1px solid rgba(244,211,94,.34);
+            background: rgba(216,170,25,.075);
+            color: #d9dde5;
+            font-size: 25px;
             line-height: 1;
             cursor: pointer;
             transition:
@@ -1127,10 +1129,13 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-favorite-button.active {
-            color: #f4d35e;
-            border-color: rgba(244,211,94,.56);
-            background: rgba(216,170,25,.13);
-            box-shadow: 0 0 16px rgba(216,170,25,.12);
+            color: #ffd84d;
+            border-color: rgba(255,216,77,.72);
+            background: rgba(216,170,25,.16);
+            box-shadow:
+              0 0 0 1px rgba(255,216,77,.10),
+              0 0 18px rgba(216,170,25,.18);
+            text-shadow: 0 0 10px rgba(255,216,77,.34);
           }
 
           .status-pill {
@@ -1263,14 +1268,20 @@ export default async function TraineeTradingPage() {
             display: block;
             margin-bottom: 4px;
             color: #b7bbc4;
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 800;
+            line-height: 1.35;
           }
 
           .trade-box strong {
             color: #fff;
             font-size: 15px;
             font-weight: 1000;
+          }
+
+          .trade-box strong.expiry-date-value {
+            font-size: 13px;
+            letter-spacing: -.15px;
           }
 
           .currency-dollar {
@@ -1770,6 +1781,24 @@ export default async function TraineeTradingPage() {
             margin-bottom: 7px;
             color: #f4d35e;
             font-size: 20px;
+          }
+
+
+          @media (max-width: 1180px) {
+            .trades-grid {
+              grid-template-columns:
+                repeat(2, minmax(300px,1fr));
+            }
+          }
+
+          @media (max-width: 760px) {
+            .trades-grid {
+              grid-template-columns: 1fr;
+            }
+
+            .trade-avatar {
+              transform: none;
+            }
           }
 
 
@@ -4146,7 +4175,7 @@ export default async function TraineeTradingPage() {
                             <span>
                               انتهاء العقد
                             </span>
-                            <strong>
+                            <strong className="expiry-date-value">
                               {formatExpiry(
                                 trade.expiration_date
                               )}
