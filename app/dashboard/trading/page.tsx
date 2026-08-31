@@ -1066,11 +1066,11 @@ export default async function TraineeTradingPage() {
           .trade-head-actions {
             display: flex;
             flex-direction: column-reverse;
-            align-items: flex-start;
+            align-items: center;
             justify-content: flex-start;
-            gap: 6px;
+            gap: 7px;
             flex: 0 0 auto;
-            min-width: 108px;
+            min-width: 116px;
             transform: translateX(-4px);
           }
 
@@ -1099,7 +1099,7 @@ export default async function TraineeTradingPage() {
 
           .trade-favorite-form {
             margin: 0;
-            align-self: flex-start;
+            align-self: center;
           }
 
           .trade-favorite-button {
@@ -1146,13 +1146,14 @@ export default async function TraineeTradingPage() {
 
           .status-pill {
             flex: 0 0 auto;
-            min-width: 105px;
-            padding: 6px 9px;
-            margin-top: -2px;
+            min-width: 112px;
+            padding: 7px 12px;
+            margin-top: -3px;
             border-radius: 999px;
             text-align: center;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 1000;
+            line-height: 1.2;
             border: 1px solid transparent;
           }
 
@@ -1803,7 +1804,8 @@ export default async function TraineeTradingPage() {
 
             .trade-head-actions {
               transform: translateX(-2px);
-              min-width: 104px;
+              min-width: 110px;
+              align-items: center;
             }
           }
 
@@ -1828,12 +1830,14 @@ export default async function TraineeTradingPage() {
 
             .trade-head-actions {
               transform: none;
-              min-width: 100px;
-              gap: 5px;
+              min-width: 104px;
+              gap: 6px;
+              align-items: center;
             }
 
             .status-pill {
-              min-width: 98px;
+              min-width: 102px;
+              padding: 6px 10px;
               font-size: 10px;
             }
 
