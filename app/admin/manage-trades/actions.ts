@@ -1079,6 +1079,93 @@ async function publishTradeStatusToPlatform(
 }
 
 
+async function sendTradeUpdateTelegram(
+  trade: {
+    symbol?: string | null;
+    company_name?: string | null;
+  },
+  note: string
+) {
+  const symbol = escapeHtml(
+    trade.symbol || ""
+  );
+
+  const companyName = escapeHtml(
+    trade.company_name || ""
+  );
+
+  const companyLine =
+    companyName &&
+    companyName !== symbol
+      ? `${symbol} — ${companyName}`
+      : symbol;
+
+  const lines = [
+    "📢 <b>تحديث الصفقة</b>",
+    "",
+    `<b>${companyLine || "صفقة"}</b>`,
+    "",
+    escapeHtml(note),
+    "",
+    `🗓️ ${riyadhTelegramDate()}`,
+    `🕒 ${riyadhTime()}`,
+  ];
+
+  return telegramRequest(
+    "sendMessage",
+    {
+      text: lines.join("\n"),
+      parse_mode: "HTML",
+    }
+  );
+}
+
+async function publishTradeUpdateToPlatform(
+  supabase: Awaited<
+    ReturnType<typeof createClient>
+  >,
+  createdBy: string,
+  trade: {
+    symbol?: string | null;
+    company_name?: string | null;
+  },
+  note: string
+) {
+  const symbol =
+    String(trade.symbol || "")
+      .trim()
+      .toUpperCase();
+
+  const title = symbol
+    ? `تحديث الصفقة — ${symbol}`
+    : "تحديث الصفقة";
+
+  const { error } = await supabase
+    .from("alerts")
+    .insert({
+      symbol: symbol || null,
+      alert_type: "custom",
+      title,
+      message: note,
+      price: null,
+      source: "manual",
+      status: "published",
+      publish_to_platform: true,
+      publish_to_telegram: false,
+      created_by: createdBy,
+      published_at:
+        new Date().toISOString(),
+    });
+
+  if (error) {
+    throw new Error(
+      "تم حفظ تحديث الصفقة، لكن تعذر نشره في تنبيهات المنصة: " +
+        error.message
+    );
+  }
+}
+
+
 export async function createTrade(
   formData: FormData
 ) {
@@ -2255,6 +2342,248 @@ export async function closeTradeWithResult(
 
   redirect("/admin/manage-trades");
 }
+
+export async function addTradeUpdate(
+  formData: FormData
+) {
+  const {
+    supabase,
+    user,
+  } = await checkAdmin();
+
+  const tradeId = String(
+    formData.get("trade_id") || ""
+  ).trim();
+
+  const note = String(
+    formData.get("trade_note") || ""
+  ).trim();
+
+  if (!tradeId) {
+    throw new Error(
+      "معرّف الصفقة غير موجود."
+    );
+  }
+
+  if (!note) {
+    throw new Error(
+      "اكتبي تحديث الصفقة قبل الإرسال."
+    );
+  }
+
+  const {
+    data: trade,
+    error: tradeError,
+  } = await supabase
+    .from("trades")
+    .select(
+      "id, symbol, company_name, send_to_site, send_to_telegram"
+    )
+    .eq("id", tradeId)
+    .maybeSingle();
+
+  if (
+    tradeError ||
+    !trade
+  ) {
+    throw new Error(
+      "تعذر العثور على الصفقة لإضافة التحديث."
+    );
+  }
+
+  const {
+    error: insertError,
+  } = await supabase
+    .from("trade_notes")
+    .insert({
+      trade_id: tradeId,
+      note,
+      created_by: user.id,
+    });
+
+  if (insertError) {
+    throw new Error(
+      "تعذر حفظ تحديث الصفقة: " +
+        insertError.message
+    );
+  }
+
+  if (trade.send_to_site) {
+    await publishTradeUpdateToPlatform(
+      supabase,
+      user.id,
+      trade,
+      note
+    );
+  }
+
+  if (trade.send_to_telegram) {
+    const telegramSent =
+      await sendTradeUpdateTelegram(
+        trade,
+        note
+      );
+
+    if (!telegramSent) {
+      console.error(
+        "TRADE UPDATE TELEGRAM ERROR:",
+        tradeId
+      );
+    }
+  }
+
+  revalidatePath(
+    "/admin/trading"
+  );
+  revalidatePath(
+    "/admin/manage-trades"
+  );
+  revalidatePath(
+    "/admin/manage-alerts"
+  );
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+  revalidatePath(
+    "/dashboard/trading"
+  );
+  revalidatePath(
+    "/dashboard/alerts"
+  );
+}
+
+export async function editTradeUpdate(
+  formData: FormData
+) {
+  const {
+    supabase,
+    user,
+  } = await checkAdmin();
+
+  const tradeId = String(
+    formData.get("trade_id") || ""
+  ).trim();
+
+  const noteId = String(
+    formData.get("note_id") || ""
+  ).trim();
+
+  const note = String(
+    formData.get("trade_note") || ""
+  ).trim();
+
+  if (!tradeId || !noteId) {
+    throw new Error(
+      "بيانات تحديث الصفقة غير مكتملة."
+    );
+  }
+
+  if (!note) {
+    throw new Error(
+      "لا يمكن حفظ تحديث فارغ."
+    );
+  }
+
+  const {
+    data: currentNote,
+    error: currentNoteError,
+  } = await supabase
+    .from("trade_notes")
+    .select("id")
+    .eq("id", noteId)
+    .eq("trade_id", tradeId)
+    .maybeSingle();
+
+  if (
+    currentNoteError ||
+    !currentNote
+  ) {
+    throw new Error(
+      "تعذر العثور على التحديث المطلوب تعديله."
+    );
+  }
+
+  const {
+    data: trade,
+    error: tradeError,
+  } = await supabase
+    .from("trades")
+    .select(
+      "id, symbol, company_name, send_to_site, send_to_telegram"
+    )
+    .eq("id", tradeId)
+    .maybeSingle();
+
+  if (
+    tradeError ||
+    !trade
+  ) {
+    throw new Error(
+      "تعذر العثور على الصفقة المرتبطة بالتحديث."
+    );
+  }
+
+  const {
+    error: updateError,
+  } = await supabase
+    .from("trade_notes")
+    .update({
+      note,
+      created_at:
+        new Date().toISOString(),
+    })
+    .eq("id", noteId)
+    .eq("trade_id", tradeId);
+
+  if (updateError) {
+    throw new Error(
+      "تعذر حفظ التحديث المعدل: " +
+        updateError.message
+    );
+  }
+
+  if (trade.send_to_site) {
+    await publishTradeUpdateToPlatform(
+      supabase,
+      user.id,
+      trade,
+      note
+    );
+  }
+
+  if (trade.send_to_telegram) {
+    const telegramSent =
+      await sendTradeUpdateTelegram(
+        trade,
+        note
+      );
+
+    if (!telegramSent) {
+      console.error(
+        "EDITED TRADE UPDATE TELEGRAM ERROR:",
+        tradeId
+      );
+    }
+  }
+
+  revalidatePath(
+    "/admin/trading"
+  );
+  revalidatePath(
+    "/admin/manage-trades"
+  );
+  revalidatePath(
+    "/admin/manage-alerts"
+  );
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+  revalidatePath(
+    "/dashboard/trading"
+  );
+  revalidatePath(
+    "/dashboard/alerts"
+  );
+}
+
 
 export async function toggleTradeVisibility(
   formData: FormData
