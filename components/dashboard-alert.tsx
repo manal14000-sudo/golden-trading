@@ -73,6 +73,38 @@ function alertTimeValue(
     : time;
 }
 
+function formatAlertDate(
+  alert: PlatformAlertItem
+) {
+  const value =
+    alert.published_at ||
+    alert.created_at;
+
+  if (!value) {
+    return "";
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory",
+    {
+      timeZone: "Asia/Riyadh",
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }
+  ).format(date);
+}
+
 function mergeAlerts(
   current: PlatformAlertItem[],
   incoming: PlatformAlertItem[]
@@ -452,6 +484,10 @@ export function DashboardAlert({
                 </span>
               </div>
 
+              <div className="platform-alert-date">
+                🗓️ {formatAlertDate(alert)}
+              </div>
+
               <div className="platform-alert-message">
                 {alert.symbol ? (
                   <span className="platform-alert-symbol">
@@ -607,6 +643,16 @@ export function DashboardAlert({
             rgba(255,255,255,.10);
           font-size: 10px;
           font-weight: 900;
+        }
+
+        .platform-alert-date {
+          display: inline-flex;
+          align-items: center;
+          margin-bottom: 5px;
+          color: #ffc4c8;
+          font-size: 11px;
+          font-weight: 850;
+          line-height: 1.6;
         }
 
         .platform-alert-message {
