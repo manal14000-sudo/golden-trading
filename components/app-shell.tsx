@@ -41,6 +41,9 @@ type GlobalPlatformAlert = {
 const DISMISSED_ALERT_KEY_PREFIX =
   "golden-trading-dismissed-alert:";
 
+const DISMISSED_ALERTS_STORAGE_KEY =
+  "golden-trading-dismissed-platform-alerts";
+
 const UI_THEME_STORAGE_KEY =
   "golden-trading-ui-theme";
 
@@ -336,6 +339,71 @@ function formatGlobalAlertDateTime(
   };
 }
 
+function readSharedDismissedAlertIds() {
+  if (
+    typeof window === "undefined"
+  ) {
+    return new Set<string>();
+  }
+
+  try {
+    const raw =
+      window.localStorage.getItem(
+        DISMISSED_ALERTS_STORAGE_KEY
+      );
+
+    if (!raw) {
+      return new Set<string>();
+    }
+
+    const parsed = JSON.parse(raw);
+
+    if (!Array.isArray(parsed)) {
+      return new Set<string>();
+    }
+
+    return new Set(
+      parsed
+        .map((value) =>
+          String(value || "").trim()
+        )
+        .filter(Boolean)
+    );
+  } catch (error) {
+    console.error(
+      "APP SHELL DISMISSED ALERTS READ ERROR:",
+      error
+    );
+
+    return new Set<string>();
+  }
+}
+
+function saveSharedDismissedAlertIds(
+  ids: Set<string>
+) {
+  if (
+    typeof window === "undefined"
+  ) {
+    return;
+  }
+
+  try {
+    const values =
+      Array.from(ids).slice(-500);
+
+    window.localStorage.setItem(
+      DISMISSED_ALERTS_STORAGE_KEY,
+      JSON.stringify(values)
+    );
+  } catch (error) {
+    console.error(
+      "APP SHELL DISMISSED ALERTS SAVE ERROR:",
+      error
+    );
+  }
+}
+
 export function AppShell({
   name,
   role,
@@ -557,9 +625,27 @@ export function AppShell({
         return false;
       }
 
+      const normalizedId =
+        String(alertId || "").trim();
+
+      if (!normalizedId) {
+        return false;
+      }
+
+      const sharedDismissedIds =
+        readSharedDismissedAlertIds();
+
+      if (
+        sharedDismissedIds.has(
+          normalizedId
+        )
+      ) {
+        return true;
+      }
+
       return (
         window.localStorage.getItem(
-          `${DISMISSED_ALERT_KEY_PREFIX}${alertId}`
+          `${DISMISSED_ALERT_KEY_PREFIX}${normalizedId}`
         ) === "1"
       );
     }
@@ -642,6 +728,24 @@ export function AppShell({
       loadGlobalAlerts();
     };
 
+    const handleDismissStorage = (
+      event: StorageEvent
+    ) => {
+      if (
+        event.key ===
+          DISMISSED_ALERTS_STORAGE_KEY ||
+        (
+          event.key &&
+          event.key.startsWith(
+            DISMISSED_ALERT_KEY_PREFIX
+          )
+        ) ||
+        event.key === null
+      ) {
+        loadGlobalAlerts();
+      }
+    };
+
     const handleVisibility = () => {
       if (
         document.visibilityState ===
@@ -654,6 +758,11 @@ export function AppShell({
     window.addEventListener(
       "focus",
       handleFocus
+    );
+
+    window.addEventListener(
+      "storage",
+      handleDismissStorage
     );
 
     document.addEventListener(
@@ -671,6 +780,11 @@ export function AppShell({
       window.removeEventListener(
         "focus",
         handleFocus
+      );
+
+      window.removeEventListener(
+        "storage",
+        handleDismissStorage
       );
 
       document.removeEventListener(
@@ -703,11 +817,30 @@ export function AppShell({
   function dismissGlobalAlert(
     alertId: string
   ) {
+    const normalizedId =
+      String(alertId || "").trim();
+
+    if (!normalizedId) {
+      return;
+    }
+
     if (
       typeof window !== "undefined"
     ) {
+      const sharedDismissedIds =
+        readSharedDismissedAlertIds();
+
+      sharedDismissedIds.add(
+        normalizedId
+      );
+
+      saveSharedDismissedAlertIds(
+        sharedDismissedIds
+      );
+
+      // Keep the old key too so previously deployed pages remain compatible.
       window.localStorage.setItem(
-        `${DISMISSED_ALERT_KEY_PREFIX}${alertId}`,
+        `${DISMISSED_ALERT_KEY_PREFIX}${normalizedId}`,
         "1"
       );
     }
@@ -717,7 +850,7 @@ export function AppShell({
         current.filter(
           (alert) =>
             String(alert.id) !==
-            String(alertId)
+            normalizedId
         )
     );
   }
