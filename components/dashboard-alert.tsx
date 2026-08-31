@@ -138,6 +138,74 @@ function mergeAlerts(
     .slice(0, 50);
 }
 
+const DISMISSED_ALERTS_STORAGE_KEY =
+  "golden-trading-dismissed-platform-alerts";
+
+function readDismissedAlertIds() {
+  if (
+    typeof window === "undefined"
+  ) {
+    return new Set<string>();
+  }
+
+  try {
+    const raw =
+      window.localStorage.getItem(
+        DISMISSED_ALERTS_STORAGE_KEY
+      );
+
+    if (!raw) {
+      return new Set<string>();
+    }
+
+    const parsed = JSON.parse(raw);
+
+    if (!Array.isArray(parsed)) {
+      return new Set<string>();
+    }
+
+    return new Set(
+      parsed
+        .map((value) =>
+          String(value || "").trim()
+        )
+        .filter(Boolean)
+    );
+  } catch (error) {
+    console.error(
+      "DISMISSED ALERTS READ ERROR:",
+      error
+    );
+
+    return new Set<string>();
+  }
+}
+
+function saveDismissedAlertIds(
+  ids: Set<string>
+) {
+  if (
+    typeof window === "undefined"
+  ) {
+    return;
+  }
+
+  try {
+    const values =
+      Array.from(ids).slice(-500);
+
+    window.localStorage.setItem(
+      DISMISSED_ALERTS_STORAGE_KEY,
+      JSON.stringify(values)
+    );
+  } catch (error) {
+    console.error(
+      "DISMISSED ALERTS SAVE ERROR:",
+      error
+    );
+  }
+}
+
 export function DashboardAlert({
   initialAlerts,
   href,
@@ -155,11 +223,52 @@ export function DashboardAlert({
     new Set()
   );
 
+  const [
+    dismissedIdsReady,
+    setDismissedIdsReady,
+  ] = useState(false);
+
 
   const [
     alertsExpanded,
     setAlertsExpanded,
   ] = useState(false);
+
+  useEffect(() => {
+    const loadDismissedIds = () => {
+      setDismissedIds(
+        readDismissedAlertIds()
+      );
+
+      setDismissedIdsReady(true);
+    };
+
+    loadDismissedIds();
+
+    const handleStorage = (
+      event: StorageEvent
+    ) => {
+      if (
+        event.key ===
+          DISMISSED_ALERTS_STORAGE_KEY ||
+        event.key === null
+      ) {
+        loadDismissedIds();
+      }
+    };
+
+    window.addEventListener(
+      "storage",
+      handleStorage
+    );
+
+    return () => {
+      window.removeEventListener(
+        "storage",
+        handleStorage
+      );
+    };
+  }, []);
 
   useEffect(() => {
     setAlerts((current) =>
@@ -396,12 +505,19 @@ export function DashboardAlert({
 
         next.add(alertId);
 
+        saveDismissedAlertIds(
+          next
+        );
+
         return next;
       }
     );
   }
 
-  if (visibleAlerts.length === 0) {
+  if (
+    !dismissedIdsReady ||
+    visibleAlerts.length === 0
+  ) {
     return null;
   }
 
