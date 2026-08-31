@@ -25,6 +25,52 @@ type NavItem = {
   label: string;
 };
 
+type SectionKey =
+  | "trading"
+  | "alerts"
+  | "watchlist"
+  | "zones"
+  | "lights"
+  | "academy";
+
+type SectionBadgeCounts =
+  Record<SectionKey, number>;
+
+const TRACKED_SECTION_KEYS: SectionKey[] = [
+  "trading",
+  "alerts",
+  "watchlist",
+  "zones",
+  "lights",
+  "academy",
+];
+
+const EMPTY_SECTION_BADGES: SectionBadgeCounts = {
+  trading: 0,
+  alerts: 0,
+  watchlist: 0,
+  zones: 0,
+  lights: 0,
+  academy: 0,
+};
+
+const NAV_SECTION_MAP: Record<string, SectionKey | undefined> = {
+  "admin-trading": "trading",
+  "admin-trades": "trading",
+  "admin-alerts": "alerts",
+  "admin-watchlist": "watchlist",
+  "admin-zones": "zones",
+  "admin-insights": "lights",
+  "admin-academy": "academy",
+
+  "trainee-trading": "trading",
+  "trainee-alerts": "alerts",
+  "trainee-watchlist": "watchlist",
+  "trainee-zones": "zones",
+  "trainee-insights": "lights",
+  "trainee-academy": "academy",
+};
+
 type GlobalPlatformAlert = {
   id: string;
   symbol: string | null;
@@ -476,6 +522,14 @@ export function AppShell({
   const [dismissStateReady, setDismissStateReady] =
     useState(false);
 
+  const [sectionBadges, setSectionBadges] =
+    useState<SectionBadgeCounts>(
+      EMPTY_SECTION_BADGES
+    );
+
+  const [pendingMembersCount, setPendingMembersCount] =
+    useState(0);
+
   useEffect(() => {
     let mounted = true;
 
@@ -799,6 +853,377 @@ export function AppShell({
   }, []);
 
   useEffect(() => {
+    let mounted = true;
+
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+    );
+
+    const audience =
+      isAdmin && !previewMode
+        ? "admin"
+        : "trainee";
+
+    async function loadSectionBadges() {
+      const {
+        data: { user: currentUser },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (
+        userError ||
+        !currentUser ||
+        !mounted
+      ) {
+        return;
+      }
+
+      const {
+        data: readRows,
+        error: readError,
+      } = await supabase
+        .from("user_section_reads")
+        .select(
+          "section_key, last_seen_at"
+        )
+        .eq(
+          "user_id",
+          currentUser.id
+        );
+
+      if (
+        readError ||
+        !mounted
+      ) {
+        console.error(
+          "SECTION READS LOAD ERROR:",
+          readError
+        );
+        return;
+      }
+
+      const lastSeenBySection =
+        new Map<string, string>();
+
+      for (const row of readRows || []) {
+        if (
+          row.section_key &&
+          row.last_seen_at
+        ) {
+          lastSeenBySection.set(
+            String(row.section_key),
+            String(row.last_seen_at)
+          );
+        }
+      }
+
+      const countResults =
+        await Promise.all(
+          TRACKED_SECTION_KEYS.map(
+            async (sectionKey) => {
+              let query = supabase
+                .from("section_activity")
+                .select(
+                  "id",
+                  {
+                    count: "exact",
+                    head: true,
+                  }
+                )
+                .eq(
+                  "section_key",
+                  sectionKey
+                )
+                .in(
+                  "audience",
+                  [audience, "all"]
+                );
+
+              const lastSeen =
+                lastSeenBySection.get(
+                  sectionKey
+                );
+
+              if (lastSeen) {
+                query = query.gt(
+                  "created_at",
+                  lastSeen
+                );
+              }
+
+              const {
+                count,
+                error,
+              } = await query;
+
+              if (error) {
+                console.error(
+                  `SECTION BADGE COUNT ERROR (${sectionKey}):`,
+                  error
+                );
+
+                return [
+                  sectionKey,
+                  0,
+                ] as const;
+              }
+
+              return [
+                sectionKey,
+                count || 0,
+              ] as const;
+            }
+          )
+        );
+
+      if (!mounted) {
+        return;
+      }
+
+      const nextBadges = {
+        ...EMPTY_SECTION_BADGES,
+      };
+
+      for (
+        const [
+          sectionKey,
+          count,
+        ] of countResults
+      ) {
+        nextBadges[sectionKey] =
+          count;
+      }
+
+      setSectionBadges(
+        nextBadges
+      );
+
+      if (
+        isAdmin &&
+        !previewMode
+      ) {
+        const {
+          count: pendingCount,
+          error: pendingError,
+        } = await supabase
+          .from("profiles")
+          .select(
+            "id",
+            {
+              count: "exact",
+              head: true,
+            }
+          )
+          .eq(
+            "role",
+            "trainee"
+          )
+          .eq(
+            "membership_status",
+            "pending"
+          );
+
+        if (
+          !pendingError &&
+          mounted
+        ) {
+          setPendingMembersCount(
+            pendingCount || 0
+          );
+        } else if (pendingError) {
+          console.error(
+            "PENDING MEMBERS COUNT ERROR:",
+            pendingError
+          );
+        }
+      } else if (mounted) {
+        setPendingMembersCount(0);
+      }
+    }
+
+    async function markCurrentSectionSeen() {
+      const currentSection =
+        NAV_SECTION_MAP[
+          routeActiveItem
+        ];
+
+      if (!currentSection) {
+        return;
+      }
+
+      const {
+        data: { user: currentUser },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (
+        userError ||
+        !currentUser ||
+        !mounted
+      ) {
+        return;
+      }
+
+      const now =
+        new Date().toISOString();
+
+      const {
+        error,
+      } = await supabase
+        .from("user_section_reads")
+        .upsert(
+          {
+            user_id:
+              currentUser.id,
+            section_key:
+              currentSection,
+            last_seen_at:
+              now,
+          },
+          {
+            onConflict:
+              "user_id,section_key",
+          }
+        );
+
+      if (error) {
+        console.error(
+          "SECTION READ UPSERT ERROR:",
+          error
+        );
+        return;
+      }
+
+      if (!mounted) {
+        return;
+      }
+
+      setSectionBadges(
+        (current) => ({
+          ...current,
+          [currentSection]: 0,
+        })
+      );
+    }
+
+    async function refreshBadges() {
+      await markCurrentSectionSeen();
+      await loadSectionBadges();
+    }
+
+    refreshBadges();
+
+    const activityChannel =
+      supabase
+        .channel(
+          `section-activity-badges-${audience}`
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "section_activity",
+          },
+          () => {
+            loadSectionBadges();
+          }
+        )
+        .subscribe();
+
+    let membersChannel:
+      ReturnType<
+        typeof supabase.channel
+      > | null = null;
+
+    if (
+      isAdmin &&
+      !previewMode
+    ) {
+      membersChannel =
+        supabase
+          .channel(
+            "pending-members-badge"
+          )
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "profiles",
+            },
+            () => {
+              loadSectionBadges();
+            }
+          )
+          .subscribe();
+    }
+
+    const fallbackTimer =
+      window.setInterval(
+        loadSectionBadges,
+        30_000
+      );
+
+    const handleFocus = () => {
+      loadSectionBadges();
+    };
+
+    const handleVisibility =
+      () => {
+        if (
+          document.visibilityState ===
+          "visible"
+        ) {
+          loadSectionBadges();
+        }
+      };
+
+    window.addEventListener(
+      "focus",
+      handleFocus
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibility
+    );
+
+    return () => {
+      mounted = false;
+
+      window.clearInterval(
+        fallbackTimer
+      );
+
+      window.removeEventListener(
+        "focus",
+        handleFocus
+      );
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibility
+      );
+
+      supabase.removeChannel(
+        activityChannel
+      );
+
+      if (membersChannel) {
+        supabase.removeChannel(
+          membersChannel
+        );
+      }
+    };
+  }, [
+    isAdmin,
+    previewMode,
+    routeActiveItem,
+  ]);
+
+  useEffect(() => {
     setMenuOpen(false);
     setPendingActiveItem(null);
   }, [pathname]);
@@ -852,6 +1277,31 @@ export function AppShell({
             String(alert.id) !==
             normalizedId
         )
+    );
+  }
+
+  function getNavBadgeCount(
+    item: NavItem
+  ) {
+    if (
+      isAdmin &&
+      !previewMode &&
+      item.key === "admin-members"
+    ) {
+      return pendingMembersCount;
+    }
+
+    const sectionKey =
+      NAV_SECTION_MAP[item.key];
+
+    if (!sectionKey) {
+      return 0;
+    }
+
+    return (
+      sectionBadges[
+        sectionKey
+      ] || 0
     );
   }
 
@@ -1950,6 +2400,52 @@ export function AppShell({
           line-height: 1.45 !important;
         }
 
+        .gt-nav-badge {
+          min-width: 23px;
+          height: 23px;
+          margin-right: auto;
+          padding: 0 6px;
+          box-sizing: border-box;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex: 0 0 auto;
+          border-radius: 999px;
+          border: 1px solid rgba(255,122,134,.58);
+          background:
+            linear-gradient(
+              180deg,
+              #e54855,
+              #b91f2d
+            );
+          color: #ffffff;
+          font-size: 11px !important;
+          line-height: 1;
+          font-weight: 1000 !important;
+          direction: ltr;
+          font-variant-numeric:
+            tabular-nums;
+          box-shadow:
+            0 0 0 2px rgba(229,72,85,.08),
+            0 4px 10px rgba(139,20,31,.24);
+        }
+
+        .gt-shell.gt-theme-light
+        .gt-nav-badge {
+          border-color:
+            rgba(179,63,76,.34);
+          background:
+            linear-gradient(
+              180deg,
+              #d95360,
+              #b33f4c
+            );
+          color: #ffffff !important;
+          box-shadow:
+            0 4px 10px
+            rgba(179,63,76,.18);
+        }
+
         .gt-side-card {
           margin-top: 20px;
           padding: 14px;
@@ -2611,6 +3107,11 @@ export function AppShell({
             const active =
               activeItem === item.key;
 
+            const badgeCount =
+              getNavBadgeCount(
+                item
+              );
+
             return (
               <Link
                 key={item.key}
@@ -2636,6 +3137,18 @@ export function AppShell({
                 <span className="gt-nav-text">
                   {item.label}
                 </span>
+
+                {badgeCount > 0 ? (
+                  <span
+                    className="gt-nav-badge"
+                    aria-label={`${badgeCount} جديد`}
+                    title={`${badgeCount} جديد`}
+                  >
+                    {badgeCount > 99
+                      ? "99+"
+                      : badgeCount}
+                  </span>
+                ) : null}
               </Link>
             );
           })}
