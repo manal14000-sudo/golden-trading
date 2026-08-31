@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { toggleTradeFavorite } from "@/app/admin/manage-trades/favorite-actions";
@@ -452,6 +453,177 @@ export default async function AdminTradingPage() {
 
   if (profile.role !== "admin") {
     redirect("/dashboard");
+  }
+
+  async function addTradeUpdate(formData: FormData) {
+    "use server";
+
+    const actionSupabase = await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } = await actionSupabase.auth.getUser();
+
+    if (actionUserError || !actionUser) {
+      redirect("/login");
+    }
+
+    const { data: actionProfile } = await actionSupabase
+      .from("profiles")
+      .select("role")
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (!actionProfile || actionProfile.role !== "admin") {
+      throw new Error("ليس لديك صلاحية إضافة تحديث للصفقة.");
+    }
+
+    const tradeId = String(
+      formData.get("trade_id") || ""
+    ).trim();
+
+    const note = String(
+      formData.get("trade_note") || ""
+    ).trim();
+
+    if (!tradeId) {
+      throw new Error("معرّف الصفقة غير موجود.");
+    }
+
+    if (!note) {
+      throw new Error("اكتبي تحديث الصفقة قبل الإرسال.");
+    }
+
+    const { data: trade, error: tradeError } =
+      await actionSupabase
+        .from("trades")
+        .select("id")
+        .eq("id", tradeId)
+        .maybeSingle();
+
+    if (tradeError || !trade) {
+      throw new Error(
+        "تعذر العثور على الصفقة لإضافة التحديث."
+      );
+    }
+
+    const { error: insertError } =
+      await actionSupabase
+        .from("trade_notes")
+        .insert({
+          trade_id: tradeId,
+          note,
+          created_by: actionUser.id,
+        });
+
+    if (insertError) {
+      throw new Error(
+        "تعذر إرسال تحديث الصفقة: " +
+          insertError.message
+      );
+    }
+
+    revalidatePath("/admin/trading");
+    revalidatePath("/admin/manage-trades");
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/trading");
+    revalidatePath("/dashboard/alerts");
+  }
+
+  async function editTradeUpdate(formData: FormData) {
+    "use server";
+
+    const actionSupabase = await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } = await actionSupabase.auth.getUser();
+
+    if (actionUserError || !actionUser) {
+      redirect("/login");
+    }
+
+    const { data: actionProfile } = await actionSupabase
+      .from("profiles")
+      .select("role")
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (!actionProfile || actionProfile.role !== "admin") {
+      throw new Error("ليس لديك صلاحية تعديل تحديث الصفقة.");
+    }
+
+    const tradeId = String(
+      formData.get("trade_id") || ""
+    ).trim();
+
+    const noteId = String(
+      formData.get("note_id") || ""
+    ).trim();
+
+    const note = String(
+      formData.get("trade_note") || ""
+    ).trim();
+
+    if (!tradeId || !noteId) {
+      throw new Error("بيانات تحديث الصفقة غير مكتملة.");
+    }
+
+    if (!note) {
+      throw new Error("لا يمكن حفظ تحديث فارغ.");
+    }
+
+    const { data: currentNote, error: currentNoteError } =
+      await actionSupabase
+        .from("trade_notes")
+        .select("id")
+        .eq("id", noteId)
+        .eq("trade_id", tradeId)
+        .maybeSingle();
+
+    if (currentNoteError || !currentNote) {
+      throw new Error(
+        "تعذر العثور على التحديث المطلوب تعديله."
+      );
+    }
+
+    const { error: insertEditedError } =
+      await actionSupabase
+        .from("trade_notes")
+        .insert({
+          trade_id: tradeId,
+          note,
+          created_by: actionUser.id,
+        });
+
+    if (insertEditedError) {
+      throw new Error(
+        "تعذر إعادة إرسال التحديث المعدل: " +
+          insertEditedError.message
+      );
+    }
+
+    const { error: deleteOldError } =
+      await actionSupabase
+        .from("trade_notes")
+        .delete()
+        .eq("id", noteId)
+        .eq("trade_id", tradeId);
+
+    if (deleteOldError) {
+      console.error(
+        "OLD TRADE UPDATE DELETE ERROR:",
+        deleteOldError
+      );
+    }
+
+    revalidatePath("/admin/trading");
+    revalidatePath("/admin/manage-trades");
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/trading");
+    revalidatePath("/dashboard/alerts");
   }
 
   const [
@@ -1556,6 +1728,133 @@ export default async function AdminTradingPage() {
             white-space: pre-wrap;
           }
 
+          .trade-update-editor {
+            margin-top: 10px;
+            border-radius: 11px;
+            border: 1px solid color-mix(in srgb, var(--trade-accent) 28%, transparent);
+            background: rgba(255,255,255,.018);
+            overflow: hidden;
+          }
+
+          .trade-update-editor > summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 10px 12px;
+            color: #f4d35e;
+            font-size: 12px;
+            font-weight: 1000;
+            background: rgba(216,170,25,.045);
+          }
+
+          .trade-update-editor > summary::-webkit-details-marker,
+          .trade-update-edit-details > summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .trade-update-editor[open] > summary {
+            border-bottom: 1px solid rgba(255,255,255,.06);
+          }
+
+          .trade-update-form {
+            display: grid;
+            gap: 9px;
+            padding: 11px 12px 12px;
+          }
+
+          .trade-update-form label {
+            color: #c8cbd1;
+            font-size: 11px;
+            font-weight: 900;
+          }
+
+          .trade-update-form textarea {
+            width: 100%;
+            min-height: 92px;
+            resize: vertical;
+            box-sizing: border-box;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,.10);
+            background: rgba(4,6,9,.72);
+            color: #f7f7f8;
+            padding: 10px 11px;
+            font: inherit;
+            font-size: 13px;
+            line-height: 1.8;
+            outline: none;
+          }
+
+          .trade-update-form textarea:focus {
+            border-color: color-mix(in srgb, var(--trade-accent) 70%, white 8%);
+            box-shadow: 0 0 0 3px var(--trade-accent-soft);
+          }
+
+          .trade-update-form-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+          }
+
+          .trade-update-send-button {
+            border: 1px solid color-mix(in srgb, var(--trade-accent) 55%, transparent);
+            border-radius: 9px;
+            background: color-mix(in srgb, var(--trade-accent) 20%, #101216);
+            color: #fff;
+            padding: 8px 12px;
+            font-size: 11px;
+            font-weight: 1000;
+            cursor: pointer;
+          }
+
+          .trade-update-send-button:hover {
+            border-color: color-mix(in srgb, var(--trade-accent) 78%, white 6%);
+            transform: translateY(-1px);
+          }
+
+          .trade-update-edit-details {
+            border-top: 1px solid rgba(255,255,255,.06);
+          }
+
+          .trade-update-edit-details > summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 9px 12px;
+            color: #bfc3ca;
+            font-size: 11px;
+            font-weight: 900;
+          }
+
+          .trade-update-edit-details > summary:hover {
+            color: #f4d35e;
+          }
+
+          .gt-theme-light .trade-update-editor {
+            background: #ffffff !important;
+            border-color: #d7e3e3 !important;
+          }
+
+          .gt-theme-light .trade-update-editor > summary {
+            color: #2f7f86 !important;
+            background: #f4f8f8 !important;
+          }
+
+          .gt-theme-light .trade-update-form label,
+          .gt-theme-light .trade-update-edit-details > summary {
+            color: #466267 !important;
+          }
+
+          .gt-theme-light .trade-update-form textarea {
+            background: #ffffff !important;
+            color: #17343a !important;
+            border-color: #cedcdc !important;
+          }
+
+          .gt-theme-light .trade-update-send-button {
+            color: #ffffff !important;
+            background: #2f7f86 !important;
+            border-color: #2f7f86 !important;
+          }
+
           .trade-media {
             display: grid;
             grid-template-columns:
@@ -2300,6 +2599,85 @@ export default async function AdminTradingPage() {
                         </div>
                       </div>
                     ) : null}
+
+                    <details className="trade-update-editor">
+                      <summary>✏️ تحديث الصفقة</summary>
+
+                      <form
+                        action={addTradeUpdate}
+                        className="trade-update-form"
+                      >
+                        <input
+                          type="hidden"
+                          name="trade_id"
+                          value={trade.id}
+                        />
+
+                        <label htmlFor={`trade-update-${trade.id}`}>
+                          اكتب تحديثًا جديدًا لـ {trade.symbol}
+                        </label>
+
+                        <textarea
+                          id={`trade-update-${trade.id}`}
+                          name="trade_note"
+                          placeholder="اكتب ملاحظة أو تحديث الصفقة هنا..."
+                          required
+                        />
+
+                        <div className="trade-update-form-actions">
+                          <button
+                            type="submit"
+                            className="trade-update-send-button"
+                          >
+                            📤 إرسال التحديث
+                          </button>
+                        </div>
+                      </form>
+
+                      {latestTradeUpdate ? (
+                        <details className="trade-update-edit-details">
+                          <summary>✏️ تعديل آخر تحديث</summary>
+
+                          <form
+                            action={editTradeUpdate}
+                            className="trade-update-form"
+                          >
+                            <input
+                              type="hidden"
+                              name="trade_id"
+                              value={trade.id}
+                            />
+                            <input
+                              type="hidden"
+                              name="note_id"
+                              value={String(latestTradeUpdate.id)}
+                            />
+
+                            <label
+                              htmlFor={`trade-update-edit-${trade.id}`}
+                            >
+                              تعديل آخر تحديث محفوظ
+                            </label>
+
+                            <textarea
+                              id={`trade-update-edit-${trade.id}`}
+                              name="trade_note"
+                              defaultValue={latestTradeUpdate.note}
+                              required
+                            />
+
+                            <div className="trade-update-form-actions">
+                              <button
+                                type="submit"
+                                className="trade-update-send-button"
+                              >
+                                💾 حفظ وإعادة الإرسال
+                              </button>
+                            </div>
+                          </form>
+                        </details>
+                      ) : null}
+                    </details>
 
                     <div className="trade-media">
                       <div className="trade-media-box">
