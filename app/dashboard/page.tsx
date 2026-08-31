@@ -4468,6 +4468,103 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+          /* =========================================================
+             V15 FINAL ALIGNMENT
+             ========================================================= */
+
+          /* ارفع AAPL / GOOGL / AMD قليلاً فقط */
+          .trade-head-v8 .trade-banner-name-v8 {
+            transform: translateY(-10px) !important;
+          }
+
+          .trade-head-v8 .trade-banner-name-google {
+            transform: translate(-10px, -10px) !important;
+          }
+
+          .trade-head-v8 .trade-banner-name-aapl,
+          .trade-head-v8 .trade-banner-name-amd {
+            transform: translate(-16px, -10px) !important;
+          }
+
+          /* الاسم العربي يبقى تحت الرمز وفي منتصفه */
+          .trade-head-v8 .trade-banner-company-v8 {
+            width: 100% !important;
+            text-align: center !important;
+            margin-top: 3px !important;
+          }
+
+          /* تم الدخول / تحقق الهدف: نفس السطر السفلي لكن أكثر إلى اليمين */
+          .trade-head-v8 .trade-status-pill-v8 {
+            position: absolute !important;
+            left: 60% !important;
+            right: auto !important;
+            bottom: 9px !important;
+            top: auto !important;
+            transform: translateX(-50%) !important;
+            margin: 0 !important;
+            width: max-content !important;
+            max-width: 54% !important;
+            white-space: nowrap !important;
+            text-align: center !important;
+            z-index: 8 !important;
+          }
+
+          /* محاذاة قيمة المخاطرة إلى اليمين داخل مربعها */
+          .trade-box:has(.risk-value) {
+            text-align: right !important;
+          }
+
+          .trade-box:has(.risk-value) .risk-value,
+          .risk-value {
+            display: flex !important;
+            width: max-content !important;
+            max-width: 100% !important;
+            justify-content: flex-start !important;
+            align-items: center !important;
+            direction: rtl !important;
+            text-align: right !important;
+            margin-left: auto !important;
+            margin-right: 0 !important;
+            padding-right: 10px !important;
+            padding-left: 10px !important;
+          }
+
+          @media
+            (min-width: 1100px)
+            and (max-width: 1499px)
+            and (hover: hover)
+            and (pointer: fine) {
+
+            .trade-head-v8 .trade-banner-name-google {
+              transform: translate(-8px, -9px) !important;
+            }
+
+            .trade-head-v8 .trade-banner-name-aapl,
+            .trade-head-v8 .trade-banner-name-amd {
+              transform: translate(-12px, -9px) !important;
+            }
+
+            .trade-head-v8 .trade-status-pill-v8 {
+              left: 59% !important;
+            }
+          }
+
+          @media (max-width: 560px) {
+            .trade-head-v8 .trade-banner-name-google {
+              transform: translate(-5px, -7px) !important;
+            }
+
+            .trade-head-v8 .trade-banner-name-aapl,
+            .trade-head-v8 .trade-banner-name-amd {
+              transform: translate(-8px, -7px) !important;
+            }
+
+            .trade-head-v8 .trade-status-pill-v8 {
+              left: 57% !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
