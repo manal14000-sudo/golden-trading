@@ -1619,6 +1619,14 @@ export async function updateTrade(
     );
 
   const updatePayload = {
+    trading_style: String(
+      formData.get(
+        "trading_style"
+      ) ||
+        existingTrade.trading_style ||
+        "scalp"
+    ),
+
     risk_level:
       normalizeRiskLevel(
         formData.get(
