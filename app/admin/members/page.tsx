@@ -4,6 +4,7 @@ import { AppShell } from "@/components/app-shell";
 import { AdminActionButton } from "@/components/admin-action-button";
 import {
   updateMembership,
+  updateAllMemberships,
   updateMemberExpiry,
   updateMembershipType,
 } from "./actions";
@@ -18,6 +19,7 @@ type Member = {
   subscription_status: string | null;
   subscription_start_date: string | null;
   subscription_end_date: string | null;
+  created_at: string | null;
   membership_type: "silver" | "gold" | "diamond" | null;
 };
 
@@ -48,6 +50,32 @@ function displayDate(value: string | null | undefined) {
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
+    }
+  ).format(parsed);
+}
+
+function displayDateTime(
+  value: string | null | undefined
+) {
+  if (!value) return "—";
+
+  const parsed = new Date(value);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat(
+    "ar-SA-u-ca-gregory",
+    {
+      timeZone: "Asia/Riyadh",
+      weekday: "short",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
     }
   ).format(parsed);
 }
@@ -174,7 +202,40 @@ export default async function MembersPage({
     );
   }
 
-  const members = (rawMembers || []) as Member[];
+  const rawMemberList =
+    (rawMembers || []) as Omit<
+      Member,
+      "created_at"
+    >[];
+
+  const {
+    data: registrationRows,
+    error: registrationError,
+  } = await supabase
+    .from("profiles")
+    .select("id, created_at")
+    .eq("role", "trainee");
+
+  if (registrationError) {
+    throw new Error(
+      "تعذر قراءة تاريخ تسجيل الأعضاء: " +
+        registrationError.message
+    );
+  }
+
+  const registrationMap = new Map(
+    (registrationRows || []).map((row) => [
+      row.id,
+      row.created_at || null,
+    ])
+  );
+
+  const members: Member[] =
+    rawMemberList.map((member) => ({
+      ...member,
+      created_at:
+        registrationMap.get(member.id) || null,
+    }));
 
   const params = (await searchParams) || {};
   const query = String(params.q || "")
@@ -374,18 +435,25 @@ export default async function MembersPage({
           }
 
           .members-table-wrap {
-            overflow-x: auto;
+            overflow: auto;
+            max-height: calc(100vh - 190px);
+            min-height: 320px;
             border-radius: 12px;
+            border: 1px solid rgba(255,255,255,.05);
+            scrollbar-gutter: stable both-edges;
           }
 
           .members-table {
             width: 100%;
-            min-width: 1460px;
+            min-width: 1660px;
             border-collapse: collapse;
             text-align: center;
           }
 
           .members-table th {
+            position: sticky;
+            top: 0;
+            z-index: 4;
             padding: 12px 9px;
             color: #f4d35e;
             font-size: 13px;
@@ -573,6 +641,82 @@ export default async function MembersPage({
             font-weight: 800;
           }
 
+          .members-bulk-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: flex-start;
+            margin: 0 0 16px;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(216,170,25,.16);
+            background: rgba(216,170,25,.025);
+          }
+
+          .members-bulk-title {
+            width: 100%;
+            color: #f4d35e;
+            font-size: 13px;
+            font-weight: 900;
+          }
+
+          .bulk-confirm {
+            position: relative;
+          }
+
+          .bulk-confirm summary {
+            list-style: none;
+            cursor: pointer;
+            user-select: none;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 13px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 900;
+          }
+
+          .bulk-confirm summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .bulk-confirm.danger summary {
+            color: #ff9b9b;
+            background: rgba(150,35,35,.18);
+            border: 1px solid rgba(255,100,100,.35);
+          }
+
+          .bulk-confirm.success summary {
+            color: #78e99a;
+            background: rgba(40,145,75,.13);
+            border: 1px solid rgba(85,210,120,.28);
+          }
+
+          .bulk-confirm-panel {
+            margin-top: 8px;
+            width: min(360px, 90vw);
+            padding: 12px;
+            border-radius: 10px;
+            background: #111318;
+            border: 1px solid rgba(255,255,255,.10);
+            box-shadow: 0 12px 28px rgba(0,0,0,.28);
+          }
+
+          .bulk-confirm-panel p {
+            margin: 0 0 10px;
+            color: #d7d9de;
+            line-height: 1.7;
+            font-size: 12px;
+          }
+
+          .member-registration {
+            white-space: nowrap;
+            color: #cfd1d7;
+            font-size: 12px;
+          }
+
           .empty-members {
             padding: 35px;
             text-align: center;
@@ -595,6 +739,10 @@ export default async function MembersPage({
           }
 
           @media (max-width: 700px) {
+            .members-table-wrap {
+              max-height: calc(100vh - 140px);
+            }
+
             .members-page {
               padding: 14px;
             }
@@ -676,6 +824,60 @@ export default async function MembersPage({
             </button>
           </form>
 
+          <div className="members-bulk-actions">
+            <div className="members-bulk-title">
+              ⚙️ إجراءات جماعية
+            </div>
+
+            <details className="bulk-confirm danger">
+              <summary>⏸ إيقاف عضوية الجميع</summary>
+              <div className="bulk-confirm-panel">
+                <p>
+                  سيتم إيقاف جميع عضويات المتدربين
+                  النشطين ومنع دخولهم حتى تعيدي
+                  التفعيل. الحساب الإداري لن يتأثر.
+                </p>
+                <form action={updateAllMemberships}>
+                  <input
+                    type="hidden"
+                    name="bulk_membership_action"
+                    value="suspend_all"
+                  />
+                  <AdminActionButton
+                    variant="danger"
+                    pendingText="جاري إيقاف الجميع..."
+                  >
+                    نعم، إيقاف الجميع
+                  </AdminActionButton>
+                </form>
+              </div>
+            </details>
+
+            <details className="bulk-confirm success">
+              <summary>▶️ إعادة تفعيل الجميع</summary>
+              <div className="bulk-confirm-panel">
+                <p>
+                  سيعاد تفعيل الأعضاء الذين تم
+                  إيقافهم، ولن يتم تغيير العضويات
+                  المرفوضة.
+                </p>
+                <form action={updateAllMemberships}>
+                  <input
+                    type="hidden"
+                    name="bulk_membership_action"
+                    value="reactivate_all"
+                  />
+                  <AdminActionButton
+                    variant="success"
+                    pendingText="جاري إعادة التفعيل..."
+                  >
+                    نعم، إعادة تفعيل الجميع
+                  </AdminActionButton>
+                </form>
+              </div>
+            </details>
+          </div>
+
           {filteredMembers.length === 0 ? (
             <div className="empty-members">
               لا توجد نتائج مطابقة.
@@ -693,6 +895,7 @@ export default async function MembersPage({
                     <th>تعديل النوع</th>
                     <th>حالة العضوية</th>
                     <th>الاشتراك</th>
+                    <th>تاريخ التسجيل</th>
                     <th>بداية العضوية</th>
                     <th>نهاية العضوية</th>
                     <th>تعديل فترة العضوية</th>
@@ -810,6 +1013,14 @@ export default async function MembersPage({
                             {member.subscription_status === "active"
                               ? "نشط"
                               : "غير نشط"}
+                          </span>
+                        </td>
+
+                        <td>
+                          <span className="member-registration">
+                            {displayDateTime(
+                              member.created_at
+                            )}
                           </span>
                         </td>
 
