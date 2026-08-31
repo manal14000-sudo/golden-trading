@@ -4567,10 +4567,8 @@ export default async function TraineeTradingPage() {
 
 
           /* =========================================================
-             V16 — GOOGL Arabic label exact centering
-             Keep every other position unchanged
+             FIX: center Arabic company name exactly under GOOGL
              ========================================================= */
-
           .trade-head-v8 .trade-banner-name-google {
             display: inline-flex !important;
             flex-direction: column !important;
@@ -4583,22 +4581,16 @@ export default async function TraineeTradingPage() {
           .trade-head-v8
           .trade-banner-name-google
           .trade-banner-symbol-v8 {
-            display: block !important;
             width: auto !important;
-            max-width: none !important;
             margin: 0 auto !important;
-            padding: 0 !important;
             text-align: center !important;
           }
 
           .trade-head-v8
           .trade-banner-name-google
           .trade-banner-company-v8 {
-            display: block !important;
             width: auto !important;
-            max-width: none !important;
             margin: 3px auto 0 !important;
-            padding: 0 !important;
             text-align: center !important;
             align-self: center !important;
           }
