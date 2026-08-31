@@ -707,21 +707,24 @@ export default async function DashboardPage() {
         }
 
         .home-title-row p {
-          margin: 6px 0 0;
-          color: #9fa4ad;
-          font-size: 14px;
+          margin: 7px 0 0;
+          color: #bfc4cb;
+          font-size: 16px;
+          line-height: 1.7;
+          font-weight: 700;
         }
 
         .member-active {
           display: inline-flex;
           align-items: center;
           gap: 7px;
-          padding: 7px 11px;
+          padding: 8px 12px;
           border-radius: 999px;
           color: #9cf0bd;
           background: rgba(16,41,27,.82);
           border: 1px solid #235b3b;
-          font-size: 12px;
+          font-size: 14px;
+          line-height: 1.5;
           font-weight: 900;
         }
 
@@ -775,19 +778,26 @@ export default async function DashboardPage() {
             );
           display: flex;
           flex-direction: column;
+          align-items: center;
           justify-content: center;
+          text-align: center;
         }
 
         .stat-card span {
           display: block;
+          width: 100%;
+          text-align: center;
           color: #9fa5ae;
-          font-size: 12px;
+          font-size: 16px;
+          line-height: 1.5;
           margin-bottom: 10px;
-          font-weight: 800;
+          font-weight: 900;
         }
 
         .stat-card strong {
           display: block;
+          width: 100%;
+          text-align: center;
           color: #f1cf69;
           font-size: 26px;
           line-height: 1.1;
@@ -796,9 +806,13 @@ export default async function DashboardPage() {
 
         .stat-card small {
           display: block;
+          width: 100%;
+          text-align: center;
           margin-top: 7px;
           color: #7f858f;
-          font-size: 10px;
+          font-size: 12px;
+          line-height: 1.45;
+          font-weight: 700;
         }
 
         .stat-card.market strong,
@@ -843,7 +857,8 @@ export default async function DashboardPage() {
 
         .market-strip-label {
           color: #9ea3ac;
-          font-size: 11px;
+          font-size: 15px;
+          line-height: 1.5;
           font-weight: 900;
         }
 
@@ -869,7 +884,9 @@ export default async function DashboardPage() {
 
         .market-strip-time {
           color: #858b95;
-          font-size: 10px;
+          font-size: 13px;
+          line-height: 1.5;
+          font-weight: 800;
         }
 
         .stat-card.red strong {
@@ -884,8 +901,12 @@ export default async function DashboardPage() {
         }
 
         .summary-card {
-          min-height: 235px;
+          min-height: 280px;
+          height: 280px;
           padding: 15px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
           border-radius: 15px;
           border: 1px solid #30333a;
           background:
@@ -926,8 +947,8 @@ export default async function DashboardPage() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
-          padding: 11px 0;
+          gap: 10px;
+          padding: 9px 0;
           border-bottom: 1px solid #272a30;
         }
 
@@ -937,12 +958,16 @@ export default async function DashboardPage() {
 
         .mini-symbol {
           color: #f0f2f4;
+          font-size: 14px;
+          line-height: 1.45;
           font-weight: 1000;
         }
 
         .mini-value {
           color: #d7d9de;
-          font-size: 12px;
+          font-size: 15px;
+          line-height: 1.5;
+          font-weight: 800;
           text-align: left;
         }
 
@@ -954,21 +979,21 @@ export default async function DashboardPage() {
         }
 
         .latest-symbol {
-          margin-top: 6px;
+          margin-top: 3px;
           color: #6fe0a0;
           font-size: 21px;
           font-weight: 1000;
         }
 
         .latest-action {
-          margin-top: 12px;
+          margin-top: 7px;
           color: #e6e8ec;
           font-size: 15px;
           font-weight: 900;
         }
 
         .latest-time {
-          margin-top: 10px;
+          margin-top: 7px;
           display: inline-flex;
           align-items: center;
           gap: 7px;
@@ -983,13 +1008,120 @@ export default async function DashboardPage() {
         }
 
         .latest-note {
-          margin-top: 10px;
+          margin-top: 7px;
           padding: 8px 10px;
           border-radius: 9px;
           background: rgba(216,170,25,.08);
           color: #d8bd67;
           border: 1px solid rgba(216,170,25,.14);
           font-size: 11px;
+        }
+
+        .dashboard-grid > .member-live-card {
+          height: 280px;
+          min-height: 280px !important;
+          overflow: hidden;
+          display: flex !important;
+          flex-direction: column !important;
+          position: relative !important;
+          padding-bottom: 12px !important;
+        }
+
+        .dashboard-grid
+        .member-live-image-button {
+          display: inline-flex !important;
+          width: 130px !important;
+          height: 90px !important;
+          position: absolute !important;
+          left: 14px !important;
+          bottom: 12px !important;
+          margin: 0 !important;
+          z-index: 4 !important;
+          border-radius: 10px !important;
+          overflow: hidden !important;
+          box-shadow: 0 8px 20px rgba(0,0,0,.30);
+          background: #090a0d;
+        }
+
+        .dashboard-grid
+        .member-live-image {
+          width: 130px !important;
+          height: 90px !important;
+          max-height: 90px !important;
+          object-fit: cover !important;
+          border-radius: 10px !important;
+        }
+
+        .dashboard-grid
+        .member-live-image-hint {
+          display: none !important;
+        }
+
+        .dashboard-grid
+        .member-live-title {
+          margin-top: 8px !important;
+          font-size: 15px !important;
+          line-height: 1.45 !important;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .dashboard-grid
+        .member-live-date {
+          margin-top: 7px !important;
+          font-size: 12px !important;
+          line-height: 1.5 !important;
+        }
+
+        .dashboard-grid
+        .member-live-body {
+          margin-top: 7px !important;
+          font-size: 11px !important;
+          line-height: 1.55 !important;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+
+        .dashboard-grid
+        .member-live-kind {
+          margin-top: 7px !important;
+          max-width: calc(100% - 146px) !important;
+          margin-left: 146px !important;
+          box-sizing: border-box !important;
+          font-size: 15px !important;
+          line-height: 1.55 !important;
+          font-weight: 900 !important;
+        }
+
+        .dashboard-grid
+        .member-live-code {
+          max-width: calc(100% - 146px) !important;
+          margin-left: 146px !important;
+          box-sizing: border-box !important;
+          font-size: 15px !important;
+          line-height: 1.55 !important;
+          font-weight: 800 !important;
+        }
+
+        .dashboard-grid
+        .member-live-join,
+        .dashboard-grid
+        .member-live-enter,
+        .dashboard-grid
+        .member-live-link {
+          width: calc(100% - 146px) !important;
+          min-width: 0 !important;
+          max-width: calc(100% - 146px) !important;
+          margin-left: 146px !important;
+          margin-right: 0 !important;
+          align-self: stretch !important;
+          justify-content: center !important;
+          text-align: center !important;
+          padding-inline: 14px !important;
+          box-sizing: border-box !important;
         }
 
         .bottom-dashboard-grid {
@@ -1023,17 +1155,35 @@ export default async function DashboardPage() {
         }
 
         .open-trades-table th {
-          color: #b8bbc2;
-          font-size: 11px;
-          padding: 10px 8px;
-          text-align: right;
-          border-bottom: 1px solid #2c2f35;
+          color: #171208;
+          font-size: 12px;
+          padding: 11px 9px;
+          text-align: center;
+          font-weight: 1000;
+          white-space: nowrap;
+          background:
+            linear-gradient(
+              180deg,
+              #f4d35e,
+              #c99f25
+            );
+          border-bottom:
+            1px solid #f4d35e;
+        }
+
+        .open-trades-table th:first-child {
+          border-top-right-radius: 9px;
+        }
+
+        .open-trades-table th:last-child {
+          border-top-left-radius: 9px;
         }
 
         .open-trades-table td {
           color: #e8eaed;
           font-size: 12px;
           padding: 11px 8px;
+          text-align: center;
           border-bottom: 1px solid #25282d;
         }
 
@@ -1126,6 +1276,626 @@ export default async function DashboardPage() {
           font-weight: 900;
         }
 
+        /* =========================================
+           LIGHT THEME — DASHBOARD
+           Stronger contrast + Tiffany / cool pastel
+           ========================================= */
+
+        .gt-theme-light .home-dashboard {
+          color: #173033;
+        }
+
+        .gt-theme-light .home-title-row h1 {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .home-title-row p {
+          color: #304c4f !important;
+          font-size: 16px !important;
+          line-height: 1.7 !important;
+          font-weight: 700 !important;
+        }
+
+        .gt-theme-light .member-active {
+          color: #245f52;
+          background: #dff0ee;
+          border-color: #8fc3bf;
+          font-size: 14px;
+          line-height: 1.5;
+          font-weight: 900;
+        }
+
+        .gt-theme-light .member-dot {
+          background: #2f9f68;
+          box-shadow: 0 0 10px rgba(47,159,104,.28);
+        }
+
+        .gt-theme-light .academy-alert {
+          background:
+            linear-gradient(
+              90deg,
+              #fff0e9,
+              #f9e8e1
+            );
+          border-color: #e6a18d;
+          color: #673c31;
+        }
+
+        .gt-theme-light .academy-alert strong {
+          color: #a94334;
+        }
+
+        .gt-theme-light .stat-card {
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #f1f6f5
+            ) !important;
+          border-color: #b7d6d3 !important;
+          box-shadow:
+            0 8px 20px
+            rgba(31,111,107,.08);
+        }
+
+        .gt-theme-light .stat-card span {
+          color: #405c5f !important;
+        }
+
+        .gt-theme-light .stat-card strong {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .stat-card small {
+          color: #667d80 !important;
+        }
+
+        .gt-theme-light .stat-card.green {
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #e8f4ec
+            ) !important;
+          border-color: #abd0b8 !important;
+        }
+
+        .gt-theme-light .stat-card.green strong {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light .stat-card.red {
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #f8e9eb
+            ) !important;
+          border-color: #dfb3b9 !important;
+        }
+
+        .gt-theme-light .stat-card.red strong {
+          color: #b33f4c !important;
+        }
+
+        .gt-theme-light .market-strip {
+          background:
+            linear-gradient(
+              90deg,
+              #e8f4f2,
+              #f1f3d8
+            ) !important;
+          border-color: #a9cfca !important;
+        }
+
+        .gt-theme-light .market-strip-label {
+          color: #456164 !important;
+        }
+
+        .gt-theme-light .market-strip-value {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light
+        .market-strip-value.negative {
+          color: #b33f4c !important;
+        }
+
+        .gt-theme-light
+        .market-strip-value.neutral {
+          color: #826719 !important;
+        }
+
+        .gt-theme-light .market-strip-meta {
+          color: #304f52 !important;
+        }
+
+        .gt-theme-light .market-strip-time {
+          color: #667d80 !important;
+        }
+
+        .gt-theme-light .summary-card,
+        .gt-theme-light .open-trades-card,
+        .gt-theme-light .session-card,
+        .gt-theme-light .dashboard-grid > .member-live-card {
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #f2f6f6
+            ) !important;
+          border-color: #b7d6d3 !important;
+          box-shadow:
+            0 10px 24px
+            rgba(31,111,107,.075);
+          color: #173033 !important;
+        }
+
+        .gt-theme-light .summary-card.latest {
+          border-color: #78bdb8 !important;
+          background:
+            linear-gradient(
+              180deg,
+              #ffffff,
+              #edf7f5
+            ) !important;
+        }
+
+        .gt-theme-light .summary-card-head h3,
+        .gt-theme-light .session-card h3 {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .view-all {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .mini-row {
+          border-bottom-color: #d4e2e1 !important;
+        }
+
+        .gt-theme-light .mini-symbol {
+          color: #173033 !important;
+        }
+
+        .gt-theme-light .mini-value {
+          color: #425f62 !important;
+        }
+
+        .gt-theme-light .empty-mini {
+          color: #667d80 !important;
+        }
+
+        .gt-theme-light .latest-symbol {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light .latest-action {
+          color: #173033 !important;
+        }
+
+        .gt-theme-light .latest-time {
+          background: #eaf3f2 !important;
+          border-color: #c0d8d5 !important;
+          color: #36575a !important;
+        }
+
+        .gt-theme-light .latest-note {
+          background: #eef1d2 !important;
+          border-color: #d6dc9d !important;
+          color: #5b5f27 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-image-button {
+          background: #e7efee !important;
+          box-shadow:
+            0 8px 20px
+            rgba(31,111,107,.14) !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-title {
+          color: #173033 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-date {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-body {
+          color: #4c6669 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-kind,
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-code {
+          color: #36575a !important;
+          background: #eaf3f2 !important;
+          border-color: #bfd8d5 !important;
+        }
+
+        .gt-theme-light .open-trades-table {
+          background: #ffffff !important;
+        }
+
+        .gt-theme-light .open-trades-table th {
+          color: #ffffff !important;
+          background:
+            linear-gradient(
+              180deg,
+              #2f9f9a,
+              #1f6f6b
+            ) !important;
+          border-bottom-color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .open-trades-table td {
+          color: #173033 !important;
+          border-bottom-color: #d6e3e2 !important;
+          background: #ffffff !important;
+        }
+
+        .gt-theme-light
+        .open-trades-table
+        tbody tr:nth-child(even) td {
+          background: #f1f6f5 !important;
+        }
+
+        .gt-theme-light
+        .open-trades-table
+        tbody tr:hover td {
+          background: #e4f1ef !important;
+        }
+
+        .gt-theme-light .trade-call {
+          color: #247a4e !important;
+        }
+
+        .gt-theme-light .trade-put {
+          color: #b33f4c !important;
+        }
+
+        .gt-theme-light .session-title {
+          color: #173033 !important;
+        }
+
+        .gt-theme-light .session-date {
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .session-body {
+          color: #4c6669 !important;
+        }
+
+        .gt-theme-light .session-code {
+          background: #eaf3f2 !important;
+          border-color: #bfd8d5 !important;
+          color: #36575a !important;
+        }
+
+        .gt-theme-light .session-link {
+          background: #dcefed !important;
+          border-color: #8ac4c0 !important;
+          color: #1f6f6b !important;
+        }
+
+        .gt-theme-light .session-link:hover {
+          background: #cfe7e4 !important;
+          border-color: #5eaaa5 !important;
+        }
+
+        .gt-theme-light .session-tag {
+          color: #5b5f27 !important;
+          background: #eef1d2 !important;
+          border-color: #d6dc9d !important;
+        }
+
+        .gt-theme-light .latest-time {
+          color: #2f555a !important;
+        }
+
+        .gt-theme-light .latest-note {
+          color: #4f5421 !important;
+        }
+
+        .gt-theme-light .market-strip-time {
+          color: #3f5a5e !important;
+          font-size: 13px !important;
+          line-height: 1.5 !important;
+          font-weight: 800 !important;
+        }
+
+        .gt-theme-light .market-strip-label {
+          color: #2f555a !important;
+          font-size: 15px !important;
+          line-height: 1.5 !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light .empty-mini {
+          color: #526a6e !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid
+        .member-live-body {
+          color: #3f5f63 !important;
+        }
+
+
+        /* =========================================
+           LIGHT THEME — RICHER DASHBOARD BANNERS
+           ========================================= */
+
+        .favorites-card,
+        .watch-card,
+        .latest-card,
+        .dashboard-grid > .member-live-card {
+          height: 280px !important;
+          min-height: 280px !important;
+          box-sizing: border-box;
+        }
+
+        .gt-theme-light .favorites-card,
+        .gt-theme-light .watch-card,
+        .gt-theme-light .latest-card,
+        .gt-theme-light .dashboard-grid > .member-live-card {
+          position: relative;
+          overflow: hidden;
+          background: #ffffff !important;
+          box-shadow:
+            0 12px 28px rgba(47,127,134,.10) !important;
+        }
+
+        .gt-theme-light .favorites-card {
+          border-color: #c6c95f !important;
+        }
+
+        .gt-theme-light .watch-card {
+          border-color: #78acd4 !important;
+        }
+
+        .gt-theme-light .latest-card {
+          border-color: #55aaa7 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card {
+          border-color: #ca86a2 !important;
+          background:
+            linear-gradient(
+              180deg,
+              #dfa8bd 0px,
+              #c97f9b 54px,
+              #ffffff 54px,
+              #ffffff 100%
+            ) !important;
+          box-shadow:
+            0 12px 28px rgba(126,72,94,.12) !important;
+        }
+
+        .gt-theme-light .favorites-card .summary-card-head,
+        .gt-theme-light .watch-card .summary-card-head,
+        .gt-theme-light .latest-card .summary-card-head {
+          margin: -15px -15px 12px !important;
+          padding: 13px 15px !important;
+          min-height: 48px;
+          border-bottom: 1px solid rgba(23,52,58,.12);
+        }
+
+        .gt-theme-light .favorites-card .summary-card-head {
+          background:
+            linear-gradient(
+              135deg,
+              #eee9b6 0%,
+              #ddd58c 100%
+            ) !important;
+        }
+
+        .gt-theme-light .watch-card .summary-card-head {
+          background:
+            linear-gradient(
+              135deg,
+              #a9cee8 0%,
+              #7db3da 100%
+            ) !important;
+        }
+
+        .gt-theme-light .latest-card .summary-card-head {
+          background:
+            linear-gradient(
+              135deg,
+              #8fd2ce 0%,
+              #60b7b2 100%
+            ) !important;
+        }
+
+        .gt-theme-light .favorites-card .summary-card-head h3,
+        .gt-theme-light .watch-card .summary-card-head h3,
+        .gt-theme-light .latest-card .summary-card-head h3 {
+          color: #17343a !important;
+          font-size: 18px !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light .favorites-card .view-all,
+        .gt-theme-light .watch-card .view-all,
+        .gt-theme-light .latest-card .view-all {
+          color: #274d52 !important;
+          font-size: 13px !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light .favorites-card .mini-row,
+        .gt-theme-light .watch-card .mini-row {
+          margin-inline: -2px;
+          padding: 11px 7px;
+        }
+
+        .gt-theme-light .favorites-card .mini-row:hover {
+          background: #f5f2d9 !important;
+          border-radius: 9px;
+        }
+
+        .gt-theme-light .watch-card .mini-row:hover {
+          background: #e4f0f8 !important;
+          border-radius: 9px;
+        }
+
+        .gt-theme-light .latest-card .latest-time {
+          background: #d6eeec !important;
+          border-color: #8fc9c5 !important;
+          color: #28555a !important;
+        }
+
+        .gt-theme-light .latest-card .latest-note {
+          background: #ecefb8 !important;
+          border-color: #c9cf67 !important;
+          color: #4f551b !important;
+        }
+
+        /* Live meeting gets its own pink/fuchsia pastel banner */
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-title {
+          color: #3d2630 !important;
+          font-size: 17px !important;
+          line-height: 1.45 !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-date {
+          color: #7a3f58 !important;
+          font-size: 14px !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-kind,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-code {
+          background: #f1dce4 !important;
+          border-color: #cf9cb0 !important;
+          color: #654152 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-join,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-enter,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-link {
+          background:
+            linear-gradient(
+              180deg,
+              #c96f8f,
+              #a95372
+            ) !important;
+          color: #ffffff !important;
+          border-color: #a95372 !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-join:hover,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-enter:hover,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-link:hover {
+          background:
+            linear-gradient(
+              180deg,
+              #b95f7f,
+              #91415f
+            ) !important;
+        }
+
+
+        /* Open trades — visible Tiffany/blue banner */
+        .gt-theme-light .open-trades-card {
+          overflow: hidden;
+          border-color: #6fb7ba !important;
+          background: #ffffff !important;
+          box-shadow:
+            0 12px 28px rgba(47,127,134,.09) !important;
+        }
+
+        .gt-theme-light
+        .open-trades-card
+        > .summary-card-head {
+          margin: -15px -15px 12px !important;
+          padding: 13px 15px !important;
+          min-height: 50px;
+          background:
+            linear-gradient(
+              135deg,
+              #9fd7d9 0%,
+              #69bcc0 100%
+            ) !important;
+          border-bottom:
+            1px solid rgba(23,52,58,.14) !important;
+        }
+
+        .gt-theme-light
+        .open-trades-card
+        > .summary-card-head h3 {
+          color: #17343a !important;
+          font-size: 18px !important;
+          font-weight: 900 !important;
+        }
+
+        .gt-theme-light
+        .open-trades-card
+        > .summary-card-head .view-all {
+          color: #244b51 !important;
+          font-size: 13px !important;
+          font-weight: 900 !important;
+        }
+
+        /* Keep the live meeting bottom content inside the card */
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-kind,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-code {
+          margin-top: 7px !important;
+        }
+
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-join,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-enter,
+        .gt-theme-light
+        .dashboard-grid > .member-live-card
+        .member-live-link {
+          min-height: 38px !important;
+          margin-top: 7px !important;
+          margin-bottom: 0 !important;
+        }
+
         @media (max-width:1180px) {
           .stats-grid {
             grid-template-columns: repeat(4,minmax(0,1fr));
@@ -1149,8 +1919,42 @@ export default async function DashboardPage() {
             grid-template-columns: 1fr;
           }
 
-          .summary-card {
-            min-height: 0;
+          .summary-card,
+          .favorites-card,
+          .watch-card,
+          .latest-card,
+          .dashboard-grid > .member-live-card {
+            height: auto !important;
+            min-height: 230px !important;
+          }
+
+          .dashboard-grid
+          .member-live-image-button {
+            position: static !important;
+            width: 130px !important;
+            height: 90px !important;
+            margin-top: 10px !important;
+            margin-right: auto !important;
+            margin-left: 0 !important;
+          }
+
+          .dashboard-grid
+          .member-live-kind,
+          .dashboard-grid
+          .member-live-code {
+            max-width: 100% !important;
+            margin-left: 0 !important;
+          }
+
+          .dashboard-grid
+          .member-live-join,
+          .dashboard-grid
+          .member-live-enter,
+          .dashboard-grid
+          .member-live-link {
+            max-width: 100% !important;
+            margin-left: 0 !important;
+            align-self: stretch !important;
           }
         }
       `}</style>
@@ -1235,7 +2039,7 @@ export default async function DashboardPage() {
         </div>
 
         <div className="dashboard-grid">
-          <div className="summary-card">
+          <div className="summary-card favorites-card">
             <div className="summary-card-head">
               <h3>⭐ المفضلة</h3>
               <a
@@ -1276,7 +2080,7 @@ export default async function DashboardPage() {
             )}
           </div>
 
-          <div className="summary-card">
+          <div className="summary-card watch-card">
             <div className="summary-card-head">
               <h3>👀 قائمة المراقبة</h3>
               <a
@@ -1312,7 +2116,7 @@ export default async function DashboardPage() {
             )}
           </div>
 
-          <div className="summary-card latest">
+          <div className="summary-card latest latest-card">
             <div className="summary-card-head">
               <h3>🕘 آخر تحديث</h3>
             </div>
