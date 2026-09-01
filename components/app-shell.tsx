@@ -1084,7 +1084,7 @@ export function AppShell({
     const fallbackTimer =
       window.setInterval(
         loadSectionBadges,
-        30_000
+        10_000
       );
 
     const handleFocus = () => {
