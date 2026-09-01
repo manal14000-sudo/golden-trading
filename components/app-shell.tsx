@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 import {
   useEffect,
@@ -462,6 +462,7 @@ export function AppShell({
   previewMode = false,
 }: Props) {
   const pathname = usePathname();
+  const router = useRouter();
 
   const isAdmin = role === "admin";
 
@@ -1238,6 +1239,16 @@ export function AppShell({
     return `/admin/trainee-preview?section=${encodeURIComponent(
       item.key
     )}`;
+  }
+
+  function prefetchItem(item: NavItem) {
+    const href = getItemHref(item);
+
+    if (!href) {
+      return;
+    }
+
+    router.prefetch(href);
   }
 
   function membershipTypeLabel() {
@@ -3037,6 +3048,7 @@ export function AppShell({
               <Link
                 key={item.key}
                 href={getItemHref(item)}
+                prefetch={true}
                 className={
                   active
                     ? "gt-nav-link gt-active"
@@ -3046,6 +3058,15 @@ export function AppShell({
                   active
                     ? "page"
                     : undefined
+                }
+                onMouseEnter={() =>
+                  prefetchItem(item)
+                }
+                onFocus={() =>
+                  prefetchItem(item)
+                }
+                onPointerDown={() =>
+                  prefetchItem(item)
                 }
                 onClick={() =>
                   selectItem(item.key)
