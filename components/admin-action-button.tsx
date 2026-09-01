@@ -19,24 +19,31 @@ type AdminActionButtonProps = {
 
 const variantStyles: Record<ButtonVariant, CSSProperties> = {
   success: {
-    background: "#15351f",
-    color: "#7ff29c",
-    border: "1px solid #2c7440",
+    background: "#10271d",
+    color: "#8fd8ad",
+    border: "1px solid #285b42",
+    boxShadow: "inset 0 0 0 1px rgba(143,216,173,.03)",
   },
+
   danger: {
-    background: "#351515",
-    color: "#ff8a8a",
-    border: "1px solid #733",
+    background: "#2a1518",
+    color: "#e9a2a8",
+    border: "1px solid #66343a",
+    boxShadow: "inset 0 0 0 1px rgba(233,162,168,.025)",
   },
+
   warning: {
-    background: "#3b3012",
-    color: "#ffd84d",
-    border: "1px solid #75601f",
+    background: "#282015",
+    color: "#c9ad73",
+    border: "1px solid #5c4a2a",
+    boxShadow: "inset 0 0 0 1px rgba(201,173,115,.025)",
   },
+
   gold: {
-    background: "#d8aa19",
-    color: "#111",
-    border: "1px solid #e3bd3f",
+    background: "#2b2415",
+    color: "#d7bc72",
+    border: "1px solid #6b582e",
+    boxShadow: "inset 0 0 0 1px rgba(215,188,114,.03)",
   },
 };
 
