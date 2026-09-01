@@ -31,7 +31,8 @@ type SectionKey =
   | "watchlist"
   | "zones"
   | "lights"
-  | "academy";
+  | "academy"
+  | "magazine";
 
 type SectionBadgeCounts =
   Record<SectionKey, number>;
@@ -43,6 +44,7 @@ const TRACKED_SECTION_KEYS: SectionKey[] = [
   "zones",
   "lights",
   "academy",
+  "magazine",
 ];
 
 const EMPTY_SECTION_BADGES: SectionBadgeCounts = {
@@ -52,6 +54,7 @@ const EMPTY_SECTION_BADGES: SectionBadgeCounts = {
   zones: 0,
   lights: 0,
   academy: 0,
+  magazine: 0,
 };
 
 const NAV_SECTION_MAP: Record<string, SectionKey | undefined> = {
@@ -62,6 +65,7 @@ const NAV_SECTION_MAP: Record<string, SectionKey | undefined> = {
   "admin-zones": "zones",
   "admin-insights": "lights",
   "admin-academy": "academy",
+  "admin-magazine": "magazine",
 
   "trainee-trading": "trading",
   "trainee-alerts": "alerts",
@@ -69,6 +73,7 @@ const NAV_SECTION_MAP: Record<string, SectionKey | undefined> = {
   "trainee-zones": "zones",
   "trainee-insights": "lights",
   "trainee-academy": "academy",
+  "trainee-magazine": "magazine",
 };
 
 type GlobalPlatformAlert = {
