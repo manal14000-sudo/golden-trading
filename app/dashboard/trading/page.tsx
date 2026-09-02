@@ -1660,7 +1660,11 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-update-latest {
+            height: 250px;
             padding: 12px 13px;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
           }
 
           .trade-update-head {
@@ -1692,12 +1696,49 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-update-text {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-inline-end: 7px;
             color: #f3f4f6;
             font-size: 14px;
             line-height: 1.8;
             font-weight: 800;
             white-space: pre-wrap;
             overflow-wrap: anywhere;
+            scrollbar-width: thin;
+            scrollbar-color:
+              color-mix(in srgb, var(--trade-accent) 68%, transparent)
+              rgba(255,255,255,.045);
+          }
+
+          .trade-update-text::-webkit-scrollbar {
+            width: 7px;
+          }
+
+          .trade-update-text::-webkit-scrollbar-track {
+            background: rgba(255,255,255,.035);
+            border-radius: 999px;
+          }
+
+          .trade-update-text::-webkit-scrollbar-thumb {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 64%,
+                rgba(255,255,255,.18)
+              );
+            border-radius: 999px;
+          }
+
+          .trade-update-text::-webkit-scrollbar-thumb:hover {
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 82%,
+                rgba(255,255,255,.22)
+              );
           }
 
           .trade-update-history {
