@@ -113,6 +113,26 @@ const templates: TradingViewTemplate[] = [
     message:
       "منطقة محتملة لتعديل المتوسط",
   },
+  {
+    key: "positive_return",
+    icon: "🟢",
+    title: "العودة للإيجابية",
+    description:
+      "تنبيه عند تجاوز مستوى مهم قد يمثل أول إشارة لعودة الشركة للإيجابية.",
+    alertType: "positive_return",
+    message:
+      "🟢 بدأت الشركة تعود للإيجابية بعد تجاوز مستوى مهم، ونراقب ثبات السعر فوق المستوى للتأكيد.",
+  },
+  {
+    key: "negative_start",
+    icon: "🔴",
+    title: "بداية السلبية",
+    description:
+      "تنبيه عند كسر مستوى مهم قد يمثل أول إشارة لدخول الشركة في السلبية.",
+    alertType: "negative_start",
+    message:
+      "🔴 بدأت الشركة تدخل في السلبية بعد كسر مستوى مهم، ونراقب استمرار التداول أسفل المستوى للتأكيد.",
+  },
 ];
 
 function buildTradingViewPayload(
