@@ -38,6 +38,8 @@ const alertTypeLabels: Record<string, string> = {
   average_adjustment: "تعديل المتوسط",
   support_zone: "منطقة دعم",
   resistance_zone: "منطقة مقاومة",
+  positive_return: "العودة للإيجابية",
+  negative_start: "بداية السلبية",
   custom: "تنبيه مخصص",
 };
 
@@ -52,6 +54,8 @@ const alertTypeIcons: Record<string, string> = {
   average_adjustment: "⚖️",
   support_zone: "🟢",
   resistance_zone: "🔴",
+  positive_return: "🟢",
+  negative_start: "🔴",
   custom: "🔔",
 };
 
@@ -93,6 +97,12 @@ function telegramAlertTypeLabel(type: string) {
 
     case "resistance_zone":
       return "🔴 ملامسة منطقة مقاومة";
+
+    case "positive_return":
+      return "🟢 عودة للإيجابية";
+
+    case "negative_start":
+      return "🔴 بداية السلبية";
 
     default:
       return "🔔 تنبيه";
@@ -690,6 +700,71 @@ export default async function ManageAlertsPage() {
     revalidatePath(
       "/dashboard/alerts/archive"
     );
+  }
+
+  const requiredAutomationRules = [
+    {
+      alert_type: "positive_return",
+      auto_publish: true,
+      send_to_platform: true,
+      send_to_telegram: true,
+      is_active: true,
+    },
+    {
+      alert_type: "negative_start",
+      auto_publish: true,
+      send_to_platform: true,
+      send_to_telegram: true,
+      is_active: true,
+    },
+  ];
+
+  const {
+    data: existingRequiredRules,
+    error: existingRequiredRulesError,
+  } = await supabase
+    .from("alert_automation_rules")
+    .select("alert_type")
+    .in("alert_type", [
+      "positive_return",
+      "negative_start",
+    ]);
+
+  if (existingRequiredRulesError) {
+    throw new Error(
+      "تعذر التحقق من قواعد العودة للإيجابية والسلبية: " +
+        existingRequiredRulesError.message
+    );
+  }
+
+  const existingRequiredTypes =
+    new Set(
+      (existingRequiredRules || []).map(
+        (rule) => rule.alert_type
+      )
+    );
+
+  const missingRequiredRules =
+    requiredAutomationRules.filter(
+      (rule) =>
+        !existingRequiredTypes.has(
+          rule.alert_type
+        )
+    );
+
+  if (missingRequiredRules.length > 0) {
+    const {
+      error: insertRequiredRulesError,
+    } = await supabase
+      .from("alert_automation_rules")
+      .insert(missingRequiredRules);
+
+    if (insertRequiredRulesError) {
+      throw new Error(
+        "تعذر إنشاء قواعد العودة للإيجابية والسلبية: " +
+          insertRequiredRulesError.message
+      );
+    }
   }
 
   const {
