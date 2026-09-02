@@ -537,8 +537,8 @@ export default async function TraineeFavoritesPage() {
     );
   }
 
-  const latestTradeNoteByTradeId =
-    new Map<string, TradeNote>();
+  const tradeNotesByTradeId =
+    new Map<string, TradeNote[]>();
 
   if (tradeFavoriteIds.length > 0) {
     const {
@@ -562,13 +562,15 @@ export default async function TraineeFavoritesPage() {
     } else {
       for (const note of tradeNotesData || []) {
         const key = String(note.trade_id);
+        const current =
+          tradeNotesByTradeId.get(key) || [];
 
-        if (!latestTradeNoteByTradeId.has(key)) {
-          latestTradeNoteByTradeId.set(
-            key,
-            note as TradeNote
-          );
-        }
+        current.push(note as TradeNote);
+
+        tradeNotesByTradeId.set(
+          key,
+          current
+        );
       }
     }
   }
@@ -1246,6 +1248,75 @@ export default async function TraineeFavoritesPage() {
 
           .favorite-trade-update-text::-webkit-scrollbar-thumb:hover {
             background: rgba(215,188,114,.88);
+          }
+
+          .favorite-trade-update-history {
+            margin: 0 0 9px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,.065);
+            background: rgba(255,255,255,.018);
+          }
+
+          .favorite-trade-update-history > summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 9px 10px;
+            color: #c9ccd2;
+            font-size: 11px;
+            font-weight: 900;
+            background: rgba(255,255,255,.018);
+          }
+
+          .favorite-trade-update-history > summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .favorite-trade-update-history > summary:hover {
+            color: #f4d35e;
+            background: rgba(216,170,25,.055);
+          }
+
+          .favorite-trade-update-history-list {
+            display: grid;
+            gap: 7px;
+            padding: 9px 10px 10px;
+            max-height: 220px;
+            overflow-y: auto;
+            overflow-x: hidden;
+          }
+
+          .favorite-trade-update-history-item {
+            padding: 8px 9px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,.055);
+            background: rgba(255,255,255,.022);
+          }
+
+          .favorite-trade-update-history-item time {
+            display: block;
+            margin-bottom: 5px;
+            color: #8f949d;
+            font-size: 9px;
+            font-weight: 900;
+          }
+
+          .favorite-trade-update-history-item p {
+            margin: 0;
+            color: #e7e9ec;
+            font-size: 11px;
+            line-height: 1.7;
+            font-weight: 800;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+          }
+
+          .favorite-trade-update-original-label {
+            display: inline-block;
+            margin-bottom: 5px;
+            color: #b8bcc4;
+            font-size: 9px;
+            font-weight: 900;
           }
 
           .favorite-watch-status {
@@ -2157,10 +2228,20 @@ export default async function TraineeFavoritesPage() {
                   ? signedUrlMap.get(trade.chart_image_path)
                   : undefined;
 
-                const latestTradeNote =
-                  latestTradeNoteByTradeId.get(
+                const tradeUpdates =
+                  tradeNotesByTradeId.get(
                     String(trade.id)
-                  ) || null;
+                  ) || [];
+
+                const latestTradeNote =
+                  tradeUpdates[0] || null;
+
+                const olderTradeUpdates =
+                  tradeUpdates.slice(1);
+
+                const previousUpdatesCount =
+                  olderTradeUpdates.length +
+                  (trade.notes ? 1 : 0);
 
                 return (
                   <article
@@ -2274,9 +2355,45 @@ export default async function TraineeFavoritesPage() {
                         </div>
                       ) : null}
 
-                      <p className="favorite-note">
-                        {trade.notes || "لا توجد ملاحظات أساسية."}
-                      </p>
+                      {previousUpdatesCount > 0 ? (
+                        <details className="favorite-trade-update-history">
+                          <summary>
+                            ▾ عرض التحديثات السابقة ({previousUpdatesCount})
+                          </summary>
+
+                          <div className="favorite-trade-update-history-list">
+                            {olderTradeUpdates.map((note) => (
+                              <div
+                                key={note.id}
+                                className="favorite-trade-update-history-item"
+                              >
+                                <time>
+                                  {formatDate(note.created_at)}
+                                </time>
+                                <p>{note.note}</p>
+                              </div>
+                            ))}
+
+                            {trade.notes ? (
+                              <div className="favorite-trade-update-history-item">
+                                <span className="favorite-trade-update-original-label">
+                                  الملاحظة الأصلية عند نشر الصفقة
+                                </span>
+                                <time>
+                                  {formatDate(trade.created_at)}
+                                </time>
+                                <p>{trade.notes}</p>
+                              </div>
+                            ) : null}
+                          </div>
+                        </details>
+                      ) : null}
+
+                      {!latestTradeNote && trade.notes ? (
+                        <p className="favorite-note">
+                          {trade.notes}
+                        </p>
+                      ) : null}
 
                       <div className="favorite-meta">
                         أضيفت: {formatDate(trade.created_at)}
