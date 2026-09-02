@@ -58,6 +58,13 @@ type Trade = {
   created_at: string | null;
 };
 
+type TradeNote = {
+  id: string | number;
+  trade_id: string | number;
+  note: string;
+  created_at: string;
+};
+
 type WatchlistItem = {
   id: string;
   symbol: string;
@@ -528,6 +535,42 @@ export default async function TraineeFavoritesPage() {
         (tradeOrderMap.get(String(a.id)) ?? 9999) -
         (tradeOrderMap.get(String(b.id)) ?? 9999)
     );
+  }
+
+  const latestTradeNoteByTradeId =
+    new Map<string, TradeNote>();
+
+  if (tradeFavoriteIds.length > 0) {
+    const {
+      data: tradeNotesData,
+      error: tradeNotesError,
+    } = await supabase
+      .from("trade_notes")
+      .select(
+        "id, trade_id, note, created_at"
+      )
+      .in("trade_id", tradeFavoriteIds)
+      .order("created_at", {
+        ascending: false,
+      });
+
+    if (tradeNotesError) {
+      console.error(
+        "FAVORITES TRADE NOTES READ ERROR:",
+        tradeNotesError
+      );
+    } else {
+      for (const note of tradeNotesData || []) {
+        const key = String(note.trade_id);
+
+        if (!latestTradeNoteByTradeId.has(key)) {
+          latestTradeNoteByTradeId.set(
+            key,
+            note as TradeNote
+          );
+        }
+      }
+    }
   }
 
   const chartPaths = Array.from(
@@ -1141,6 +1184,70 @@ export default async function TraineeFavoritesPage() {
             font-weight: 800;
           }
 
+          .favorite-trade-update {
+            margin: 0 0 9px;
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(216,170,25,.20);
+            background: rgba(216,170,25,.055);
+          }
+
+          .favorite-trade-update-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+          }
+
+          .favorite-trade-update-head strong {
+            color: #d7b85a;
+            font-size: 11px;
+            font-weight: 1000;
+          }
+
+          .favorite-trade-update-head time {
+            color: #969ba5;
+            font-size: 9px;
+            font-weight: 800;
+            white-space: nowrap;
+          }
+
+          .favorite-trade-update-text {
+            max-height: 92px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-inline-end: 5px;
+            color: #f1f2f4;
+            font-size: 12px;
+            line-height: 1.7;
+            font-weight: 800;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            scrollbar-width: thin;
+            scrollbar-color:
+              rgba(185,154,85,.68)
+              rgba(255,255,255,.04);
+          }
+
+          .favorite-trade-update-text::-webkit-scrollbar {
+            width: 6px;
+          }
+
+          .favorite-trade-update-text::-webkit-scrollbar-track {
+            background: rgba(255,255,255,.035);
+            border-radius: 999px;
+          }
+
+          .favorite-trade-update-text::-webkit-scrollbar-thumb {
+            background: rgba(185,154,85,.68);
+            border-radius: 999px;
+          }
+
+          .favorite-trade-update-text::-webkit-scrollbar-thumb:hover {
+            background: rgba(215,188,114,.88);
+          }
+
           .favorite-watch-status {
             display: inline-flex;
             align-items: center;
@@ -1605,6 +1712,29 @@ export default async function TraineeFavoritesPage() {
             border-color: rgba(79,191,195,.18) !important;
           }
 
+          .gt-shell.gt-theme-light .favorite-trade-update {
+            background: #f5f1df !important;
+            border-color: #d9c98f !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .favorite-trade-update-head strong {
+            color: #765f18 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .favorite-trade-update-head time {
+            color: #6d7379 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .favorite-trade-update-text {
+            color: #3f4530 !important;
+            scrollbar-color:
+              rgba(142,113,35,.56)
+              rgba(60,70,65,.08);
+          }
+
           /* Watchlist status */
           .gt-shell.gt-theme-light .favorite-watch-status {
             color: #5f4a08 !important;
@@ -2027,6 +2157,11 @@ export default async function TraineeFavoritesPage() {
                   ? signedUrlMap.get(trade.chart_image_path)
                   : undefined;
 
+                const latestTradeNote =
+                  latestTradeNoteByTradeId.get(
+                    String(trade.id)
+                  ) || null;
+
                 return (
                   <article
                     key={trade.id}
@@ -2116,8 +2251,31 @@ export default async function TraineeFavoritesPage() {
                         </div>
                       ) : null}
 
+                      {latestTradeNote ? (
+                        <div className="favorite-trade-update">
+                          <div className="favorite-trade-update-head">
+                            <strong>
+                              🕘 آخر تحديث للصفقة
+                            </strong>
+                            <time
+                              dateTime={
+                                latestTradeNote.created_at
+                              }
+                            >
+                              {formatDate(
+                                latestTradeNote.created_at
+                              )}
+                            </time>
+                          </div>
+
+                          <div className="favorite-trade-update-text">
+                            {latestTradeNote.note}
+                          </div>
+                        </div>
+                      ) : null}
+
                       <p className="favorite-note">
-                        {trade.notes || "لا توجد ملاحظات."}
+                        {trade.notes || "لا توجد ملاحظات أساسية."}
                       </p>
 
                       <div className="favorite-meta">
