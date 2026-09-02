@@ -16,6 +16,8 @@ const allowedAlertTypes = new Set([
   "support_zone",
   "resistance_zone",
   "average_adjustment",
+  "positive_return",
+  "negative_start",
   "custom",
 ]);
 
@@ -57,6 +59,12 @@ function alertTypeLabel(type: string) {
 
     case "average_adjustment":
       return "⚖️ تعديل المتوسط";
+
+    case "positive_return":
+      return "🟢 عودة للإيجابية";
+
+    case "negative_start":
+      return "🔴 بداية السلبية";
 
     default:
       return "🔔 تنبيه";
