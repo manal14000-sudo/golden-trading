@@ -1198,7 +1198,11 @@ export default async function ManageTradesPage({
           }
 
           .trade-update-latest {
+            height: 220px;
             padding: 10px 11px;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
             border-radius: 11px;
             border: 1px solid rgba(244,211,94,.24);
             background: rgba(216,170,25,.055);
@@ -1225,11 +1229,38 @@ export default async function ManageTradesPage({
           }
 
           .trade-update-text {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-inline-end: 6px;
             color: #f1f2f4;
             font-size: 12px;
             line-height: 1.75;
             white-space: pre-wrap;
             overflow-wrap: anywhere;
+            scrollbar-width: thin;
+            scrollbar-color:
+              rgba(185,154,85,.72)
+              rgba(255,255,255,.045);
+          }
+
+          .trade-update-text::-webkit-scrollbar {
+            width: 7px;
+          }
+
+          .trade-update-text::-webkit-scrollbar-track {
+            background: rgba(255,255,255,.035);
+            border-radius: 999px;
+          }
+
+          .trade-update-text::-webkit-scrollbar-thumb {
+            background: rgba(185,154,85,.72);
+            border-radius: 999px;
+          }
+
+          .trade-update-text::-webkit-scrollbar-thumb:hover {
+            background: rgba(215,188,114,.90);
           }
 
           .trade-update-actions {
