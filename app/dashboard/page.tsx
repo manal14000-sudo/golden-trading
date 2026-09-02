@@ -1096,15 +1096,17 @@ export default async function DashboardPage() {
         }
 
         .latest-note {
+          flex: 1 1 auto;
+          min-height: 0;
           margin-top: 7px;
           padding: 8px 10px;
+          box-sizing: border-box;
           border-radius: 9px;
           background: rgba(216,170,25,.08);
           color: #d8bd67;
           border: 1px solid rgba(216,170,25,.14);
           font-size: 11px;
           line-height: 1.7;
-          max-height: 82px;
           overflow-y: auto;
           overflow-x: hidden;
           white-space: pre-wrap;
