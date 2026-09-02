@@ -1113,7 +1113,11 @@ export default async function AdminPage() {
 
           .admin-latest-note {
             margin-top: 8px;
+            height: 190px;
             padding: 8px 10px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            overflow-x: hidden;
             border-radius: 10px;
             background:
               rgba(216,170,25,.08);
@@ -1126,6 +1130,28 @@ export default async function AdminPage() {
             line-height: 1.7;
             overflow-wrap: anywhere;
             word-break: break-word;
+            scrollbar-width: thin;
+            scrollbar-color:
+              rgba(185,154,85,.72)
+              rgba(255,255,255,.045);
+          }
+
+          .admin-latest-note::-webkit-scrollbar {
+            width: 7px;
+          }
+
+          .admin-latest-note::-webkit-scrollbar-track {
+            background: rgba(255,255,255,.035);
+            border-radius: 999px;
+          }
+
+          .admin-latest-note::-webkit-scrollbar-thumb {
+            background: rgba(185,154,85,.72);
+            border-radius: 999px;
+          }
+
+          .admin-latest-note::-webkit-scrollbar-thumb:hover {
+            background: rgba(215,188,114,.90);
           }
 
           .admin-open-card {
@@ -1621,6 +1647,10 @@ export default async function AdminPage() {
           @media (max-width: 700px) {
             .admin-summary-grid {
               grid-template-columns: 1fr;
+            }
+
+            .admin-latest-note {
+              height: 165px;
             }
 
             .admin-summary-card,
