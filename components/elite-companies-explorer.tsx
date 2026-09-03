@@ -27,6 +27,56 @@ type Props = {
 const ALL_FILTER = "الكل";
 const HOT_OPTIONS_FILTER = "🔥 أوبشن مرتفع";
 
+const ARABIC_COMPANY_NAMES: Record<string, string> = {
+  NVDA: "إنفيديا",
+  TSLA: "تسلا",
+  AAPL: "أبل",
+  AMZN: "أمازون",
+  MSFT: "مايكروسوفت",
+  META: "ميتا",
+  GOOGL: "ألفابت (جوجل)",
+  GOOG: "ألفابت (جوجل)",
+  AVGO: "برودكوم",
+  AMD: "إيه إم دي",
+  NFLX: "نتفليكس",
+  PLTR: "بالانتير",
+  MU: "ميكرون تكنولوجي",
+  COIN: "كوين بيس",
+  MSTR: "ستراتيجي",
+  JPM: "جي بي مورغان",
+  BAC: "بنك أوف أمريكا",
+  GS: "غولدمان ساكس",
+  V: "فيزا",
+  LLY: "إيلي ليلي",
+  UNH: "يونايتد هيلث",
+  WMT: "وول مارت",
+  COST: "كوستكو",
+  XOM: "إكسون موبيل",
+  CVX: "شيفرون",
+  CAT: "كاتربيلر",
+  GLD: "صندوق الذهب SPDR",
+  CAR: "أفيس بدجت جروب",
+  SMCI: "سوبر مايكرو كمبيوتر",
+  ARM: "آرم هولدينغز",
+  LULU: "لولوليمون",
+  FSLR: "فيرست سولار",
+  CRM: "سيلزفورس",
+  SNOW: "سنوفليك",
+  ADBE: "أدوبي",
+  INTC: "إنتل",
+  DELL: "دِل تكنولوجيز",
+};
+
+function getArabicCompanyName(company: EliteCompany) {
+  return (
+    ARABIC_COMPANY_NAMES[
+      company.symbol.toUpperCase()
+    ] ||
+    company.company_name ||
+    company.symbol
+  );
+}
+
 function normalize(value: string | null | undefined) {
   return String(value || "")
     .trim()
@@ -1052,8 +1102,9 @@ export function EliteCompaniesExplorer({
                   </div>
 
                   <div className="elite-company-name">
-                    {company.company_name ||
-                      company.symbol}
+                    {getArabicCompanyName(
+                      company
+                    )}
                   </div>
 
                   {company.sector_group ? (
