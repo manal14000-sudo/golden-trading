@@ -65,13 +65,41 @@ export function AttachmentsTools() {
   const [newContractPrice, setNewContractPrice] = useState("");
 
   const contractAverage = useMemo(() => {
-    const q1 = num(oldContracts);
-    const p1 = num(oldContractPrice);
-    const q2 = num(newContracts);
-    const p2 = num(newContractPrice);
-    const total = q1 + q2;
-    return total > 0 ? (q1 * p1 + q2 * p2) / total : 0;
-  }, [oldContracts, oldContractPrice, newContracts, newContractPrice]);
+    const q1 = Math.max(0, Math.floor(num(oldContracts)));
+    const p1 = Math.max(0, num(oldContractPrice));
+    const q2 = Math.max(0, Math.floor(num(newContracts)));
+    const p2 = Math.max(0, num(newContractPrice));
+
+    const totalContracts = q1 + q2;
+
+    const oldPremiumCost =
+      q1 * p1 * 100;
+
+    const newPremiumCost =
+      q2 * p2 * 100;
+
+    const totalPremiumCost =
+      oldPremiumCost + newPremiumCost;
+
+    const averagePrice =
+      totalContracts > 0
+        ? totalPremiumCost /
+          (totalContracts * 100)
+        : 0;
+
+    return {
+      totalContracts,
+      oldPremiumCost,
+      newPremiumCost,
+      totalPremiumCost,
+      averagePrice,
+    };
+  }, [
+    oldContracts,
+    oldContractPrice,
+    newContracts,
+    newContractPrice,
+  ]);
 
   const [currencyMode, setCurrencyMode] =
     useState<"sar-to-usd" | "usd-to-sar">("sar-to-usd");
@@ -865,7 +893,7 @@ export function AttachmentsTools() {
         <ToolCard
           icon="🧾"
           title="تعديل متوسط العقود"
-          description="احسبي متوسط سعر العقد بعد إضافة عقود جديدة."
+          description="احسبي متوسط العقد بعد إضافة كمية جديدة لنفس العقد."
         >
           <div className="attachment-two-cols">
             <label className="attachment-field">
@@ -893,7 +921,7 @@ export function AttachmentsTools() {
               />
             </label>
             <label className="attachment-field">
-              العقود الجديدة
+              عدد العقود المضافة
               <input
                 className="attachment-input"
                 type="number"
@@ -905,7 +933,7 @@ export function AttachmentsTools() {
               />
             </label>
             <label className="attachment-field">
-              سعر العقود الجديدة
+              سعر العقود المضافة
               <input
                 className="attachment-input"
                 type="number"
@@ -919,8 +947,43 @@ export function AttachmentsTools() {
           </div>
           <Result
             label="المتوسط الجديد"
-            value={contractAverage ? money(contractAverage) : "—"}
+            value={
+              contractAverage.averagePrice
+                ? money(
+                    contractAverage.averagePrice
+                  )
+                : "—"
+            }
           />
+
+          <Result
+            label="إجمالي العقود"
+            value={
+              contractAverage.totalContracts > 0
+                ? contractAverage.totalContracts.toLocaleString(
+                    "en-US"
+                  )
+                : "—"
+            }
+          />
+
+          <Result
+            label="إجمالي تكلفة العقود"
+            value={
+              contractAverage.totalPremiumCost > 0
+                ? money(
+                    contractAverage.totalPremiumCost
+                  )
+                : "—"
+            }
+          />
+
+          <p className="attachment-note">
+            تستخدم الحاسبة متوسطًا مرجحًا دقيقًا.
+            يجب أن تكون الإضافة لنفس عقد الأوبشن
+            تمامًا: نفس الرمز والنوع والسترايك
+            وتاريخ الانتهاء.
+          </p>
         </ToolCard>
 
         <ToolCard
