@@ -671,6 +671,39 @@ export function AttachmentsTools() {
           cursor: not-allowed;
         }
 
+        .contract-action-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+          width: 100%;
+        }
+
+        .contract-reset-button {
+          width: 100%;
+          min-height: 42px;
+          border-radius: 10px;
+          border: 1px solid rgba(255,255,255,.14);
+          background: rgba(255,255,255,.05);
+          color: #cfd3da;
+          font-size: 13px;
+          font-weight: 900;
+          cursor: pointer;
+          transition:
+            transform .14s ease,
+            filter .16s ease,
+            border-color .16s ease;
+        }
+
+        .contract-reset-button:hover {
+          filter: brightness(1.12);
+          border-color: rgba(255,255,255,.28);
+          transform: translateY(-1px);
+        }
+
+        .contract-reset-button:active {
+          transform: scale(.985);
+        }
+
         /* LIGHT THEME */
         .gt-shell.gt-theme-light .attachments-tools {
           color: #17343a !important;
@@ -918,6 +951,12 @@ export function AttachmentsTools() {
           color: #6f5508 !important;
         }
 
+        .gt-shell.gt-theme-light .contract-reset-button {
+          border-color: rgba(79,191,195,.24) !important;
+          background: rgba(255,255,255,.72) !important;
+          color: #385b60 !important;
+        }
+
         @media (max-width: 1150px) {
           .attachments-tools-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1026,32 +1065,47 @@ export function AttachmentsTools() {
             }
           />
 
-          <button
-            type="button"
-            className="contract-carry-button"
-            disabled={
-              contractAverage.totalContracts <= 0 ||
-              contractAverage.averagePrice <= 0
-            }
-            onClick={() => {
-              setOldContracts(
-                String(
-                  contractAverage.totalContracts
-                )
-              );
+          <div className="contract-action-row">
+            <button
+              type="button"
+              className="contract-carry-button"
+              disabled={
+                contractAverage.totalContracts <= 0 ||
+                contractAverage.averagePrice <= 0
+              }
+              onClick={() => {
+                setOldContracts(
+                  String(
+                    contractAverage.totalContracts
+                  )
+                );
 
-              setOldContractPrice(
-                String(
-                  contractAverage.averagePrice
-                )
-              );
+                setOldContractPrice(
+                  String(
+                    contractAverage.averagePrice
+                  )
+                );
 
-              setNewContracts("");
-              setNewContractPrice("");
-            }}
-          >
-            ↻ اعتماد النتيجة كمتوسط حالي
-          </button>
+                setNewContracts("");
+                setNewContractPrice("");
+              }}
+            >
+              ↻ اعتماد النتيجة
+            </button>
+
+            <button
+              type="button"
+              className="contract-reset-button"
+              onClick={() => {
+                setOldContracts("");
+                setOldContractPrice("");
+                setNewContracts("");
+                setNewContractPrice("");
+              }}
+            >
+              ⟲ تصفير الحاسبة
+            </button>
+          </div>
 
           <p className="attachment-note">
             عند شراء عقود إضافية لاحقًا، اضغطي
