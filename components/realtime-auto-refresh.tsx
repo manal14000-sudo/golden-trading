@@ -1,4 +1,4 @@
-
+"use client";
 
 import { createBrowserClient } from "@supabase/ssr";
 import { useRouter } from "next/navigation";
@@ -12,6 +12,7 @@ const DEFAULT_TABLES = [
   "trades",
   "watchlist_items",
   "market_zones",
+  "elite_companies",
 ];
 
 export function RealtimeAutoRefresh({
