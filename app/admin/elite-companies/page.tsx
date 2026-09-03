@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
-import { EliteCompanyLogoUpload } from "@/components/elite-company-logo-upload";
+import { EliteCompanyLogoUpload, EliteCompanySaveButton } from "@/components/elite-company-logo-upload";
 
 type EliteCompany = {
   id: string;
@@ -1218,6 +1218,55 @@ export default async function EliteCompaniesPage() {
             color: #ffe16a;
             font-weight: 900;
             cursor: pointer;
+            transition:
+              transform .14s ease,
+              filter .16s ease,
+              border-color .16s ease,
+              box-shadow .16s ease,
+              background .16s ease;
+          }
+
+          .elite-save:hover:not(:disabled) {
+            filter: brightness(1.18);
+            border-color: #d8aa19;
+            box-shadow: 0 0 0 2px rgba(216,170,25,.10);
+            transform: translateY(-1px);
+          }
+
+          .elite-save:active:not(:disabled) {
+            transform: translateY(0) scale(.985);
+          }
+
+          .elite-save:disabled {
+            opacity: .72;
+            cursor: wait;
+          }
+
+          .elite-edit-summary,
+          .elite-toggle,
+          .elite-delete,
+          .elite-add {
+            transition:
+              transform .14s ease,
+              filter .16s ease,
+              border-color .16s ease,
+              box-shadow .16s ease,
+              background .16s ease;
+          }
+
+          .elite-edit-summary:hover,
+          .elite-toggle:hover,
+          .elite-delete:hover,
+          .elite-add:hover {
+            filter: brightness(1.15);
+            transform: translateY(-1px);
+          }
+
+          .elite-edit-summary:active,
+          .elite-toggle:active,
+          .elite-delete:active,
+          .elite-add:active {
+            transform: translateY(0) scale(.985);
           }
 
           .elite-empty {
@@ -1662,7 +1711,10 @@ export default async function EliteCompaniesPage() {
                       </div>
 
                       <div className="elite-card-actions">
-                        <details className="elite-edit-details">
+                        <details
+                          key={`${company.id}-${company.updated_at}`}
+                          className="elite-edit-details"
+                        >
                           <summary className="elite-edit-summary">
                             ✏️ تعديل
                           </summary>
@@ -1829,12 +1881,7 @@ export default async function EliteCompaniesPage() {
                                 />
                               </div>
 
-                              <button
-                                type="submit"
-                                className="elite-save"
-                              >
-                                💾 حفظ التعديل
-                              </button>
+                              <EliteCompanySaveButton />
                             </form>
                           </div>
                         </details>
