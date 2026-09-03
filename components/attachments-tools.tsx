@@ -634,6 +634,43 @@ export function AttachmentsTools() {
           margin: 0;
         }
 
+        .contract-carry-button {
+          width: 100%;
+          min-height: 42px;
+          margin-top: 2px;
+          border-radius: 10px;
+          border: 1px solid rgba(216,170,25,.30);
+          background:
+            linear-gradient(
+              180deg,
+              rgba(216,170,25,.14),
+              rgba(216,170,25,.07)
+            );
+          color: #f4d35e;
+          font-size: 13px;
+          font-weight: 900;
+          cursor: pointer;
+          transition:
+            transform .14s ease,
+            filter .16s ease,
+            border-color .16s ease;
+        }
+
+        .contract-carry-button:hover:not(:disabled) {
+          filter: brightness(1.12);
+          border-color: rgba(244,211,94,.55);
+          transform: translateY(-1px);
+        }
+
+        .contract-carry-button:active:not(:disabled) {
+          transform: scale(.985);
+        }
+
+        .contract-carry-button:disabled {
+          opacity: .45;
+          cursor: not-allowed;
+        }
+
         /* LIGHT THEME */
         .gt-shell.gt-theme-light .attachments-tools {
           color: #17343a !important;
@@ -870,6 +907,17 @@ export function AttachmentsTools() {
           color: #526d72 !important;
         }
 
+        .gt-shell.gt-theme-light .contract-carry-button {
+          border-color: rgba(184,134,11,.30) !important;
+          background:
+            linear-gradient(
+              180deg,
+              #f4edc8,
+              #e7dca1
+            ) !important;
+          color: #6f5508 !important;
+        }
+
         @media (max-width: 1150px) {
           .attachments-tools-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -978,9 +1026,39 @@ export function AttachmentsTools() {
             }
           />
 
+          <button
+            type="button"
+            className="contract-carry-button"
+            disabled={
+              contractAverage.totalContracts <= 0 ||
+              contractAverage.averagePrice <= 0
+            }
+            onClick={() => {
+              setOldContracts(
+                String(
+                  contractAverage.totalContracts
+                )
+              );
+
+              setOldContractPrice(
+                String(
+                  contractAverage.averagePrice
+                )
+              );
+
+              setNewContracts("");
+              setNewContractPrice("");
+            }}
+          >
+            ↻ اعتماد النتيجة كمتوسط حالي
+          </button>
+
           <p className="attachment-note">
-            تستخدم الحاسبة متوسطًا مرجحًا دقيقًا.
-            يجب أن تكون الإضافة لنفس عقد الأوبشن
+            عند شراء عقود إضافية لاحقًا، اضغطي
+            «اعتماد النتيجة كمتوسط حالي»، ثم أدخلي
+            عدد العقود المضافة وسعرها فقط. تحتفظ
+            الحاسبة بالدقة الكاملة للمتوسط داخليًا.
+            ويجب أن تكون الإضافة لنفس عقد الأوبشن
             تمامًا: نفس الرمز والنوع والسترايك
             وتاريخ الانتهاء.
           </p>
