@@ -1195,6 +1195,18 @@ export default async function EliteCompaniesPage() {
             margin-bottom: 10px;
           }
 
+          .elite-edit-upload {
+            display: block;
+            margin-bottom: 10px;
+          }
+
+          .elite-edit-upload-title {
+            color: #f1f2f4;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 6px;
+          }
+
           .elite-save {
             width: 100%;
             margin-top: 5px;
@@ -1800,23 +1812,22 @@ export default async function EliteCompaniesPage() {
                                 />
                               </label>
 
-                              <label>
-                                شعار الشركة
+                              <div className="elite-edit-upload">
+                                <div className="elite-edit-upload-title">
+                                  شعار الشركة
+                                </div>
+
                                 <EliteCompanyLogoUpload
-                                  userId={
-                                    user.id
-                                  }
+                                  userId={user.id}
                                   name="logo_path"
                                   label={
                                     company.logo_path
                                       ? "🖼️ الشعار الحالي — حذف أو استبدال"
                                       : "🖼️ إضافة شعار"
                                   }
-                                  initialPath={
-                                    company.logo_path
-                                  }
+                                  initialPath={company.logo_path}
                                 />
-                              </label>
+                              </div>
 
                               <button
                                 type="submit"
