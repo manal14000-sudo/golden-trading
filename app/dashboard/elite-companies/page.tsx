@@ -5,9 +5,15 @@ import { AppShell } from "@/components/app-shell";
 type EliteCompany = {
   id: string;
   symbol: string;
+  company_name: string | null;
   sector: string | null;
+  sector_group: string | null;
+  option_activity: string | null;
+  volatility: string | null;
+  note: string | null;
   logo_path: string | null;
   priority: number;
+  is_visible: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -84,12 +90,19 @@ export default async function TraineeEliteCompaniesPage() {
     .select(`
       id,
       symbol,
+      company_name,
       sector,
+      sector_group,
+      option_activity,
+      volatility,
+      note,
       logo_path,
       priority,
+      is_visible,
       created_at,
       updated_at
     `)
+    .eq("is_visible", true)
     .order("priority", {
       ascending: true,
     });
@@ -332,6 +345,69 @@ export default async function TraineeEliteCompaniesPage() {
             color: #6f747d;
           }
 
+          .elite-company-name {
+            margin-top: 6px;
+            color: #f3f4f6;
+            font-size: 14px;
+            font-weight: 900;
+            line-height: 1.5;
+          }
+
+          .elite-specialty {
+            margin-top: 5px;
+            color: #9ea4ad;
+            font-size: 11px;
+            line-height: 1.6;
+          }
+
+          .elite-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-top: 12px;
+          }
+
+          .elite-badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 28px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,.08);
+            background: rgba(255,255,255,.035);
+            color: #d6d9df;
+            font-size: 10px;
+            font-weight: 900;
+          }
+
+          .elite-badge.options {
+            border-color: rgba(255,173,51,.24);
+            background: rgba(255,173,51,.08);
+            color: #ffc46b;
+          }
+
+          .elite-badge.volatility {
+            border-color: rgba(255,100,100,.20);
+            background: rgba(255,100,100,.07);
+            color: #ffaaaa;
+          }
+
+          .elite-company-note {
+            margin-top: 12px;
+            min-height: 54px;
+            padding: 10px 11px;
+            border-radius: 11px;
+            border-right: 3px solid rgba(244,211,94,.55);
+            background: rgba(255,255,255,.025);
+            color: #b7bbc3;
+            font-size: 11px;
+            line-height: 1.8;
+          }
+
+          .elite-company-note.empty {
+            color: #6f747d;
+          }
+
           .elite-empty {
             grid-column: 1 / -1;
             padding: 56px 20px;
@@ -571,6 +647,38 @@ export default async function TraineeEliteCompaniesPage() {
             color: #859398 !important;
           }
 
+          .gt-shell.gt-theme-light .elite-company-name {
+            color: #17343a !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-specialty {
+            color: #5b7277 !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-badge {
+            border-color: rgba(79,191,195,.18) !important;
+            background: rgba(255,255,255,.45) !important;
+            color: #315d63 !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-badge.options {
+            border-color: rgba(184,134,11,.25) !important;
+            background: rgba(244,211,94,.22) !important;
+            color: #6f5508 !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-badge.volatility {
+            border-color: rgba(180,90,90,.18) !important;
+            background: rgba(245,224,224,.45) !important;
+            color: #8b4c4c !important;
+          }
+
+          .gt-shell.gt-theme-light .elite-company-note {
+            background: rgba(255,255,255,.45) !important;
+            color: #405e63 !important;
+            border-right-color: rgba(184,134,11,.55) !important;
+          }
+
           .gt-shell.gt-theme-light .elite-empty {
             border-color: rgba(79,191,195,.28) !important;
             background: #f5f9f9 !important;
@@ -734,6 +842,40 @@ export default async function TraineeEliteCompaniesPage() {
                   >
                     {company.sector ||
                       "بدون قطاع"}
+                  </div>
+
+                  <div className="elite-company-name">
+                    {company.company_name ||
+                      company.symbol}
+                  </div>
+
+                  {company.sector_group ? (
+                    <div className="elite-specialty">
+                      {company.sector_group}
+                    </div>
+                  ) : null}
+
+                  <div className="elite-meta">
+                    <span className="elite-badge options">
+                      نشاط الأوبشن:{" "}
+                      {company.option_activity ||
+                        "متوسط"}
+                    </span>
+
+                    <span className="elite-badge volatility">
+                      التذبذب:{" "}
+                      {company.volatility ||
+                        "متوسط"}
+                    </span>
+                  </div>
+
+                  <div
+                    className={`elite-company-note ${
+                      company.note ? "" : "empty"
+                    }`}
+                  >
+                    {company.note ||
+                      "لا توجد ملاحظة مضافة لهذه الشركة."}
                   </div>
                 </article>
               );
