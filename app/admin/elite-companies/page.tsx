@@ -21,6 +21,24 @@ type EliteCompany = {
   updated_at: string;
 };
 
+
+const ELITE_SECTOR_OPTIONS = [
+  "التقنية",
+  "الاتصالات والإعلام",
+  "الاستهلاكي",
+  "الخدمات الاستهلاكية",
+  "المالية",
+  "الصحة",
+  "الطاقة",
+  "الصناعة",
+  "السيارات",
+  "المواد والتعدين",
+  "العقارات",
+  "المرافق",
+  "الصناديق المتداولة ETF",
+  "أخرى",
+] as const;
+
 async function requireAdmin() {
   const supabase = await createClient();
 
@@ -1433,57 +1451,16 @@ export default async function EliteCompaniesPage() {
                   اختر القطاع
                 </option>
 
-                <option value="التقنية">
-                  التقنية
-                </option>
-
-                <option value="أشباه الموصلات">
-                  أشباه الموصلات
-                </option>
-
-                <option value="الذكاء الاصطناعي">
-                  الذكاء الاصطناعي
-                </option>
-
-                <option value="الصحة">
-                  الصحة
-                </option>
-
-                <option value="الطاقة">
-                  الطاقة
-                </option>
-
-                <option value="المال والبنوك">
-                  المال والبنوك
-                </option>
-
-                <option value="الاستهلاكي">
-                  الاستهلاكي
-                </option>
-
-                <option value="الصناعة">
-                  الصناعة
-                </option>
-
-                <option value="الاتصالات والإعلام">
-                  الاتصالات والإعلام
-                </option>
-
-                <option value="السيارات">
-                  السيارات
-                </option>
-
-                <option value="العملات الرقمية">
-                  العملات الرقمية
-                </option>
-
-                <option value="التعدين والمواد">
-                  التعدين والمواد
-                </option>
-
-                <option value="أخرى">
-                  أخرى
-                </option>
+                {ELITE_SECTOR_OPTIONS.map(
+                  (sectorOption) => (
+                    <option
+                      key={sectorOption}
+                      value={sectorOption}
+                    >
+                      {sectorOption}
+                    </option>
+                  )
+                )}
               </select>
             </label>
 
@@ -1491,7 +1468,7 @@ export default async function EliteCompaniesPage() {
               التخصص
               <input
                 name="sector_group"
-                placeholder="مثال: أشباه الموصلات والـ AI"
+                placeholder="مثال: أشباه الموصلات والذكاء الاصطناعي"
                 className="elite-input"
               />
             </label>
@@ -1761,14 +1738,41 @@ export default async function EliteCompaniesPage() {
 
                               <label>
                                 القطاع الرئيسي
-                                <input
+                                <select
                                   name="sector"
                                   defaultValue={
                                     company.sector ||
                                     ""
                                   }
-                                  className="elite-input"
-                                />
+                                  className="elite-select"
+                                >
+                                  <option value="">
+                                    اختر القطاع
+                                  </option>
+
+                                  {company.sector &&
+                                  !ELITE_SECTOR_OPTIONS.includes(
+                                    company.sector as
+                                      (typeof ELITE_SECTOR_OPTIONS)[number]
+                                  ) ? (
+                                    <option
+                                      value={company.sector}
+                                    >
+                                      {company.sector}
+                                    </option>
+                                  ) : null}
+
+                                  {ELITE_SECTOR_OPTIONS.map(
+                                    (sectorOption) => (
+                                      <option
+                                        key={sectorOption}
+                                        value={sectorOption}
+                                      >
+                                        {sectorOption}
+                                      </option>
+                                    )
+                                  )}
+                                </select>
                               </label>
 
                               <label>
