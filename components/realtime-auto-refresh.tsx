@@ -25,7 +25,10 @@ export function RealtimeAutoRefresh({
       null
     );
 
-  const lastRefreshRef = useRef(0);
+  const secondRefreshTimerRef =
+    useRef<ReturnType<typeof setTimeout> | null>(
+      null
+    );
 
   useEffect(() => {
     const supabase =
@@ -36,23 +39,48 @@ export function RealtimeAutoRefresh({
           .NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
       );
 
-    function scheduleRefresh() {
+    function clearRefreshTimers() {
+      if (refreshTimerRef.current) {
+        clearTimeout(
+          refreshTimerRef.current
+        );
+
+        refreshTimerRef.current =
+          null;
+      }
+
+      if (
+        secondRefreshTimerRef.current
+      ) {
+        clearTimeout(
+          secondRefreshTimerRef.current
+        );
+
+        secondRefreshTimerRef.current =
+          null;
+      }
+    }
+
+    function scheduleRefresh(
+      table: string
+    ) {
       if (
         typeof document !== "undefined" &&
-        document.visibilityState !== "visible"
+        document.visibilityState !==
+          "visible"
       ) {
         return;
       }
 
-      const now = Date.now();
+      /*
+        أي حدث جديد يلغي المؤقت السابق.
 
-      if (
-        now - lastRefreshRef.current <
-        1200
-      ) {
-        return;
-      }
+        بهذه الطريقة إذا وصل أكثر من UPDATE
+        متقارب جدًا، لا نعمل Refresh على أول
+        تغيير ونفقد التغيير الأخير.
 
+        ننتظر حتى تهدأ الأحداث ثم نحدث الصفحة.
+      */
       if (refreshTimerRef.current) {
         clearTimeout(
           refreshTimerRef.current
@@ -61,18 +89,51 @@ export function RealtimeAutoRefresh({
 
       refreshTimerRef.current =
         setTimeout(() => {
-          lastRefreshRef.current =
-            Date.now();
-
           router.refresh();
 
           refreshTimerRef.current =
             null;
-        }, 500);
+
+          /*
+            جدول نخبة الشركات قد يحتوي على
+            أكثر من حقل يتغير في نفس عملية
+            التعديل.
+
+            نعمل Refresh احتياطي ثاني بعد
+            لحظة قصيرة لضمان ظهور آخر نسخة
+            من:
+            - نشاط الأوبشن
+            - التذبذب
+            - الملاحظة
+            - حالة الظهور
+            - الترتيب
+            - اللوقو
+          */
+          if (
+            table ===
+            "elite_companies"
+          ) {
+            if (
+              secondRefreshTimerRef.current
+            ) {
+              clearTimeout(
+                secondRefreshTimerRef.current
+              );
+            }
+
+            secondRefreshTimerRef.current =
+              setTimeout(() => {
+                router.refresh();
+
+                secondRefreshTimerRef.current =
+                  null;
+              }, 1000);
+          }
+        }, 650);
     }
 
-    const channels = tables.map(
-      (table) =>
+    const channels =
+      tables.map((table) =>
         supabase
           .channel(
             `auto-refresh-${table}`
@@ -85,20 +146,62 @@ export function RealtimeAutoRefresh({
               table,
             },
             () => {
-              scheduleRefresh();
+              scheduleRefresh(
+                table
+              );
             }
           )
           .subscribe()
+      );
+
+    /*
+      إذا رجعت المتدربة للتبويب
+      بعد أن كان في الخلفية،
+      نعمل Refresh مباشرة.
+
+      هذا مهم لأن المتصفح قد يوقف
+      أو يؤخر بعض أحداث Realtime
+      عندما تكون الصفحة غير ظاهرة.
+    */
+    function handleVisibilityChange() {
+      if (
+        document.visibilityState ===
+        "visible"
+      ) {
+        router.refresh();
+      }
+    }
+
+    /*
+      كذلك عند الرجوع للنافذة
+      أو الضغط عليها مرة أخرى.
+    */
+    function handleFocus() {
+      router.refresh();
+    }
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    window.addEventListener(
+      "focus",
+      handleFocus
     );
 
     return () => {
-      if (
-        refreshTimerRef.current
-      ) {
-        clearTimeout(
-          refreshTimerRef.current
-        );
-      }
+      clearRefreshTimers();
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+
+      window.removeEventListener(
+        "focus",
+        handleFocus
+      );
 
       channels.forEach(
         (channel) => {
