@@ -364,7 +364,7 @@ export function EliteCompaniesExplorer({
         .elite-card {
           position: relative;
           min-width: 0;
-          padding: 17px;
+          padding: 14px;
           border-radius: 16px;
           border: 1px solid rgba(216,170,25,.22);
           background:
@@ -392,11 +392,11 @@ export function EliteCompaniesExplorer({
 
         .elite-rank {
           position: absolute;
-          top: 13px;
-          left: 13px;
-          min-width: 34px;
-          height: 34px;
-          padding: 0 8px;
+          top: 12px;
+          left: 12px;
+          min-width: 32px;
+          height: 32px;
+          padding: 0 7px;
           border-radius: 999px;
           display: inline-flex;
           align-items: center;
@@ -408,23 +408,19 @@ export function EliteCompaniesExplorer({
           font-weight: 1000;
         }
 
-        .elite-medal {
-          margin-bottom: 10px;
-          font-size: 24px;
-        }
-
         .elite-company-head {
           display: flex;
           align-items: center;
-          gap: 12px;
-          padding-left: 45px;
-          margin-top: 2px;
+          gap: 10px;
+          padding-left: 44px;
+          margin-top: 0;
+          margin-bottom: 4px;
         }
 
         .elite-logo-wrap {
-          width: 54px;
-          height: 54px;
-          flex: 0 0 54px;
+          width: 46px;
+          height: 46px;
+          flex: 0 0 46px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -436,10 +432,10 @@ export function EliteCompaniesExplorer({
         }
 
         .elite-logo-wrap img {
-          width: 42px;
-          height: 42px;
-          max-width: 42px;
-          max-height: 42px;
+          width: 38px;
+          height: 38px;
+          max-width: 38px;
+          max-height: 38px;
           object-fit: contain;
           display: block;
           padding: 0;
@@ -456,7 +452,7 @@ export function EliteCompaniesExplorer({
 
         .elite-symbol {
           color: #fff;
-          font-size: 27px;
+          font-size: 24px;
           font-weight: 1000;
           letter-spacing: .8px;
           direction: ltr;
@@ -464,7 +460,7 @@ export function EliteCompaniesExplorer({
         }
 
         .elite-sector {
-          margin-top: 8px;
+          margin-top: 5px;
           color: #c7cad0;
           font-size: 13px;
           font-weight: 800;
@@ -476,7 +472,7 @@ export function EliteCompaniesExplorer({
         }
 
         .elite-company-name {
-          margin-top: 6px;
+          margin-top: 4px;
           color: #f3f4f6;
           font-size: 14px;
           font-weight: 900;
@@ -484,7 +480,7 @@ export function EliteCompaniesExplorer({
         }
 
         .elite-specialty {
-          margin-top: 5px;
+          margin-top: 3px;
           color: #9ea4ad;
           font-size: 11px;
           line-height: 1.6;
@@ -493,15 +489,15 @@ export function EliteCompaniesExplorer({
         .elite-meta {
           display: flex;
           flex-wrap: wrap;
-          gap: 7px;
-          margin-top: 12px;
+          gap: 6px;
+          margin-top: 9px;
         }
 
         .elite-badge {
           display: inline-flex;
           align-items: center;
-          min-height: 28px;
-          padding: 4px 9px;
+          min-height: 25px;
+          padding: 3px 8px;
           border-radius: 999px;
           border: 1px solid rgba(255,255,255,.08);
           background: rgba(255,255,255,.035);
@@ -523,9 +519,9 @@ export function EliteCompaniesExplorer({
         }
 
         .elite-company-note {
-          margin-top: 12px;
-          min-height: 54px;
-          padding: 10px 11px;
+          margin-top: 9px;
+          min-height: 42px;
+          padding: 8px 10px;
           border-radius: 11px;
           border-right: 3px solid rgba(244,211,94,.55);
           background: rgba(255,255,255,.025);
@@ -859,6 +855,10 @@ export function EliteCompaniesExplorer({
             grid-template-columns: 1fr;
           }
 
+          .elite-card {
+            padding: 13px;
+          }
+
           .elite-filters {
             flex-wrap: nowrap;
             overflow-x: auto;
@@ -1005,15 +1005,6 @@ export function EliteCompaniesExplorer({
         ) : (
           filteredCompanies.map(
             (company) => {
-              const medal =
-                company.priority === 1
-                  ? "🥇"
-                  : company.priority === 2
-                    ? "🥈"
-                    : company.priority === 3
-                      ? "🥉"
-                      : "⭐";
-
               return (
                 <article
                   key={company.id}
@@ -1022,10 +1013,6 @@ export function EliteCompaniesExplorer({
                   <span className="elite-rank">
                     #{company.priority}
                   </span>
-
-                  <div className="elite-medal">
-                    {medal}
-                  </div>
 
                   <div className="elite-company-head">
                     <div className="elite-logo-wrap">
