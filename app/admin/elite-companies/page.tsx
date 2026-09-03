@@ -422,15 +422,75 @@ export default async function EliteCompaniesPage() {
         occupiedPriority &&
         occupiedPriority.id !== companyId
       ) {
-        const tempPriority = -1;
+        /*
+          نحتاج رقمًا مؤقتًا صالحًا داخل 1..30
+          حتى لا نصطدم بأي CHECK أو UNIQUE
+          على حقل priority.
+
+          مثال:
+          SNOW رقم 10 وتريدينها رقم 3:
+          - الشركة الموجودة في 3 تذهب مؤقتًا لرقم فارغ
+          - SNOW تصبح 3
+          - الشركة الأخرى تصبح 10
+        */
+        const {
+          data: priorityRows,
+          error: priorityRowsError,
+        } = await supabase
+          .from("elite_companies")
+          .select("id, priority");
+
+        if (priorityRowsError) {
+          throw new Error(
+            "تعذر قراءة ترتيب الشركات قبل التبديل: " +
+              priorityRowsError.message
+          );
+        }
+
+        const usedPrioritiesNow =
+          new Set(
+            (priorityRows || []).map(
+              (row) =>
+                Number(row.priority)
+            )
+          );
+
+        let tempPriority:
+          number | null = null;
+
+        for (
+          let candidate = 1;
+          candidate <= 30;
+          candidate += 1
+        ) {
+          if (
+            !usedPrioritiesNow.has(
+              candidate
+            )
+          ) {
+            tempPriority =
+              candidate;
+            break;
+          }
+        }
+
+        if (tempPriority === null) {
+          throw new Error(
+            "لا يوجد رقم مؤقت فارغ لإتمام إعادة الترتيب. احذفي أو أخفي شركة مؤقتًا ثم أعيدي المحاولة."
+          );
+        }
+
+        const swapTimestamp =
+          new Date().toISOString();
 
         const { error: tempError } =
           await supabase
             .from("elite_companies")
             .update({
-              priority: tempPriority,
+              priority:
+                tempPriority,
               updated_at:
-                new Date().toISOString(),
+                swapTimestamp,
             })
             .eq(
               "id",
@@ -439,7 +499,7 @@ export default async function EliteCompaniesPage() {
 
         if (tempError) {
           throw new Error(
-            "تعذر إعادة ترتيب الشركات: " +
+            "تعذر بدء إعادة ترتيب الشركات: " +
               tempError.message
           );
         }
@@ -457,7 +517,10 @@ export default async function EliteCompaniesPage() {
           await supabase
             .from("elite_companies")
             .update({
-              priority: newPriority,
+              priority:
+                newPriority,
+              updated_at:
+                new Date().toISOString(),
             })
             .eq(
               "id",
@@ -465,7 +528,7 @@ export default async function EliteCompaniesPage() {
             );
 
           throw new Error(
-            "تعذر تعديل الشركة: " +
+            "تعذر تعديل الشركة وإعادة ترتيبها: " +
               moveError.message
           );
         }
