@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { EliteCompanyLogoUpload, EliteCompanySaveButton } from "@/components/elite-company-logo-upload";
+import { EliteCompanyAddButton } from "@/components/elite-company-add-button";
 
 type EliteCompany = {
   id: string;
@@ -856,8 +857,14 @@ export default async function EliteCompaniesPage() {
             cursor: pointer;
           }
 
-          .elite-add:hover {
+          .elite-add:hover:not(:disabled) {
             filter: brightness(1.1);
+          }
+
+          .elite-add:disabled {
+            opacity: .72;
+            cursor: wait;
+            transform: none !important;
           }
 
           .elite-note {
@@ -1573,12 +1580,7 @@ export default async function EliteCompaniesPage() {
             </label>
 
             <div className="elite-field full">
-              <button
-                type="submit"
-                className="elite-add"
-              >
-                ➕ إضافة الشركة إلى قائمة النخبة
-              </button>
+              <EliteCompanyAddButton />
             </div>
           </form>
 
