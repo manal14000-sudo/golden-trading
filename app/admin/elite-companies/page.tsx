@@ -410,164 +410,145 @@ export default async function EliteCompaniesPage() {
       currentCompany.priority !==
       newPriority
     ) {
+      const oldPriority =
+        currentCompany.priority;
+
+      /*
+        إعادة ترتيب حقيقية وليست مجرد تبديل.
+
+        مثال:
+        AMD كانت 9 وأصبحت 3
+        3 -> 4
+        4 -> 5
+        5 -> 6
+        ...
+        8 -> 9
+
+        وإذا نقلنا شركة من 3 إلى 9:
+        4 -> 3
+        5 -> 4
+        ...
+        9 -> 8
+      */
+
       const {
-        data: occupiedPriority,
+        data: affectedCompanies,
+        error: affectedError,
       } = await supabase
         .from("elite_companies")
         .select("id, priority")
-        .eq("priority", newPriority)
-        .maybeSingle();
+        .neq("id", companyId)
+        .gte(
+          "priority",
+          Math.min(
+            oldPriority,
+            newPriority
+          )
+        )
+        .lte(
+          "priority",
+          Math.max(
+            oldPriority,
+            newPriority
+          )
+        )
+        .order("priority", {
+          ascending: true,
+        });
 
-      if (
-        occupiedPriority &&
-        occupiedPriority.id !== companyId
+      if (affectedError) {
+        throw new Error(
+          "تعذر قراءة الشركات لإعادة الترتيب: " +
+            affectedError.message
+        );
+      }
+
+      const rows =
+        affectedCompanies || [];
+
+      /*
+        نستخدم أرقامًا مؤقتة سالبة لتفادي
+        أي تعارض UNIQUE أثناء تحريك أكثر
+        من شركة في نفس العملية.
+
+        بعد ذلك نعيد كل شركة إلى رقمها
+        النهائي الصحيح.
+      */
+      for (
+        let index = 0;
+        index < rows.length;
+        index += 1
       ) {
-        /*
-          نحتاج رقمًا مؤقتًا صالحًا داخل 1..30
-          حتى لا نصطدم بأي CHECK أو UNIQUE
-          على حقل priority.
-
-          مثال:
-          SNOW رقم 10 وتريدينها رقم 3:
-          - الشركة الموجودة في 3 تذهب مؤقتًا لرقم فارغ
-          - SNOW تصبح 3
-          - الشركة الأخرى تصبح 10
-        */
-        const {
-          data: priorityRows,
-          error: priorityRowsError,
-        } = await supabase
-          .from("elite_companies")
-          .select("id, priority");
-
-        if (priorityRowsError) {
-          throw new Error(
-            "تعذر قراءة ترتيب الشركات قبل التبديل: " +
-              priorityRowsError.message
-          );
-        }
-
-        const usedPrioritiesNow =
-          new Set(
-            (priorityRows || []).map(
-              (row) =>
-                Number(row.priority)
-            )
-          );
-
-        let tempPriority:
-          number | null = null;
-
-        for (
-          let candidate = 1;
-          candidate <= 30;
-          candidate += 1
-        ) {
-          if (
-            !usedPrioritiesNow.has(
-              candidate
-            )
-          ) {
-            tempPriority =
-              candidate;
-            break;
-          }
-        }
-
-        if (tempPriority === null) {
-          throw new Error(
-            "لا يوجد رقم مؤقت فارغ لإتمام إعادة الترتيب. احذفي أو أخفي شركة مؤقتًا ثم أعيدي المحاولة."
-          );
-        }
-
-        const swapTimestamp =
-          new Date().toISOString();
+        const row = rows[index];
 
         const { error: tempError } =
           await supabase
             .from("elite_companies")
             .update({
               priority:
-                tempPriority,
-              updated_at:
-                swapTimestamp,
-            })
-            .eq(
-              "id",
-              occupiedPriority.id
-            );
-
-        if (tempError) {
-          throw new Error(
-            "تعذر بدء إعادة ترتيب الشركات: " +
-              tempError.message
-          );
-        }
-
-        const { error: moveError } =
-          await supabase
-            .from("elite_companies")
-            .update({
-              ...companyUpdateData,
-              priority: newPriority,
-            })
-            .eq("id", companyId);
-
-        if (moveError) {
-          await supabase
-            .from("elite_companies")
-            .update({
-              priority:
-                newPriority,
+                -1000 - index,
               updated_at:
                 new Date().toISOString(),
             })
             .eq(
               "id",
-              occupiedPriority.id
+              row.id
             );
 
+        if (tempError) {
           throw new Error(
-            "تعذر تعديل الشركة وإعادة ترتيبها: " +
-              moveError.message
+            "تعذر تجهيز إعادة ترتيب الشركات: " +
+              tempError.message
           );
         }
+      }
 
-        const {
-          error: swapBackError,
-        } = await supabase
+      const { error: moveCompanyError } =
+        await supabase
           .from("elite_companies")
           .update({
-            priority:
-              currentCompany.priority,
-            updated_at:
-              new Date().toISOString(),
+            ...companyUpdateData,
+            priority: newPriority,
           })
-          .eq(
-            "id",
-            occupiedPriority.id
-          );
+          .eq("id", companyId);
 
-        if (swapBackError) {
-          throw new Error(
-            "تم تعديل الشركة لكن تعذر إكمال تبديل الترتيب: " +
-              swapBackError.message
-          );
-        }
-      } else {
-        const { error } =
+      if (moveCompanyError) {
+        throw new Error(
+          "تعذر نقل الشركة إلى الترتيب الجديد: " +
+            moveCompanyError.message
+        );
+      }
+
+      for (
+        let index = 0;
+        index < rows.length;
+        index += 1
+      ) {
+        const row = rows[index];
+
+        const finalPriority =
+          newPriority < oldPriority
+            ? Number(row.priority) + 1
+            : Number(row.priority) - 1;
+
+        const { error: shiftError } =
           await supabase
             .from("elite_companies")
             .update({
-              ...companyUpdateData,
-              priority: newPriority,
+              priority:
+                finalPriority,
+              updated_at:
+                new Date().toISOString(),
             })
-            .eq("id", companyId);
+            .eq(
+              "id",
+              row.id
+            );
 
-        if (error) {
+        if (shiftError) {
           throw new Error(
-            "تعذر تعديل الشركة: " +
-              error.message
+            "تم نقل الشركة لكن تعذر إكمال إعادة ترتيب بقية الشركات: " +
+              shiftError.message
           );
         }
       }
