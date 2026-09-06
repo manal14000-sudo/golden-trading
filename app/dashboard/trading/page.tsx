@@ -1012,6 +1012,11 @@ export default async function TraineeTradingPage() {
             color: #ff8a8a;
           }
 
+          .trades-container {
+            width: 100%;
+            container-type: inline-size;
+          }
+
           .trades-grid {
             display: grid;
             grid-template-columns:
@@ -4027,22 +4032,11 @@ export default async function TraineeTradingPage() {
           }
 
 
-          /* DESKTOP ONLY — preserve existing iPad/tablet/mobile rules exactly */
-          @media
-            (min-width: 1100px)
-            and (max-width: 1499px)
-            and (hover: hover)
-            and (pointer: fine) {
-            .trades-grid {
-              grid-template-columns:
-                repeat(3, minmax(0, 1fr)) !important;
-            }
-          }
-
-          @media
-            (min-width: 1500px)
-            and (hover: hover)
-            and (pointer: fine) {
+          /* DESKTOP CARD COUNT — based on actual trading content width,
+             not the monitor resolution or laptop inches.
+             Under 1500px of usable trading area = 3 cards.
+             1500px+ of usable trading area = 4 cards. */
+          @container (min-width: 1500px) {
             .trades-grid {
               grid-template-columns:
                 repeat(4, minmax(0, 1fr)) !important;
@@ -4321,7 +4315,8 @@ export default async function TraineeTradingPage() {
           </div>
         </div>
 
-        <div className="trades-grid">
+        <div className="trades-container">
+          <div className="trades-grid">
           {trades.length === 0 ? (
             <div className="empty-trades">
               <strong>
@@ -5146,6 +5141,7 @@ export default async function TraineeTradingPage() {
               );
             })
           )}
+          </div>
         </div>
       </section>
     </AppShell>
