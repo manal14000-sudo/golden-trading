@@ -1616,6 +1616,14 @@ export default async function AdminTradingPage({
             gap: 8px;
           }
 
+          .trade-expectations-row {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns:
+              repeat(3, minmax(0,1fr));
+            gap: 8px;
+          }
+
           .trade-box {
             padding: 10px 11px;
             border-radius: 11px;
@@ -3896,35 +3904,37 @@ export default async function AdminTradingPage({
                         </>
                       ) : null}
 
-                      <div className="trade-box stop">
-                        <span>وقف الخسارة</span>
-                        <strong>
-                          <DollarPrice value={trade.stop_loss} />
-                        </strong>
-                      </div>
+                      <div className="trade-expectations-row">
+                        <div className="trade-box stop">
+                          <span>وقف الخسارة</span>
+                          <strong>
+                            <DollarPrice value={trade.stop_loss} />
+                          </strong>
+                        </div>
 
-                      <div className="trade-box">
-                        <span>
-                          نسبة النجاح المتوقعة
-                        </span>
-                        <strong>
-                          {trade.expected_success_rate !==
-                            null &&
-                          trade.expected_success_rate !==
-                            undefined
-                            ? `${trade.expected_success_rate}%`
-                            : "—"}
-                        </strong>
-                      </div>
+                        <div className="trade-box">
+                          <span>
+                            نسبة النجاح المتوقعة
+                          </span>
+                          <strong>
+                            {trade.expected_success_rate !==
+                              null &&
+                            trade.expected_success_rate !==
+                              undefined
+                              ? `${trade.expected_success_rate}%`
+                              : "—"}
+                          </strong>
+                        </div>
 
-                      <div className="trade-box">
-                        <span>
-                          الربح المتوقع
-                        </span>
-                        <strong>
-                          {trade.expected_profit ||
-                            "—"}
-                        </strong>
+                        <div className="trade-box">
+                          <span>
+                            الربح المتوقع
+                          </span>
+                          <strong>
+                            {trade.expected_profit ||
+                              "—"}
+                          </strong>
+                        </div>
                       </div>
                     </div>
 
