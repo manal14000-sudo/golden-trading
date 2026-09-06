@@ -39,6 +39,63 @@ const ELITE_SECTOR_OPTIONS = [
   "أخرى",
 ] as const;
 
+const ARABIC_COMPANY_NAMES: Record<string, string> = {
+  NVDA: "إنفيديا",
+  TSLA: "تسلا",
+  AAPL: "أبل",
+  AMZN: "أمازون",
+  MSFT: "مايكروسوفت",
+  META: "ميتا",
+  GOOGL: "ألفابت (جوجل)",
+  GOOG: "ألفابت (جوجل)",
+  AVGO: "برودكوم",
+  AMD: "إيه إم دي",
+  NFLX: "نتفليكس",
+  PLTR: "بالانتير",
+  MU: "ميكرون تكنولوجي",
+  COIN: "كوين بيس",
+  MSTR: "ستراتيجي",
+  JPM: "جي بي مورغان",
+  BAC: "بنك أوف أمريكا",
+  GS: "غولدمان ساكس",
+  V: "فيزا",
+  LLY: "إيلي ليلي",
+  UNH: "يونايتد هيلث",
+  WMT: "وول مارت",
+  COST: "كوستكو",
+  XOM: "إكسون موبيل",
+  CVX: "شيفرون",
+  CAT: "كاتربيلر",
+  GLD: "صندوق الذهب SPDR",
+  CAR: "أفيس بدجت جروب",
+  SMCI: "سوبر مايكرو كمبيوتر",
+  ARM: "آرم هولدينغز",
+  LULU: "لولوليمون",
+  FSLR: "فيرست سولار",
+  CRM: "سيلزفورس",
+  SNOW: "سنوفليك",
+  ADBE: "أدوبي",
+  INTC: "إنتل",
+  DELL: "دِل تكنولوجيز",
+};
+
+function getArabicCompanyNameBySymbol(
+  symbol: string,
+  fallback?: string | null
+) {
+  const normalizedSymbol =
+    String(symbol || "")
+      .trim()
+      .toUpperCase();
+
+  return (
+    ARABIC_COMPANY_NAMES[normalizedSymbol] ||
+    fallback ||
+    normalizedSymbol
+  );
+}
+
+
 async function requireAdmin() {
   const supabase = await createClient();
 
@@ -163,16 +220,14 @@ export default async function EliteCompaniesPage() {
 
     const { supabase } = await requireAdmin();
 
-    const companyName =
-      String(
-        formData.get("company_name") || ""
-      ).trim() || null;
-
     const symbol = String(
       formData.get("symbol") || ""
     )
       .trim()
       .toUpperCase();
+
+    const companyName =
+      getArabicCompanyNameBySymbol(symbol);
 
     const sector =
       String(
@@ -299,16 +354,14 @@ export default async function EliteCompaniesPage() {
       formData.get("company_id") || ""
     ).trim();
 
-    const companyName =
-      String(
-        formData.get("company_name") || ""
-      ).trim() || null;
-
     const symbol = String(
       formData.get("symbol") || ""
     )
       .trim()
       .toUpperCase();
+
+    const companyName =
+      getArabicCompanyNameBySymbol(symbol);
 
     const sector =
       String(
@@ -972,6 +1025,21 @@ export default async function EliteCompaniesPage() {
               rgba(216,170,25,.10);
           }
 
+          .elite-auto-name-note {
+            display: flex;
+            align-items: center;
+            min-height: 43px;
+            box-sizing: border-box;
+            margin-top: 6px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(216,170,25,.22);
+            background: rgba(216,170,25,.055);
+            color: #f4d35e;
+            font-size: 12px;
+            font-weight: 900;
+          }
+
           .elite-add {
             min-height: 45px;
             padding: 0 22px;
@@ -1534,14 +1602,12 @@ export default async function EliteCompaniesPage() {
             action={addEliteCompany}
             className="elite-form"
           >
-            <label className="elite-field">
-              اسم الشركة
-              <input
-                name="company_name"
-                placeholder="NVIDIA Corporation"
-                className="elite-input"
-              />
-            </label>
+            <div className="elite-field">
+              اسم الشركة بالعربي
+              <div className="elite-auto-name-note">
+                يُحدد تلقائيًا من رمز الشركة
+              </div>
+            </div>
 
             <label className="elite-field">
               رمز الشركة *
@@ -1746,8 +1812,10 @@ export default async function EliteCompaniesPage() {
 
                         <div className="elite-company-title">
                           <div className="elite-company-name">
-                            {company.company_name ||
-                              company.symbol}
+                            {getArabicCompanyNameBySymbol(
+                              company.symbol,
+                              company.company_name
+                            )}
                           </div>
 
                           <div className="elite-symbol">
@@ -1827,15 +1895,13 @@ export default async function EliteCompaniesPage() {
                               />
 
                               <label>
-                                اسم الشركة
-                                <input
-                                  name="company_name"
-                                  defaultValue={
-                                    company.company_name ||
-                                    ""
-                                  }
-                                  className="elite-input"
-                                />
+                                اسم الشركة بالعربي
+                                <div className="elite-auto-name-note">
+                                  {getArabicCompanyNameBySymbol(
+                                    company.symbol,
+                                    company.company_name
+                                  )}
+                                </div>
                               </label>
 
                               <label>
