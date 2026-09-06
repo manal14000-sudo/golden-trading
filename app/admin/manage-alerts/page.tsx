@@ -28,6 +28,7 @@ type AlertRow = {
 };
 
 const alertTypeLabels: Record<string, string> = {
+  // الأنواع القديمة — تبقى كما هي
   entry: "دخول",
   target1: "الهدف الأول",
   target2: "الهدف الثاني",
@@ -41,9 +42,26 @@ const alertTypeLabels: Record<string, string> = {
   positive_return: "العودة للإيجابية",
   negative_start: "بداية السلبية",
   custom: "تنبيه مخصص",
+
+  // 🎯 أهداف الشارت
+  chart_target1: "هدف الشارت الأول",
+  chart_target2: "هدف الشارت الثاني",
+  chart_target3: "هدف الشارت الثالث",
+  chart_target4: "هدف الشارت الرابع",
+  chart_target5: "هدف الشارت الخامس",
+  chart_target6: "هدف الشارت السادس",
+
+  // 💰 أهداف العقد
+  contract_target1: "هدف العقد الأول",
+  contract_target2: "هدف العقد الثاني",
+  contract_target3: "هدف العقد الثالث",
+  contract_target4: "هدف العقد الرابع",
+  contract_target5: "هدف العقد الخامس",
+  contract_target6: "هدف العقد السادس",
 };
 
 const alertTypeIcons: Record<string, string> = {
+  // الأنواع القديمة — تبقى كما هي
   entry: "🟢",
   target1: "🎯",
   target2: "🎯",
@@ -57,6 +75,22 @@ const alertTypeIcons: Record<string, string> = {
   positive_return: "🟢",
   negative_start: "🔴",
   custom: "🔔",
+
+  // 🎯 أهداف الشارت
+  chart_target1: "🎯",
+  chart_target2: "🎯",
+  chart_target3: "🎯 🏆",
+  chart_target4: "🎯 🚀",
+  chart_target5: "🎯 ✈️",
+  chart_target6: "🎯 🔥",
+
+  // 💰 أهداف العقد
+  contract_target1: "💰",
+  contract_target2: "💰",
+  contract_target3: "💰 🏆",
+  contract_target4: "💰 🚀",
+  contract_target5: "💰 ✈️",
+  contract_target6: "💰 🔥",
 };
 
 function escapeHtml(value: unknown) {
@@ -68,6 +102,7 @@ function escapeHtml(value: unknown) {
 
 function telegramAlertTypeLabel(type: string) {
   switch (type) {
+    // الأنواع القديمة — لا نغيّرها
     case "entry":
       return "🟢 دخول";
 
@@ -103,6 +138,47 @@ function telegramAlertTypeLabel(type: string) {
 
     case "negative_start":
       return "🔴 بداية السلبية";
+
+    // 🎯 أهداف الشارت
+    case "chart_target1":
+      return "🎯 تحقق هدف الشارت الأول";
+
+    case "chart_target2":
+      return "🎯 تحقق هدف الشارت الثاني";
+
+    case "chart_target3":
+      return "🎯 🏆 تحقق هدف الشارت الثالث";
+
+    case "chart_target4":
+      return "🎯 🚀 تحقق هدف الشارت الرابع";
+
+    case "chart_target5":
+      return "🎯 ✈️ تحقق هدف الشارت الخامس";
+
+    case "chart_target6":
+      return "🎯 🔥 تحقق هدف الشارت السادس";
+
+    // 💰 أهداف العقد
+    case "contract_target1":
+      return "💰 تحقق هدف العقد الأول";
+
+    case "contract_target2":
+      return "💰 تحقق هدف العقد الثاني";
+
+    case "contract_target3":
+      return "💰 🏆 تحقق هدف العقد الثالث";
+
+    case "contract_target4":
+      return "💰 🚀 تحقق هدف العقد الرابع";
+
+    case "contract_target5":
+      return "💰 ✈️ تحقق هدف العقد الخامس";
+
+    case "contract_target6":
+      return "💰 🔥 تحقق هدف العقد السادس";
+
+    case "custom":
+      return "🔔 تنبيه مخصص";
 
     default:
       return "🔔 تنبيه";
