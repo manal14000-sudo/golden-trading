@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { AdminActionButton } from "@/components/admin-action-button";
 import { TradeChartUpload } from "@/components/trade-chart-upload";
+import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
 import {
   createZone,
   updateZone,
@@ -640,6 +641,21 @@ export default async function ManageZonesPage() {
           .edit-zone-grid label span {
             display: block;
             margin-bottom: 6px;
+          }
+
+          .zone-auto-name {
+            display: flex;
+            align-items: center;
+            min-height: 40px;
+            box-sizing: border-box;
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(216,170,25,.24);
+            background: rgba(216,170,25,.055);
+            color: #f4d35e;
+            font-size: 12px;
+            font-weight: 900;
+            line-height: 1.5;
           }
 
           .zone-form-wide {
@@ -1402,13 +1418,11 @@ export default async function ManageZonesPage() {
 
               <label>
                 <span>
-                  اسم الشركة
+                  اسم الشركة بالعربي
                 </span>
-                <input
-                  name="company_name"
-                  placeholder="NVIDIA"
-                  style={inputStyle}
-                />
+                <div className="zone-auto-name">
+                  يُحدد تلقائيًا من رمز الشركة بعد الحفظ
+                </div>
               </label>
 
               <label>
@@ -1638,11 +1652,12 @@ export default async function ManageZonesPage() {
                             {zone.symbol}
                           </span>
 
-                          {zone.company_name ? (
-                            <span className="zone-company">
-                              {zone.company_name}
-                            </span>
-                          ) : null}
+                          <span className="zone-company">
+                            {getArabicCompanyNameBySymbol(
+                              zone.symbol,
+                              zone.company_name
+                            )}
+                          </span>
                         </div>
 
                         <div className="zone-badges-row">
@@ -1953,16 +1968,14 @@ export default async function ManageZonesPage() {
                           <div className="edit-zone-grid">
                             <label>
                               <span>
-                                اسم الشركة
+                                اسم الشركة بالعربي
                               </span>
-                              <input
-                                name="company_name"
-                                defaultValue={
-                                  zone.company_name ||
-                                  ""
-                                }
-                                style={inputStyle}
-                              />
+                              <div className="zone-auto-name">
+                                {getArabicCompanyNameBySymbol(
+                                  zone.symbol,
+                                  zone.company_name
+                                )}
+                              </div>
                             </label>
 
                             <label>
