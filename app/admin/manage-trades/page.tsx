@@ -793,6 +793,23 @@ export default async function ManageTradesPage({
             font-weight: 700;
           }
 
+          .trade-auto-company-name {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            min-height: 41px;
+            margin-top: 6px;
+            padding: 10px 11px;
+            box-sizing: border-box;
+            border-radius: 9px;
+            border: 1px solid rgba(216,170,25,.24);
+            background: rgba(216,170,25,.055);
+            color: #f4d35e;
+            font-size: 12px;
+            font-weight: 900;
+            line-height: 1.5;
+          }
+
           .trade-notes-label {
             display: block;
             margin-top: 14px;
@@ -1968,14 +1985,10 @@ export default async function ManageTradesPage({
               </label>
 
               <label>
-                اسم الشركة
-                <input
-                  name="company_name"
-                  placeholder="NVIDIA"
-                  style={
-                    inputStyle
-                  }
-                />
+                اسم الشركة بالعربي
+                <div className="trade-auto-company-name">
+                  يُحدد تلقائيًا من رمز الشركة بعد حفظ الصفقة
+                </div>
               </label>
 
               <label>
