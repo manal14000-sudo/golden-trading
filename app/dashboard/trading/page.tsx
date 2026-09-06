@@ -1114,8 +1114,8 @@ export default async function TraineeTradingPage() {
             align-items: flex-start;
             justify-content: space-between;
             gap: 12px;
-            padding: 9px 14px 9px;
-            min-height: 108px;
+            padding: 8px 14px;
+            min-height: 96px;
             box-sizing: border-box;
             border-bottom:
               1px solid color-mix(in srgb, var(--trade-accent) 34%, transparent);
@@ -1224,13 +1224,13 @@ export default async function TraineeTradingPage() {
           .trade-head-actions {
             position: relative;
             display: flex;
-            flex-direction: column-reverse;
-            align-items: center;
+            flex-direction: column;
+            align-items: flex-start;
             justify-content: flex-start;
-            gap: 7px;
-            flex: 0 0 184px;
-            width: 184px;
-            min-width: 184px;
+            gap: 5px;
+            flex: 0 0 205px;
+            width: 205px;
+            min-width: 205px;
             transform: none;
           }
 
@@ -1260,9 +1260,9 @@ export default async function TraineeTradingPage() {
           .trade-head-status-stack {
             display: flex;
             flex-direction: column;
-            align-items: flex-end;
+            align-items: flex-start;
             gap: 5px;
-            transform: translateX(24px);
+            transform: translateX(-10px);
           }
 
           .trade-head-status-stack
@@ -1270,30 +1270,35 @@ export default async function TraineeTradingPage() {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: fit-content;
-            min-width: 174px;
-            max-width: 100%;
-            min-height: 34px;
-            padding: 8px 16px;
+            width: 192px;
+            min-width: 192px;
+            max-width: 192px;
+            min-height: 36px;
+            padding: 8px 18px;
             border-radius: 999px;
             box-sizing: border-box;
             white-space: nowrap;
+            overflow: hidden;
             line-height: 1.1;
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 1000;
+            letter-spacing: .1px;
           }
 
           .trade-favorite-form {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
             margin: 0;
-            align-self: center;
-            width: 44px;
-            height: 44px;
-            flex: 0 0 44px;
+            width: 46px;
+            height: 46px;
+            z-index: 2;
           }
 
           .trade-favorite-button {
-            width: 44px;
-            height: 44px;
+            width: 46px;
+            height: 46px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -1301,7 +1306,7 @@ export default async function TraineeTradingPage() {
             border: 1px solid rgba(244,211,94,.34);
             background: rgba(216,170,25,.075);
             color: #d9dde5;
-            font-size: 28px;
+            font-size: 30px;
             line-height: 1;
             cursor: pointer;
             transition:
@@ -1385,6 +1390,17 @@ export default async function TraineeTradingPage() {
             background: rgba(54,211,153,.11);
             border-color: rgba(94,234,179,.38);
             min-width: 145px;
+          }
+
+          .trade-head-status-stack
+          .status-pill.target-achievement-chart,
+          .trade-head-status-stack
+          .status-pill.target-achievement-contract {
+            margin-top: 0;
+            min-width: 192px;
+            width: 192px;
+            max-width: 192px;
+            border-radius: 999px;
           }
 
           .trade-box.target-hit {
@@ -2141,6 +2157,18 @@ export default async function TraineeTradingPage() {
 
             .trade-head-status-stack {
               transform: none;
+            }
+
+            .trade-head-actions {
+              width: auto;
+              min-width: 0;
+              flex-basis: auto;
+            }
+
+            .trade-favorite-form {
+              position: static;
+              transform: none;
+              align-self: center;
             }
 
             .trade-title-wrap {
