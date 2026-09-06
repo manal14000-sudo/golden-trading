@@ -1291,22 +1291,23 @@ export default async function TraineeTradingPage() {
             top: 50%;
             transform: translate(-50%, -50%);
             margin: 0;
-            width: 46px;
-            height: 46px;
+            width: 38px;
+            height: 38px;
             z-index: 2;
           }
 
           .trade-favorite-button {
-            width: 46px;
-            height: 46px;
+            width: 38px;
+            height: 38px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            padding: 0;
             border-radius: 10px;
-            border: 1px solid rgba(244,211,94,.34);
-            background: rgba(216,170,25,.075);
-            color: #d9dde5;
-            font-size: 30px;
+            border: 1px solid rgba(216,170,25,.28);
+            background: rgba(216,170,25,.055);
+            color: #8f939c;
+            font-size: 22px;
             line-height: 1;
             cursor: pointer;
             transition:
@@ -1329,13 +1330,11 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-favorite-button.active {
-            color: #ffd84d;
-            border-color: rgba(255,216,77,.72);
-            background: rgba(216,170,25,.16);
-            box-shadow:
-              0 0 0 1px rgba(255,216,77,.10),
-              0 0 18px rgba(216,170,25,.18);
-            text-shadow: 0 0 10px rgba(255,216,77,.34);
+            color: #f4d35e;
+            border-color: rgba(244,211,94,.56);
+            background: rgba(216,170,25,.13);
+            box-shadow: 0 0 16px rgba(216,170,25,.12);
+            text-shadow: none;
           }
 
           .status-pill {
