@@ -1558,15 +1558,26 @@ export default async function TraineeTradingPage() {
             border: 1px solid color-mix(in srgb, var(--trade-accent) 30%, transparent);
             background: color-mix(in srgb, var(--trade-accent) 8%, rgba(255,255,255,.018));
             color: #f4d35e;
-            font-size: 8px !important;
-            font-weight: 1000;
-            line-height: 1.35;
-            text-align: center !important;
             display: flex;
             align-items: center;
             justify-content: center;
             width: 100%;
             box-sizing: border-box;
+            text-align: center;
+          }
+
+          .trading-page .trade-card .trade-grid
+          .target-section-title > .target-section-title-text {
+            display: inline-block !important;
+            width: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            color: #f4d35e !important;
+            font-size: 8px !important;
+            font-weight: 1000 !important;
+            line-height: 1.35 !important;
+            text-align: center !important;
+            white-space: nowrap;
           }
 
           .trade-box.chart-target strong {
@@ -4431,7 +4442,12 @@ export default async function TraineeTradingPage() {
                       ) : null}
 
                       <div className="target-section-title">
-                        🎯 أهداف الشارت
+                        <span
+                          className="target-section-title-text"
+                          style={{ fontSize: "8px" }}
+                        >
+                          🎯 أهداف الشارت
+                        </span>
                       </div>
 
                       <div className="trade-box chart-target">
@@ -4468,7 +4484,12 @@ export default async function TraineeTradingPage() {
                       {trade.asset_type === "option" ? (
                         <>
                           <div className="target-section-title">
-                            💰 أهداف العقد
+                            <span
+                              className="target-section-title-text"
+                              style={{ fontSize: "8px" }}
+                            >
+                              💰 أهداف العقد
+                            </span>
                           </div>
 
                           <div className="trade-box contract-target">
