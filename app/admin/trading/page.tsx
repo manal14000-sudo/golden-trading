@@ -40,6 +40,20 @@ type Trade = {
   contract_target_5: number | null;
   contract_target_6: number | null;
 
+  chart_target_1_hit_at: string | null;
+  chart_target_2_hit_at: string | null;
+  chart_target_3_hit_at: string | null;
+  chart_target_4_hit_at: string | null;
+  chart_target_5_hit_at: string | null;
+  chart_target_6_hit_at: string | null;
+
+  contract_target_1_hit_at: string | null;
+  contract_target_2_hit_at: string | null;
+  contract_target_3_hit_at: string | null;
+  contract_target_4_hit_at: string | null;
+  contract_target_5_hit_at: string | null;
+  contract_target_6_hit_at: string | null;
+
   stop_loss: number | null;
   status: string | null;
   notes: string | null;
@@ -437,6 +451,72 @@ function DollarRange({
 }
 
 
+type LatestTargetAchievement = {
+  kind: "chart" | "contract";
+  index: number;
+  hitAt: string;
+};
+
+function latestTargetAchievement(
+  trade: Trade
+): LatestTargetAchievement | null {
+  const hits: LatestTargetAchievement[] = [];
+
+  for (let index = 1; index <= 6; index++) {
+    const chartKey =
+      `chart_target_${index}_hit_at` as keyof Trade;
+
+    const contractKey =
+      `contract_target_${index}_hit_at` as keyof Trade;
+
+    const chartHit = trade[chartKey];
+    const contractHit = trade[contractKey];
+
+    if (
+      typeof chartHit === "string" &&
+      chartHit
+    ) {
+      hits.push({
+        kind: "chart",
+        index,
+        hitAt: chartHit,
+      });
+    }
+
+    if (
+      typeof contractHit === "string" &&
+      contractHit
+    ) {
+      hits.push({
+        kind: "contract",
+        index,
+        hitAt: contractHit,
+      });
+    }
+  }
+
+  if (hits.length === 0) {
+    return null;
+  }
+
+  hits.sort(
+    (a, b) =>
+      new Date(b.hitAt).getTime() -
+      new Date(a.hitAt).getTime()
+  );
+
+  return hits[0];
+}
+
+function targetAchievementLabel(
+  achievement: LatestTargetAchievement
+) {
+  return achievement.kind === "contract"
+    ? `💰 تحقق هدف العقد ${achievement.index}`
+    : `🎯 تحقق هدف الشارت ${achievement.index}`;
+}
+
+
 function formNullableNumber(
   formData: FormData,
   name: string
@@ -545,6 +625,18 @@ export default async function AdminTradingPage({
         contract_target_4,
         contract_target_5,
         contract_target_6,
+        chart_target_1_hit_at,
+        chart_target_2_hit_at,
+        chart_target_3_hit_at,
+        chart_target_4_hit_at,
+        chart_target_5_hit_at,
+        chart_target_6_hit_at,
+        contract_target_1_hit_at,
+        contract_target_2_hit_at,
+        contract_target_3_hit_at,
+        contract_target_4_hit_at,
+        contract_target_5_hit_at,
+        contract_target_6_hit_at,
         stop_loss,
         status,
         notes,
@@ -1412,6 +1504,36 @@ export default async function AdminTradingPage({
             color: #f4d35e;
             background: rgba(216,170,25,.10);
             border-color: rgba(244,211,94,.30);
+          }
+
+          .status-pill.target-achievement-chart {
+            color: #f4d35e !important;
+            background: rgba(216,170,25,.13) !important;
+            border-color: rgba(244,211,94,.44) !important;
+            min-width: 150px;
+          }
+
+          .status-pill.target-achievement-contract {
+            color: #6ee7b7 !important;
+            background: rgba(54,211,153,.12) !important;
+            border-color: rgba(94,234,179,.40) !important;
+            min-width: 150px;
+          }
+
+          .trade-box.target-hit {
+            border-color: rgba(105,229,140,.38) !important;
+            background:
+              linear-gradient(
+                180deg,
+                rgba(65,190,110,.075),
+                rgba(65,190,110,.025)
+              ) !important;
+            box-shadow:
+              0 0 12px rgba(65,190,110,.06);
+          }
+
+          .trade-box.target-hit span {
+            color: #8ff0aa !important;
           }
 
           .status-pill.stopped {
@@ -2739,6 +2861,11 @@ export default async function AdminTradingPage({
                 olderTradeUpdates.length +
                 (trade.notes ? 1 : 0);
 
+              const latestAchievement =
+                latestTargetAchievement(
+                  trade
+                );
+
               return (
                 <article
                   key={trade.id}
@@ -2833,11 +2960,27 @@ export default async function AdminTradingPage({
                       </form>
 
                       <span
-                        className={`status-pill ${trade.status || "waiting"}`}
+                        className={
+                          latestAchievement
+                            ? `status-pill ${
+                                latestAchievement.kind ===
+                                "contract"
+                                  ? "target-achievement-contract"
+                                  : "target-achievement-chart"
+                              }`
+                            : `status-pill ${
+                                trade.status ||
+                                "waiting"
+                              }`
+                        }
                       >
-                        {statusLabel(
-                          trade.status
-                        )}
+                        {latestAchievement
+                          ? targetAchievementLabel(
+                              latestAchievement
+                            )
+                          : statusLabel(
+                              trade.status
+                            )}
                       </span>
                     </div>
                   </div>
@@ -3496,43 +3639,109 @@ export default async function AdminTradingPage({
                         </span>
                       </div>
 
-                      <div className="trade-box target chart-target">
-                        <span>هدف 1</span>
+                      <div
+                        className={`trade-box target chart-target ${
+                          trade.chart_target_1_hit_at
+                            ? "target-hit"
+                            : ""
+                        }`}
+                      >
+                        <span>
+                          هدف 1
+                          {trade.chart_target_1_hit_at
+                            ? " ✅"
+                            : ""}
+                        </span>
                         <strong>
                           <DollarPrice value={trade.chart_target_1} />
                         </strong>
                       </div>
 
-                      <div className="trade-box target chart-target">
-                        <span>هدف 2</span>
+                      <div
+                        className={`trade-box target chart-target ${
+                          trade.chart_target_2_hit_at
+                            ? "target-hit"
+                            : ""
+                        }`}
+                      >
+                        <span>
+                          هدف 2
+                          {trade.chart_target_2_hit_at
+                            ? " ✅"
+                            : ""}
+                        </span>
                         <strong>
                           <DollarPrice value={trade.chart_target_2} />
                         </strong>
                       </div>
 
-                      <div className="trade-box target chart-target">
-                        <span>هدف 3</span>
+                      <div
+                        className={`trade-box target chart-target ${
+                          trade.chart_target_3_hit_at
+                            ? "target-hit"
+                            : ""
+                        }`}
+                      >
+                        <span>
+                          هدف 3
+                          {trade.chart_target_3_hit_at
+                            ? " ✅"
+                            : ""}
+                        </span>
                         <strong>
                           <DollarPrice value={trade.chart_target_3} />
                         </strong>
                       </div>
 
-                      <div className="trade-box target chart-target">
-                        <span>هدف 4</span>
+                      <div
+                        className={`trade-box target chart-target ${
+                          trade.chart_target_4_hit_at
+                            ? "target-hit"
+                            : ""
+                        }`}
+                      >
+                        <span>
+                          هدف 4
+                          {trade.chart_target_4_hit_at
+                            ? " ✅"
+                            : ""}
+                        </span>
                         <strong>
                           <DollarPrice value={trade.chart_target_4} />
                         </strong>
                       </div>
 
-                      <div className="trade-box target chart-target">
-                        <span>هدف 5</span>
+                      <div
+                        className={`trade-box target chart-target ${
+                          trade.chart_target_5_hit_at
+                            ? "target-hit"
+                            : ""
+                        }`}
+                      >
+                        <span>
+                          هدف 5
+                          {trade.chart_target_5_hit_at
+                            ? " ✅"
+                            : ""}
+                        </span>
                         <strong>
                           <DollarPrice value={trade.chart_target_5} />
                         </strong>
                       </div>
 
-                      <div className="trade-box target chart-target">
-                        <span>هدف 6</span>
+                      <div
+                        className={`trade-box target chart-target ${
+                          trade.chart_target_6_hit_at
+                            ? "target-hit"
+                            : ""
+                        }`}
+                      >
+                        <span>
+                          هدف 6
+                          {trade.chart_target_6_hit_at
+                            ? " ✅"
+                            : ""}
+                        </span>
                         <strong>
                           <DollarPrice value={trade.chart_target_6} />
                         </strong>
@@ -3549,43 +3758,109 @@ export default async function AdminTradingPage({
                             </span>
                           </div>
 
-                          <div className="trade-box target contract-target">
-                            <span>هدف 1</span>
+                          <div
+                        className={`trade-box target contract-target ${
+                          trade.contract_target_1_hit_at
+                            ? "target-hit"
+                            : ""
+                        }`}
+                      >
+                            <span>
+                          هدف 1
+                          {trade.contract_target_1_hit_at
+                            ? " ✅"
+                            : ""}
+                        </span>
                             <strong>
                               <DollarPrice value={trade.contract_target_1} />
                             </strong>
                           </div>
 
-                          <div className="trade-box target contract-target">
-                            <span>هدف 2</span>
+                          <div
+                        className={`trade-box target contract-target ${
+                          trade.contract_target_2_hit_at
+                            ? "target-hit"
+                            : ""
+                        }`}
+                      >
+                            <span>
+                          هدف 2
+                          {trade.contract_target_2_hit_at
+                            ? " ✅"
+                            : ""}
+                        </span>
                             <strong>
                               <DollarPrice value={trade.contract_target_2} />
                             </strong>
                           </div>
 
-                          <div className="trade-box target contract-target">
-                            <span>هدف 3</span>
+                          <div
+                        className={`trade-box target contract-target ${
+                          trade.contract_target_3_hit_at
+                            ? "target-hit"
+                            : ""
+                        }`}
+                      >
+                            <span>
+                          هدف 3
+                          {trade.contract_target_3_hit_at
+                            ? " ✅"
+                            : ""}
+                        </span>
                             <strong>
                               <DollarPrice value={trade.contract_target_3} />
                             </strong>
                           </div>
 
-                          <div className="trade-box target contract-target">
-                            <span>هدف 4</span>
+                          <div
+                        className={`trade-box target contract-target ${
+                          trade.contract_target_4_hit_at
+                            ? "target-hit"
+                            : ""
+                        }`}
+                      >
+                            <span>
+                          هدف 4
+                          {trade.contract_target_4_hit_at
+                            ? " ✅"
+                            : ""}
+                        </span>
                             <strong>
                               <DollarPrice value={trade.contract_target_4} />
                             </strong>
                           </div>
 
-                          <div className="trade-box target contract-target">
-                            <span>هدف 5</span>
+                          <div
+                        className={`trade-box target contract-target ${
+                          trade.contract_target_5_hit_at
+                            ? "target-hit"
+                            : ""
+                        }`}
+                      >
+                            <span>
+                          هدف 5
+                          {trade.contract_target_5_hit_at
+                            ? " ✅"
+                            : ""}
+                        </span>
                             <strong>
                               <DollarPrice value={trade.contract_target_5} />
                             </strong>
                           </div>
 
-                          <div className="trade-box target contract-target">
-                            <span>هدف 6</span>
+                          <div
+                        className={`trade-box target contract-target ${
+                          trade.contract_target_6_hit_at
+                            ? "target-hit"
+                            : ""
+                        }`}
+                      >
+                            <span>
+                          هدف 6
+                          {trade.contract_target_6_hit_at
+                            ? " ✅"
+                            : ""}
+                        </span>
                             <strong>
                               <DollarPrice value={trade.contract_target_6} />
                             </strong>
