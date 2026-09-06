@@ -5085,6 +5085,41 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+
+          /* =========================================================
+             FULL CAPSULE FIX
+             Both achievement pills are fully rounded on BOTH sides.
+             Keep equal size and pull them away from the card edge.
+             ========================================================= */
+          @media (min-width: 900px) {
+            .gt-shell .trading-page .trade-head-status-stack {
+              left: 20px !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-chart,
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-contract {
+              width: 190px !important;
+              min-width: 190px !important;
+              max-width: 190px !important;
+
+              height: 33px !important;
+              min-height: 33px !important;
+              max-height: 33px !important;
+
+              margin: 0 !important;
+              padding: 5px 9px !important;
+
+              border-radius: 999px !important;
+              overflow: hidden !important;
+              box-sizing: border-box !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
