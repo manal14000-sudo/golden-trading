@@ -21,6 +21,18 @@ const alertTypeLabels: Record<string, string> = {
   target1: "الهدف الأول",
   target2: "الهدف الثاني",
   target3: "الهدف الثالث",
+  chart_target1: "هدف الشارت الأول",
+  chart_target2: "هدف الشارت الثاني",
+  chart_target3: "هدف الشارت الثالث",
+  chart_target4: "هدف الشارت الرابع",
+  chart_target5: "هدف الشارت الخامس",
+  chart_target6: "هدف الشارت السادس",
+  contract_target1: "هدف العقد الأول",
+  contract_target2: "هدف العقد الثاني",
+  contract_target3: "هدف العقد الثالث",
+  contract_target4: "هدف العقد الرابع",
+  contract_target5: "هدف العقد الخامس",
+  contract_target6: "هدف العقد السادس",
   exit: "خروج",
   stop_loss: "وقف خسارة",
   watch: "مراقبة",
@@ -35,6 +47,18 @@ const alertTypeIcons: Record<string, string> = {
   target1: "🎯",
   target2: "🎯",
   target3: "🏆",
+  chart_target1: "🎯",
+  chart_target2: "🎯",
+  chart_target3: "🎯 🏆",
+  chart_target4: "🎯 🚀",
+  chart_target5: "🎯 ✈️",
+  chart_target6: "🎯 🔥",
+  contract_target1: "💰",
+  contract_target2: "💰",
+  contract_target3: "💰 🏆",
+  contract_target4: "💰 🚀",
+  contract_target5: "💰 ✈️",
+  contract_target6: "💰 🔥",
   exit: "🟠",
   stop_loss: "🛑",
   watch: "👀",
@@ -81,7 +105,19 @@ function alertClass(type: string) {
   if (
     type === "target1" ||
     type === "target2" ||
-    type === "target3"
+    type === "target3" ||
+    type === "chart_target1" ||
+    type === "chart_target2" ||
+    type === "chart_target3" ||
+    type === "chart_target4" ||
+    type === "chart_target5" ||
+    type === "chart_target6" ||
+    type === "contract_target1" ||
+    type === "contract_target2" ||
+    type === "contract_target3" ||
+    type === "contract_target4" ||
+    type === "contract_target5" ||
+    type === "contract_target6"
   ) {
     return "target";
   }
@@ -193,6 +229,18 @@ export default async function TraineeAlertsPage() {
         "target1",
         "target2",
         "target3",
+        "chart_target1",
+        "chart_target2",
+        "chart_target3",
+        "chart_target4",
+        "chart_target5",
+        "chart_target6",
+        "contract_target1",
+        "contract_target2",
+        "contract_target3",
+        "contract_target4",
+        "contract_target5",
+        "contract_target6",
       ].includes(item.alert_type)
     ).length;
 
