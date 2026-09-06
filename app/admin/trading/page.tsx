@@ -437,6 +437,28 @@ function DollarRange({
 }
 
 
+function formNullableNumber(
+  formData: FormData,
+  name: string
+) {
+  const raw = String(
+    formData.get(name) ?? ""
+  ).trim();
+
+  if (!raw) return null;
+
+  const value = Number(raw);
+
+  if (!Number.isFinite(value)) {
+    throw new Error(
+      `القيمة المدخلة في ${name} غير صحيحة.`
+    );
+  }
+
+  return value;
+}
+
+
 export default async function AdminTradingPage({
   searchParams,
 }: {
@@ -444,6 +466,7 @@ export default async function AdminTradingPage({
     update_sent?: string;
     update_edited?: string;
     update_deleted?: string;
+    card_saved?: string;
   }>;
 }) {
   const resolvedSearchParams =
@@ -693,6 +716,272 @@ export default async function AdminTradingPage({
       String(row.item_id)
     )
   );
+
+  async function quickEditTradeCard(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase =
+      await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } = await actionSupabase.auth.getUser();
+
+    if (
+      actionUserError ||
+      !actionUser
+    ) {
+      redirect("/login");
+    }
+
+    const {
+      data: actionProfile,
+      error: actionProfileError,
+    } = await actionSupabase
+      .from("profiles")
+      .select("role")
+      .eq("id", actionUser.id)
+      .maybeSingle();
+
+    if (
+      actionProfileError ||
+      !actionProfile ||
+      actionProfile.role !== "admin"
+    ) {
+      throw new Error(
+        "ليس لديك صلاحية تعديل الصفقة."
+      );
+    }
+
+    const tradeId = String(
+      formData.get("trade_id") || ""
+    ).trim();
+
+    if (!tradeId) {
+      throw new Error(
+        "معرّف الصفقة غير موجود."
+      );
+    }
+
+    const checkboxValue = (
+      name: string
+    ) =>
+      String(
+        formData.get(name) || ""
+      ) === "on";
+
+    const nullableText = (
+      name: string
+    ) => {
+      const value = String(
+        formData.get(name) || ""
+      ).trim();
+
+      return value || null;
+    };
+
+    const payload = {
+      symbol:
+        String(
+          formData.get("symbol") || ""
+        )
+          .trim()
+          .toUpperCase(),
+
+      company_name:
+        nullableText("company_name"),
+
+      asset_type:
+        nullableText("asset_type"),
+
+      trading_style:
+        nullableText("trading_style"),
+
+      option_type:
+        nullableText("option_type"),
+
+      strike_price:
+        formNullableNumber(
+          formData,
+          "strike_price"
+        ),
+
+      expiration_date:
+        nullableText("expiration_date"),
+
+      risk_level:
+        nullableText("risk_level"),
+
+      entry_price:
+        formNullableNumber(
+          formData,
+          "entry_price"
+        ),
+
+      entry_zone:
+        nullableText("entry_zone"),
+
+      chart_target_1:
+        formNullableNumber(
+          formData,
+          "chart_target_1"
+        ),
+      chart_target_2:
+        formNullableNumber(
+          formData,
+          "chart_target_2"
+        ),
+      chart_target_3:
+        formNullableNumber(
+          formData,
+          "chart_target_3"
+        ),
+      chart_target_4:
+        formNullableNumber(
+          formData,
+          "chart_target_4"
+        ),
+      chart_target_5:
+        formNullableNumber(
+          formData,
+          "chart_target_5"
+        ),
+      chart_target_6:
+        formNullableNumber(
+          formData,
+          "chart_target_6"
+        ),
+
+      contract_target_1:
+        formNullableNumber(
+          formData,
+          "contract_target_1"
+        ),
+      contract_target_2:
+        formNullableNumber(
+          formData,
+          "contract_target_2"
+        ),
+      contract_target_3:
+        formNullableNumber(
+          formData,
+          "contract_target_3"
+        ),
+      contract_target_4:
+        formNullableNumber(
+          formData,
+          "contract_target_4"
+        ),
+      contract_target_5:
+        formNullableNumber(
+          formData,
+          "contract_target_5"
+        ),
+      contract_target_6:
+        formNullableNumber(
+          formData,
+          "contract_target_6"
+        ),
+
+      stop_loss:
+        formNullableNumber(
+          formData,
+          "stop_loss"
+        ),
+
+      status:
+        nullableText("status"),
+
+      notes:
+        nullableText("notes"),
+
+      expected_success_rate:
+        formNullableNumber(
+          formData,
+          "expected_success_rate"
+        ),
+
+      expected_profit:
+        nullableText("expected_profit"),
+
+      option_entry_price:
+        formNullableNumber(
+          formData,
+          "option_entry_price"
+        ),
+
+      actual_exit_price:
+        formNullableNumber(
+          formData,
+          "actual_exit_price"
+        ),
+
+      realized_return_percent:
+        formNullableNumber(
+          formData,
+          "realized_return_percent"
+        ),
+
+      realized_profit_loss:
+        formNullableNumber(
+          formData,
+          "realized_profit_loss"
+        ),
+
+      quantity:
+        formNullableNumber(
+          formData,
+          "quantity"
+        ),
+
+      close_reason:
+        nullableText("close_reason"),
+
+      closed_at:
+        nullableText("closed_at"),
+
+      send_to_site:
+        checkboxValue("send_to_site"),
+
+      company_logo_path:
+        nullableText("company_logo_path"),
+
+      chart_image_path:
+        nullableText("chart_image_path"),
+
+      contract_image_path:
+        nullableText("contract_image_path"),
+    };
+
+    if (!payload.symbol) {
+      throw new Error(
+        "رمز الشركة مطلوب."
+      );
+    }
+
+    const { error } =
+      await actionSupabase
+        .from("trades")
+        .update(payload)
+        .eq("id", tradeId);
+
+    if (error) {
+      throw new Error(
+        "تعذر حفظ تعديل الصفقة: " +
+          error.message
+      );
+    }
+
+    revalidatePath("/admin/trading");
+    revalidatePath("/dashboard/trading");
+
+    redirect(
+      "/admin/trading?card_saved=1"
+    );
+  }
 
 
   const activeCount =
@@ -1496,6 +1785,130 @@ export default async function AdminTradingPage({
             color: #2f6f9f !important;
           }
 
+          .trade-quick-edit {
+            margin: 12px 16px 0;
+            border-radius: 12px;
+            border: 1px solid rgba(244,211,94,.20);
+            background: rgba(216,170,25,.035);
+            overflow: hidden;
+          }
+
+          .trade-quick-edit > summary {
+            list-style: none;
+            cursor: pointer;
+            width: fit-content;
+            margin: 8px 10px;
+            padding: 7px 11px;
+            border-radius: 9px;
+            border: 1px solid rgba(244,211,94,.30);
+            background: rgba(216,170,25,.08);
+            color: #f4d35e;
+            font-size: 12px;
+            font-weight: 1000;
+          }
+
+          .trade-quick-edit > summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .trade-card-edit-form {
+            padding: 10px 10px 12px;
+            display: grid;
+            gap: 11px;
+            border-top: 1px solid rgba(255,255,255,.055);
+          }
+
+          .trade-card-edit-section {
+            display: grid;
+            gap: 7px;
+          }
+
+          .trade-card-edit-section-title {
+            color: #f4d35e;
+            font-size: 11px;
+            font-weight: 1000;
+          }
+
+          .trade-card-edit-section.contract
+          .trade-card-edit-section-title {
+            color: #6ee7b7;
+          }
+
+          .trade-card-edit-grid {
+            display: grid;
+            grid-template-columns:
+              repeat(3, minmax(0,1fr));
+            gap: 7px;
+          }
+
+          .trade-card-edit-field {
+            display: grid;
+            gap: 5px;
+            color: #b8bdc6;
+            font-size: 10px;
+            font-weight: 900;
+          }
+
+          .trade-card-edit-input {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,.10);
+            background: #0b0d11;
+            color: #fff;
+            padding: 7px 8px;
+            font-size: 12px;
+            font-weight: 900;
+            outline: none;
+          }
+
+          .trade-card-edit-input:focus {
+            border-color: rgba(244,211,94,.55);
+            box-shadow: 0 0 0 2px rgba(216,170,25,.08);
+          }
+
+          .trade-card-edit-textarea {
+            min-height: 90px;
+            resize: vertical;
+            line-height: 1.7;
+          }
+
+          .trade-card-edit-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: fit-content;
+            color: #d7dbe2;
+            font-size: 11px;
+            font-weight: 900;
+          }
+
+          .trade-card-edit-check input {
+            width: 16px;
+            height: 16px;
+            accent-color: #d8aa19;
+          }
+
+          .trade-card-edit-section.contract
+          .trade-card-edit-input:focus {
+            border-color: rgba(94,234,179,.50);
+            box-shadow: 0 0 0 2px rgba(54,211,153,.08);
+          }
+
+          .trade-card-edit-footer {
+            display: flex;
+            justify-content: flex-end;
+            padding-top: 2px;
+          }
+
+          @media (max-width: 620px) {
+            .trade-card-edit-grid {
+              grid-template-columns:
+                repeat(2, minmax(0,1fr));
+            }
+          }
+
           .trade-result {
             margin-top: 14px;
             padding: 15px;
@@ -2210,6 +2623,12 @@ export default async function AdminTradingPage({
 
         `}</style>
 
+        {resolvedSearchParams.card_saved === "1" ? (
+          <div className="trade-update-success">
+            ✅ تم حفظ تعديل بيانات الصفقة بنجاح.
+          </div>
+        ) : null}
+
         {resolvedSearchParams.update_sent === "1" ? (
           <div className="trade-update-success">
             ✅ تم إرسال تحديث الصفقة بنجاح.
@@ -2447,6 +2866,558 @@ export default async function AdminTradingPage({
                       {optionLabel}
                     </span>
                   </div>
+
+                  <details className="trade-quick-edit">
+                    <summary>
+                      ✏️ تعديل كامل بيانات الصفقة
+                    </summary>
+
+                    <form
+                      action={quickEditTradeCard}
+                      className="trade-card-edit-form"
+                    >
+                      <input
+                        type="hidden"
+                        name="trade_id"
+                        value={trade.id}
+                      />
+
+                      <div className="trade-card-edit-section">
+                        <div className="trade-card-edit-section-title">
+                          🏢 بيانات الصفقة الأساسية
+                        </div>
+
+                        <div className="trade-card-edit-grid">
+                          <label className="trade-card-edit-field">
+                            رمز الشركة
+                            <input
+                              className="trade-card-edit-input"
+                              name="symbol"
+                              defaultValue={trade.symbol}
+                              required
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            اسم الشركة
+                            <input
+                              className="trade-card-edit-input"
+                              name="company_name"
+                              defaultValue={
+                                trade.company_name || ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            نوع الأصل
+                            <select
+                              className="trade-card-edit-input"
+                              name="asset_type"
+                              defaultValue={
+                                trade.asset_type || "option"
+                              }
+                            >
+                              <option value="option">
+                                أوبشن
+                              </option>
+                              <option value="stock">
+                                سهم
+                              </option>
+                            </select>
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            أسلوب التداول
+                            <select
+                              className="trade-card-edit-input"
+                              name="trading_style"
+                              defaultValue={
+                                trade.trading_style ||
+                                "intraday"
+                              }
+                            >
+                              <option value="intraday">
+                                مضاربة لحظية
+                              </option>
+                              <option value="weekly">
+                                مضاربة أسبوعية
+                              </option>
+                              <option value="swing">
+                                مضاربة شهرية
+                              </option>
+                              <option value="investment">
+                                استثمار
+                              </option>
+                            </select>
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            حالة الصفقة
+                            <select
+                              className="trade-card-edit-input"
+                              name="status"
+                              defaultValue={
+                                trade.status || "waiting"
+                              }
+                            >
+                              <option value="waiting">
+                                قائمة المراقبة
+                              </option>
+                              <option value="entered">
+                                تم الدخول
+                              </option>
+                              <option value="open">
+                                مفتوحة
+                              </option>
+                              <option value="target1">
+                                تحقق الهدف الأول
+                              </option>
+                              <option value="target2">
+                                تحقق الهدف الثاني
+                              </option>
+                              <option value="target3">
+                                تحقق الهدف الثالث
+                              </option>
+                              <option value="stopped">
+                                وقف خسارة
+                              </option>
+                              <option value="closed">
+                                مغلقة
+                              </option>
+                            </select>
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            المخاطرة
+                            <select
+                              className="trade-card-edit-input"
+                              name="risk_level"
+                              defaultValue={
+                                trade.risk_level || "medium"
+                              }
+                            >
+                              <option value="low">
+                                منخفضة
+                              </option>
+                              <option value="medium">
+                                متوسطة
+                              </option>
+                              <option value="high">
+                                عالية
+                              </option>
+                            </select>
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="trade-card-edit-section">
+                        <div className="trade-card-edit-section-title">
+                          💵 الدخول والعقد
+                        </div>
+
+                        <div className="trade-card-edit-grid">
+                          <label className="trade-card-edit-field">
+                            سعر دخول الشارت
+                            <input
+                              className="trade-card-edit-input"
+                              type="number"
+                              step="any"
+                              name="entry_price"
+                              defaultValue={
+                                trade.entry_price ?? ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            منطقة الدخول
+                            <input
+                              className="trade-card-edit-input"
+                              name="entry_zone"
+                              defaultValue={
+                                trade.entry_zone || ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            سعر دخول العقد
+                            <input
+                              className="trade-card-edit-input"
+                              type="number"
+                              step="any"
+                              name="option_entry_price"
+                              defaultValue={
+                                trade.option_entry_price ??
+                                ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            نوع العقد
+                            <select
+                              className="trade-card-edit-input"
+                              name="option_type"
+                              defaultValue={
+                                trade.option_type || ""
+                              }
+                            >
+                              <option value="">
+                                —
+                              </option>
+                              <option value="call">
+                                CALL
+                              </option>
+                              <option value="put">
+                                PUT
+                              </option>
+                            </select>
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            Strike
+                            <input
+                              className="trade-card-edit-input"
+                              type="number"
+                              step="any"
+                              name="strike_price"
+                              defaultValue={
+                                trade.strike_price ?? ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            تاريخ انتهاء العقد
+                            <input
+                              className="trade-card-edit-input"
+                              type="date"
+                              name="expiration_date"
+                              defaultValue={
+                                trade.expiration_date
+                                  ? trade.expiration_date.slice(
+                                      0,
+                                      10
+                                    )
+                                  : ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            الكمية
+                            <input
+                              className="trade-card-edit-input"
+                              type="number"
+                              step="1"
+                              min="0"
+                              name="quantity"
+                              defaultValue={
+                                trade.quantity ?? ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            وقف الخسارة
+                            <input
+                              className="trade-card-edit-input"
+                              type="number"
+                              step="any"
+                              name="stop_loss"
+                              defaultValue={
+                                trade.stop_loss ?? ""
+                              }
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="trade-card-edit-section">
+                        <div className="trade-card-edit-section-title">
+                          🎯 أهداف الشارت
+                        </div>
+
+                        <div className="trade-card-edit-grid">
+                          {[1, 2, 3, 4, 5, 6].map(
+                            (index) => {
+                              const key =
+                                `chart_target_${index}` as
+                                  | "chart_target_1"
+                                  | "chart_target_2"
+                                  | "chart_target_3"
+                                  | "chart_target_4"
+                                  | "chart_target_5"
+                                  | "chart_target_6";
+
+                              return (
+                                <label
+                                  key={key}
+                                  className="trade-card-edit-field"
+                                >
+                                  هدف {index}
+                                  <input
+                                    className="trade-card-edit-input"
+                                    type="number"
+                                    step="any"
+                                    name={key}
+                                    defaultValue={
+                                      trade[key] ?? ""
+                                    }
+                                  />
+                                </label>
+                              );
+                            }
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="trade-card-edit-section contract">
+                        <div className="trade-card-edit-section-title">
+                          💰 أهداف العقد
+                        </div>
+
+                        <div className="trade-card-edit-grid">
+                          {[1, 2, 3, 4, 5, 6].map(
+                            (index) => {
+                              const key =
+                                `contract_target_${index}` as
+                                  | "contract_target_1"
+                                  | "contract_target_2"
+                                  | "contract_target_3"
+                                  | "contract_target_4"
+                                  | "contract_target_5"
+                                  | "contract_target_6";
+
+                              return (
+                                <label
+                                  key={key}
+                                  className="trade-card-edit-field"
+                                >
+                                  هدف {index}
+                                  <input
+                                    className="trade-card-edit-input"
+                                    type="number"
+                                    step="any"
+                                    name={key}
+                                    defaultValue={
+                                      trade[key] ?? ""
+                                    }
+                                  />
+                                </label>
+                              );
+                            }
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="trade-card-edit-section">
+                        <div className="trade-card-edit-section-title">
+                          📈 التوقعات والنتيجة
+                        </div>
+
+                        <div className="trade-card-edit-grid">
+                          <label className="trade-card-edit-field">
+                            نسبة النجاح %
+                            <input
+                              className="trade-card-edit-input"
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="any"
+                              name="expected_success_rate"
+                              defaultValue={
+                                trade.expected_success_rate ??
+                                ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            الربح المتوقع
+                            <input
+                              className="trade-card-edit-input"
+                              name="expected_profit"
+                              defaultValue={
+                                trade.expected_profit || ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            سعر الخروج الفعلي
+                            <input
+                              className="trade-card-edit-input"
+                              type="number"
+                              step="any"
+                              name="actual_exit_price"
+                              defaultValue={
+                                trade.actual_exit_price ??
+                                ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            العائد المحقق %
+                            <input
+                              className="trade-card-edit-input"
+                              type="number"
+                              step="any"
+                              name="realized_return_percent"
+                              defaultValue={
+                                trade.realized_return_percent ??
+                                ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            الربح/الخسارة المحققة
+                            <input
+                              className="trade-card-edit-input"
+                              type="number"
+                              step="any"
+                              name="realized_profit_loss"
+                              defaultValue={
+                                trade.realized_profit_loss ??
+                                ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            سبب الإغلاق
+                            <select
+                              className="trade-card-edit-input"
+                              name="close_reason"
+                              defaultValue={
+                                trade.close_reason || ""
+                              }
+                            >
+                              <option value="">
+                                —
+                              </option>
+                              <option value="target">
+                                تحقق هدف
+                              </option>
+                              <option value="stop_loss">
+                                وقف خسارة
+                              </option>
+                              <option value="plan_end">
+                                انتهاء الخطة
+                              </option>
+                              <option value="manual_exit">
+                                خروج يدوي
+                              </option>
+                            </select>
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            تاريخ/وقت الإغلاق
+                            <input
+                              className="trade-card-edit-input"
+                              type="datetime-local"
+                              name="closed_at"
+                              defaultValue={
+                                trade.closed_at
+                                  ? trade.closed_at
+                                      .slice(0, 16)
+                                  : ""
+                              }
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="trade-card-edit-section">
+                        <div className="trade-card-edit-section-title">
+                          📝 الملاحظات
+                        </div>
+
+                        <label className="trade-card-edit-field">
+                          ملاحظات الصفقة
+                          <textarea
+                            className="trade-card-edit-input trade-card-edit-textarea"
+                            name="notes"
+                            defaultValue={
+                              trade.notes || ""
+                            }
+                          />
+                        </label>
+                      </div>
+
+                      <div className="trade-card-edit-section">
+                        <div className="trade-card-edit-section-title">
+                          🖼️ مسارات الصور
+                        </div>
+
+                        <div className="trade-card-edit-grid">
+                          <label className="trade-card-edit-field">
+                            شعار الشركة
+                            <input
+                              className="trade-card-edit-input"
+                              name="company_logo_path"
+                              defaultValue={
+                                trade.company_logo_path ||
+                                ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            صورة الشارت
+                            <input
+                              className="trade-card-edit-input"
+                              name="chart_image_path"
+                              defaultValue={
+                                trade.chart_image_path ||
+                                ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            صورة العقد
+                            <input
+                              className="trade-card-edit-input"
+                              name="contract_image_path"
+                              defaultValue={
+                                trade.contract_image_path ||
+                                ""
+                              }
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      <label className="trade-card-edit-check">
+                        <input
+                          type="checkbox"
+                          name="send_to_site"
+                          defaultChecked={
+                            Boolean(
+                              trade.send_to_site
+                            )
+                          }
+                        />
+                        <span>
+                          نشر الصفقة في المنصة
+                        </span>
+                      </label>
+
+                      <div className="trade-card-edit-footer">
+                        <AdminActionButton
+                          variant="gold"
+                          pendingText="جاري الحفظ..."
+                        >
+                          💾 حفظ جميع التعديلات
+                        </AdminActionButton>
+                      </div>
+                    </form>
+                  </details>
 
                   <div className="trade-body">
                     <div className="trade-grid">
