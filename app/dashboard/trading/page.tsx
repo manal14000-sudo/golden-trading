@@ -4335,6 +4335,151 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+
+          /* =========================================================
+             FINAL HEADER REFINEMENT
+             - compact equal-height card header
+             - favorite star fixed in the exact center of the header
+             - achievement pills moved farther left
+             - long cylindrical pills, no text overflow
+             - achievement number larger than the label text
+             ========================================================= */
+
+          @media (min-width: 900px) {
+            .gt-shell .trading-page .trade-head {
+              position: relative !important;
+              height: 94px !important;
+              min-height: 94px !important;
+              max-height: 94px !important;
+              padding: 8px 14px !important;
+              box-sizing: border-box !important;
+              overflow: visible !important;
+            }
+
+            .gt-shell .trading-page .trade-head-actions {
+              position: static !important;
+              flex: 0 0 220px !important;
+              width: 220px !important;
+              min-width: 220px !important;
+              max-width: 220px !important;
+              margin: 0 !important;
+              display: flex !important;
+              align-items: flex-start !important;
+              justify-content: flex-start !important;
+            }
+
+            .gt-shell .trading-page .trade-head-status-stack {
+              display: flex !important;
+              flex-direction: column !important;
+              align-items: flex-start !important;
+              justify-content: flex-start !important;
+              gap: 5px !important;
+              transform: translateX(-18px) !important;
+              width: 202px !important;
+              min-width: 202px !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-chart,
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-contract {
+              display: inline-flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              gap: 5px !important;
+
+              width: 202px !important;
+              min-width: 202px !important;
+              max-width: 202px !important;
+              height: 34px !important;
+              min-height: 34px !important;
+
+              margin: 0 !important;
+              padding: 5px 13px !important;
+              box-sizing: border-box !important;
+
+              border-radius: 999px !important;
+              white-space: nowrap !important;
+              overflow: hidden !important;
+              text-overflow: clip !important;
+
+              font-size: 12.5px !important;
+              font-weight: 1000 !important;
+              line-height: 1 !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .target-achievement-text {
+              display: inline !important;
+              width: auto !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              font-size: 12.5px !important;
+              font-weight: 1000 !important;
+              line-height: 1 !important;
+              white-space: nowrap !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .target-achievement-number {
+              display: inline-flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              min-width: 16px !important;
+
+              font-size: 17px !important;
+              font-weight: 1000 !important;
+              line-height: 1 !important;
+              color: inherit !important;
+            }
+
+            /* Favorite: fixed in the exact middle of every card header.
+               It no longer consumes another row or increases header height. */
+            .gt-shell .trading-page .trade-favorite-form {
+              position: absolute !important;
+              top: 50% !important;
+              left: 50% !important;
+              transform: translate(-50%, -50%) !important;
+              width: 42px !important;
+              height: 42px !important;
+              margin: 0 !important;
+              z-index: 6 !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star:hover,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star:focus,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star:active,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star.active {
+              width: 42px !important;
+              height: 42px !important;
+              min-width: 42px !important;
+              min-height: 42px !important;
+              padding: 0 !important;
+              margin: 0 !important;
+              font-size: 27px !important;
+              line-height: 1 !important;
+              transform: none !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
@@ -4540,17 +4685,23 @@ export default async function TraineeTradingPage() {
                         <div className="trade-head-status-stack">
                           {latestChartAchievement ? (
                             <span className="status-pill target-achievement-chart">
-                              {targetAchievementLabel(
-                                latestChartAchievement
-                              )}
+                              <span className="target-achievement-text">
+                                🎯 تحقق هدف الشارت
+                              </span>
+                              <strong className="target-achievement-number">
+                                {latestChartAchievement.index}
+                              </strong>
                             </span>
                           ) : null}
 
                           {latestContractAchievement ? (
                             <span className="status-pill target-achievement-contract">
-                              {targetAchievementLabel(
-                                latestContractAchievement
-                              )}
+                              <span className="target-achievement-text">
+                                💰 تحقق هدف العقد
+                              </span>
+                              <strong className="target-achievement-number">
+                                {latestContractAchievement.index}
+                              </strong>
                             </span>
                           ) : null}
                         </div>
