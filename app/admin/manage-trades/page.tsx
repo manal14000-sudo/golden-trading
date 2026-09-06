@@ -84,6 +84,18 @@ export default async function ManageTradesPage({
       target_1,
       target_2,
       target_3,
+      chart_target_1,
+      chart_target_2,
+      chart_target_3,
+      chart_target_4,
+      chart_target_5,
+      chart_target_6,
+      contract_target_1,
+      contract_target_2,
+      contract_target_3,
+      contract_target_4,
+      contract_target_5,
+      contract_target_6,
       stop_loss,
       status,
       notes,
@@ -771,6 +783,46 @@ export default async function ManageTradesPage({
           .trade-notes-label {
             display: block;
             margin-top: 14px;
+          }
+
+          .new-targets-wrap {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+            margin-top: 4px;
+          }
+
+          .new-targets-box {
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(216, 170, 25, .18);
+            background: rgba(216, 170, 25, .035);
+          }
+
+          .new-targets-box h4 {
+            margin: 0 0 6px;
+            color: #f4d35e;
+            font-size: 15px;
+          }
+
+          .new-targets-box p {
+            margin: 0 0 10px;
+            color: #aeb2bb;
+            font-size: 11px;
+            line-height: 1.7;
+          }
+
+          .new-targets-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 9px;
+          }
+
+          .new-targets-grid label {
+            color: #f0f0f0;
+            font-size: 12px;
+            font-weight: 800;
           }
 
           .trade-media-grid {
@@ -1694,6 +1746,10 @@ export default async function ManageTradesPage({
               grid-template-columns:
                 1fr;
             }
+
+            .new-targets-wrap {
+              grid-template-columns: 1fr;
+            }
           }
 
           @media (
@@ -1711,6 +1767,11 @@ export default async function ManageTradesPage({
             .trade-form-grid {
               grid-template-columns:
                 1fr;
+            }
+
+            .new-targets-grid {
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr));
             }
 
             .quick-actions {
@@ -2051,6 +2112,148 @@ export default async function ManageTradesPage({
                   }
                 />
               </label>
+
+              <div className="new-targets-wrap">
+                <div className="new-targets-box">
+                  <h4>🎯 أهداف الشارت الجديدة</h4>
+                  <p>
+                    أسعار أهداف السهم أو الأصل على الشارت — من 1 إلى 6.
+                  </p>
+
+                  <div className="new-targets-grid">
+                  <label>
+                    هدف الشارت الأول
+                    <input
+                      name="chart_target_1"
+                      type="number"
+                      step="0.01"
+                      placeholder="اختياري"
+                      style={smallInputStyle}
+                    />
+                  </label>
+                  <label>
+                    هدف الشارت الثاني
+                    <input
+                      name="chart_target_2"
+                      type="number"
+                      step="0.01"
+                      placeholder="اختياري"
+                      style={smallInputStyle}
+                    />
+                  </label>
+                  <label>
+                    هدف الشارت الثالث
+                    <input
+                      name="chart_target_3"
+                      type="number"
+                      step="0.01"
+                      placeholder="اختياري"
+                      style={smallInputStyle}
+                    />
+                  </label>
+                  <label>
+                    هدف الشارت الرابع
+                    <input
+                      name="chart_target_4"
+                      type="number"
+                      step="0.01"
+                      placeholder="اختياري"
+                      style={smallInputStyle}
+                    />
+                  </label>
+                  <label>
+                    هدف الشارت الخامس
+                    <input
+                      name="chart_target_5"
+                      type="number"
+                      step="0.01"
+                      placeholder="اختياري"
+                      style={smallInputStyle}
+                    />
+                  </label>
+                  <label>
+                    هدف الشارت السادس
+                    <input
+                      name="chart_target_6"
+                      type="number"
+                      step="0.01"
+                      placeholder="اختياري"
+                      style={smallInputStyle}
+                    />
+                  </label>
+                  </div>
+                </div>
+
+                <div className="new-targets-box">
+                  <h4>💰 أهداف العقد الجديدة</h4>
+                  <p>
+                    أسعار أهداف عقد الأوبشن — من 1 إلى 6. اتركيها فارغة لصفقات الأسهم.
+                  </p>
+
+                  <div className="new-targets-grid">
+                  <label>
+                    هدف العقد الأول
+                    <input
+                      name="contract_target_1"
+                      type="number"
+                      step="0.01"
+                      placeholder="اختياري"
+                      style={smallInputStyle}
+                    />
+                  </label>
+                  <label>
+                    هدف العقد الثاني
+                    <input
+                      name="contract_target_2"
+                      type="number"
+                      step="0.01"
+                      placeholder="اختياري"
+                      style={smallInputStyle}
+                    />
+                  </label>
+                  <label>
+                    هدف العقد الثالث
+                    <input
+                      name="contract_target_3"
+                      type="number"
+                      step="0.01"
+                      placeholder="اختياري"
+                      style={smallInputStyle}
+                    />
+                  </label>
+                  <label>
+                    هدف العقد الرابع
+                    <input
+                      name="contract_target_4"
+                      type="number"
+                      step="0.01"
+                      placeholder="اختياري"
+                      style={smallInputStyle}
+                    />
+                  </label>
+                  <label>
+                    هدف العقد الخامس
+                    <input
+                      name="contract_target_5"
+                      type="number"
+                      step="0.01"
+                      placeholder="اختياري"
+                      style={smallInputStyle}
+                    />
+                  </label>
+                  <label>
+                    هدف العقد السادس
+                    <input
+                      name="contract_target_6"
+                      type="number"
+                      step="0.01"
+                      placeholder="اختياري"
+                      style={smallInputStyle}
+                    />
+                  </label>
+                  </div>
+                </div>
+              </div>
 
               <label>
                 وقف الخسارة ($)
@@ -3885,6 +4088,184 @@ export default async function ManageTradesPage({
                                         }
                                       />
                                     </label>
+
+                            <div className="new-targets-wrap">
+                              <div className="new-targets-box">
+                                <h4>🎯 أهداف الشارت الجديدة</h4>
+                                <p>
+                                  أهداف الشارت 1–6 مستقلة عن الأهداف القديمة.
+                                </p>
+
+                                <div className="new-targets-grid">
+                              <label>
+                                هدف الشارت الأول
+                                <input
+                                  name="chart_target_1"
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={
+                                    trade.chart_target_1 ??
+                                    ""
+                                  }
+                                  style={smallInputStyle}
+                                />
+                              </label>
+                              <label>
+                                هدف الشارت الثاني
+                                <input
+                                  name="chart_target_2"
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={
+                                    trade.chart_target_2 ??
+                                    ""
+                                  }
+                                  style={smallInputStyle}
+                                />
+                              </label>
+                              <label>
+                                هدف الشارت الثالث
+                                <input
+                                  name="chart_target_3"
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={
+                                    trade.chart_target_3 ??
+                                    ""
+                                  }
+                                  style={smallInputStyle}
+                                />
+                              </label>
+                              <label>
+                                هدف الشارت الرابع
+                                <input
+                                  name="chart_target_4"
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={
+                                    trade.chart_target_4 ??
+                                    ""
+                                  }
+                                  style={smallInputStyle}
+                                />
+                              </label>
+                              <label>
+                                هدف الشارت الخامس
+                                <input
+                                  name="chart_target_5"
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={
+                                    trade.chart_target_5 ??
+                                    ""
+                                  }
+                                  style={smallInputStyle}
+                                />
+                              </label>
+                              <label>
+                                هدف الشارت السادس
+                                <input
+                                  name="chart_target_6"
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={
+                                    trade.chart_target_6 ??
+                                    ""
+                                  }
+                                  style={smallInputStyle}
+                                />
+                              </label>
+                                </div>
+                              </div>
+
+                              <div className="new-targets-box">
+                                <h4>💰 أهداف العقد الجديدة</h4>
+                                <p>
+                                  أهداف العقد 1–6 مستقلة عن الأهداف القديمة.
+                                </p>
+
+                                <div className="new-targets-grid">
+                              <label>
+                                هدف العقد الأول
+                                <input
+                                  name="contract_target_1"
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={
+                                    trade.contract_target_1 ??
+                                    ""
+                                  }
+                                  style={smallInputStyle}
+                                />
+                              </label>
+                              <label>
+                                هدف العقد الثاني
+                                <input
+                                  name="contract_target_2"
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={
+                                    trade.contract_target_2 ??
+                                    ""
+                                  }
+                                  style={smallInputStyle}
+                                />
+                              </label>
+                              <label>
+                                هدف العقد الثالث
+                                <input
+                                  name="contract_target_3"
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={
+                                    trade.contract_target_3 ??
+                                    ""
+                                  }
+                                  style={smallInputStyle}
+                                />
+                              </label>
+                              <label>
+                                هدف العقد الرابع
+                                <input
+                                  name="contract_target_4"
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={
+                                    trade.contract_target_4 ??
+                                    ""
+                                  }
+                                  style={smallInputStyle}
+                                />
+                              </label>
+                              <label>
+                                هدف العقد الخامس
+                                <input
+                                  name="contract_target_5"
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={
+                                    trade.contract_target_5 ??
+                                    ""
+                                  }
+                                  style={smallInputStyle}
+                                />
+                              </label>
+                              <label>
+                                هدف العقد السادس
+                                <input
+                                  name="contract_target_6"
+                                  type="number"
+                                  step="0.01"
+                                  defaultValue={
+                                    trade.contract_target_6 ??
+                                    ""
+                                  }
+                                  style={smallInputStyle}
+                                />
+                              </label>
+                                </div>
+                              </div>
+                            </div>
 
                                     <label>
                                       وقف الخسارة ($)
