@@ -1499,6 +1499,41 @@ export default async function TraineeTradingPage() {
             gap: 8px;
           }
 
+          .risk-section-title {
+            grid-column: 1 / -1;
+            margin-top: 14px;
+            padding: 8px 10px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            text-align: center;
+            color: #d7dde8;
+            background:
+              linear-gradient(
+                135deg,
+                rgba(105,125,155,.16),
+                rgba(216,170,25,.06)
+              );
+            border: 1px solid rgba(145,165,195,.30);
+            box-shadow: 0 0 12px rgba(90,110,145,.07);
+          }
+
+          .risk-section-title span {
+            display: inline-block !important;
+            margin: 0 !important;
+            color: #d7dde8 !important;
+            font-size: 14px !important;
+            font-weight: 1000 !important;
+            line-height: 1.35 !important;
+            text-align: center !important;
+          }
+
+          .trade-expectations-row {
+            margin-top: 2px;
+          }
+
           .trade-box {
             padding: 10px 11px;
             border-radius: 11px;
@@ -6081,6 +6116,10 @@ export default async function TraineeTradingPage() {
 
                         </>
                       ) : null}
+
+                      <div className="risk-section-title">
+                        <span>⚙️ إدارة المخاطر والتوقعات</span>
+                      </div>
 
                       <div className="trade-expectations-row">
                         <div className="trade-box stop">
