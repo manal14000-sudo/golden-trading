@@ -1352,6 +1352,12 @@ export default async function TraineeTradingPage() {
             font-size: 10px;
             font-weight: 800;
             line-height: 1.35;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            box-sizing: border-box;
           }
 
           .trade-box strong {
@@ -1553,14 +1559,14 @@ export default async function TraineeTradingPage() {
           .target-section-title {
             grid-column: 1 / -1;
             margin-top: 4px;
-            padding: 10px 12px;
+            padding: 7px 10px;
             border-radius: 11px;
             border: 1px solid color-mix(in srgb, var(--trade-accent) 30%, transparent);
             background: color-mix(in srgb, var(--trade-accent) 8%, rgba(255,255,255,.018));
             color: #f4d35e;
             font-size: 9px;
             font-weight: 1000;
-            line-height: 1.6;
+            line-height: 1.35;
           }
 
           .trade-box.chart-target strong {
