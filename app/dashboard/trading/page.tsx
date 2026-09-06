@@ -4655,6 +4655,203 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+
+          /* =========================================================
+             HEADER VISUAL CORRECTION
+             Keep the physical layout stable regardless of RTL:
+             LEFT  = status / achieved targets
+             CENTER = favorite star
+             RIGHT = company + logo
+             ========================================================= */
+          @media (min-width: 900px) {
+            .gt-shell .trading-page .trade-head {
+              direction: ltr !important;
+
+              display: grid !important;
+              grid-template-columns:
+                190px
+                46px
+                minmax(0, 1fr) !important;
+
+              align-items: center !important;
+              column-gap: 12px !important;
+
+              height: 92px !important;
+              min-height: 92px !important;
+              max-height: 92px !important;
+
+              padding: 8px 14px !important;
+              box-sizing: border-box !important;
+            }
+
+            /* LEFT: achieved targets / normal status */
+            .gt-shell .trading-page .trade-head-status-stack {
+              direction: rtl !important;
+
+              grid-column: 1 !important;
+              grid-row: 1 !important;
+
+              justify-self: start !important;
+              align-self: center !important;
+
+              width: 190px !important;
+              min-width: 190px !important;
+              max-width: 190px !important;
+
+              display: flex !important;
+              flex-direction: column !important;
+              align-items: stretch !important;
+              justify-content: center !important;
+
+              gap: 5px !important;
+              margin: 0 !important;
+              transform: none !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-chart,
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-contract {
+              width: 190px !important;
+              min-width: 190px !important;
+              max-width: 190px !important;
+
+              height: 33px !important;
+              min-height: 33px !important;
+
+              display: inline-flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              gap: 6px !important;
+
+              margin: 0 !important;
+              padding: 5px 12px !important;
+              border-radius: 999px !important;
+              box-sizing: border-box !important;
+
+              white-space: nowrap !important;
+              overflow: hidden !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .target-achievement-text {
+              display: inline !important;
+              width: auto !important;
+              margin: 0 !important;
+              padding: 0 !important;
+
+              font-size: 12.5px !important;
+              font-weight: 1000 !important;
+              line-height: 1 !important;
+              white-space: nowrap !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .target-achievement-number {
+              display: inline-flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+
+              min-width: 18px !important;
+              margin: 0 !important;
+              padding: 0 !important;
+
+              font-size: 18px !important;
+              font-weight: 1000 !important;
+              line-height: 1 !important;
+              color: inherit !important;
+            }
+
+            /* CENTER: favorite star */
+            .gt-shell .trading-page .trade-favorite-form {
+              direction: rtl !important;
+
+              position: static !important;
+              grid-column: 2 !important;
+              grid-row: 1 !important;
+
+              justify-self: center !important;
+              align-self: center !important;
+
+              width: 42px !important;
+              height: 42px !important;
+
+              margin: 0 !important;
+              transform: none !important;
+              z-index: 5 !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star:hover,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star:focus,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star:active,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star.active {
+              width: 42px !important;
+              height: 42px !important;
+              min-width: 42px !important;
+              min-height: 42px !important;
+
+              padding: 0 !important;
+              margin: 0 !important;
+
+              font-size: 28px !important;
+              line-height: 1 !important;
+              transform: none !important;
+            }
+
+            /* RIGHT: company name + logo */
+            .gt-shell .trading-page .trade-title-wrap {
+              direction: rtl !important;
+
+              grid-column: 3 !important;
+              grid-row: 1 !important;
+
+              justify-self: stretch !important;
+              align-self: center !important;
+
+              width: 100% !important;
+              min-width: 0 !important;
+
+              margin: 0 !important;
+              transform: none !important;
+            }
+
+            .gt-shell .trading-page .trade-title-text {
+              direction: rtl !important;
+              text-align: right !important;
+            }
+
+            /* Normal status such as تم الدخول also stays on the LEFT */
+            .gt-shell .trading-page
+            .trade-head-actions
+            > .status-pill {
+              direction: rtl !important;
+
+              grid-column: 1 !important;
+              grid-row: 1 !important;
+
+              justify-self: center !important;
+              align-self: start !important;
+
+              margin: 0 !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
