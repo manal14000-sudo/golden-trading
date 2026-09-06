@@ -5433,10 +5433,8 @@ export default async function TraineeTradingPage() {
           @media (min-width: 900px) {
             .gt-shell .trading-page .trade-head {
               gap: 9px !important;
-              height: 84px !important;
-              min-height: 84px !important;
-              max-height: 84px !important;
-              padding: 7px 14px !important;
+              min-height: 96px !important;
+              padding: 10px 16px !important;
               box-sizing: border-box !important;
             }
 
