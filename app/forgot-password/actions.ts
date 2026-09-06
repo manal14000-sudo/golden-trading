@@ -29,14 +29,11 @@ export async function requestPasswordReset(
     requestHeaders.get("origin") ||
     "https://golden-trading-xi.vercel.app";
 
-  const redirectTo =
-    `${origin}/auth/confirm?next=/reset-password`;
-
   const { error } =
     await supabase.auth.resetPasswordForEmail(
       email,
       {
-        redirectTo,
+        redirectTo: `${origin}/reset-password`,
       }
     );
 
