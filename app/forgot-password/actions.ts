@@ -29,15 +29,23 @@ export async function requestPasswordReset(
     requestHeaders.get("origin") ||
     "https://golden-trading-xi.vercel.app";
 
+  const redirectTo =
+    `${origin}/auth/confirm?next=/reset-password`;
+
   const { error } =
     await supabase.auth.resetPasswordForEmail(
       email,
       {
-        redirectTo: `${origin}/reset-password`,
+        redirectTo,
       }
     );
 
   if (error) {
+    console.error(
+      "Password reset error:",
+      error
+    );
+
     redirect(
       `/forgot-password?error=${encodeURIComponent(
         "تعذر إرسال رابط الاستعادة. حاول مرة أخرى."
