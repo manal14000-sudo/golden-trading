@@ -10,6 +10,7 @@ import {
   createTrade,
   updateTrade,
   updateTradeStatus,
+  updateTradeTargetAchievement,
   closeTradeWithResult,
   toggleTradeVisibility,
   deleteTrade,
@@ -96,6 +97,18 @@ export default async function ManageTradesPage({
       contract_target_4,
       contract_target_5,
       contract_target_6,
+      chart_target_1_hit_at,
+      chart_target_2_hit_at,
+      chart_target_3_hit_at,
+      chart_target_4_hit_at,
+      chart_target_5_hit_at,
+      chart_target_6_hit_at,
+      contract_target_1_hit_at,
+      contract_target_2_hit_at,
+      contract_target_3_hit_at,
+      contract_target_4_hit_at,
+      contract_target_5_hit_at,
+      contract_target_6_hit_at,
       stop_loss,
       status,
       notes,
@@ -985,6 +998,82 @@ export default async function ManageTradesPage({
 
           .quick-actions form {
             margin: 0;
+          }
+
+          .target-quick-groups {
+            flex: 1 1 100%;
+            display: grid;
+            grid-template-columns:
+              repeat(2, minmax(0,1fr));
+            gap: 9px;
+            margin-top: 4px;
+          }
+
+          .target-quick-group {
+            min-width: 0;
+            padding: 9px;
+            border-radius: 11px;
+          }
+
+          .target-quick-group.chart {
+            border:
+              1px solid
+              rgba(244,211,94,.27);
+            background:
+              rgba(216,170,25,.055);
+          }
+
+          .target-quick-group.contract {
+            border:
+              1px solid
+              rgba(94,234,179,.25);
+            background:
+              rgba(54,211,153,.045);
+          }
+
+          .target-quick-label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 11px;
+            font-weight: 1000;
+          }
+
+          .target-quick-group.chart
+          .target-quick-label {
+            color: #f4d35e;
+          }
+
+          .target-quick-group.contract
+          .target-quick-label {
+            color: #6ee7b7;
+          }
+
+          .target-quick-buttons {
+            display: grid;
+            grid-template-columns:
+              repeat(3, minmax(0,1fr));
+            gap: 6px;
+          }
+
+          .target-quick-buttons form,
+          .target-quick-buttons button {
+            width: 100%;
+          }
+
+          .target-quick-buttons
+          .admin-action-button {
+            min-width: 0 !important;
+            padding-inline: 7px !important;
+            font-size: 10px !important;
+            white-space: nowrap;
+          }
+
+          @media (
+            max-width: 720px
+          ) {
+            .target-quick-groups {
+              grid-template-columns: 1fr;
+            }
           }
 
           .status-pill {
@@ -2762,6 +2851,179 @@ export default async function ManageTradesPage({
                           🎯 هدف 3
                         </AdminActionButton>
                       </form>
+
+                      <div className="target-quick-groups">
+                        <div className="target-quick-group chart">
+                          <span className="target-quick-label">
+                            🎯 تحقيق أهداف الشارت
+                          </span>
+
+                          <div className="target-quick-buttons">
+                            {[
+                              {
+                                type: "chart_target1",
+                                label: "🎯 شارت 1",
+                                hit: trade.chart_target_1_hit_at,
+                              },
+                              {
+                                type: "chart_target2",
+                                label: "🎯 شارت 2",
+                                hit: trade.chart_target_2_hit_at,
+                              },
+                              {
+                                type: "chart_target3",
+                                label: "🎯🏆 شارت 3",
+                                hit: trade.chart_target_3_hit_at,
+                              },
+                              {
+                                type: "chart_target4",
+                                label: "🎯🚀 شارت 4",
+                                hit: trade.chart_target_4_hit_at,
+                              },
+                              {
+                                type: "chart_target5",
+                                label: "🎯✈️ شارت 5",
+                                hit: trade.chart_target_5_hit_at,
+                              },
+                              {
+                                type: "chart_target6",
+                                label: "🎯🔥 شارت 6",
+                                hit: trade.chart_target_6_hit_at,
+                              },
+                            ].map(
+                              (target) => (
+                                <form
+                                  key={
+                                    target.type
+                                  }
+                                  action={
+                                    updateTradeTargetAchievement
+                                  }
+                                >
+                                  <input
+                                    type="hidden"
+                                    name="trade_id"
+                                    value={
+                                      trade.id
+                                    }
+                                  />
+
+                                  <input
+                                    type="hidden"
+                                    name="target_alert_type"
+                                    value={
+                                      target.type
+                                    }
+                                  />
+
+                                  <AdminActionButton
+                                    variant={
+                                      target.hit
+                                        ? "success"
+                                        : "gold"
+                                    }
+                                    pendingText="جاري التسجيل..."
+                                  >
+                                    {target.hit
+                                      ? `✅ ${target.label.replace(
+                                          /^[^ ]+ /,
+                                          ""
+                                        )}`
+                                      : target.label}
+                                  </AdminActionButton>
+                                </form>
+                              )
+                            )}
+                          </div>
+                        </div>
+
+                        {trade.asset_type ===
+                        "option" ? (
+                          <div className="target-quick-group contract">
+                            <span className="target-quick-label">
+                              💰 تحقيق أهداف العقد
+                            </span>
+
+                            <div className="target-quick-buttons">
+                              {[
+                                {
+                                  type: "contract_target1",
+                                  label: "💰 عقد 1",
+                                  hit: trade.contract_target_1_hit_at,
+                                },
+                                {
+                                  type: "contract_target2",
+                                  label: "💰 عقد 2",
+                                  hit: trade.contract_target_2_hit_at,
+                                },
+                                {
+                                  type: "contract_target3",
+                                  label: "💰🏆 عقد 3",
+                                  hit: trade.contract_target_3_hit_at,
+                                },
+                                {
+                                  type: "contract_target4",
+                                  label: "💰🚀 عقد 4",
+                                  hit: trade.contract_target_4_hit_at,
+                                },
+                                {
+                                  type: "contract_target5",
+                                  label: "💰✈️ عقد 5",
+                                  hit: trade.contract_target_5_hit_at,
+                                },
+                                {
+                                  type: "contract_target6",
+                                  label: "💰🔥 عقد 6",
+                                  hit: trade.contract_target_6_hit_at,
+                                },
+                              ].map(
+                                (target) => (
+                                  <form
+                                    key={
+                                      target.type
+                                    }
+                                    action={
+                                      updateTradeTargetAchievement
+                                    }
+                                  >
+                                    <input
+                                      type="hidden"
+                                      name="trade_id"
+                                      value={
+                                        trade.id
+                                      }
+                                    />
+
+                                    <input
+                                      type="hidden"
+                                      name="target_alert_type"
+                                      value={
+                                        target.type
+                                      }
+                                    />
+
+                                    <AdminActionButton
+                                      variant={
+                                        target.hit
+                                          ? "success"
+                                          : "gold"
+                                      }
+                                      pendingText="جاري التسجيل..."
+                                    >
+                                      {target.hit
+                                        ? `✅ ${target.label.replace(
+                                            /^[^ ]+ /,
+                                            ""
+                                          )}`
+                                        : target.label}
+                                    </AdminActionButton>
+                                  </form>
+                                )
+                              )}
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
 
                       <details className="close-result-panel">
                         <summary
