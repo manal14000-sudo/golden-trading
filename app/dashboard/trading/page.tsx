@@ -5343,6 +5343,121 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+
+          /* =========================================================
+             TRAINER-LIKE HEADER — SPACE BALANCE
+             Give company/logo more room while keeping trainer layout:
+             targets left, favorite between, company/logo right.
+             ========================================================= */
+          @media (min-width: 900px) {
+            .gt-shell .trading-page .trade-head {
+              gap: 9px !important;
+              padding: 11px 14px !important;
+              min-height: 98px !important;
+            }
+
+            .gt-shell .trading-page .trade-head-actions {
+              gap: 8px !important;
+              flex: 0 0 auto !important;
+              width: auto !important;
+              min-width: 0 !important;
+            }
+
+            /* Slightly shorter pills = more room for AAPL / GOOGL / TSLA */
+            .gt-shell .trading-page .trade-head-status-stack {
+              width: 172px !important;
+              min-width: 172px !important;
+              max-width: 172px !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-chart,
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-contract {
+              width: 172px !important;
+              min-width: 172px !important;
+              max-width: 172px !important;
+
+              height: 33px !important;
+              min-height: 33px !important;
+              max-height: 33px !important;
+
+              padding: 5px 7px !important;
+              border-radius: 999px !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .target-achievement-text {
+              font-size: 12px !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .target-achievement-number {
+              font-size: 17px !important;
+              min-width: 16px !important;
+            }
+
+            /* Favorite stays between targets and company, but consumes less width */
+            .gt-shell .trading-page .trade-favorite-form {
+              flex: 0 0 40px !important;
+              width: 40px !important;
+              height: 40px !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star:hover,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star:focus,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star:active,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star.active {
+              width: 40px !important;
+              height: 40px !important;
+              min-width: 40px !important;
+              min-height: 40px !important;
+              font-size: 24px !important;
+            }
+
+            /* Protect the company name from the logo */
+            .gt-shell .trading-page .trade-title-wrap {
+              flex: 1 1 0 !important;
+              min-width: 150px !important;
+              overflow: visible !important;
+              gap: 8px !important;
+            }
+
+            .gt-shell .trading-page .trade-title-text {
+              min-width: 0 !important;
+              flex: 1 1 auto !important;
+              overflow: hidden !important;
+            }
+
+            .gt-shell .trading-page .trade-symbol {
+              white-space: nowrap !important;
+              overflow: visible !important;
+              text-overflow: clip !important;
+            }
+
+            .gt-shell .trading-page .trade-avatar {
+              flex: 0 0 42px !important;
+              width: 42px !important;
+              height: 42px !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
