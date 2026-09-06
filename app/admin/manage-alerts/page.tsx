@@ -27,6 +27,38 @@ type AlertRow = {
   published_at: string | null;
 };
 
+type ManualTradeOption = {
+  id: string;
+  symbol: string;
+  company_name: string | null;
+  asset_type: string | null;
+  strike_price: number | null;
+  expiration_date: string | null;
+};
+
+const targetHitColumnByAlertType: Record<string, string> = {
+  chart_target1: "chart_target_1_hit_at",
+  chart_target2: "chart_target_2_hit_at",
+  chart_target3: "chart_target_3_hit_at",
+  chart_target4: "chart_target_4_hit_at",
+  chart_target5: "chart_target_5_hit_at",
+  chart_target6: "chart_target_6_hit_at",
+  contract_target1: "contract_target_1_hit_at",
+  contract_target2: "contract_target_2_hit_at",
+  contract_target3: "contract_target_3_hit_at",
+  contract_target4: "contract_target_4_hit_at",
+  contract_target5: "contract_target_5_hit_at",
+  contract_target6: "contract_target_6_hit_at",
+};
+
+function isTargetAchievementType(
+  alertType: string
+) {
+  return Boolean(
+    targetHitColumnByAlertType[alertType]
+  );
+}
+
 const alertTypeLabels: Record<string, string> = {
   // الأنواع القديمة — تبقى كما هي
   entry: "دخول",
@@ -362,6 +394,47 @@ export default async function ManageAlertsPage() {
     };
   }
 
+  async function markTradeTargetHit(
+    actionSupabase: Awaited<
+      ReturnType<typeof createClient>
+    >,
+    tradeId: string,
+    alertType: string
+  ) {
+    const hitColumn =
+      targetHitColumnByAlertType[
+        alertType
+      ];
+
+    if (!hitColumn) {
+      return;
+    }
+
+    const { error } =
+      await actionSupabase
+        .from("trades")
+        .update({
+          [hitColumn]:
+            new Date().toISOString(),
+        })
+        .eq("id", tradeId);
+
+    if (error) {
+      throw new Error(
+        "تم إنشاء التنبيه لكن تعذر تحديث حالة الهدف داخل بطاقة الصفقة: " +
+          error.message
+      );
+    }
+
+    revalidatePath(
+      "/admin/trading"
+    );
+
+    revalidatePath(
+      "/dashboard/trading"
+    );
+  }
+
   async function createManualAlert(
     formData: FormData
   ) {
@@ -372,7 +445,7 @@ export default async function ManageAlertsPage() {
       user: actionUser,
     } = await checkAdmin();
 
-    const symbol = String(
+    let symbol = String(
       formData.get("symbol") || ""
     )
       .trim()
@@ -383,14 +456,100 @@ export default async function ManageAlertsPage() {
         "custom"
     );
 
+    const targetAchievement =
+      isTargetAchievementType(
+        alertType
+      );
+
+    const tradeId = String(
+      formData.get("trade_id") || ""
+    ).trim();
+
+    if (
+      targetAchievement &&
+      !tradeId
+    ) {
+      throw new Error(
+        "اختاري الصفقة المرتبطة عند إرسال تنبيه تحقق هدف شارت أو عقد."
+      );
+    }
+
+    if (tradeId) {
+      const {
+        data: linkedTrade,
+        error: linkedTradeError,
+      } = await actionSupabase
+        .from("trades")
+        .select(
+          "id, symbol, asset_type"
+        )
+        .eq("id", tradeId)
+        .maybeSingle();
+
+      if (
+        linkedTradeError ||
+        !linkedTrade
+      ) {
+        throw new Error(
+          "تعذر العثور على الصفقة المرتبطة."
+        );
+      }
+
+      symbol =
+        String(
+          linkedTrade.symbol || ""
+        )
+          .trim()
+          .toUpperCase();
+
+      if (
+        alertType.startsWith(
+          "contract_target"
+        ) &&
+        linkedTrade.asset_type !==
+          "option"
+      ) {
+        throw new Error(
+          "أهداف العقد يمكن ربطها بصفقة أوبشن فقط."
+        );
+      }
+    }
+
+    if (
+      !Object.keys(
+        alertTypeLabels
+      ).includes(alertType)
+    ) {
+      throw new Error(
+        "نوع التنبيه غير صالح."
+      );
+    }
+
     const title =
       String(
         formData.get("title") || ""
-      ).trim() || null;
+      ).trim() ||
+      (targetAchievement
+        ? telegramAlertTypeLabel(
+            alertType
+          )
+        : null);
 
-    const message = String(
+    const rawMessage = String(
       formData.get("message") || ""
     ).trim();
+
+    const message =
+      rawMessage ||
+      (targetAchievement
+        ? `${telegramAlertTypeLabel(
+            alertType
+          )}${
+            symbol
+              ? ` — ${symbol}`
+              : ""
+          }`
+        : "");
 
     const rawPrice = String(
       formData.get("price") || ""
@@ -422,16 +581,6 @@ export default async function ManageAlertsPage() {
     }
 
     if (
-      !Object.keys(
-        alertTypeLabels
-      ).includes(alertType)
-    ) {
-      throw new Error(
-        "نوع التنبيه غير صالح."
-      );
-    }
-
-    if (
       price !== null &&
       Number.isNaN(price)
     ) {
@@ -459,6 +608,14 @@ export default async function ManageAlertsPage() {
             publishToPlatform,
           publish_to_telegram:
             publishToTelegram,
+          tradingview_payload:
+            tradeId
+              ? {
+                  trade_id: tradeId,
+                  manual_target_fallback:
+                    targetAchievement,
+                }
+              : null,
           created_by:
             actionUser.id,
           published_at: publishNow
@@ -470,6 +627,18 @@ export default async function ManageAlertsPage() {
       throw new Error(
         "تعذر حفظ التنبيه: " +
           error.message
+      );
+    }
+
+    if (
+      publishNow &&
+      targetAchievement &&
+      tradeId
+    ) {
+      await markTradeTargetHit(
+        actionSupabase,
+        tradeId,
+        alertType
       );
     }
 
@@ -492,7 +661,12 @@ export default async function ManageAlertsPage() {
     revalidatePath(
       "/dashboard"
     );
+
+    revalidatePath(
+      "/dashboard/alerts"
+    );
   }
+
 
   async function updateAutomationRule(
     formData: FormData
@@ -601,6 +775,11 @@ export default async function ManageAlertsPage() {
           message: string;
           price: number | null;
           publish_to_telegram: boolean;
+          tradingview_payload:
+            | {
+                trade_id?: string;
+              }
+            | null;
         }
       | null = null;
 
@@ -616,7 +795,8 @@ export default async function ManageAlertsPage() {
             alert_type,
             message,
             price,
-            publish_to_telegram
+            publish_to_telegram,
+            tradingview_payload
           `
         )
         .eq("id", alertId)
@@ -656,6 +836,27 @@ export default async function ManageAlertsPage() {
       throw new Error(
         "تعذر تحديث التنبيه: " +
           error.message
+      );
+    }
+
+    if (
+      isPublish &&
+      alertToPublish &&
+      isTargetAchievementType(
+        alertToPublish.alert_type
+      ) &&
+      alertToPublish
+        .tradingview_payload
+        ?.trade_id
+    ) {
+      await markTradeTargetHit(
+        actionSupabase,
+        String(
+          alertToPublish
+            .tradingview_payload
+            .trade_id
+        ),
+        alertToPublish.alert_type
       );
     }
 
@@ -842,6 +1043,32 @@ export default async function ManageAlertsPage() {
       );
     }
   }
+
+  const {
+    data: manualTradesData,
+    error: manualTradesError,
+  } = await supabase
+    .from("trades")
+    .select(
+      "id, symbol, company_name, asset_type, strike_price, expiration_date"
+    )
+    .eq("send_to_site", true)
+    .order(
+      "created_at",
+      { ascending: false }
+    )
+    .limit(50);
+
+  if (manualTradesError) {
+    throw new Error(
+      "تعذر قراءة الصفقات لاستخدامها في التنبيه اليدوي: " +
+        manualTradesError.message
+    );
+  }
+
+  const manualTrades =
+    (manualTradesData ||
+      []) as ManualTradeOption[];
 
   const {
     data: rulesData,
@@ -1398,6 +1625,54 @@ export default async function ManageAlertsPage() {
                 </select>
               </label>
 
+              <label className="alerts-field full">
+                الصفقة المرتبطة
+                <span style={{
+                  color: "#8fdcab",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                }}>
+                  مطلوبة فقط عند إرسال تحقق هدف شارت أو هدف عقد
+                </span>
+
+                <select
+                  name="trade_id"
+                  defaultValue=""
+                  className="alerts-select"
+                >
+                  <option value="">
+                    — بدون ربط بصفقة —
+                  </option>
+
+                  {manualTrades.map(
+                    (trade) => (
+                      <option
+                        key={trade.id}
+                        value={trade.id}
+                      >
+                        {trade.symbol}
+                        {trade.company_name
+                          ? ` — ${trade.company_name}`
+                          : ""}
+                        {trade.asset_type ===
+                        "option"
+                          ? ` — أوبشن${
+                              trade.strike_price !==
+                              null
+                                ? ` Strike ${trade.strike_price}`
+                                : ""
+                            }${
+                              trade.expiration_date
+                                ? ` — ${trade.expiration_date}`
+                                : ""
+                            }`
+                          : " — سهم"}
+                      </option>
+                    )
+                  )}
+                </select>
+              </label>
+
               <label className="alerts-field">
                 السعر - اختياري
 
@@ -1422,10 +1697,16 @@ export default async function ManageAlertsPage() {
 
               <label className="alerts-field full">
                 نص التنبيه
+                <span style={{
+                  color: "#8f96a0",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                }}>
+                  اختياري لأهداف الشارت والعقد — سيُنشأ النص تلقائيًا إذا تركتيه فارغًا
+                </span>
 
                 <textarea
                   name="message"
-                  required
                   placeholder="مثال: NVDA تحقق الهدف الأول عند 180"
                   className="alerts-textarea"
                 />
