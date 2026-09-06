@@ -1426,8 +1426,16 @@ export default async function AdminTradingPage({
 
           .trade-head-status-stack
           .status-pill {
-            min-width: 150px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 190px;
+            min-width: 190px;
+            max-width: 190px;
+            min-height: 34px;
+            box-sizing: border-box;
             white-space: nowrap;
+            overflow: hidden;
           }
 
           .trade-favorite-form {
@@ -1509,14 +1517,12 @@ export default async function AdminTradingPage({
             color: #f4d35e !important;
             background: rgba(216,170,25,.13) !important;
             border-color: rgba(244,211,94,.44) !important;
-            min-width: 150px;
           }
 
           .status-pill.target-achievement-contract {
             color: #6ee7b7 !important;
             background: rgba(54,211,153,.12) !important;
             border-color: rgba(94,234,179,.40) !important;
-            min-width: 150px;
           }
 
           .trade-box.target-hit {
@@ -1622,6 +1628,38 @@ export default async function AdminTradingPage({
             grid-template-columns:
               repeat(3, minmax(0,1fr));
             gap: 8px;
+            margin-top: 2px;
+          }
+
+          .risk-section-title {
+            grid-column: 1 / -1;
+            margin-top: 0;
+            padding: 8px 10px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            text-align: center;
+            color: #d7dde8;
+            background:
+              linear-gradient(
+                135deg,
+                rgba(105,125,155,.16),
+                rgba(216,170,25,.06)
+              );
+            border: 1px solid rgba(145,165,195,.30);
+            box-shadow: 0 0 12px rgba(90,110,145,.07);
+          }
+
+          .risk-section-title span {
+            display: inline-block !important;
+            margin: 0 !important;
+            color: #d7dde8 !important;
+            font-size: 14px !important;
+            font-weight: 1000 !important;
+            line-height: 1.35 !important;
+            text-align: center !important;
           }
 
           .trade-box {
@@ -3903,6 +3941,10 @@ export default async function AdminTradingPage({
                           </div>
                         </>
                       ) : null}
+
+                      <div className="risk-section-title">
+                        <span>⚙️ إدارة المخاطر والتوقعات</span>
+                      </div>
 
                       <div className="trade-expectations-row">
                         <div className="trade-box stop">
