@@ -6,6 +6,9 @@ import {
 import { createClient } from "@supabase/supabase-js";
 
 const allowedAlertTypes = new Set([
+  // =========================
+  // الأنواع القديمة — لا نحذفها
+  // =========================
   "entry",
   "target1",
   "target2",
@@ -19,6 +22,26 @@ const allowedAlertTypes = new Set([
   "positive_return",
   "negative_start",
   "custom",
+
+  // =========================
+  // 🎯 أهداف الشارت
+  // =========================
+  "chart_target1",
+  "chart_target2",
+  "chart_target3",
+  "chart_target4",
+  "chart_target5",
+  "chart_target6",
+
+  // =========================
+  // 💰 أهداف العقد
+  // =========================
+  "contract_target1",
+  "contract_target2",
+  "contract_target3",
+  "contract_target4",
+  "contract_target5",
+  "contract_target6",
 ]);
 
 function escapeHtml(value: unknown) {
@@ -30,6 +53,10 @@ function escapeHtml(value: unknown) {
 
 function alertTypeLabel(type: string) {
   switch (type) {
+    // =========================
+    // الأنواع القديمة
+    // =========================
+
     case "entry":
       return "🟢 دخول";
 
@@ -65,6 +92,53 @@ function alertTypeLabel(type: string) {
 
     case "negative_start":
       return "🔴 بداية السلبية";
+
+    // =========================
+    // 🎯 أهداف الشارت
+    // =========================
+
+    case "chart_target1":
+      return "🎯 تحقق هدف الشارت الأول";
+
+    case "chart_target2":
+      return "🎯 تحقق هدف الشارت الثاني";
+
+    case "chart_target3":
+      return "🎯 🏆 تحقق هدف الشارت الثالث";
+
+    case "chart_target4":
+      return "🎯 🚀 تحقق هدف الشارت الرابع";
+
+    case "chart_target5":
+      return "🎯 ✈️ تحقق هدف الشارت الخامس";
+
+    case "chart_target6":
+      return "🎯 🔥 تحقق هدف الشارت السادس";
+
+    // =========================
+    // 💰 أهداف العقد
+    // =========================
+
+    case "contract_target1":
+      return "💰 تحقق هدف العقد الأول";
+
+    case "contract_target2":
+      return "💰 تحقق هدف العقد الثاني";
+
+    case "contract_target3":
+      return "💰 🏆 تحقق هدف العقد الثالث";
+
+    case "contract_target4":
+      return "💰 🚀 تحقق هدف العقد الرابع";
+
+    case "contract_target5":
+      return "💰 ✈️ تحقق هدف العقد الخامس";
+
+    case "contract_target6":
+      return "💰 🔥 تحقق هدف العقد السادس";
+
+    case "custom":
+      return "🔔 تنبيه مخصص";
 
     default:
       return "🔔 تنبيه";
@@ -376,10 +450,21 @@ export async function POST(
       );
     }
 
-    if (
-      !rule ||
-      !rule.is_active
-    ) {
+    if (!rule) {
+      return NextResponse.json(
+        {
+          ok: true,
+          ignored: true,
+          reason:
+            "Automation rule was not found.",
+        },
+        {
+          status: 200,
+        }
+      );
+    }
+
+    if (!rule.is_active) {
       return NextResponse.json(
         {
           ok: true,
@@ -503,6 +588,9 @@ export async function POST(
 
         alert_id:
           insertedAlert.id,
+
+        alert_type:
+          alertType,
 
         status,
 
