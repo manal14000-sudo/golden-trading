@@ -1114,8 +1114,8 @@ export default async function TraineeTradingPage() {
             align-items: flex-start;
             justify-content: space-between;
             gap: 12px;
-            padding: 10px 14px 11px;
-            min-height: 118px;
+            padding: 9px 14px 9px;
+            min-height: 108px;
             box-sizing: border-box;
             border-bottom:
               1px solid color-mix(in srgb, var(--trade-accent) 34%, transparent);
@@ -1222,14 +1222,16 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-head-actions {
+            position: relative;
             display: flex;
             flex-direction: column-reverse;
             align-items: center;
             justify-content: flex-start;
             gap: 7px;
-            flex: 0 0 auto;
-            min-width: 116px;
-            transform: translateX(-4px);
+            flex: 0 0 184px;
+            width: 184px;
+            min-width: 184px;
+            transform: none;
           }
 
           .trade-head .trade-favorite-button {
@@ -1260,7 +1262,7 @@ export default async function TraineeTradingPage() {
             flex-direction: column;
             align-items: flex-end;
             gap: 5px;
-            transform: translateX(22px);
+            transform: translateX(24px);
           }
 
           .trade-head-status-stack
@@ -1269,23 +1271,29 @@ export default async function TraineeTradingPage() {
             align-items: center;
             justify-content: center;
             width: fit-content;
-            min-width: 156px;
+            min-width: 174px;
             max-width: 100%;
-            padding: 7px 14px;
+            min-height: 34px;
+            padding: 8px 16px;
             border-radius: 999px;
             box-sizing: border-box;
             white-space: nowrap;
             line-height: 1.1;
+            font-size: 13px;
+            font-weight: 1000;
           }
 
           .trade-favorite-form {
             margin: 0;
             align-self: center;
+            width: 44px;
+            height: 44px;
+            flex: 0 0 44px;
           }
 
           .trade-favorite-button {
-            width: 40px;
-            height: 40px;
+            width: 44px;
+            height: 44px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -1293,7 +1301,7 @@ export default async function TraineeTradingPage() {
             border: 1px solid rgba(244,211,94,.34);
             background: rgba(216,170,25,.075);
             color: #d9dde5;
-            font-size: 25px;
+            font-size: 28px;
             line-height: 1;
             cursor: pointer;
             transition:
