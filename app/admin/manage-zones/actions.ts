@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
 
 async function checkAdmin() {
   const supabase = await createClient();
@@ -104,6 +105,16 @@ export async function createZone(
     .trim()
     .toUpperCase();
 
+  if (!symbol) {
+    throw new Error(
+      "رمز الشركة مطلوب."
+    );
+  }
+
+  // الاسم العربي يُحدد تلقائيًا من نفس قاموس نخبة الشركات والمراقبة.
+  const companyName =
+    getArabicCompanyNameBySymbol(symbol);
+
   const zoneType = String(
     formData.get("zone_type") ||
       "support"
@@ -128,12 +139,6 @@ export async function createZone(
     formData.get("price_to")
   );
 
-  if (!symbol) {
-    throw new Error(
-      "رمز الشركة مطلوب."
-    );
-  }
-
   if (
     zoneType !== "support" &&
     zoneType !== "resistance"
@@ -155,9 +160,7 @@ export async function createZone(
     .from("market_zones")
     .insert({
       symbol,
-      company_name: textOrNull(
-        formData.get("company_name")
-      ),
+      company_name: companyName,
       zone_type: zoneType,
       option_bias: optionBias,
       is_visible: isVisible,
@@ -218,6 +221,44 @@ export async function updateZone(
     );
   }
 
+  // نموذج تعديل المنطقة الحالي لا يحتوي على حقل لتغيير الرمز،
+  // لذلك نقرأ رمز المنطقة المحفوظ ونحدث الاسم العربي منه تلقائيًا.
+  const {
+    data: currentZone,
+    error: currentZoneError,
+  } = await supabase
+    .from("market_zones")
+    .select("symbol, company_name")
+    .eq("id", zoneId)
+    .maybeSingle();
+
+  if (
+    currentZoneError ||
+    !currentZone
+  ) {
+    throw new Error(
+      "تعذر قراءة رمز الشركة للمنطقة الحالية."
+    );
+  }
+
+  const symbol = String(
+    currentZone.symbol || ""
+  )
+    .trim()
+    .toUpperCase();
+
+  if (!symbol) {
+    throw new Error(
+      "رمز الشركة للمنطقة الحالية غير موجود."
+    );
+  }
+
+  const companyName =
+    getArabicCompanyNameBySymbol(
+      symbol,
+      currentZone.company_name
+    );
+
   const zoneType = String(
     formData.get("zone_type") ||
       "support"
@@ -262,9 +303,7 @@ export async function updateZone(
   } = await supabase
     .from("market_zones")
     .update({
-      company_name: textOrNull(
-        formData.get("company_name")
-      ),
+      company_name: companyName,
       zone_type: zoneType,
       option_bias: optionBias,
       is_visible: isVisible,
