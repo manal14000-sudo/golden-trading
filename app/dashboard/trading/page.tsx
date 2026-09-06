@@ -1573,7 +1573,7 @@ export default async function TraineeTradingPage() {
             margin: 0 !important;
             padding: 0 !important;
             color: #f4d35e !important;
-            font-size: 14px !important;
+            font-size: 16px !important;
             font-weight: 1000 !important;
             line-height: 1.35 !important;
             text-align: center !important;
@@ -4444,7 +4444,7 @@ export default async function TraineeTradingPage() {
                       <div className="target-section-title">
                         <span
                           className="target-section-title-text"
-                          style={{ fontSize: "14px" }}
+                          style={{ fontSize: "16px" }}
                         >
                           🎯 أهداف الشارت
                         </span>
@@ -4486,7 +4486,7 @@ export default async function TraineeTradingPage() {
                           <div className="target-section-title">
                             <span
                               className="target-section-title-text"
-                              style={{ fontSize: "14px" }}
+                              style={{ fontSize: "16px" }}
                             >
                               💰 أهداف العقد
                             </span>
