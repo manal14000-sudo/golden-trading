@@ -1558,7 +1558,7 @@ export default async function TraineeTradingPage() {
             border: 1px solid color-mix(in srgb, var(--trade-accent) 30%, transparent);
             background: color-mix(in srgb, var(--trade-accent) 8%, rgba(255,255,255,.018));
             color: #f4d35e;
-            font-size: 9px !important;
+            font-size: 8px !important;
             font-weight: 1000;
             line-height: 1.35;
             text-align: center !important;
