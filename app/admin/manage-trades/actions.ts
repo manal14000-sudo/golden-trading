@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
 
 async function checkAdmin() {
   const supabase = await createClient();
@@ -1108,7 +1109,10 @@ async function sendTradeUpdateTelegram(
   );
 
   const companyName = escapeHtml(
-    trade.company_name || ""
+    getArabicCompanyNameBySymbol(
+      trade.symbol || "",
+      trade.company_name
+    )
   );
 
   const companyLine =
@@ -1215,6 +1219,9 @@ export async function createTrade(
       "رمز الشركة مطلوب."
     );
   }
+
+  const companyName =
+    getArabicCompanyNameBySymbol(symbol);
 
   const companyLogoPath =
     String(
@@ -1341,11 +1348,7 @@ export async function createTrade(
     symbol,
 
     company_name:
-      String(
-        formData.get(
-          "company_name"
-        ) || ""
-      ).trim() || null,
+      companyName,
 
     asset_type: assetType,
 
@@ -1586,6 +1589,7 @@ export async function updateTrade(
     .from("trades")
     .select(`
       symbol,
+      company_name,
       asset_type,
       trading_style,
       option_type,
@@ -1642,6 +1646,12 @@ export async function updateTrade(
         )
     );
   }
+
+  const companyName =
+    getArabicCompanyNameBySymbol(
+      existingTrade.symbol,
+      existingTrade.company_name
+    );
 
   const oldCompanyLogoPath =
     existingTrade.company_logo_path ||
@@ -1793,6 +1803,9 @@ export async function updateTrade(
     );
 
   const updatePayload = {
+    company_name:
+      companyName,
+
     trading_style: String(
       formData.get(
         "trading_style"
