@@ -1413,9 +1413,19 @@ export default async function AdminTradingPage({
             width: 100%;
             box-sizing: border-box;
             text-align: center;
-            font-size: 16px;
-            font-weight: 1000;
-            line-height: 1.35;
+          }
+
+          .trading-page .trade-card .trade-grid
+          .target-section-title > .target-section-title-text {
+            display: inline-block !important;
+            width: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            font-size: 16px !important;
+            font-weight: 1000 !important;
+            line-height: 1.35 !important;
+            text-align: center !important;
+            white-space: nowrap;
           }
 
           .target-section-title.chart-section-title {
@@ -1438,6 +1448,16 @@ export default async function AdminTradingPage({
             );
             border-color: rgba(94,234,179,.52);
             box-shadow: 0 0 12px rgba(54,211,153,.10);
+          }
+
+          .target-section-title.chart-section-title
+          > .target-section-title-text {
+            color: #f4d35e !important;
+          }
+
+          .target-section-title.contract-section-title
+          > .target-section-title-text {
+            color: #6ee7b7 !important;
           }
 
           .trade-box.chart-target strong {
@@ -2497,7 +2517,12 @@ export default async function AdminTradingPage({
                       ) : null}
 
                       <div className="target-section-title chart-section-title">
-                        🎯 أهداف الشارت
+                        <span
+                          className="target-section-title-text"
+                          style={{ fontSize: "16px" }}
+                        >
+                          🎯 أهداف الشارت
+                        </span>
                       </div>
 
                       <div className="trade-box target chart-target">
@@ -2545,7 +2570,12 @@ export default async function AdminTradingPage({
                       {trade.asset_type === "option" ? (
                         <>
                           <div className="target-section-title contract-section-title">
-                            💰 أهداف العقد
+                            <span
+                              className="target-section-title-text"
+                              style={{ fontSize: "16px" }}
+                            >
+                              💰 أهداف العقد
+                            </span>
                           </div>
 
                           <div className="trade-box target contract-target">
