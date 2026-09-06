@@ -53,6 +53,134 @@ const templates: TradingViewTemplate[] = [
     message:
       "تحقق الهدف الثالث",
   },
+  // =========================
+  // 🎯 أهداف الشارت الجديدة
+  // =========================
+  {
+    key: "chart_target1",
+    icon: "🎯",
+    title: "هدف الشارت الأول",
+    description:
+      "تنبيه تلقائي عند تحقق هدف الشارت الأول.",
+    alertType: "chart_target1",
+    message:
+      "🎯 تحقق هدف الشارت الأول",
+  },
+  {
+    key: "chart_target2",
+    icon: "🎯",
+    title: "هدف الشارت الثاني",
+    description:
+      "تنبيه تلقائي عند تحقق هدف الشارت الثاني.",
+    alertType: "chart_target2",
+    message:
+      "🎯 تحقق هدف الشارت الثاني",
+  },
+  {
+    key: "chart_target3",
+    icon: "🎯 🏆",
+    title: "هدف الشارت الثالث",
+    description:
+      "تنبيه تلقائي عند تحقق هدف الشارت الثالث.",
+    alertType: "chart_target3",
+    message:
+      "🎯 🏆 تحقق هدف الشارت الثالث",
+  },
+  {
+    key: "chart_target4",
+    icon: "🎯 🚀",
+    title: "هدف الشارت الرابع",
+    description:
+      "تنبيه تلقائي عند تحقق هدف الشارت الرابع.",
+    alertType: "chart_target4",
+    message:
+      "🎯 🚀 تحقق هدف الشارت الرابع",
+  },
+  {
+    key: "chart_target5",
+    icon: "🎯 ✈️",
+    title: "هدف الشارت الخامس",
+    description:
+      "تنبيه تلقائي عند تحقق هدف الشارت الخامس.",
+    alertType: "chart_target5",
+    message:
+      "🎯 ✈️ تحقق هدف الشارت الخامس",
+  },
+  {
+    key: "chart_target6",
+    icon: "🎯 🔥",
+    title: "هدف الشارت السادس",
+    description:
+      "تنبيه تلقائي عند تحقق هدف الشارت السادس.",
+    alertType: "chart_target6",
+    message:
+      "🎯 🔥 تحقق هدف الشارت السادس",
+  },
+
+  // =========================
+  // 💰 أهداف العقد الجديدة
+  // =========================
+  {
+    key: "contract_target1",
+    icon: "💰",
+    title: "هدف العقد الأول",
+    description:
+      "تنبيه تلقائي عند تحقق هدف العقد الأول.",
+    alertType: "contract_target1",
+    message:
+      "💰 تحقق هدف العقد الأول",
+  },
+  {
+    key: "contract_target2",
+    icon: "💰",
+    title: "هدف العقد الثاني",
+    description:
+      "تنبيه تلقائي عند تحقق هدف العقد الثاني.",
+    alertType: "contract_target2",
+    message:
+      "💰 تحقق هدف العقد الثاني",
+  },
+  {
+    key: "contract_target3",
+    icon: "💰 🏆",
+    title: "هدف العقد الثالث",
+    description:
+      "تنبيه تلقائي عند تحقق هدف العقد الثالث.",
+    alertType: "contract_target3",
+    message:
+      "💰 🏆 تحقق هدف العقد الثالث",
+  },
+  {
+    key: "contract_target4",
+    icon: "💰 🚀",
+    title: "هدف العقد الرابع",
+    description:
+      "تنبيه تلقائي عند تحقق هدف العقد الرابع.",
+    alertType: "contract_target4",
+    message:
+      "💰 🚀 تحقق هدف العقد الرابع",
+  },
+  {
+    key: "contract_target5",
+    icon: "💰 ✈️",
+    title: "هدف العقد الخامس",
+    description:
+      "تنبيه تلقائي عند تحقق هدف العقد الخامس.",
+    alertType: "contract_target5",
+    message:
+      "💰 ✈️ تحقق هدف العقد الخامس",
+  },
+  {
+    key: "contract_target6",
+    icon: "💰 🔥",
+    title: "هدف العقد السادس",
+    description:
+      "تنبيه تلقائي عند تحقق هدف العقد السادس.",
+    alertType: "contract_target6",
+    message:
+      "💰 🔥 تحقق هدف العقد السادس",
+  },
+
   {
     key: "stop_loss",
     icon: "🛑",
