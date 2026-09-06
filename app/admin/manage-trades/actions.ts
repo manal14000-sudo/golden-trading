@@ -414,6 +414,23 @@ type TelegramTrade = {
   target_1?: number | null;
   target_2?: number | null;
   target_3?: number | null;
+
+  // النظام الجديد — أهداف الشارت
+  chart_target_1?: number | null;
+  chart_target_2?: number | null;
+  chart_target_3?: number | null;
+  chart_target_4?: number | null;
+  chart_target_5?: number | null;
+  chart_target_6?: number | null;
+
+  // النظام الجديد — أهداف العقد
+  contract_target_1?: number | null;
+  contract_target_2?: number | null;
+  contract_target_3?: number | null;
+  contract_target_4?: number | null;
+  contract_target_5?: number | null;
+  contract_target_6?: number | null;
+
   stop_loss?: number | null;
   status?: string | null;
   notes?: string | null;
@@ -1396,6 +1413,64 @@ export async function createTrade(
       )
     ),
 
+    // 🎯 أهداف الشارت الجديدة
+    chart_target_1: numberOrNull(
+      formData.get("chart_target_1")
+    ),
+    chart_target_2: numberOrNull(
+      formData.get("chart_target_2")
+    ),
+    chart_target_3: numberOrNull(
+      formData.get("chart_target_3")
+    ),
+    chart_target_4: numberOrNull(
+      formData.get("chart_target_4")
+    ),
+    chart_target_5: numberOrNull(
+      formData.get("chart_target_5")
+    ),
+    chart_target_6: numberOrNull(
+      formData.get("chart_target_6")
+    ),
+
+    // 💰 أهداف العقد الجديدة
+    contract_target_1:
+      assetType === "option"
+        ? numberOrNull(
+            formData.get("contract_target_1")
+          )
+        : null,
+    contract_target_2:
+      assetType === "option"
+        ? numberOrNull(
+            formData.get("contract_target_2")
+          )
+        : null,
+    contract_target_3:
+      assetType === "option"
+        ? numberOrNull(
+            formData.get("contract_target_3")
+          )
+        : null,
+    contract_target_4:
+      assetType === "option"
+        ? numberOrNull(
+            formData.get("contract_target_4")
+          )
+        : null,
+    contract_target_5:
+      assetType === "option"
+        ? numberOrNull(
+            formData.get("contract_target_5")
+          )
+        : null,
+    contract_target_6:
+      assetType === "option"
+        ? numberOrNull(
+            formData.get("contract_target_6")
+          )
+        : null,
+
     stop_loss: numberOrNull(
       formData.get(
         "stop_loss"
@@ -1522,6 +1597,18 @@ export async function updateTrade(
       target_1,
       target_2,
       target_3,
+      chart_target_1,
+      chart_target_2,
+      chart_target_3,
+      chart_target_4,
+      chart_target_5,
+      chart_target_6,
+      contract_target_1,
+      contract_target_2,
+      contract_target_3,
+      contract_target_4,
+      contract_target_5,
+      contract_target_6,
       stop_loss,
       status,
       notes,
@@ -1752,6 +1839,64 @@ export async function updateTrade(
       )
     ),
 
+    // 🎯 أهداف الشارت الجديدة
+    chart_target_1: numberOrNull(
+      formData.get("chart_target_1")
+    ),
+    chart_target_2: numberOrNull(
+      formData.get("chart_target_2")
+    ),
+    chart_target_3: numberOrNull(
+      formData.get("chart_target_3")
+    ),
+    chart_target_4: numberOrNull(
+      formData.get("chart_target_4")
+    ),
+    chart_target_5: numberOrNull(
+      formData.get("chart_target_5")
+    ),
+    chart_target_6: numberOrNull(
+      formData.get("chart_target_6")
+    ),
+
+    // 💰 أهداف العقد الجديدة
+    contract_target_1:
+      existingTrade.asset_type === "option"
+        ? numberOrNull(
+            formData.get("contract_target_1")
+          )
+        : null,
+    contract_target_2:
+      existingTrade.asset_type === "option"
+        ? numberOrNull(
+            formData.get("contract_target_2")
+          )
+        : null,
+    contract_target_3:
+      existingTrade.asset_type === "option"
+        ? numberOrNull(
+            formData.get("contract_target_3")
+          )
+        : null,
+    contract_target_4:
+      existingTrade.asset_type === "option"
+        ? numberOrNull(
+            formData.get("contract_target_4")
+          )
+        : null,
+    contract_target_5:
+      existingTrade.asset_type === "option"
+        ? numberOrNull(
+            formData.get("contract_target_5")
+          )
+        : null,
+    contract_target_6:
+      existingTrade.asset_type === "option"
+        ? numberOrNull(
+            formData.get("contract_target_6")
+          )
+        : null,
+
     stop_loss: numberOrNull(
       formData.get(
         "stop_loss"
@@ -1971,6 +2116,18 @@ export async function updateTradeStatus(
       target_1,
       target_2,
       target_3,
+      chart_target_1,
+      chart_target_2,
+      chart_target_3,
+      chart_target_4,
+      chart_target_5,
+      chart_target_6,
+      contract_target_1,
+      contract_target_2,
+      contract_target_3,
+      contract_target_4,
+      contract_target_5,
+      contract_target_6,
       stop_loss,
       status,
       notes,
@@ -2180,6 +2337,18 @@ export async function closeTradeWithResult(
       target_1,
       target_2,
       target_3,
+      chart_target_1,
+      chart_target_2,
+      chart_target_3,
+      chart_target_4,
+      chart_target_5,
+      chart_target_6,
+      contract_target_1,
+      contract_target_2,
+      contract_target_3,
+      contract_target_4,
+      contract_target_5,
+      contract_target_6,
       stop_loss,
       status,
       notes,
