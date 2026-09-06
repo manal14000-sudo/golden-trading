@@ -1292,9 +1292,9 @@ export default async function AdminTradingPage({
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            min-height: 122px;
+            min-height: 96px;
             box-sizing: border-box;
-            padding: 14px 16px;
+            padding: 10px 16px;
             border-bottom:
               1px solid color-mix(in srgb, var(--trade-accent) 34%, transparent);
             background:
