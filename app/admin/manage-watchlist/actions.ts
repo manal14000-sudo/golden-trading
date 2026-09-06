@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
 
 async function checkAdmin() {
   const supabase = await createClient();
@@ -116,10 +117,15 @@ export async function createWatchlistItem(
     .trim()
     .toUpperCase();
 
-  const companyName =
-    textOrNull(
-      formData.get("company_name")
+  if (!symbol) {
+    throw new Error(
+      "رمز الشركة مطلوب."
     );
+  }
+
+  // الاسم العربي يحدد تلقائيًا من نفس قاموس نخبة الشركات.
+  const companyName =
+    getArabicCompanyNameBySymbol(symbol);
 
   const watchStatus = String(
     formData.get("watch_status") ||
@@ -151,12 +157,6 @@ export async function createWatchlistItem(
     integerOrZero(
       formData.get("display_order")
     );
-
-  if (!symbol) {
-    throw new Error(
-      "رمز الشركة مطلوب."
-    );
-  }
 
   validateWatchStatus(
     watchStatus
@@ -222,10 +222,15 @@ export async function updateWatchlistItem(
     .trim()
     .toUpperCase();
 
-  const companyName =
-    textOrNull(
-      formData.get("company_name")
+  if (!symbol) {
+    throw new Error(
+      "رمز الشركة مطلوب."
     );
+  }
+
+  // عند تغيير الرمز يتحدث الاسم العربي تلقائيًا أيضًا.
+  const companyName =
+    getArabicCompanyNameBySymbol(symbol);
 
   const watchStatus = String(
     formData.get("watch_status") ||
@@ -257,12 +262,6 @@ export async function updateWatchlistItem(
     integerOrZero(
       formData.get("display_order")
     );
-
-  if (!symbol) {
-    throw new Error(
-      "رمز الشركة مطلوب."
-    );
-  }
 
   validateWatchStatus(
     watchStatus
