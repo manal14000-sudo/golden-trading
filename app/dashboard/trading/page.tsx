@@ -1501,7 +1501,7 @@ export default async function TraineeTradingPage() {
 
           .risk-section-title {
             grid-column: 1 / -1;
-            margin-top: 14px;
+            margin-top: 0;
             padding: 8px 10px;
             border-radius: 11px;
             display: flex;
