@@ -1297,17 +1297,16 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-favorite-button {
-            width: 38px;
-            height: 38px;
+            width: 46px;
+            height: 46px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 0;
             border-radius: 10px;
-            border: 1px solid rgba(216,170,25,.28);
-            background: rgba(216,170,25,.055);
-            color: #8f939c;
-            font-size: 22px;
+            border: 1px solid rgba(244,211,94,.34);
+            background: rgba(216,170,25,.075);
+            color: #d9dde5;
+            font-size: 30px;
             line-height: 1;
             cursor: pointer;
             transition:
@@ -1330,11 +1329,13 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-favorite-button.active {
-            color: #f4d35e;
-            border-color: rgba(244,211,94,.56);
-            background: rgba(216,170,25,.13);
-            box-shadow: 0 0 16px rgba(216,170,25,.12);
-            text-shadow: none;
+            color: #ffd84d;
+            border-color: rgba(255,216,77,.72);
+            background: rgba(216,170,25,.16);
+            box-shadow:
+              0 0 0 1px rgba(255,216,77,.10),
+              0 0 18px rgba(216,170,25,.18);
+            text-shadow: 0 0 10px rgba(255,216,77,.34);
           }
 
           .status-pill {
@@ -3226,41 +3227,70 @@ export default async function TraineeTradingPage() {
           .trade-banner-star {
             appearance: none !important;
             -webkit-appearance: none !important;
-            width: 34px;
-            height: 34px;
-            min-width: 34px;
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             padding: 0 !important;
             margin: 0 !important;
-            border: 0 !important;
-            border-radius: 0 !important;
+            border-radius: 10px !important;
+            border: 1px solid rgba(255,255,255,.18) !important;
             outline: 0 !important;
-            background: transparent !important;
-            background-color: transparent !important;
+            background: rgba(6,8,11,.38) !important;
+            background-color: rgba(6,8,11,.38) !important;
             background-image: none !important;
             box-shadow: none !important;
-            color: rgba(255,255,255,.84);
-            font-size: 24px;
+            color: rgba(255,255,255,.72);
+            font-size: 22px;
             line-height: 1;
             cursor: pointer;
+            backdrop-filter: blur(8px);
             transition:
               transform .14s ease,
-              color .18s ease;
+              color .18s ease,
+              background .18s ease,
+              border-color .18s ease,
+              box-shadow .18s ease;
           }
 
           .trade-banner-star:hover {
-            transform: scale(1.08);
+            transform: translateY(-1px);
             color: #fff;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 72%,
+                white 8%
+              ) !important;
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 20%,
+                rgba(8,10,14,.82)
+              ) !important;
           }
 
           .trade-banner-star:active {
-            transform: scale(.96);
+            transform: scale(.95);
           }
 
           .trade-banner-star.active {
-            color: #f4d35e;
+            color: #fff;
+            border-color:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 72%,
+                white 8%
+              ) !important;
+            background:
+              color-mix(
+                in srgb,
+                var(--trade-accent) 20%,
+                rgba(8,10,14,.82)
+              ) !important;
+            box-shadow: 0 0 16px rgba(216,170,25,.12) !important;
           }
 
           .gt-shell.gt-theme-light
@@ -5403,8 +5433,11 @@ export default async function TraineeTradingPage() {
           @media (min-width: 900px) {
             .gt-shell .trading-page .trade-head {
               gap: 9px !important;
-              padding: 11px 14px !important;
-              min-height: 98px !important;
+              height: 78px !important;
+              min-height: 78px !important;
+              max-height: 78px !important;
+              padding: 4px 14px !important;
+              box-sizing: border-box !important;
             }
 
             .gt-shell .trading-page .trade-head-actions {
