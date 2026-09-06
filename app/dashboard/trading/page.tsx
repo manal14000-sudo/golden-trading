@@ -1566,6 +1566,31 @@ export default async function TraineeTradingPage() {
             text-align: center;
           }
 
+          .target-section-title.chart-section-title {
+            background: linear-gradient(
+              135deg,
+              rgba(212, 175, 55, 0.20),
+              rgba(212, 175, 55, 0.08)
+            );
+            border-color: rgba(255, 215, 80, 0.58);
+            box-shadow: 0 0 12px rgba(212, 175, 55, 0.10);
+          }
+
+          .target-section-title.contract-section-title {
+            background: linear-gradient(
+              135deg,
+              rgba(54, 211, 153, 0.18),
+              rgba(54, 211, 153, 0.07)
+            );
+            border-color: rgba(94, 234, 179, 0.52);
+            box-shadow: 0 0 12px rgba(54, 211, 153, 0.10);
+          }
+
+          .target-section-title.contract-section-title
+          > .target-section-title-text {
+            color: #6ee7b7 !important;
+          }
+
           .trading-page .trade-card .trade-grid
           .target-section-title > .target-section-title-text {
             display: inline-block !important;
@@ -4441,7 +4466,7 @@ export default async function TraineeTradingPage() {
                         </>
                       ) : null}
 
-                      <div className="target-section-title">
+                      <div className="target-section-title chart-section-title">
                         <span
                           className="target-section-title-text"
                           style={{ fontSize: "16px" }}
@@ -4483,7 +4508,7 @@ export default async function TraineeTradingPage() {
 
                       {trade.asset_type === "option" ? (
                         <>
-                          <div className="target-section-title">
+                          <div className="target-section-title contract-section-title">
                             <span
                               className="target-section-title-text"
                               style={{ fontSize: "16px" }}
