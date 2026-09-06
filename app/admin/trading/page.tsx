@@ -451,46 +451,32 @@ function DollarRange({
 }
 
 
-type LatestTargetAchievement = {
+type TargetAchievement = {
   kind: "chart" | "contract";
   index: number;
   hitAt: string;
 };
 
-function latestTargetAchievement(
-  trade: Trade
-): LatestTargetAchievement | null {
-  const hits: LatestTargetAchievement[] = [];
+function latestTargetAchievementByKind(
+  trade: Trade,
+  kind: "chart" | "contract"
+): TargetAchievement | null {
+  const hits: TargetAchievement[] = [];
 
   for (let index = 1; index <= 6; index++) {
-    const chartKey =
-      `chart_target_${index}_hit_at` as keyof Trade;
+    const key =
+      `${kind}_target_${index}_hit_at` as keyof Trade;
 
-    const contractKey =
-      `contract_target_${index}_hit_at` as keyof Trade;
-
-    const chartHit = trade[chartKey];
-    const contractHit = trade[contractKey];
+    const hitAt = trade[key];
 
     if (
-      typeof chartHit === "string" &&
-      chartHit
+      typeof hitAt === "string" &&
+      hitAt
     ) {
       hits.push({
-        kind: "chart",
+        kind,
         index,
-        hitAt: chartHit,
-      });
-    }
-
-    if (
-      typeof contractHit === "string" &&
-      contractHit
-    ) {
-      hits.push({
-        kind: "contract",
-        index,
-        hitAt: contractHit,
+        hitAt,
       });
     }
   }
@@ -509,7 +495,7 @@ function latestTargetAchievement(
 }
 
 function targetAchievementLabel(
-  achievement: LatestTargetAchievement
+  achievement: TargetAchievement
 ) {
   return achievement.kind === "contract"
     ? `💰 تحقق هدف العقد ${achievement.index}`
@@ -1429,6 +1415,19 @@ export default async function AdminTradingPage({
             background: rgba(6,8,11,.34);
             border-color: rgba(255,255,255,.16);
             backdrop-filter: blur(8px);
+          }
+
+          .trade-head-status-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 5px;
+          }
+
+          .trade-head-status-stack
+          .status-pill {
+            min-width: 150px;
+            white-space: nowrap;
           }
 
           .trade-favorite-form {
@@ -2861,9 +2860,16 @@ export default async function AdminTradingPage({
                 olderTradeUpdates.length +
                 (trade.notes ? 1 : 0);
 
-              const latestAchievement =
-                latestTargetAchievement(
-                  trade
+              const latestChartAchievement =
+                latestTargetAchievementByKind(
+                  trade,
+                  "chart"
+                );
+
+              const latestContractAchievement =
+                latestTargetAchievementByKind(
+                  trade,
+                  "contract"
                 );
 
               return (
@@ -2959,29 +2965,37 @@ export default async function AdminTradingPage({
                         </button>
                       </form>
 
-                      <span
-                        className={
-                          latestAchievement
-                            ? `status-pill ${
-                                latestAchievement.kind ===
-                                "contract"
-                                  ? "target-achievement-contract"
-                                  : "target-achievement-chart"
-                              }`
-                            : `status-pill ${
-                                trade.status ||
-                                "waiting"
-                              }`
-                        }
-                      >
-                        {latestAchievement
-                          ? targetAchievementLabel(
-                              latestAchievement
-                            )
-                          : statusLabel(
-                              trade.status
-                            )}
-                      </span>
+                      {latestChartAchievement ||
+                      latestContractAchievement ? (
+                        <div className="trade-head-status-stack">
+                          {latestChartAchievement ? (
+                            <span className="status-pill target-achievement-chart">
+                              {targetAchievementLabel(
+                                latestChartAchievement
+                              )}
+                            </span>
+                          ) : null}
+
+                          {latestContractAchievement ? (
+                            <span className="status-pill target-achievement-contract">
+                              {targetAchievementLabel(
+                                latestContractAchievement
+                              )}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <span
+                          className={`status-pill ${
+                            trade.status ||
+                            "waiting"
+                          }`}
+                        >
+                          {statusLabel(
+                            trade.status
+                          )}
+                        </span>
+                      )}
                     </div>
                   </div>
 
