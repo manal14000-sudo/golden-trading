@@ -4476,32 +4476,32 @@ export default async function TraineeTradingPage() {
                       </div>
 
                       <div className="trade-box chart-target">
-                        <span>هدف الشارت الأول</span>
+                        <span>هدف 1</span>
                         <strong>{priceWithDollar(trade.chart_target_1)}</strong>
                       </div>
 
                       <div className="trade-box chart-target">
-                        <span>هدف الشارت الثاني</span>
+                        <span>هدف 2</span>
                         <strong>{priceWithDollar(trade.chart_target_2)}</strong>
                       </div>
 
                       <div className="trade-box chart-target">
-                        <span>هدف الشارت الثالث</span>
+                        <span>هدف 3</span>
                         <strong>{priceWithDollar(trade.chart_target_3)}</strong>
                       </div>
 
                       <div className="trade-box chart-target">
-                        <span>هدف الشارت الرابع</span>
+                        <span>هدف 4</span>
                         <strong>{priceWithDollar(trade.chart_target_4)}</strong>
                       </div>
 
                       <div className="trade-box chart-target">
-                        <span>هدف الشارت الخامس</span>
+                        <span>هدف 5</span>
                         <strong>{priceWithDollar(trade.chart_target_5)}</strong>
                       </div>
 
                       <div className="trade-box chart-target">
-                        <span>هدف الشارت السادس</span>
+                        <span>هدف 6</span>
                         <strong>{priceWithDollar(trade.chart_target_6)}</strong>
                       </div>
 
@@ -4518,32 +4518,32 @@ export default async function TraineeTradingPage() {
                           </div>
 
                           <div className="trade-box contract-target">
-                            <span>هدف العقد الأول</span>
+                            <span>هدف 1</span>
                             <strong>{priceWithDollar(trade.contract_target_1)}</strong>
                           </div>
 
                           <div className="trade-box contract-target">
-                            <span>هدف العقد الثاني</span>
+                            <span>هدف 2</span>
                             <strong>{priceWithDollar(trade.contract_target_2)}</strong>
                           </div>
 
                           <div className="trade-box contract-target">
-                            <span>هدف العقد الثالث</span>
+                            <span>هدف 3</span>
                             <strong>{priceWithDollar(trade.contract_target_3)}</strong>
                           </div>
 
                           <div className="trade-box contract-target">
-                            <span>هدف العقد الرابع</span>
+                            <span>هدف 4</span>
                             <strong>{priceWithDollar(trade.contract_target_4)}</strong>
                           </div>
 
                           <div className="trade-box contract-target">
-                            <span>هدف العقد الخامس</span>
+                            <span>هدف 5</span>
                             <strong>{priceWithDollar(trade.contract_target_5)}</strong>
                           </div>
 
                           <div className="trade-box contract-target">
-                            <span>هدف العقد السادس</span>
+                            <span>هدف 6</span>
                             <strong>{priceWithDollar(trade.contract_target_6)}</strong>
                           </div>
 
