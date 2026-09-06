@@ -1114,8 +1114,8 @@ export default async function TraineeTradingPage() {
             align-items: flex-start;
             justify-content: space-between;
             gap: 12px;
-            padding: 12px 14px 14px;
-            min-height: 150px;
+            padding: 10px 14px 11px;
+            min-height: 118px;
             box-sizing: border-box;
             border-bottom:
               1px solid color-mix(in srgb, var(--trade-accent) 34%, transparent);
@@ -1258,15 +1258,24 @@ export default async function TraineeTradingPage() {
           .trade-head-status-stack {
             display: flex;
             flex-direction: column;
-            align-items: stretch;
+            align-items: flex-end;
             gap: 5px;
-            transform: translateX(12px);
+            transform: translateX(22px);
           }
 
           .trade-head-status-stack
           .status-pill {
-            min-width: 150px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: fit-content;
+            min-width: 156px;
+            max-width: 100%;
+            padding: 7px 14px;
+            border-radius: 999px;
+            box-sizing: border-box;
             white-space: nowrap;
+            line-height: 1.1;
           }
 
           .trade-favorite-form {
