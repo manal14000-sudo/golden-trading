@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { AdminActionButton } from "@/components/admin-action-button";
+import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
 import {
   createWatchlistItem,
   updateWatchlistItem,
@@ -438,6 +439,21 @@ export default async function ManageWatchlistPage() {
           .watch-edit-grid label span {
             display: block;
             margin-bottom: 7px;
+          }
+
+          .watch-auto-name {
+            display: flex;
+            align-items: center;
+            min-height: 48px;
+            box-sizing: border-box;
+            padding: 11px 13px;
+            border-radius: 11px;
+            border: 1px solid rgba(216,170,25,.24);
+            background: rgba(216,170,25,.055);
+            color: #f4d35e;
+            font-size: 13px;
+            font-weight: 900;
+            line-height: 1.5;
           }
 
           .watch-full {
@@ -959,12 +975,10 @@ export default async function ManageWatchlistPage() {
               </label>
 
               <label>
-                <span>اسم الشركة</span>
-                <input
-                  name="company_name"
-                  placeholder="مثال: NVIDIA"
-                  style={inputStyle}
-                />
+                <span>اسم الشركة بالعربي</span>
+                <div className="watch-auto-name">
+                  يُحدد تلقائيًا من رمز الشركة بعد الحفظ
+                </div>
               </label>
 
               <label>
@@ -1106,7 +1120,10 @@ export default async function ManageWatchlistPage() {
                         {item.symbol}
                       </div>
                       <div className="watch-mini-company">
-                        {item.company_name || "بدون اسم"}
+                        {getArabicCompanyNameBySymbol(
+                          item.symbol,
+                          item.company_name
+                        )}
                       </div>
                     </div>
 
@@ -1330,14 +1347,13 @@ export default async function ManageWatchlistPage() {
                           </label>
 
                           <label>
-                            <span>اسم الشركة</span>
-                            <input
-                              name="company_name"
-                              defaultValue={
-                                item.company_name || ""
-                              }
-                              style={inputStyle}
-                            />
+                            <span>اسم الشركة بالعربي</span>
+                            <div className="watch-auto-name">
+                              {getArabicCompanyNameBySymbol(
+                                item.symbol,
+                                item.company_name
+                              )}
+                            </div>
                           </label>
 
                           <label>
