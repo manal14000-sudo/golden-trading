@@ -25,6 +25,21 @@ type Trade = {
   target_1: number | null;
   target_2: number | null;
   target_3: number | null;
+
+  chart_target_1: number | null;
+  chart_target_2: number | null;
+  chart_target_3: number | null;
+  chart_target_4: number | null;
+  chart_target_5: number | null;
+  chart_target_6: number | null;
+
+  contract_target_1: number | null;
+  contract_target_2: number | null;
+  contract_target_3: number | null;
+  contract_target_4: number | null;
+  contract_target_5: number | null;
+  contract_target_6: number | null;
+
   stop_loss: number | null;
   status: string | null;
   notes: string | null;
@@ -495,6 +510,18 @@ export default async function AdminTradingPage({
         target_1,
         target_2,
         target_3,
+        chart_target_1,
+        chart_target_2,
+        chart_target_3,
+        chart_target_4,
+        chart_target_5,
+        chart_target_6,
+        contract_target_1,
+        contract_target_2,
+        contract_target_3,
+        contract_target_4,
+        contract_target_5,
+        contract_target_6,
         stop_loss,
         status,
         notes,
@@ -1372,6 +1399,47 @@ export default async function AdminTradingPage({
 
           .trade-box.target strong {
             color: #5fd386;
+          }
+
+          .target-section-title {
+            grid-column: 1 / -1;
+            margin-top: 4px;
+            padding: 10px 12px;
+            border-radius: 11px;
+            border: 1px solid color-mix(in srgb, var(--trade-accent) 30%, transparent);
+            background: color-mix(in srgb, var(--trade-accent) 8%, rgba(255,255,255,.018));
+            color: #f4d35e;
+            font-size: 13px;
+            font-weight: 1000;
+            line-height: 1.6;
+          }
+
+          .trade-box.chart-target strong {
+            color: #5fd386;
+          }
+
+          .trade-box.contract-target strong {
+            color: #7ec8ff;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .target-section-title {
+            color: #8a6d16 !important;
+            background: #fffaf0 !important;
+            border-color: #eadb99 !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box.chart-target strong {
+            color: #247a4e !important;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-box.contract-target strong {
+            color: #2f6f9f !important;
           }
 
           .trade-result {
@@ -2394,26 +2462,101 @@ export default async function AdminTradingPage({
                         </>
                       ) : null}
 
-                      <div className="trade-box target">
-                        <span>الهدف الأول</span>
+                      <div className="target-section-title">
+                        🎯 أهداف الشارت
+                      </div>
+
+                      <div className="trade-box target chart-target">
+                        <span>هدف الشارت الأول</span>
                         <strong>
-                          <DollarPrice value={trade.target_1} />
+                          <DollarPrice value={trade.chart_target_1} />
                         </strong>
                       </div>
 
-                      <div className="trade-box target">
-                        <span>الهدف الثاني</span>
+                      <div className="trade-box target chart-target">
+                        <span>هدف الشارت الثاني</span>
                         <strong>
-                          <DollarPrice value={trade.target_2} />
+                          <DollarPrice value={trade.chart_target_2} />
                         </strong>
                       </div>
 
-                      <div className="trade-box target">
-                        <span>الهدف الثالث</span>
+                      <div className="trade-box target chart-target">
+                        <span>هدف الشارت الثالث</span>
                         <strong>
-                          <DollarPrice value={trade.target_3} />
+                          <DollarPrice value={trade.chart_target_3} />
                         </strong>
                       </div>
+
+                      <div className="trade-box target chart-target">
+                        <span>هدف الشارت الرابع</span>
+                        <strong>
+                          <DollarPrice value={trade.chart_target_4} />
+                        </strong>
+                      </div>
+
+                      <div className="trade-box target chart-target">
+                        <span>هدف الشارت الخامس</span>
+                        <strong>
+                          <DollarPrice value={trade.chart_target_5} />
+                        </strong>
+                      </div>
+
+                      <div className="trade-box target chart-target">
+                        <span>هدف الشارت السادس</span>
+                        <strong>
+                          <DollarPrice value={trade.chart_target_6} />
+                        </strong>
+                      </div>
+
+                      {trade.asset_type === "option" ? (
+                        <>
+                          <div className="target-section-title">
+                            💰 أهداف العقد
+                          </div>
+
+                          <div className="trade-box target contract-target">
+                            <span>هدف العقد الأول</span>
+                            <strong>
+                              <DollarPrice value={trade.contract_target_1} />
+                            </strong>
+                          </div>
+
+                          <div className="trade-box target contract-target">
+                            <span>هدف العقد الثاني</span>
+                            <strong>
+                              <DollarPrice value={trade.contract_target_2} />
+                            </strong>
+                          </div>
+
+                          <div className="trade-box target contract-target">
+                            <span>هدف العقد الثالث</span>
+                            <strong>
+                              <DollarPrice value={trade.contract_target_3} />
+                            </strong>
+                          </div>
+
+                          <div className="trade-box target contract-target">
+                            <span>هدف العقد الرابع</span>
+                            <strong>
+                              <DollarPrice value={trade.contract_target_4} />
+                            </strong>
+                          </div>
+
+                          <div className="trade-box target contract-target">
+                            <span>هدف العقد الخامس</span>
+                            <strong>
+                              <DollarPrice value={trade.contract_target_5} />
+                            </strong>
+                          </div>
+
+                          <div className="trade-box target contract-target">
+                            <span>هدف العقد السادس</span>
+                            <strong>
+                              <DollarPrice value={trade.contract_target_6} />
+                            </strong>
+                          </div>
+                        </>
+                      ) : null}
 
                       <div className="trade-box stop">
                         <span>وقف الخسارة</span>
