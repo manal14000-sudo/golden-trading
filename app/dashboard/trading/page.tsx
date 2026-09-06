@@ -5059,6 +5059,32 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+
+          /* =========================================================
+             EQUAL TARGET PILL SIZE
+             Chart + contract achievement pills always same dimensions
+             ========================================================= */
+          @media (min-width: 900px) {
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-chart,
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-contract {
+              width: 198px !important;
+              min-width: 198px !important;
+              max-width: 198px !important;
+
+              height: 33px !important;
+              min-height: 33px !important;
+              max-height: 33px !important;
+
+              padding: 5px 9px !important;
+              box-sizing: border-box !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
