@@ -5458,6 +5458,56 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+
+          /* =========================================================
+             TARGET PILLS — SMALLER + MORE LEFT BREATHING ROOM
+             - slightly shorter cylinders
+             - less inner horizontal padding
+             - small gap from the card's left edge
+             ========================================================= */
+          @media (min-width: 900px) {
+            .gt-shell .trading-page .trade-head-status-stack {
+              width: 160px !important;
+              min-width: 160px !important;
+              max-width: 160px !important;
+
+              margin-left: 8px !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-chart,
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-contract {
+              width: 160px !important;
+              min-width: 160px !important;
+              max-width: 160px !important;
+
+              height: 32px !important;
+              min-height: 32px !important;
+              max-height: 32px !important;
+
+              padding: 5px 5px !important;
+              border-radius: 999px !important;
+              box-sizing: border-box !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .target-achievement-text {
+              font-size: 11.8px !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .target-achievement-number {
+              font-size: 16.5px !important;
+              min-width: 15px !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
