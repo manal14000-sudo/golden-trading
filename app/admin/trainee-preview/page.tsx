@@ -96,9 +96,6 @@ export default async function TraineePreviewPage({
       expiration_date,
       entry_price,
       entry_zone,
-      target_1,
-      target_2,
-      target_3,
       stop_loss,
       status,
       notes,
@@ -1092,7 +1089,6 @@ export default async function TraineePreviewPage({
                     <th>الشركة / النوع</th>
                     <th>الدخول</th>
                     <th>الوقف</th>
-                    <th>الأهداف</th>
                     <th>الحالة</th>
                   </tr>
                 </thead>
@@ -1121,20 +1117,6 @@ export default async function TraineePreviewPage({
 
                       <td>
                         {trade.stop_loss ?? "—"}
-                      </td>
-
-                      <td>
-                        {[
-                          trade.target_1,
-                          trade.target_2,
-                          trade.target_3,
-                        ]
-                          .filter(
-                            (value) =>
-                              value !== null &&
-                              value !== undefined
-                          )
-                          .join(" | ") || "—"}
                       </td>
 
                       <td>
