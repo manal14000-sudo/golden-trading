@@ -471,14 +471,14 @@ export default async function TraineeAlertsPage() {
             min-height: 22px;
             padding: 2px 8px;
             border-radius: 999px;
-            color: #17120a;
-            background: #f4d35e;
+            color: #ffffff;
+            background: #b3261e;
             font-size: 10px;
             font-weight: 1000;
             line-height: 1;
             box-shadow:
               0 4px 12px
-              rgba(244,211,94,.18);
+              rgba(179,38,30,.18);
           }
 
           .alert-card::before {
@@ -809,7 +809,7 @@ export default async function TraineeAlertsPage() {
 
           .gt-shell.gt-theme-light .alert-new-badge {
             color: #ffffff !important;
-            background: #b88914 !important;
+            background: #b3261e !important;
           }
 
           /* Keep semantic accent stripe */
@@ -992,7 +992,7 @@ export default async function TraineeAlertsPage() {
               <span
                 style={{
                   marginInlineStart: 8,
-                  fontSize: 12,
+                  fontSize: 14,
                   color: "#f4d35e",
                 }}
               >
