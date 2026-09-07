@@ -566,21 +566,120 @@ async function sendNewTradeTelegram(
   lines.push(
     `🛑 وقف الخسارة: ${displayDollar(
       trade.stop_loss
-    )}`,
-    `🎯 هدف 1: ${displayDollar(
-      trade.target_1
-    )}`,
-    `🎯 هدف 2: ${displayDollar(
-      trade.target_2
-    )}`,
-    `🎯 هدف 3: ${displayDollar(
-      trade.target_3
     )}`
   );
+
+  const legacyTargets = [
+    trade.target_1,
+    trade.target_2,
+    trade.target_3,
+  ];
+
+  if (
+    legacyTargets.some(
+      (value) =>
+        value !== null &&
+        value !== undefined
+    )
+  ) {
+    lines.push(
+      "",
+      "🎯 <b>الأهداف الأساسية</b>"
+    );
+
+    legacyTargets.forEach(
+      (value, index) => {
+        if (
+          value !== null &&
+          value !== undefined
+        ) {
+          lines.push(
+            `🎯 هدف ${index + 1}: ${displayDollar(
+              value
+            )}`
+          );
+        }
+      }
+    );
+  }
+
+  const chartTargets = [
+    trade.chart_target_1,
+    trade.chart_target_2,
+    trade.chart_target_3,
+    trade.chart_target_4,
+    trade.chart_target_5,
+    trade.chart_target_6,
+  ];
+
+  if (
+    chartTargets.some(
+      (value) =>
+        value !== null &&
+        value !== undefined
+    )
+  ) {
+    lines.push(
+      "",
+      "📊 <b>أهداف الشارت</b>"
+    );
+
+    chartTargets.forEach(
+      (value, index) => {
+        if (
+          value !== null &&
+          value !== undefined
+        ) {
+          lines.push(
+            `🎯 هدف الشارت ${index + 1}: ${displayDollar(
+              value
+            )}`
+          );
+        }
+      }
+    );
+  }
 
   if (
     trade.asset_type === "option"
   ) {
+    const contractTargets = [
+      trade.contract_target_1,
+      trade.contract_target_2,
+      trade.contract_target_3,
+      trade.contract_target_4,
+      trade.contract_target_5,
+      trade.contract_target_6,
+    ];
+
+    if (
+      contractTargets.some(
+        (value) =>
+          value !== null &&
+          value !== undefined
+      )
+    ) {
+      lines.push(
+        "",
+        "💰 <b>أهداف عقد الأوبشن</b>"
+      );
+
+      contractTargets.forEach(
+        (value, index) => {
+          if (
+            value !== null &&
+            value !== undefined
+          ) {
+            lines.push(
+              `💰 هدف العقد ${index + 1}: ${displayDollar(
+                value
+              )}`
+            );
+          }
+        }
+      );
+    }
+
     lines.push(
       `📅 انتهاء العقد: ${formatExpirationDate(
         trade.expiration_date
