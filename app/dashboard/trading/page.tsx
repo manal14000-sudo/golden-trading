@@ -6069,6 +6069,55 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+
+          /* =========================================================
+             MOBILE TARGET GRIDS — TWO TARGETS PER ROW
+             Chart:    1 | 2   /   3 | 4   /   5 | 6
+             Contract: 1 | 2   /   3 | 4   /   5 | 6
+             Desktop is unchanged.
+             ========================================================= */
+          @media (max-width: 760px) {
+            .gt-shell .trading-page .chart-targets-grid,
+            .gt-shell .trading-page .contract-targets-grid {
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr)) !important;
+              gap: 8px !important;
+            }
+
+            .gt-shell .trading-page
+            .chart-targets-grid
+            .trade-box,
+            .gt-shell .trading-page
+            .contract-targets-grid
+            .trade-box {
+              min-width: 0 !important;
+              padding: 10px 9px !important;
+              box-sizing: border-box !important;
+            }
+
+            .gt-shell .trading-page
+            .chart-targets-grid
+            .trade-box span,
+            .gt-shell .trading-page
+            .contract-targets-grid
+            .trade-box span {
+              font-size: 11px !important;
+              line-height: 1.35 !important;
+            }
+
+            .gt-shell .trading-page
+            .chart-targets-grid
+            .trade-box strong,
+            .gt-shell .trading-page
+            .contract-targets-grid
+            .trade-box strong {
+              font-size: 14px !important;
+              line-height: 1.35 !important;
+              overflow-wrap: anywhere !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
