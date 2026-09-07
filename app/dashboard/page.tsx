@@ -774,10 +774,12 @@ export default async function DashboardPage() {
 
   const latestDashboardUpdateNote =
     latestEventType === "target"
-      ? latestTargetEvent?.label || ""
+      ? latestTargetEvent?.trade?.notes ||
+        "تم تحديث بيانات الصفقة مؤخرًا."
       : latestEventType === "note"
         ? latestTradeNote?.note || ""
-        : latestTrade?.notes || "";
+        : latestTrade?.notes ||
+          "تم تحديث بيانات الصفقة مؤخرًا.";
 
   const latestDashboardUpdateLabel =
     formatTradeUpdateDate(
