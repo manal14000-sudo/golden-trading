@@ -9,10 +9,10 @@ self.addEventListener("activate", (event) => {
 async function setPushBadge() {
   try {
     if (
-      self.registration &&
-      "setAppBadge" in self.registration
+      self.navigator &&
+      "setAppBadge" in self.navigator
     ) {
-      await self.registration.setAppBadge(1);
+      await self.navigator.setAppBadge(1);
     }
   } catch (error) {
     console.error(
