@@ -414,10 +414,6 @@ type TelegramTrade = {
   entry_zone?: string | null;
   chart_entry_price?: number | null;
   chart_entry_zone?: string | null;
-  target_1?: number | null;
-  target_2?: number | null;
-  target_3?: number | null;
-
   // النظام الجديد — أهداف الشارت
   chart_target_1?: number | null;
   chart_target_2?: number | null;
@@ -615,39 +611,6 @@ async function sendNewTradeTelegram(
     }
   }
 
-  const legacyTargets = [
-    trade.target_1,
-    trade.target_2,
-    trade.target_3,
-  ];
-
-  if (
-    legacyTargets.some(
-      (value) =>
-        value !== null &&
-        value !== undefined
-    )
-  ) {
-    lines.push(
-      "",
-      "🎯 <b>الأهداف الأساسية</b>"
-    );
-
-    legacyTargets.forEach(
-      (value, index) => {
-        if (
-          value !== null &&
-          value !== undefined
-        ) {
-          lines.push(
-            `${index + 1}️⃣ ${displayDollar(
-              value
-            )}`
-          );
-        }
-      }
-    );
-  }
 
   const chartTargets = [
     trade.chart_target_1,
@@ -889,24 +852,6 @@ async function sendNewTradeTelegram(
   return mainMessageSent;
 }
 
-function nextTargetLine(
-  trade: TelegramTrade,
-  status: string
-) {
-  if (status === "target1") {
-    return `➡️ الهدف التالي: ${displayDollar(
-      trade.target_2
-    )}`;
-  }
-
-  if (status === "target2") {
-    return `➡️ الهدف التالي: ${displayDollar(
-      trade.target_3
-    )}`;
-  }
-
-  return null;
-}
 
 async function sendStatusTelegram(
   trade: TelegramTrade,
@@ -946,23 +891,17 @@ async function sendStatusTelegram(
 
     case "target1":
       title = `✅ <b>تحقق الهدف الأول — ${symbol}</b>`;
-      detail = `🎯 الهدف 1: ${displayDollar(
-        trade.target_1
-      )}`;
+      detail = "🎯 تم تحقيق الهدف الأول.";
       break;
 
     case "target2":
       title = `✅✅ <b>تحقق الهدف الثاني — ${symbol}</b>`;
-      detail = `🎯 الهدف 2: ${displayDollar(
-        trade.target_2
-      )}`;
+      detail = "🎯 تم تحقيق الهدف الثاني.";
       break;
 
     case "target3":
       title = `🏆 <b>تحقق الهدف الثالث — ${symbol}</b>`;
-      detail = `🎯 الهدف 3: ${displayDollar(
-        trade.target_3
-      )}`;
+      detail = "🎯 تم تحقيق الهدف الثالث.";
       break;
 
     case "stopped":
@@ -987,15 +926,6 @@ async function sendStatusTelegram(
     detail,
   ];
 
-  const nextLine =
-    nextTargetLine(
-      trade,
-      status
-    );
-
-  if (nextLine) {
-    lines.push(nextLine);
-  }
 
   if (
     (status === "closed" ||
@@ -1082,9 +1012,6 @@ type PlatformTradeAlert = {
   symbol: string;
   status?: string | null;
   entry_price?: number | null;
-  target_1?: number | null;
-  target_2?: number | null;
-  target_3?: number | null;
   stop_loss?: number | null;
   actual_exit_price?: number | null;
   realized_return_percent?: number | null;
@@ -1146,39 +1073,24 @@ function platformAlertPayload(
       return {
         alert_type: "target1",
         title: `تحقق الهدف الأول — ${symbol}`,
-        message:
-          trade.target_1 !== null &&
-          trade.target_1 !== undefined
-            ? `تحقق الهدف الأول لـ ${symbol} عند $${trade.target_1}`
-            : `تحقق الهدف الأول لـ ${symbol}`,
-        price:
-          trade.target_1 ?? null,
+        message: `تحقق الهدف الأول لـ ${symbol}`,
+        price: null,
       };
 
     case "target2":
       return {
         alert_type: "target2",
         title: `تحقق الهدف الثاني — ${symbol}`,
-        message:
-          trade.target_2 !== null &&
-          trade.target_2 !== undefined
-            ? `تحقق الهدف الثاني لـ ${symbol} عند $${trade.target_2}`
-            : `تحقق الهدف الثاني لـ ${symbol}`,
-        price:
-          trade.target_2 ?? null,
+        message: `تحقق الهدف الثاني لـ ${symbol}`,
+        price: null,
       };
 
     case "target3":
       return {
         alert_type: "target3",
         title: `تحقق الهدف الثالث — ${symbol}`,
-        message:
-          trade.target_3 !== null &&
-          trade.target_3 !== undefined
-            ? `تحقق الهدف الثالث لـ ${symbol} عند $${trade.target_3}`
-            : `تحقق الهدف الثالث لـ ${symbol}`,
-        price:
-          trade.target_3 ?? null,
+        message: `تحقق الهدف الثالث لـ ${symbol}`,
+        price: null,
       };
 
     case "stopped": {
@@ -1605,24 +1517,6 @@ export async function createTrade(
         ) || ""
       ).trim() || null,
 
-    target_1: numberOrNull(
-      formData.get(
-        "target_1"
-      )
-    ),
-
-    target_2: numberOrNull(
-      formData.get(
-        "target_2"
-      )
-    ),
-
-    target_3: numberOrNull(
-      formData.get(
-        "target_3"
-      )
-    ),
-
     // 🎯 أهداف الشارت الجديدة
     chart_target_1: numberOrNull(
       formData.get("chart_target_1")
@@ -1807,9 +1701,6 @@ export async function updateTrade(
       entry_zone,
       chart_entry_price,
       chart_entry_zone,
-      target_1,
-      target_2,
-      target_3,
       chart_target_1,
       chart_target_2,
       chart_target_3,
@@ -2062,24 +1953,6 @@ export async function updateTrade(
           "chart_entry_zone"
         ) || ""
       ).trim() || null,
-
-    target_1: numberOrNull(
-      formData.get(
-        "target_1"
-      )
-    ),
-
-    target_2: numberOrNull(
-      formData.get(
-        "target_2"
-      )
-    ),
-
-    target_3: numberOrNull(
-      formData.get(
-        "target_3"
-      )
-    ),
 
     // 🎯 أهداف الشارت الجديدة
     chart_target_1: numberOrNull(
@@ -2750,9 +2623,6 @@ export async function updateTradeStatus(
       risk_level,
       entry_price,
       entry_zone,
-      target_1,
-      target_2,
-      target_3,
       chart_target_1,
       chart_target_2,
       chart_target_3,
@@ -2971,9 +2841,6 @@ export async function closeTradeWithResult(
       entry_price,
       option_entry_price,
       entry_zone,
-      target_1,
-      target_2,
-      target_3,
       chart_target_1,
       chart_target_2,
       chart_target_3,
