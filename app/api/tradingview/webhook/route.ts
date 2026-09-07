@@ -45,6 +45,19 @@ const allowedAlertTypes = new Set([
   "contract_target6",
 ]);
 
+const pushAlertTypes = new Set([
+  "entry",
+  "exit",
+  "stop_loss",
+  "watch",
+  "support_zone",
+  "resistance_zone",
+  "average_adjustment",
+  "positive_return",
+  "negative_start",
+]);
+
+
 function escapeHtml(value: unknown) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -901,11 +914,20 @@ export async function POST(
     let pushSent = 0;
     let pushFailed = 0;
 
-    if (
+    const shouldSendPush =
       shouldPublish &&
-      hitColumn &&
-      tradeTargetUpdated
-    ) {
+      (
+        (
+          hitColumn &&
+          tradeTargetUpdated
+        ) ||
+        (
+          !hitColumn &&
+          pushAlertTypes.has(alertType)
+        )
+      );
+
+    if (shouldSendPush) {
       const pushResult =
         await sendTargetPush(
           supabase,
