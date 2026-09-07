@@ -23,36 +23,6 @@ const templates: TradingViewTemplate[] = [
     message:
       "تم الوصول إلى منطقة الدخول",
   },
-  {
-    key: "target1",
-    icon: "🎯",
-    title: "الهدف الأول",
-    description:
-      "تنبيه تلقائي عند تحقق الهدف الأول.",
-    alertType: "target1",
-    message:
-      "تحقق الهدف الأول",
-  },
-  {
-    key: "target2",
-    icon: "🎯",
-    title: "الهدف الثاني",
-    description:
-      "تنبيه تلقائي عند تحقق الهدف الثاني.",
-    alertType: "target2",
-    message:
-      "تحقق الهدف الثاني",
-  },
-  {
-    key: "target3",
-    icon: "🏆",
-    title: "الهدف الثالث",
-    description:
-      "تنبيه تلقائي عند تحقق الهدف الثالث.",
-    alertType: "target3",
-    message:
-      "تحقق الهدف الثالث",
-  },
   // =========================
   // 🎯 أهداف الشارت الجديدة
   // =========================
