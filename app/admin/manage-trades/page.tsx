@@ -82,6 +82,8 @@ export default async function ManageTradesPage({
       risk_level,
       entry_price,
       entry_zone,
+      chart_entry_price,
+      chart_entry_zone,
       target_1,
       target_2,
       target_3,
@@ -2170,6 +2172,30 @@ export default async function ManageTradesPage({
                 <input
                   name="entry_zone"
                   placeholder="2.10 - 2.20"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
+                سعر دخول الشارت
+                <input
+                  name="chart_entry_price"
+                  type="number"
+                  step="0.01"
+                  placeholder="مثال: 220"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
+                منطقة دخول الشارت
+                <input
+                  name="chart_entry_zone"
+                  placeholder="مثال: 218 - 220"
                   style={
                     inputStyle
                   }
