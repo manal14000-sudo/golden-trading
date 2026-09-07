@@ -247,6 +247,29 @@ async function sendTelegram(params: {
   return true;
 }
 
+
+function targetHitColumn(
+  alertType: string
+): string | null {
+  const columns: Record<string, string> = {
+    chart_target1: "chart_target_1_hit_at",
+    chart_target2: "chart_target_2_hit_at",
+    chart_target3: "chart_target_3_hit_at",
+    chart_target4: "chart_target_4_hit_at",
+    chart_target5: "chart_target_5_hit_at",
+    chart_target6: "chart_target_6_hit_at",
+
+    contract_target1: "contract_target_1_hit_at",
+    contract_target2: "contract_target_2_hit_at",
+    contract_target3: "contract_target_3_hit_at",
+    contract_target4: "contract_target_4_hit_at",
+    contract_target5: "contract_target_5_hit_at",
+    contract_target6: "contract_target_6_hit_at",
+  };
+
+  return columns[alertType] || null;
+}
+
 export async function POST(
   request: NextRequest
 ) {
@@ -565,6 +588,129 @@ export async function POST(
       );
     }
 
+    // =====================================================
+    // مزامنة تحقق أهداف الشارت/العقد مع بطاقة الصفقة
+    // =====================================================
+    const hitColumn =
+      targetHitColumn(alertType);
+
+    let tradeTargetUpdated = false;
+    let matchedTradeId: string | null = null;
+
+    if (
+      shouldPublish &&
+      hitColumn
+    ) {
+      const payloadTradeId =
+        body.trade_id === null ||
+        body.trade_id === undefined ||
+        body.trade_id === ""
+          ? null
+          : String(body.trade_id);
+
+      let tradeToUpdate: {
+        id: string | number;
+        [key: string]: unknown;
+      } | null = null;
+
+      if (payloadTradeId) {
+        const {
+          data: exactTrade,
+          error: exactTradeError,
+        } = await supabase
+          .from("trades")
+          .select("*")
+          .eq("id", payloadTradeId)
+          .eq("send_to_site", true)
+          .maybeSingle();
+
+        if (exactTradeError) {
+          console.error(
+            "TRADINGVIEW TARGET TRADE READ ERROR:",
+            exactTradeError
+          );
+        } else if (
+          exactTrade &&
+          String(exactTrade.symbol || "")
+            .trim()
+            .toUpperCase() === symbol
+        ) {
+          tradeToUpdate = exactTrade;
+        }
+      } else {
+        const {
+          data: matchingTrades,
+          error: matchingTradesError,
+        } = await supabase
+          .from("trades")
+          .select("*")
+          .eq("send_to_site", true)
+          .ilike("symbol", symbol)
+          .order("created_at", {
+            ascending: false,
+          })
+          .limit(2);
+
+        if (matchingTradesError) {
+          console.error(
+            "TRADINGVIEW TARGET TRADE MATCH ERROR:",
+            matchingTradesError
+          );
+        } else if (
+          matchingTrades &&
+          matchingTrades.length === 1
+        ) {
+          tradeToUpdate =
+            matchingTrades[0];
+        } else if (
+          matchingTrades &&
+          matchingTrades.length > 1
+        ) {
+          console.warn(
+            "TRADINGVIEW TARGET TRADE MATCH SKIPPED: Multiple visible trades found for symbol:",
+            symbol
+          );
+        }
+      }
+
+      if (tradeToUpdate) {
+        matchedTradeId =
+          String(tradeToUpdate.id);
+
+        const alreadyHit =
+          Boolean(
+            tradeToUpdate[hitColumn]
+          );
+
+        if (!alreadyHit) {
+          const hitAt =
+            new Date().toISOString();
+
+          const {
+            error: targetUpdateError,
+          } = await supabase
+            .from("trades")
+            .update({
+              [hitColumn]: hitAt,
+              updated_at: hitAt,
+            })
+            .eq(
+              "id",
+              tradeToUpdate.id
+            );
+
+          if (targetUpdateError) {
+            console.error(
+              "TRADINGVIEW TARGET CARD UPDATE ERROR:",
+              targetUpdateError
+            );
+          } else {
+            tradeTargetUpdated = true;
+          }
+        }
+      }
+    }
+
     let telegramSent =
       false;
 
@@ -606,6 +752,12 @@ export async function POST(
 
         telegram_sent:
           telegramSent,
+
+        trade_target_updated:
+          tradeTargetUpdated,
+
+        matched_trade_id:
+          matchedTradeId,
       },
       {
         status: 200,
