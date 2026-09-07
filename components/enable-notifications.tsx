@@ -162,8 +162,12 @@ export function EnableNotifications() {
         );
 
       if (!response.ok) {
+        const responseText =
+          await response.text();
+
         throw new Error(
-          "Failed to save push subscription"
+          responseText ||
+            "Failed to save push subscription"
         );
       }
 
@@ -178,8 +182,13 @@ export function EnableNotifications() {
         error
       );
 
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : String(error);
+
       setMessage(
-        "تعذر تفعيل التنبيهات. حاولي مرة أخرى."
+        `تعذر تفعيل التنبيهات: ${errorMessage}`
       );
     } finally {
       setLoading(false);
@@ -194,9 +203,7 @@ export function EnableNotifications() {
     return null;
   }
 
-  if (
-    permission === "denied"
-  ) {
+  if (permission === "denied") {
     return null;
   }
 
@@ -273,6 +280,8 @@ export function EnableNotifications() {
             marginTop: 8,
             fontSize: 11,
             color: "#d7d9de",
+            lineHeight: 1.6,
+            wordBreak: "break-word",
           }}
         >
           {message}
