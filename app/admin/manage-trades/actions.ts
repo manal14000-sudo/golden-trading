@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
+import webpush from "web-push";
 import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
 
 async function checkAdmin() {
@@ -40,6 +42,243 @@ async function checkAdmin() {
     supabase,
     user,
   };
+}
+
+type PushPayload = {
+  title: string;
+  body: string;
+  url?: string;
+};
+
+async function sendPushToTrainees(
+  payload: PushPayload
+) {
+  const publicKey =
+    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+
+  const privateKey =
+    process.env.VAPID_PRIVATE_KEY;
+
+  const subject =
+    process.env.VAPID_SUBJECT;
+
+  const supabaseUrl =
+    process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+  const serviceRoleKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (
+    !publicKey ||
+    !privateKey ||
+    !subject ||
+    !supabaseUrl ||
+    !serviceRoleKey
+  ) {
+    console.error(
+      "PUSH ENV ERROR: Missing VAPID or Supabase server settings"
+    );
+
+    return {
+      sent: 0,
+      failed: 0,
+    };
+  }
+
+  webpush.setVapidDetails(
+    subject,
+    publicKey,
+    privateKey
+  );
+
+  const adminSupabase =
+    createAdminClient(
+      supabaseUrl,
+      serviceRoleKey,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      }
+    );
+
+  const {
+    data: subscriptions,
+    error: subscriptionsError,
+  } = await adminSupabase
+    .from("push_subscriptions")
+    .select(
+      "id, user_id, endpoint, p256dh, auth"
+    );
+
+  if (subscriptionsError) {
+    console.error(
+      "PUSH SUBSCRIPTIONS READ ERROR:",
+      subscriptionsError
+    );
+
+    return {
+      sent: 0,
+      failed: 0,
+    };
+  }
+
+  if (
+    !subscriptions ||
+    subscriptions.length === 0
+  ) {
+    return {
+      sent: 0,
+      failed: 0,
+    };
+  }
+
+  const {
+    data: adminProfiles,
+    error: adminProfilesError,
+  } = await adminSupabase
+    .from("profiles")
+    .select("id")
+    .eq("role", "admin");
+
+  if (adminProfilesError) {
+    console.error(
+      "PUSH ADMIN PROFILES READ ERROR:",
+      adminProfilesError
+    );
+
+    return {
+      sent: 0,
+      failed: 0,
+    };
+  }
+
+  const adminIds = new Set(
+    (adminProfiles || []).map(
+      (profile) => String(profile.id)
+    )
+  );
+
+  const traineeSubscriptions =
+    subscriptions.filter(
+      (subscription) =>
+        !adminIds.has(
+          String(subscription.user_id)
+        )
+    );
+
+  if (traineeSubscriptions.length === 0) {
+    return {
+      sent: 0,
+      failed: 0,
+    };
+  }
+
+  const pushBody = JSON.stringify({
+    title: payload.title,
+    body: payload.body,
+    url: payload.url || "/dashboard",
+  });
+
+  let sent = 0;
+  let failed = 0;
+  const expiredSubscriptionIds: number[] = [];
+
+  for (const subscription of traineeSubscriptions) {
+    try {
+      await webpush.sendNotification(
+        {
+          endpoint: subscription.endpoint,
+          keys: {
+            p256dh: subscription.p256dh,
+            auth: subscription.auth,
+          },
+        },
+        pushBody
+      );
+
+      sent += 1;
+    } catch (error: any) {
+      failed += 1;
+
+      if (
+        error?.statusCode === 404 ||
+        error?.statusCode === 410
+      ) {
+        expiredSubscriptionIds.push(
+          subscription.id
+        );
+      }
+
+      console.error(
+        "PUSH SEND ERROR:",
+        error
+      );
+    }
+  }
+
+  if (expiredSubscriptionIds.length > 0) {
+    const { error: deleteError } =
+      await adminSupabase
+        .from("push_subscriptions")
+        .delete()
+        .in(
+          "id",
+          expiredSubscriptionIds
+        );
+
+    if (deleteError) {
+      console.error(
+        "PUSH EXPIRED SUBSCRIPTIONS DELETE ERROR:",
+        deleteError
+      );
+    }
+  }
+
+  return {
+    sent,
+    failed,
+  };
+}
+
+async function sendNewTradePush(
+  trade: {
+    symbol: string;
+    company_name?: string | null;
+    asset_type?: string | null;
+    option_type?: string | null;
+  }
+) {
+  const symbol = String(
+    trade.symbol || ""
+  )
+    .trim()
+    .toUpperCase();
+
+  const companyName =
+    getArabicCompanyNameBySymbol(
+      symbol,
+      trade.company_name
+    );
+
+  const typeLabel =
+    trade.asset_type === "option"
+      ? trade.option_type === "put"
+        ? "PUT ⬇️"
+        : "CALL ⬆️"
+      : "سهم 📈";
+
+  const companyText =
+    companyName && companyName !== symbol
+      ? `${symbol} — ${companyName}`
+      : symbol;
+
+  return sendPushToTrainees({
+    title: "📣 صفقة تدريبية جديدة",
+    body: `${companyText} • ${typeLabel}`,
+    url: "/dashboard/trading",
+  });
 }
 
 function numberOrNull(
@@ -1620,9 +1859,14 @@ export async function createTrade(
       new Date().toISOString(),
   };
 
-  const { error } = await supabase
+  const {
+    data: createdTrade,
+    error,
+  } = await supabase
     .from("trades")
-    .insert(tradePayload);
+    .insert(tradePayload)
+    .select("id")
+    .single();
 
   if (error) {
     const filesToRemove = [
@@ -1651,6 +1895,31 @@ export async function createTrade(
       supabase,
       tradePayload
     );
+  }
+
+  if (sendToSite && createdTrade?.id) {
+    const pushResult =
+      await sendNewTradePush(
+        tradePayload
+      );
+
+    if (pushResult.sent > 0) {
+      const { error: pushMarkError } =
+        await supabase
+          .from("trades")
+          .update({
+            push_sent_at:
+              new Date().toISOString(),
+          })
+          .eq("id", createdTrade.id);
+
+      if (pushMarkError) {
+        console.error(
+          "NEW TRADE PUSH MARK ERROR:",
+          pushMarkError
+        );
+      }
+    }
   }
 
   revalidatePath(
@@ -3469,6 +3738,32 @@ export async function toggleTradeVisibility(
         : "تعذر إخفاء الصفقة عن الأعضاء: " +
             error.message
     );
+  }
+
+  if (
+    nextVisibility &&
+    !trade.push_sent_at
+  ) {
+    const pushResult =
+      await sendNewTradePush(trade);
+
+    if (pushResult.sent > 0) {
+      const { error: pushMarkError } =
+        await supabase
+          .from("trades")
+          .update({
+            push_sent_at:
+              new Date().toISOString(),
+          })
+          .eq("id", tradeId);
+
+      if (pushMarkError) {
+        console.error(
+          "PUBLISHED DRAFT PUSH MARK ERROR:",
+          pushMarkError
+        );
+      }
+    }
   }
 
   revalidatePath(
