@@ -5832,6 +5832,243 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+
+          /* =========================================================
+             MOBILE TRADE HEADER — CLEAR TARGET ACHIEVEMENTS
+             ========================================================= */
+          @media (max-width: 760px) {
+            .gt-shell .trading-page .trade-head {
+              display: grid !important;
+              grid-template-columns: minmax(0, 1fr) 48px !important;
+              grid-template-rows: auto auto !important;
+              column-gap: 10px !important;
+              row-gap: 12px !important;
+
+              min-height: 0 !important;
+              height: auto !important;
+              max-height: none !important;
+
+              padding: 14px !important;
+              box-sizing: border-box !important;
+              align-items: center !important;
+              direction: rtl !important;
+              overflow: visible !important;
+            }
+
+            .gt-shell .trading-page .trade-title-wrap {
+              grid-column: 1 !important;
+              grid-row: 1 !important;
+              width: 100% !important;
+              min-width: 0 !important;
+              max-width: none !important;
+
+              display: flex !important;
+              align-items: center !important;
+              justify-content: flex-start !important;
+              gap: 9px !important;
+
+              margin: 0 !important;
+              transform: none !important;
+              direction: rtl !important;
+            }
+
+            .gt-shell .trading-page .trade-banner-name {
+              min-width: 0 !important;
+              flex: 1 1 auto !important;
+              text-align: right !important;
+              direction: rtl !important;
+            }
+
+            .gt-shell .trading-page .trade-banner-symbol {
+              font-size: 27px !important;
+              line-height: 1.1 !important;
+              white-space: nowrap !important;
+              overflow: hidden !important;
+              text-overflow: ellipsis !important;
+            }
+
+            .gt-shell .trading-page .trade-banner-company {
+              margin-top: 4px !important;
+              font-size: 13px !important;
+              line-height: 1.35 !important;
+              white-space: nowrap !important;
+              overflow: hidden !important;
+              text-overflow: ellipsis !important;
+            }
+
+            .gt-shell .trading-page .trade-avatar {
+              width: 42px !important;
+              height: 42px !important;
+              min-width: 42px !important;
+              flex: 0 0 42px !important;
+              margin: 0 !important;
+              transform: none !important;
+            }
+
+            .gt-shell .trading-page .trade-head-actions {
+              display: contents !important;
+            }
+
+            .gt-shell .trading-page .trade-favorite-form {
+              position: static !important;
+              grid-column: 2 !important;
+              grid-row: 1 !important;
+              justify-self: end !important;
+              align-self: center !important;
+
+              width: 46px !important;
+              height: 46px !important;
+              margin: 0 !important;
+              transform: none !important;
+              z-index: auto !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star:hover,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star:focus,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star:active,
+            .gt-shell .trading-page
+            .trade-head
+            button.trade-banner-star.active {
+              width: 46px !important;
+              height: 46px !important;
+              min-width: 46px !important;
+              min-height: 46px !important;
+              padding: 0 !important;
+              margin: 0 !important;
+              font-size: 28px !important;
+              line-height: 1 !important;
+              transform: none !important;
+            }
+
+            .gt-shell .trading-page .trade-head-status-stack {
+              position: static !important;
+              grid-column: 1 / -1 !important;
+              grid-row: 2 !important;
+
+              display: grid !important;
+              grid-template-rows: 44px 44px !important;
+              gap: 8px !important;
+
+              width: 100% !important;
+              min-width: 0 !important;
+              max-width: none !important;
+              min-height: 96px !important;
+
+              margin: 0 !important;
+              transform: none !important;
+              direction: rtl !important;
+              align-items: stretch !important;
+              justify-content: stretch !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-chart,
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .status-pill.target-achievement-contract {
+              width: 100% !important;
+              min-width: 0 !important;
+              max-width: none !important;
+
+              height: 44px !important;
+              min-height: 44px !important;
+              max-height: 44px !important;
+
+              display: flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              gap: 8px !important;
+
+              margin: 0 !important;
+              padding: 7px 14px !important;
+              box-sizing: border-box !important;
+              border-radius: 13px !important;
+
+              white-space: nowrap !important;
+              overflow: visible !important;
+              text-overflow: clip !important;
+
+              font-size: 15px !important;
+              line-height: 1 !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .target-achievement-text {
+              display: inline !important;
+              width: auto !important;
+              min-width: 0 !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              font-size: 15px !important;
+              font-weight: 1000 !important;
+              line-height: 1 !important;
+              white-space: nowrap !important;
+              overflow: visible !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-stack
+            .target-achievement-number {
+              display: inline-flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              flex: 0 0 auto !important;
+              min-width: 24px !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              font-size: 21px !important;
+              font-weight: 1000 !important;
+              line-height: 1 !important;
+              color: inherit !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-status-placeholder {
+              display: block !important;
+              width: 100% !important;
+              min-width: 0 !important;
+              max-width: none !important;
+              height: 44px !important;
+              min-height: 44px !important;
+              visibility: hidden !important;
+              pointer-events: none !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-head-actions
+            > .status-pill {
+              position: static !important;
+              grid-column: 1 / -1 !important;
+              grid-row: 2 !important;
+              justify-self: stretch !important;
+              width: 100% !important;
+              min-width: 0 !important;
+              max-width: none !important;
+              min-height: 44px !important;
+              display: flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              margin: 0 !important;
+              padding: 8px 14px !important;
+              box-sizing: border-box !important;
+              border-radius: 13px !important;
+              font-size: 14px !important;
+              line-height: 1.2 !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
