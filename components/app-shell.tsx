@@ -1085,11 +1085,19 @@ export function AppShell({
     const fallbackTimer =
       window.setInterval(
         loadSectionBadges,
-        10_000
+        3_000
       );
 
-    const handleFocus = () => {
+    const refreshSectionBadges = () => {
+      if (!mounted) {
+        return;
+      }
+
       loadSectionBadges();
+    };
+
+    const handleFocus = () => {
+      refreshSectionBadges();
     };
 
     const handleVisibility =
@@ -1098,13 +1106,31 @@ export function AppShell({
           document.visibilityState ===
           "visible"
         ) {
-          loadSectionBadges();
+          refreshSectionBadges();
         }
       };
+
+    const handlePageShow = () => {
+      refreshSectionBadges();
+    };
+
+    const handleOnline = () => {
+      refreshSectionBadges();
+    };
 
     window.addEventListener(
       "focus",
       handleFocus
+    );
+
+    window.addEventListener(
+      "pageshow",
+      handlePageShow
+    );
+
+    window.addEventListener(
+      "online",
+      handleOnline
     );
 
     document.addEventListener(
@@ -1122,6 +1148,16 @@ export function AppShell({
       window.removeEventListener(
         "focus",
         handleFocus
+      );
+
+      window.removeEventListener(
+        "pageshow",
+        handlePageShow
+      );
+
+      window.removeEventListener(
+        "online",
+        handleOnline
       );
 
       document.removeEventListener(
