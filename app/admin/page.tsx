@@ -629,7 +629,8 @@ export default async function AdminPage() {
 
   const latestTradeUpdateNote =
     latestEventType === "target"
-      ? latestTargetEvent?.label || ""
+      ? latestTargetEvent?.trade?.notes ||
+        "تم تحديث بيانات الصفقة مؤخرًا."
       : latestEventType === "note"
         ? latestFormalTradeUpdate?.note || ""
         : latestUpdatedTrade?.notes ||
