@@ -339,7 +339,7 @@ function telegramTradingDaysLabel(
     return "يومان تداول";
   }
 
-  return `${days} أيام تداول`;
+  return `${days} يوم تداول`;
 }
 
 function riyadhTelegramDate() {
