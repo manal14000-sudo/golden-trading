@@ -1613,10 +1613,11 @@ export default async function AdminTradingPage({
           }
 
           .trade-head-status-stack {
-            display: flex;
-            flex-direction: column;
+            display: grid;
+            grid-template-rows: 32px 32px;
             align-items: stretch;
             gap: 5px;
+            min-height: 69px;
           }
 
           .trade-head-status-stack
@@ -1631,6 +1632,14 @@ export default async function AdminTradingPage({
             min-height: 32px;
             box-sizing: border-box;
             white-space: nowrap;
+          }
+
+          .trade-head-status-placeholder {
+            width: 160px;
+            height: 32px;
+            min-height: 32px;
+            visibility: hidden;
+            pointer-events: none;
           }
 
           .trade-favorite-form {
@@ -3337,7 +3346,12 @@ export default async function AdminTradingPage({
                                 latestChartAchievement
                               )}
                             </span>
-                          ) : null}
+                          ) : (
+                            <span
+                              className="trade-head-status-placeholder"
+                              aria-hidden="true"
+                            />
+                          )}
 
                           {latestContractAchievement ? (
                             <span className="status-pill target-achievement-contract">
@@ -3345,7 +3359,12 @@ export default async function AdminTradingPage({
                                 latestContractAchievement
                               )}
                             </span>
-                          ) : null}
+                          ) : (
+                            <span
+                              className="trade-head-status-placeholder"
+                              aria-hidden="true"
+                            />
+                          )}
                         </div>
                       ) : (
                         <span
