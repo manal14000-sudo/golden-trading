@@ -744,7 +744,7 @@ export default async function AdminPage() {
           trade.status ===
             "average_adjustment"
       )
-      .slice(0, 4) || [];
+      .slice(0, 8) || [];
 
   const firstName =
     (
