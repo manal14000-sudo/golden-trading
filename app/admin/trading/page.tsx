@@ -1985,8 +1985,20 @@ export default async function AdminTradingPage({
             color: #2f6f9f !important;
           }
 
+          .trade-admin-tools {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 10px 16px 0;
+          }
+
+          .trade-admin-tools .trade-id-copy {
+            margin-top: 0;
+          }
+
           .trade-quick-edit {
-            margin: 12px 16px 0;
+            margin: 8px 16px 0;
             border-radius: 12px;
             border: 1px solid rgba(244,211,94,.20);
             background: rgba(216,170,25,.035);
@@ -2988,10 +3000,6 @@ export default async function AdminTradingPage({
                             {trade.company_name}
                           </div>
                         ) : null}
-
-                        <TradeIdCopyButton
-                          tradeId={String(trade.id)}
-                        />
                       </div>
                     </div>
 
@@ -3105,6 +3113,12 @@ export default async function AdminTradingPage({
                     >
                       {optionLabel}
                     </span>
+                  </div>
+
+                  <div className="trade-admin-tools">
+                    <TradeIdCopyButton
+                      tradeId={String(trade.id)}
+                    />
                   </div>
 
                   <details className="trade-quick-edit">
