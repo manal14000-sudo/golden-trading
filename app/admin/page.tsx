@@ -356,47 +356,32 @@ export default async function AdminPage() {
     }
   }
 
-  function latestTargetStatus(
+  function achievedTargetStatuses(
     trade: any
   ) {
-    const hits: {
-      label: string;
-      hitAt: string;
-    }[] = [];
+    let chartTarget = 0;
+    let contractTarget = 0;
 
     for (let index = 1; index <= 6; index++) {
-      const chartHit =
-        trade[`chart_target_${index}_hit_at`];
-
-      if (chartHit) {
-        hits.push({
-          label: `تم تحقيق الهدف ${index} للشارت`,
-          hitAt: chartHit,
-        });
+      if (trade[`chart_target_${index}_hit_at`]) {
+        chartTarget = index;
       }
 
-      const contractHit =
-        trade[`contract_target_${index}_hit_at`];
-
-      if (contractHit) {
-        hits.push({
-          label: `تم تحقيق الهدف ${index} للعقد`,
-          hitAt: contractHit,
-        });
+      if (trade[`contract_target_${index}_hit_at`]) {
+        contractTarget = index;
       }
     }
 
-    if (hits.length === 0) {
-      return null;
-    }
-
-    hits.sort(
-      (a, b) =>
-        new Date(b.hitAt).getTime() -
-        new Date(a.hitAt).getTime()
-    );
-
-    return hits[0].label;
+    return {
+      chart:
+        chartTarget > 0
+          ? `تم تحقيق الهدف ${chartTarget} للشارت`
+          : null,
+      contract:
+        contractTarget > 0
+          ? `تم تحقيق الهدف ${contractTarget} للعقد`
+          : null,
+    };
   }
 
   function formatTradeUpdateDate(
@@ -2348,13 +2333,10 @@ export default async function AdminPage() {
                             ]
                               .filter(
                                 (value) =>
-                                  value !==
-                                    null &&
-                                  value !==
-                                    undefined
+                                  value !== null &&
+                                  value !== undefined
                               )
-                              .join(" | ") ||
-                              "—"}
+                              .join(" | ") || "—"}
                           </td>
 
                           <td>
@@ -2368,26 +2350,47 @@ export default async function AdminPage() {
                             ]
                               .filter(
                                 (value) =>
-                                  value !==
-                                    null &&
-                                  value !==
-                                    undefined
+                                  value !== null &&
+                                  value !== undefined
                               )
-                              .map(
-                                (value) =>
-                                  `$${value}`
-                              )
-                              .join(" | ") ||
-                              "—"}
+                              .map((value) => `$${value}`)
+                              .join(" | ") || "—"}
                           </td>
 
                           <td>
-                            {latestTargetStatus(
-                              trade
-                            ) ||
-                              statusLabel(
-                                trade.status
-                              )}
+                            {(() => {
+                              const achieved =
+                                achievedTargetStatuses(
+                                  trade
+                                );
+
+                              if (
+                                !achieved.chart &&
+                                !achieved.contract
+                              ) {
+                                return statusLabel(
+                                  trade.status
+                                );
+                              }
+
+                              return (
+                                <div
+                                  style={{
+                                    display: "grid",
+                                    gap: 4,
+                                  }}
+                                >
+                                  <span>
+                                    {achieved.chart ||
+                                      "لم يتحقق هدف للشارت"}
+                                  </span>
+                                  <span>
+                                    {achieved.contract ||
+                                      "لم يتحقق هدف للعقد"}
+                                  </span>
+                                </div>
+                              );
+                            })()}
                           </td>
                         </tr>
                       )
@@ -2424,12 +2427,39 @@ export default async function AdminPage() {
                             trade.status
                           )}`}
                         >
-                          {latestTargetStatus(
-                            trade
-                          ) ||
-                            statusLabel(
-                              trade.status
-                            )}
+                          {(() => {
+                            const achieved =
+                              achievedTargetStatuses(
+                                trade
+                              );
+
+                            if (
+                              !achieved.chart &&
+                              !achieved.contract
+                            ) {
+                              return statusLabel(
+                                trade.status
+                              );
+                            }
+
+                            return (
+                              <span
+                                style={{
+                                  display: "grid",
+                                  gap: 2,
+                                }}
+                              >
+                                <span>
+                                  {achieved.chart ||
+                                    "لم يتحقق هدف للشارت"}
+                                </span>
+                                <span>
+                                  {achieved.contract ||
+                                    "لم يتحقق هدف للعقد"}
+                                </span>
+                              </span>
+                            );
+                          })()}
                         </span>
                       </div>
 
@@ -2455,9 +2485,7 @@ export default async function AdminPage() {
                         </div>
 
                         <div className="admin-mobile-field">
-                          <span>
-                            🎯 أهداف الشارت
-                          </span>
+                          <span>🎯 أهداف الشارت</span>
                           <strong>
                             {[
                               trade.chart_target_1,
@@ -2469,20 +2497,15 @@ export default async function AdminPage() {
                             ]
                               .filter(
                                 (value) =>
-                                  value !==
-                                    null &&
-                                  value !==
-                                    undefined
+                                  value !== null &&
+                                  value !== undefined
                               )
-                              .join(" | ") ||
-                              "—"}
+                              .join(" | ") || "—"}
                           </strong>
                         </div>
 
                         <div className="admin-mobile-field">
-                          <span>
-                            💰 أهداف العقد
-                          </span>
+                          <span>💰 أهداف العقد</span>
                           <strong>
                             {[
                               trade.contract_target_1,
@@ -2494,17 +2517,11 @@ export default async function AdminPage() {
                             ]
                               .filter(
                                 (value) =>
-                                  value !==
-                                    null &&
-                                  value !==
-                                    undefined
+                                  value !== null &&
+                                  value !== undefined
                               )
-                              .map(
-                                (value) =>
-                                  `$${value}`
-                              )
-                              .join(" | ") ||
-                              "—"}
+                              .map((value) => `$${value}`)
+                              .join(" | ") || "—"}
                           </strong>
                         </div>
 
