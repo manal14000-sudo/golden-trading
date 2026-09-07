@@ -663,6 +663,67 @@ export default async function DashboardPage() {
   const latestTradeNoteAt =
     latestTradeNote?.created_at || null;
 
+  function targetNumberLabel(index: number) {
+    const labels: Record<number, string> = {
+      1: "الأول",
+      2: "الثاني",
+      3: "الثالث",
+      4: "الرابع",
+      5: "الخامس",
+      6: "السادس",
+    };
+
+    return labels[index] || String(index);
+  }
+
+  let latestTargetEvent:
+    | {
+        trade: any;
+        at: string;
+        label: string;
+      }
+    | null = null;
+
+  for (const trade of trades || []) {
+    for (let index = 1; index <= 6; index++) {
+      const chartHitAt =
+        trade[`chart_target_${index}_hit_at`];
+
+      if (
+        chartHitAt &&
+        (!latestTargetEvent ||
+          new Date(chartHitAt).getTime() >
+            new Date(latestTargetEvent.at).getTime())
+      ) {
+        latestTargetEvent = {
+          trade,
+          at: chartHitAt,
+          label: `🎯 تم تحقيق الهدف ${targetNumberLabel(
+            index
+          )} للشارت`,
+        };
+      }
+
+      const contractHitAt =
+        trade[`contract_target_${index}_hit_at`];
+
+      if (
+        contractHitAt &&
+        (!latestTargetEvent ||
+          new Date(contractHitAt).getTime() >
+            new Date(latestTargetEvent.at).getTime())
+      ) {
+        latestTargetEvent = {
+          trade,
+          at: contractHitAt,
+          label: `💰 تم تحقيق الهدف ${targetNumberLabel(
+            index
+          )} للعقد`,
+        };
+      }
+    }
+  }
+
   const latestTradeUpdatedTime =
     latestTradeUpdatedAt
       ? new Date(latestTradeUpdatedAt).getTime()
@@ -673,26 +734,48 @@ export default async function DashboardPage() {
       ? new Date(latestTradeNoteAt).getTime()
       : 0;
 
+  const latestTargetEventTime =
+    latestTargetEvent?.at
+      ? new Date(latestTargetEvent.at).getTime()
+      : 0;
+
+  const latestEventType =
+    latestTargetEvent &&
+    latestTargetEventTime >= latestTradeNoteTime &&
+    latestTargetEventTime >= latestTradeUpdatedTime
+      ? "target"
+      : latestTradeFromNote &&
+          latestTradeNoteTime >= latestTradeUpdatedTime
+        ? "note"
+        : "trade";
+
   const latestDashboardTrade =
-    latestTradeFromNote &&
-    latestTradeNoteTime >=
-      latestTradeUpdatedTime
-      ? latestTradeFromNote
-      : latestTrade;
+    latestEventType === "target"
+      ? latestTargetEvent?.trade || null
+      : latestEventType === "note"
+        ? latestTradeFromNote
+        : latestTrade;
 
   const latestDashboardUpdateAt =
-    latestTradeFromNote &&
-    latestTradeNoteTime >=
-      latestTradeUpdatedTime
-      ? latestTradeNoteAt
-      : latestTradeUpdatedAt;
+    latestEventType === "target"
+      ? latestTargetEvent?.at || null
+      : latestEventType === "note"
+        ? latestTradeNoteAt
+        : latestTradeUpdatedAt;
+
+  const latestDashboardActionLabel =
+    latestEventType === "target"
+      ? latestTargetEvent?.label || "تم تحقيق هدف"
+      : statusLabel(
+          latestDashboardTrade?.status || null
+        );
 
   const latestDashboardUpdateNote =
-    latestTradeFromNote &&
-    latestTradeNoteTime >=
-      latestTradeUpdatedTime
-      ? latestTradeNote?.note || ""
-      : latestTrade?.notes || "";
+    latestEventType === "target"
+      ? latestTargetEvent?.label || ""
+      : latestEventType === "note"
+        ? latestTradeNote?.note || ""
+        : latestTrade?.notes || "";
 
   const latestDashboardUpdateLabel =
     formatTradeUpdateDate(
@@ -2378,9 +2461,7 @@ export default async function DashboardPage() {
                 </div>
 
                 <div className="latest-action">
-                  {statusLabel(
-                    latestDashboardTrade.status
-                  )}
+                  {latestDashboardActionLabel}
                 </div>
 
                 <div className="latest-time">
