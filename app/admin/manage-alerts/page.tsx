@@ -2095,12 +2095,20 @@ export default async function ManageAlertsPage() {
               {newAlertsCount > 0 ? (
                 <span
                   style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                     marginInlineStart: 8,
+                    padding: "4px 10px",
+                    borderRadius: 999,
+                    background: "#b3261e",
+                    color: "#ffffff",
                     fontSize: 14,
-                    color: "#f4d35e",
+                    fontWeight: 1000,
+                    lineHeight: 1.2,
                   }}
                 >
-                  • {newAlertsCount} جديد
+                  {newAlertsCount} جديد
                 </span>
               ) : null}
             </h2>
