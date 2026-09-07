@@ -2096,7 +2096,7 @@ export default async function ManageAlertsPage() {
                 <span
                   style={{
                     marginInlineStart: 8,
-                    fontSize: 10,
+                    fontSize: 14,
                     color: "#f4d35e",
                   }}
                 >
