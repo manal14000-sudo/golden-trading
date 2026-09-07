@@ -1533,7 +1533,7 @@ export default async function ManageTradesPage({
             width: 100%;
             border-collapse:
               collapse;
-            min-width: 2220px;
+            min-width: 2300px;
             text-align: center;
           }
 
@@ -3314,6 +3314,14 @@ export default async function ManageTradesPage({
                         tableHeaderStyle
                       }
                     >
+                      🆔 ID
+                    </th>
+
+                    <th
+                      style={
+                        tableHeaderStyle
+                      }
+                    >
                       الأداة
                     </th>
 
@@ -3516,6 +3524,22 @@ export default async function ManageTradesPage({
                               {
                                 trade.symbol
                               }
+                            </strong>
+                          </td>
+
+                          <td
+                            style={
+                              centeredCellStyle
+                            }
+                          >
+                            <strong
+                              style={{
+                                color: "#f4d35e",
+                                direction: "ltr",
+                                display: "inline-block",
+                              }}
+                            >
+                              #{String(trade.id)}
                             </strong>
                           </td>
 
