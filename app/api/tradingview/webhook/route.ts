@@ -256,7 +256,7 @@ type TargetPushParams = {
 };
 
 async function sendTargetPush(
-  supabase: ReturnType<typeof createClient>,
+  supabase: any,
   params: TargetPushParams
 ) {
   const publicKey =
