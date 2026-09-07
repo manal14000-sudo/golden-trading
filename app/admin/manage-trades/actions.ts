@@ -50,7 +50,7 @@ type PushPayload = {
   url?: string;
 };
 
-async function sendPushToTrainees(
+async function sendPushToAllDevices(
   payload: PushPayload
 ) {
   const publicKey =
@@ -134,47 +134,6 @@ async function sendPushToTrainees(
     };
   }
 
-  const {
-    data: adminProfiles,
-    error: adminProfilesError,
-  } = await adminSupabase
-    .from("profiles")
-    .select("id")
-    .eq("role", "admin");
-
-  if (adminProfilesError) {
-    console.error(
-      "PUSH ADMIN PROFILES READ ERROR:",
-      adminProfilesError
-    );
-
-    return {
-      sent: 0,
-      failed: 0,
-    };
-  }
-
-  const adminIds = new Set(
-    (adminProfiles || []).map(
-      (profile) => String(profile.id)
-    )
-  );
-
-  const traineeSubscriptions =
-    subscriptions.filter(
-      (subscription) =>
-        !adminIds.has(
-          String(subscription.user_id)
-        )
-    );
-
-  if (traineeSubscriptions.length === 0) {
-    return {
-      sent: 0,
-      failed: 0,
-    };
-  }
-
   const pushBody = JSON.stringify({
     title: payload.title,
     body: payload.body,
@@ -185,7 +144,7 @@ async function sendPushToTrainees(
   let failed = 0;
   const expiredSubscriptionIds: number[] = [];
 
-  for (const subscription of traineeSubscriptions) {
+  for (const subscription of subscriptions) {
     try {
       await webpush.sendNotification(
         {
@@ -274,7 +233,7 @@ async function sendNewTradePush(
       ? `${symbol} — ${companyName}`
       : symbol;
 
-  return sendPushToTrainees({
+  return sendPushToAllDevices({
     title: "📣 صفقة تدريبية جديدة",
     body: `${companyText} • ${typeLabel}`,
     url: "/dashboard/trading",
