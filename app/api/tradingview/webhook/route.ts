@@ -647,11 +647,6 @@ export async function POST(
           .eq("send_to_site", true)
           .ilike("symbol", symbol)
           .is(hitColumn, null)
-          .not(
-            "status",
-            "in",
-            '("closed","stopped")'
-          )
           .order("created_at", {
             ascending: false,
           })
@@ -668,7 +663,7 @@ export async function POST(
             matchingTrade;
         } else {
           console.warn(
-            "TRADINGVIEW TARGET TRADE MATCH SKIPPED: No visible active trade with an unhit target matched symbol:",
+            "TRADINGVIEW TARGET TRADE MATCH SKIPPED: No visible trade with an unhit target matched symbol:",
             symbol,
             hitColumn
           );
