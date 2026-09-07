@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { toggleTradeFavorite } from "@/app/admin/manage-trades/favorite-actions";
 import { AdminActionButton } from "@/components/admin-action-button";
+import { TradeIdCopyButton } from "@/components/trade-id-copy-button";
 import {
   addTradeUpdate,
   editTradeUpdate,
@@ -1387,6 +1388,27 @@ export default async function AdminTradingPage({
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+          }
+
+          .trade-id-copy {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+            padding: 4px 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(244,211,94,.28);
+            background: rgba(216,170,25,.07);
+            color: #f4d35e;
+            font-size: 11px;
+            font-weight: 1000;
+            direction: ltr;
+            cursor: pointer;
+          }
+
+          .trade-id-copy:hover {
+            border-color: rgba(244,211,94,.55);
+            background: rgba(216,170,25,.13);
           }
 
           .trade-head-actions {
@@ -2966,6 +2988,10 @@ export default async function AdminTradingPage({
                             {trade.company_name}
                           </div>
                         ) : null}
+
+                        <TradeIdCopyButton
+                          tradeId={String(trade.id)}
+                        />
                       </div>
                     </div>
 
