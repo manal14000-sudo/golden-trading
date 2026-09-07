@@ -6,13 +6,26 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-async function setPushBadge() {
+async function setPushBadge(badgeCount) {
   try {
+    const count = Number(badgeCount);
+
     if (
       self.navigator &&
       "setAppBadge" in self.navigator
     ) {
-      await self.navigator.setAppBadge(1);
+      if (
+        Number.isFinite(count) &&
+        count > 0
+      ) {
+        await self.navigator.setAppBadge(
+          count
+        );
+      } else if (
+        "clearAppBadge" in self.navigator
+      ) {
+        await self.navigator.clearAppBadge();
+      }
     }
   } catch (error) {
     console.error(
@@ -35,6 +48,7 @@ self.addEventListener("push", (event) => {
       body: event.data
         ? event.data.text()
         : "لديك تنبيه جديد",
+      badgeCount: 1,
     };
   }
 
@@ -59,6 +73,13 @@ self.addEventListener("push", (event) => {
     },
   };
 
+  const badgeCount =
+    Number.isFinite(
+      Number(data.badgeCount)
+    )
+      ? Number(data.badgeCount)
+      : 1;
+
   event.waitUntil(
     Promise.all([
       self.registration.showNotification(
@@ -66,7 +87,7 @@ self.addEventListener("push", (event) => {
         options
       ),
 
-      setPushBadge(),
+      setPushBadge(badgeCount),
     ])
   );
 });
