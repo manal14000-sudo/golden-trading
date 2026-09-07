@@ -266,11 +266,13 @@ const templates: TradingViewTemplate[] = [
 function buildTradingViewPayload(
   secret: string,
   alertType: string,
-  message: string
+  message: string,
+  tradeId: string
 ) {
   return JSON.stringify(
     {
       secret,
+      trade_id: tradeId,
       symbol: "{{ticker}}",
       alert_type: alertType,
       price: "{{close}}",
@@ -283,11 +285,13 @@ function buildTradingViewPayload(
 
 function buildPreviewPayload(
   alertType: string,
-  message: string
+  message: string,
+  tradeId: string
 ) {
   return JSON.stringify(
     {
       secret: "••••••••••••••••",
+      trade_id: tradeId || "أدخلي Trade ID",
       symbol: "{{ticker}}",
       alert_type: alertType,
       price: "{{close}}",
@@ -298,7 +302,17 @@ function buildPreviewPayload(
   );
 }
 
-export default async function TradingViewToolsPage() {
+export default async function TradingViewToolsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    trade_id?: string;
+  }>;
+}) {
+  const params = await searchParams;
+  const tradeId = String(
+    params?.trade_id || ""
+  ).trim();
   const supabase =
     await createClient();
 
@@ -510,6 +524,52 @@ export default async function TradingViewToolsPage() {
             cursor: not-allowed;
           }
 
+          .trade-id-form {
+            display: grid;
+            grid-template-columns:
+              minmax(0, 1fr) auto;
+            gap: 10px;
+            align-items: stretch;
+          }
+
+          .trade-id-input {
+            min-width: 0;
+            min-height: 44px;
+            border-radius: 10px;
+            border: 1px solid #383b42;
+            background: #0b0d11;
+            color: #ffffff;
+            padding: 10px 13px;
+            direction: ltr;
+            text-align: left;
+            font-size: 16px;
+            font-weight: 900;
+            outline: none;
+          }
+
+          .trade-id-input:focus {
+            border-color: #d8aa19;
+          }
+
+          .trade-id-update {
+            min-height: 44px;
+            border-radius: 10px;
+            border: 1px solid #80671e;
+            background: #d8aa19;
+            color: #111111;
+            padding: 0 18px;
+            font-weight: 950;
+            cursor: pointer;
+            white-space: nowrap;
+          }
+
+          .trade-id-ready {
+            margin-top: 10px;
+            color: #84e9a8;
+            font-size: 12px;
+            font-weight: 900;
+          }
+
           .templates-grid {
             display: grid;
             grid-template-columns:
@@ -675,7 +735,8 @@ export default async function TradingViewToolsPage() {
               padding: 13px;
             }
 
-            .webhook-box {
+            .webhook-box,
+            .trade-id-form {
               grid-template-columns: 1fr;
             }
 
@@ -755,6 +816,47 @@ export default async function TradingViewToolsPage() {
 
         <div className="tv-card">
           <h2>
+            🆔 رقم الصفقة (Trade ID)
+          </h2>
+
+          <p className="tv-card-subtitle">
+            انسخي رقم الصفقة من بطاقة المدربة،
+            الصقيه هنا ثم اضغطي «تحديث الأكواد».
+            سيتم إدخال نفس الرقم تلقائيًا في جميع
+            رسائل JSON: أهداف الشارت وأهداف العقد
+            وبقية التنبيهات.
+          </p>
+
+          <form
+            method="get"
+            className="trade-id-form"
+          >
+            <input
+              name="trade_id"
+              defaultValue={tradeId}
+              className="trade-id-input"
+              placeholder="مثال: 43"
+              inputMode="numeric"
+              required
+            />
+
+            <button
+              type="submit"
+              className="trade-id-update"
+            >
+              🔄 تحديث الأكواد
+            </button>
+          </form>
+
+          {tradeId ? (
+            <div className="trade-id-ready">
+              ✅ الأكواد الحالية مرتبطة بالصفقة رقم: {tradeId}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="tv-card">
+          <h2>
             🧩 رسائل JSON الجاهزة
           </h2>
 
@@ -775,13 +877,15 @@ export default async function TradingViewToolsPage() {
                   buildTradingViewPayload(
                     secret,
                     template.alertType,
-                    template.message
+                    template.message,
+                    tradeId
                   );
 
                 const previewPayload =
                   buildPreviewPayload(
                     template.alertType,
-                    template.message
+                    template.message,
+                    tradeId
                   );
 
                 return (
@@ -828,14 +932,16 @@ export default async function TradingViewToolsPage() {
                     <div className="template-actions">
                       <TradingViewCopyButton
                         text={
-                          secretReady
+                          secretReady &&
+                          tradeId
                             ? realPayload
                             : ""
                         }
                         label="📋 نسخ الرسالة"
                         successLabel="✅ تم النسخ"
                         disabled={
-                          !secretReady
+                          !secretReady ||
+                          !tradeId
                         }
                       />
                     </div>
