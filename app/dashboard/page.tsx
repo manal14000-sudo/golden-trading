@@ -685,9 +685,11 @@ export default async function DashboardPage() {
     | null = null;
 
   for (const trade of trades || []) {
+    const tradeWithTargets = trade as any;
+
     for (let index = 1; index <= 6; index++) {
       const chartHitAt =
-        trade[`chart_target_${index}_hit_at`];
+        tradeWithTargets[`chart_target_${index}_hit_at`];
 
       if (
         chartHitAt &&
@@ -705,7 +707,7 @@ export default async function DashboardPage() {
       }
 
       const contractHitAt =
-        trade[`contract_target_${index}_hit_at`];
+        tradeWithTargets[`contract_target_${index}_hit_at`];
 
       if (
         contractHitAt &&
