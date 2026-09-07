@@ -96,6 +96,18 @@ export default async function TraineePreviewPage({
       expiration_date,
       entry_price,
       entry_zone,
+      chart_target_1,
+      chart_target_2,
+      chart_target_3,
+      chart_target_4,
+      chart_target_5,
+      chart_target_6,
+      contract_target_1,
+      contract_target_2,
+      contract_target_3,
+      contract_target_4,
+      contract_target_5,
+      contract_target_6,
       stop_loss,
       status,
       notes,
@@ -1089,6 +1101,7 @@ export default async function TraineePreviewPage({
                     <th>الشركة / النوع</th>
                     <th>الدخول</th>
                     <th>الوقف</th>
+                    <th>الأهداف</th>
                     <th>الحالة</th>
                   </tr>
                 </thead>
@@ -1117,6 +1130,66 @@ export default async function TraineePreviewPage({
 
                       <td>
                         {trade.stop_loss ?? "—"}
+                      </td>
+
+                      <td>
+                        <div
+                          style={{
+                            display: "grid",
+                            gap: 4,
+                            minWidth: 180,
+                          }}
+                        >
+                          <div>
+                            <span
+                              style={{
+                                color: "#f4d35e",
+                                fontWeight: 900,
+                              }}
+                            >
+                              🎯 الشارت:
+                            </span>{" "}
+                            {[
+                              trade.chart_target_1,
+                              trade.chart_target_2,
+                              trade.chart_target_3,
+                              trade.chart_target_4,
+                              trade.chart_target_5,
+                              trade.chart_target_6,
+                            ]
+                              .filter(
+                                (value) =>
+                                  value !== null &&
+                                  value !== undefined
+                              )
+                              .join(" | ") || "—"}
+                          </div>
+
+                          <div>
+                            <span
+                              style={{
+                                color: "#6ee7b7",
+                                fontWeight: 900,
+                              }}
+                            >
+                              💰 العقد:
+                            </span>{" "}
+                            {[
+                              trade.contract_target_1,
+                              trade.contract_target_2,
+                              trade.contract_target_3,
+                              trade.contract_target_4,
+                              trade.contract_target_5,
+                              trade.contract_target_6,
+                            ]
+                              .filter(
+                                (value) =>
+                                  value !== null &&
+                                  value !== undefined
+                              )
+                              .join(" | ") || "—"}
+                          </div>
+                        </div>
                       </td>
 
                       <td>
