@@ -15,7 +15,8 @@ function urlBase64ToUint8Array(
       .replace(/-/g, "+")
       .replace(/_/g, "/");
 
-  const rawData = window.atob(base64);
+  const rawData =
+    window.atob(base64);
 
   return Uint8Array.from(
     [...rawData].map(
@@ -33,6 +34,12 @@ export function EnableNotifications() {
       "default"
     );
 
+  const [hasSubscription, setHasSubscription] =
+    useState(false);
+
+  const [checking, setChecking] =
+    useState(true);
+
   const [loading, setLoading] =
     useState(false);
 
@@ -40,18 +47,46 @@ export function EnableNotifications() {
     useState("");
 
   useEffect(() => {
-    const isSupported =
-      "Notification" in window &&
-      "serviceWorker" in navigator &&
-      "PushManager" in window;
+    async function checkPushStatus() {
+      const isSupported =
+        "Notification" in window &&
+        "serviceWorker" in navigator &&
+        "PushManager" in window;
 
-    setSupported(isSupported);
+      setSupported(isSupported);
 
-    if (isSupported) {
-      setPermission(
-        Notification.permission
-      );
+      if (!isSupported) {
+        setChecking(false);
+        return;
+      }
+
+      const currentPermission =
+        Notification.permission;
+
+      setPermission(currentPermission);
+
+      try {
+        const registration =
+          await navigator.serviceWorker.ready;
+
+        const subscription =
+          await registration.pushManager
+            .getSubscription();
+
+        setHasSubscription(
+          Boolean(subscription)
+        );
+      } catch (error) {
+        console.error(
+          "Push status check error:",
+          error
+        );
+      } finally {
+        setChecking(false);
+      }
     }
+
+    checkPushStatus();
   }, []);
 
   async function enableNotifications() {
@@ -63,10 +98,15 @@ export function EnableNotifications() {
     setMessage("");
 
     try {
-      const result =
-        await Notification.requestPermission();
+      let result =
+        Notification.permission;
 
-      setPermission(result);
+      if (result === "default") {
+        result =
+          await Notification.requestPermission();
+
+        setPermission(result);
+      }
 
       if (result !== "granted") {
         if (result === "denied") {
@@ -106,25 +146,28 @@ export function EnableNotifications() {
           });
       }
 
-      const response = await fetch(
-        "/api/push/subscribe",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-          body: JSON.stringify(
-            subscription.toJSON()
-          ),
-        }
-      );
+      const response =
+        await fetch(
+          "/api/push/subscribe",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type":
+                "application/json",
+            },
+            body: JSON.stringify(
+              subscription.toJSON()
+            ),
+          }
+        );
 
       if (!response.ok) {
         throw new Error(
           "Failed to save push subscription"
         );
       }
+
+      setHasSubscription(true);
 
       setMessage(
         "✅ تم تفعيل التنبيهات على هذا الجهاز"
@@ -143,13 +186,16 @@ export function EnableNotifications() {
     }
   }
 
-  if (!supported) {
+  if (
+    checking ||
+    !supported ||
+    hasSubscription
+  ) {
     return null;
   }
 
   if (
-    permission === "granted" &&
-    message === ""
+    permission === "denied"
   ) {
     return null;
   }
@@ -191,8 +237,9 @@ export function EnableNotifications() {
           marginBottom: 10,
         }}
       >
-        فعّلي التنبيهات ليصلك إشعار عند
-        الصفقات الجديدة وتحقيق الأهداف.
+        {permission === "granted"
+          ? "أكملي ربط هذا الجهاز ليستقبل تنبيهات الصفقات والأهداف."
+          : "فعّلي التنبيهات ليصلك إشعار عند الصفقات الجديدة وتحقيق الأهداف."}
       </div>
 
       <button
@@ -203,7 +250,8 @@ export function EnableNotifications() {
           width: "100%",
           minHeight: 42,
           borderRadius: 10,
-          border: "1px solid #f4d35e",
+          border:
+            "1px solid #f4d35e",
           background: "#d8aa19",
           color: "#111",
           fontWeight: 1000,
@@ -214,7 +262,9 @@ export function EnableNotifications() {
       >
         {loading
           ? "جارٍ التفعيل..."
-          : "🔔 تفعيل التنبيهات"}
+          : permission === "granted"
+            ? "🔔 إكمال تفعيل التنبيهات"
+            : "🔔 تفعيل التنبيهات"}
       </button>
 
       {message ? (
