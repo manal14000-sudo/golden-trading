@@ -13,9 +13,18 @@ type ArchivedTrade = {
   expiration_date: string | null;
   entry_price: number | null;
   entry_zone: string | null;
-  target_1: number | null;
-  target_2: number | null;
-  target_3: number | null;
+  chart_target_1: number | null;
+  chart_target_2: number | null;
+  chart_target_3: number | null;
+  chart_target_4: number | null;
+  chart_target_5: number | null;
+  chart_target_6: number | null;
+  contract_target_1: number | null;
+  contract_target_2: number | null;
+  contract_target_3: number | null;
+  contract_target_4: number | null;
+  contract_target_5: number | null;
+  contract_target_6: number | null;
   stop_loss: number | null;
   status: string | null;
   notes: string | null;
@@ -172,9 +181,18 @@ export default async function TraineeArchivePage() {
       expiration_date,
       entry_price,
       entry_zone,
-      target_1,
-      target_2,
-      target_3,
+      chart_target_1,
+      chart_target_2,
+      chart_target_3,
+      chart_target_4,
+      chart_target_5,
+      chart_target_6,
+      contract_target_1,
+      contract_target_2,
+      contract_target_3,
+      contract_target_4,
+      contract_target_5,
+      contract_target_6,
       stop_loss,
       status,
       notes,
@@ -1046,23 +1064,43 @@ export default async function TraineeArchivePage() {
                       ) : null}
 
                       <div className="archive-field target">
-                        <span>الهدف الأول</span>
+                        <span>🎯 أهداف الشارت</span>
                         <strong>
-                          {trade.target_1 ?? "—"}
+                          {[
+                            trade.chart_target_1,
+                            trade.chart_target_2,
+                            trade.chart_target_3,
+                            trade.chart_target_4,
+                            trade.chart_target_5,
+                            trade.chart_target_6,
+                          ]
+                            .filter(
+                              (value) =>
+                                value !== null &&
+                                value !== undefined
+                            )
+                            .join(" | ") || "—"}
                         </strong>
                       </div>
 
                       <div className="archive-field target">
-                        <span>الهدف الثاني</span>
+                        <span>💰 أهداف العقد</span>
                         <strong>
-                          {trade.target_2 ?? "—"}
-                        </strong>
-                      </div>
-
-                      <div className="archive-field target">
-                        <span>الهدف الثالث</span>
-                        <strong>
-                          {trade.target_3 ?? "—"}
+                          {[
+                            trade.contract_target_1,
+                            trade.contract_target_2,
+                            trade.contract_target_3,
+                            trade.contract_target_4,
+                            trade.contract_target_5,
+                            trade.contract_target_6,
+                          ]
+                            .filter(
+                              (value) =>
+                                value !== null &&
+                                value !== undefined
+                            )
+                            .map((value) => `$${value}`)
+                            .join(" | ") || "—"}
                         </strong>
                       </div>
 
