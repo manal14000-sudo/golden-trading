@@ -1189,7 +1189,8 @@ export function AppShell({
     const badgeCount =
       Math.max(
         0,
-        Number(sectionBadges.alerts || 0)
+        Number(sectionBadges.alerts || 0) +
+          Number(sectionBadges.trading || 0)
       );
 
     async function syncAppBadge() {
@@ -1228,7 +1229,10 @@ export function AppShell({
     }
 
     syncAppBadge();
-  }, [sectionBadges.alerts]);
+  }, [
+    sectionBadges.alerts,
+    sectionBadges.trading,
+  ]);
 
   useEffect(() => {
     setMenuOpen(false);
