@@ -504,28 +504,136 @@ export default async function AdminPage() {
         ) || null
       : null;
 
-  const latestTrade =
-    latestFormalTrade ||
-    (trades && trades.length > 0
+  const latestUpdatedTrade =
+    trades && trades.length > 0
       ? trades[0]
-      : null);
+      : null;
+
+  const latestUpdatedTradeAt =
+    latestUpdatedTrade?.updated_at ||
+    latestUpdatedTrade?.created_at ||
+    null;
+
+  const latestFormalTradeUpdateAt =
+    latestFormalTradeUpdate?.created_at || null;
+
+  function targetNumberLabel(index: number) {
+    const labels: Record<number, string> = {
+      1: "الأول",
+      2: "الثاني",
+      3: "الثالث",
+      4: "الرابع",
+      5: "الخامس",
+      6: "السادس",
+    };
+
+    return labels[index] || String(index);
+  }
+
+  let latestTargetEvent:
+    | {
+        trade: any;
+        at: string;
+        label: string;
+      }
+    | null = null;
+
+  for (const trade of trades || []) {
+    const tradeWithTargets = trade as any;
+
+    for (let index = 1; index <= 6; index++) {
+      const chartHitAt =
+        tradeWithTargets[`chart_target_${index}_hit_at`];
+
+      if (
+        chartHitAt &&
+        (!latestTargetEvent ||
+          new Date(chartHitAt).getTime() >
+            new Date(latestTargetEvent.at).getTime())
+      ) {
+        latestTargetEvent = {
+          trade,
+          at: chartHitAt,
+          label: `🎯 تم تحقيق الهدف ${targetNumberLabel(
+            index
+          )} للشارت`,
+        };
+      }
+
+      const contractHitAt =
+        tradeWithTargets[`contract_target_${index}_hit_at`];
+
+      if (
+        contractHitAt &&
+        (!latestTargetEvent ||
+          new Date(contractHitAt).getTime() >
+            new Date(latestTargetEvent.at).getTime())
+      ) {
+        latestTargetEvent = {
+          trade,
+          at: contractHitAt,
+          label: `💰 تم تحقيق الهدف ${targetNumberLabel(
+            index
+          )} للعقد`,
+        };
+      }
+    }
+  }
+
+  const latestUpdatedTradeTime =
+    latestUpdatedTradeAt
+      ? new Date(latestUpdatedTradeAt).getTime()
+      : 0;
+
+  const latestFormalTradeUpdateTime =
+    latestFormalTradeUpdateAt
+      ? new Date(latestFormalTradeUpdateAt).getTime()
+      : 0;
+
+  const latestTargetEventTime =
+    latestTargetEvent?.at
+      ? new Date(latestTargetEvent.at).getTime()
+      : 0;
+
+  const latestEventType =
+    latestTargetEvent &&
+    latestTargetEventTime >= latestFormalTradeUpdateTime &&
+    latestTargetEventTime >= latestUpdatedTradeTime
+      ? "target"
+      : latestFormalTrade &&
+          latestFormalTradeUpdateTime >= latestUpdatedTradeTime
+        ? "note"
+        : "trade";
+
+  const latestTrade =
+    latestEventType === "target"
+      ? latestTargetEvent?.trade || null
+      : latestEventType === "note"
+        ? latestFormalTrade
+        : latestUpdatedTrade;
+
+  const latestTradeUpdatedAt =
+    latestEventType === "target"
+      ? latestTargetEvent?.at || null
+      : latestEventType === "note"
+        ? latestFormalTradeUpdateAt
+        : latestUpdatedTradeAt;
+
+  const latestTradeActionLabel =
+    latestEventType === "target"
+      ? latestTargetEvent?.label || "تم تحقيق هدف"
+      : statusLabel(latestTrade?.status || null);
 
   const latestTradeUpdatedLabel =
-    latestFormalTradeUpdate
-      ? formatTradeUpdateDate(
-          latestFormalTradeUpdate.created_at
-        )
-      : latestTrade
-        ? formatTradeUpdateDate(
-            latestTrade.updated_at ||
-              latestTrade.created_at
-          )
-        : "";
+    formatTradeUpdateDate(latestTradeUpdatedAt);
 
   const latestTradeUpdateNote =
-    latestFormalTradeUpdate?.note ||
-    latestTrade?.notes ||
-    "تم تحديث بيانات الصفقة مؤخرًا.";
+    latestEventType === "target"
+      ? latestTargetEvent?.label || ""
+      : latestEventType === "note"
+        ? latestFormalTradeUpdate?.note || ""
+        : latestUpdatedTrade?.notes ||
+          "تم تحديث بيانات الصفقة مؤخرًا.";
 
   function liveKindLabel(
     value: string | null | undefined
@@ -2039,9 +2147,7 @@ export default async function AdminPage() {
                 </div>
 
                 <div className="admin-latest-status">
-                  {statusLabel(
-                    latestTrade.status
-                  )}
+                  {latestTradeActionLabel}
                 </div>
 
                 <div className="admin-latest-time">
