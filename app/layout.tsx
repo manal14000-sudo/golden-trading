@@ -1,5 +1,6 @@
 import "./globals.css";
 import { RegisterServiceWorker } from "@/components/register-service-worker";
+import { EnableNotifications } from "@/components/enable-notifications";
 
 export const metadata = {
   title: "التداول الذهبي",
@@ -15,6 +16,7 @@ export default function RootLayout({
     <html lang="ar" dir="rtl">
       <body>
         <RegisterServiceWorker />
+        <EnableNotifications />
         {children}
       </body>
     </html>
