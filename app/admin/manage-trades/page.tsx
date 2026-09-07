@@ -84,9 +84,6 @@ export default async function ManageTradesPage({
       entry_zone,
       chart_entry_price,
       chart_entry_zone,
-      target_1,
-      target_2,
-      target_3,
       chart_target_1,
       chart_target_2,
       chart_target_3,
@@ -2202,46 +2199,7 @@ export default async function ManageTradesPage({
                 />
               </label>
 
-              <label>
-                الهدف الأول ($)
-                <input
-                  name="target_1"
-                  type="number"
-                  step="0.01"
-                  placeholder="2.60"
-                  style={
-                    inputStyle
-                  }
-                />
-              </label>
-
-              <label>
-                الهدف الثاني ($)
-                <input
-                  name="target_2"
-                  type="number"
-                  step="0.01"
-                  placeholder="3.10"
-                  style={
-                    inputStyle
-                  }
-                />
-              </label>
-
-              <label>
-                الهدف الثالث ($)
-                <input
-                  name="target_3"
-                  type="number"
-                  step="0.01"
-                  placeholder="3.80"
-                  style={
-                    inputStyle
-                  }
-                />
-              </label>
-
-              <div className="new-targets-wrap">
+<div className="new-targets-wrap">
                 <div className="new-targets-box">
                   <h4>🎯 أهداف الشارت الجديدة</h4>
                   <p>
@@ -3386,7 +3344,7 @@ export default async function ManageTradesPage({
                         tableHeaderStyle
                       }
                     >
-                      هدف 1
+                      أهداف الشارت
                     </th>
 
                     <th
@@ -3394,15 +3352,7 @@ export default async function ManageTradesPage({
                         tableHeaderStyle
                       }
                     >
-                      هدف 2
-                    </th>
-
-                    <th
-                      style={
-                        tableHeaderStyle
-                      }
-                    >
-                      هدف 3
+                      أهداف العقد
                     </th>
 
                     <th
@@ -3714,10 +3664,20 @@ export default async function ManageTradesPage({
                               centeredCellStyle
                             }
                           >
-                            {trade.target_1 !== null &&
-                            trade.target_1 !== undefined
-                              ? `$${trade.target_1}`
-                              : "-"}
+                            {[
+                              trade.chart_target_1,
+                              trade.chart_target_2,
+                              trade.chart_target_3,
+                              trade.chart_target_4,
+                              trade.chart_target_5,
+                              trade.chart_target_6,
+                            ]
+                              .filter(
+                                (value) =>
+                                  value !== null &&
+                                  value !== undefined
+                              )
+                              .join(" | ") || "-"}
                           </td>
 
                           <td
@@ -3725,21 +3685,21 @@ export default async function ManageTradesPage({
                               centeredCellStyle
                             }
                           >
-                            {trade.target_2 !== null &&
-                            trade.target_2 !== undefined
-                              ? `$${trade.target_2}`
-                              : "-"}
-                          </td>
-
-                          <td
-                            style={
-                              centeredCellStyle
-                            }
-                          >
-                            {trade.target_3 !== null &&
-                            trade.target_3 !== undefined
-                              ? `$${trade.target_3}`
-                              : "-"}
+                            {[
+                              trade.contract_target_1,
+                              trade.contract_target_2,
+                              trade.contract_target_3,
+                              trade.contract_target_4,
+                              trade.contract_target_5,
+                              trade.contract_target_6,
+                            ]
+                              .filter(
+                                (value) =>
+                                  value !== null &&
+                                  value !== undefined
+                              )
+                              .map((value) => `$${value}`)
+                              .join(" | ") || "-"}
                           </td>
 
                           <td
@@ -4350,63 +4310,11 @@ export default async function ManageTradesPage({
                                         }
                                       />
                                     </label>
-
-                                    <label>
-                                      الهدف الأول ($)
-
-                                      <input
-                                        type="number"
-                                        step="0.01"
-                                        name="target_1"
-                                        defaultValue={
-                                          trade.target_1 ??
-                                          ""
-                                        }
-                                        style={
-                                          smallInputStyle
-                                        }
-                                      />
-                                    </label>
-
-                                    <label>
-                                      الهدف الثاني ($)
-
-                                      <input
-                                        type="number"
-                                        step="0.01"
-                                        name="target_2"
-                                        defaultValue={
-                                          trade.target_2 ??
-                                          ""
-                                        }
-                                        style={
-                                          smallInputStyle
-                                        }
-                                      />
-                                    </label>
-
-                                    <label>
-                                      الهدف الثالث ($)
-
-                                      <input
-                                        type="number"
-                                        step="0.01"
-                                        name="target_3"
-                                        defaultValue={
-                                          trade.target_3 ??
-                                          ""
-                                        }
-                                        style={
-                                          smallInputStyle
-                                        }
-                                      />
-                                    </label>
-
-                            <div className="new-targets-wrap">
+<div className="new-targets-wrap">
                               <div className="new-targets-box">
                                 <h4>🎯 أهداف الشارت الجديدة</h4>
                                 <p>
-                                  أهداف الشارت 1–6 مستقلة عن الأهداف القديمة.
+                                  أهداف الشارت من 1 إلى 6.
                                 </p>
 
                                 <div className="new-targets-grid">
@@ -4494,7 +4402,7 @@ export default async function ManageTradesPage({
                               <div className="new-targets-box">
                                 <h4>💰 أهداف العقد الجديدة</h4>
                                 <p>
-                                  أهداف العقد 1–6 مستقلة عن الأهداف القديمة.
+                                  أهداف عقد الأوبشن من 1 إلى 6.
                                 </p>
 
                                 <div className="new-targets-grid">
