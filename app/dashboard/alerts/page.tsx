@@ -989,16 +989,24 @@ export default async function TraineeAlertsPage() {
           <h2>
             🕘 آخر التنبيهات — أحدث 15
             {newAlertsCount > 0 ? (
-              <span
-                style={{
-                  marginInlineStart: 8,
-                  fontSize: 14,
-                  color: "#f4d35e",
-                }}
-              >
-                • {newAlertsCount} جديد
-              </span>
-            ) : null}
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginInlineStart: 8,
+                    padding: "4px 10px",
+                    borderRadius: 999,
+                    background: "#b3261e",
+                    color: "#ffffff",
+                    fontSize: 14,
+                    fontWeight: 1000,
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {newAlertsCount} جديد
+                </span>
+              ) : null}
           </h2>
 
           <a
