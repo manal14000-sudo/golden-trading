@@ -4,6 +4,7 @@ import {
 } from "next/server";
 
 import { createClient } from "@supabase/supabase-js";
+import webpush from "web-push";
 
 const allowedAlertTypes = new Set([
   // =========================
@@ -245,6 +246,178 @@ async function sendTelegram(params: {
   }
 
   return true;
+}
+
+
+type TargetPushParams = {
+  symbol: string;
+  alertType: string;
+  price: number | null;
+};
+
+async function sendTargetPush(
+  supabase: ReturnType<typeof createClient>,
+  params: TargetPushParams
+) {
+  const publicKey =
+    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+
+  const privateKey =
+    process.env.VAPID_PRIVATE_KEY;
+
+  const subject =
+    process.env.VAPID_SUBJECT;
+
+  if (
+    !publicKey ||
+    !privateKey ||
+    !subject
+  ) {
+    console.error(
+      "TARGET PUSH ENV ERROR: Missing VAPID settings"
+    );
+
+    return {
+      sent: 0,
+      failed: 0,
+    };
+  }
+
+  webpush.setVapidDetails(
+    subject,
+    publicKey,
+    privateKey
+  );
+
+  const {
+    data: subscriptions,
+    error: subscriptionsError,
+  } = await supabase
+    .from("push_subscriptions")
+    .select(
+      "id, endpoint, p256dh, auth"
+    );
+
+  if (subscriptionsError) {
+    console.error(
+      "TARGET PUSH SUBSCRIPTIONS READ ERROR:",
+      subscriptionsError
+    );
+
+    return {
+      sent: 0,
+      failed: 0,
+    };
+  }
+
+  if (
+    !subscriptions ||
+    subscriptions.length === 0
+  ) {
+    console.warn(
+      "TARGET PUSH: No registered devices"
+    );
+
+    return {
+      sent: 0,
+      failed: 0,
+    };
+  }
+
+  const payload = JSON.stringify({
+    title: alertTypeLabel(
+      params.alertType
+    ),
+    body:
+      `📊 ${params.symbol}` +
+      (params.price !== null
+        ? ` • السعر ${params.price}`
+        : ""),
+    url: "/dashboard/trading",
+  });
+
+  let sent = 0;
+  let failed = 0;
+
+  const expiredSubscriptionIds: number[] = [];
+
+  console.log(
+    "TARGET PUSH DEBUG: total subscriptions =",
+    subscriptions.length
+  );
+
+  for (const subscription of subscriptions) {
+    try {
+      await webpush.sendNotification(
+        {
+          endpoint:
+            subscription.endpoint,
+          keys: {
+            p256dh:
+              subscription.p256dh,
+            auth:
+              subscription.auth,
+          },
+        },
+        payload
+      );
+
+      sent += 1;
+
+      console.log(
+        "TARGET PUSH DEBUG: device success",
+        subscription.id
+      );
+    } catch (error: any) {
+      failed += 1;
+
+      console.error(
+        "TARGET PUSH DEBUG: device failed",
+        subscription.id,
+        error
+      );
+
+      if (
+        error?.statusCode === 404 ||
+        error?.statusCode === 410
+      ) {
+        expiredSubscriptionIds.push(
+          subscription.id
+        );
+      }
+    }
+  }
+
+  if (expiredSubscriptionIds.length > 0) {
+    const { error: deleteError } =
+      await supabase
+        .from("push_subscriptions")
+        .delete()
+        .in(
+          "id",
+          expiredSubscriptionIds
+        );
+
+    if (deleteError) {
+      console.error(
+        "TARGET PUSH EXPIRED SUBSCRIPTIONS DELETE ERROR:",
+        deleteError
+      );
+    }
+  }
+
+  console.log(
+    "TARGET PUSH DEBUG: summary",
+    {
+      sent,
+      failed,
+    }
+  );
+
+  return {
+    sent,
+    failed,
+  };
 }
 
 
@@ -725,6 +898,28 @@ export async function POST(
         });
     }
 
+    let pushSent = 0;
+    let pushFailed = 0;
+
+    if (
+      shouldPublish &&
+      hitColumn &&
+      tradeTargetUpdated
+    ) {
+      const pushResult =
+        await sendTargetPush(
+          supabase,
+          {
+            symbol,
+            alertType,
+            price,
+          }
+        );
+
+      pushSent = pushResult.sent;
+      pushFailed = pushResult.failed;
+    }
+
     return NextResponse.json(
       {
         ok: true,
@@ -749,6 +944,12 @@ export async function POST(
 
         telegram_sent:
           telegramSent,
+
+        push_sent:
+          pushSent,
+
+        push_failed:
+          pushFailed,
 
         trade_target_updated:
           tradeTargetUpdated,
