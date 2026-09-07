@@ -639,36 +639,38 @@ export async function POST(
         }
       } else {
         const {
-          data: matchingTrades,
+          data: matchingTrade,
           error: matchingTradesError,
         } = await supabase
           .from("trades")
           .select("*")
           .eq("send_to_site", true)
           .ilike("symbol", symbol)
+          .is(hitColumn, null)
+          .not(
+            "status",
+            "in",
+            '("closed","stopped")'
+          )
           .order("created_at", {
             ascending: false,
           })
-          .limit(2);
+          .limit(1)
+          .maybeSingle();
 
         if (matchingTradesError) {
           console.error(
             "TRADINGVIEW TARGET TRADE MATCH ERROR:",
             matchingTradesError
           );
-        } else if (
-          matchingTrades &&
-          matchingTrades.length === 1
-        ) {
+        } else if (matchingTrade) {
           tradeToUpdate =
-            matchingTrades[0];
-        } else if (
-          matchingTrades &&
-          matchingTrades.length > 1
-        ) {
+            matchingTrade;
+        } else {
           console.warn(
-            "TRADINGVIEW TARGET TRADE MATCH SKIPPED: Multiple visible trades found for symbol:",
-            symbol
+            "TRADINGVIEW TARGET TRADE MATCH SKIPPED: No visible active trade with an unhit target matched symbol:",
+            symbol,
+            hitColumn
           );
         }
       }
