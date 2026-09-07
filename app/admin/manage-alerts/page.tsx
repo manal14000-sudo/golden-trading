@@ -1537,8 +1537,8 @@ export default async function ManageAlertsPage() {
             padding:2px 8px;
             margin-inline-start:7px;
             border-radius:999px;
-            background:#f4d35e;
-            color:#17120a;
+            background:#b3261e;
+            color:#ffffff;
             font-size:10px;
             font-weight:1000;
             line-height:1
@@ -2096,7 +2096,7 @@ export default async function ManageAlertsPage() {
                 <span
                   style={{
                     marginInlineStart: 8,
-                    fontSize: 12,
+                    fontSize: 10,
                     color: "#f4d35e",
                   }}
                 >
