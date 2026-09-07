@@ -39,6 +39,8 @@ const alertTypeLabels: Record<string, string> = {
   average_adjustment: "تعديل المتوسط",
   support_zone: "منطقة دعم",
   resistance_zone: "منطقة مقاومة",
+  positive_return: "عودة للإيجابية",
+  negative_start: "بداية السلبية",
   custom: "تنبيه مخصص",
 };
 
@@ -65,6 +67,8 @@ const alertTypeIcons: Record<string, string> = {
   average_adjustment: "⚖️",
   support_zone: "🟢",
   resistance_zone: "🔴",
+  positive_return: "🟢",
+  negative_start: "🔴",
   custom: "🔔",
 };
 
@@ -90,14 +94,16 @@ function formatDate(value: string | null) {
 function alertClass(type: string) {
   if (
     type === "stop_loss" ||
-    type === "resistance_zone"
+    type === "resistance_zone" ||
+    type === "negative_start"
   ) {
     return "danger";
   }
 
   if (
     type === "entry" ||
-    type === "support_zone"
+    type === "support_zone" ||
+    type === "positive_return"
   ) {
     return "success";
   }
@@ -217,6 +223,49 @@ export default async function TraineeAlertsPage() {
 
   const alerts =
     (alertsData || []) as AlertRow[];
+
+  const {
+    data: alertsReadState,
+    error: alertsReadStateError,
+  } = await supabase
+    .from("user_section_reads")
+    .select("last_seen_at")
+    .eq("user_id", user.id)
+    .eq("section_key", "alerts")
+    .maybeSingle();
+
+  if (alertsReadStateError) {
+    console.error(
+      "ALERTS READ STATE ERROR:",
+      alertsReadStateError
+    );
+  }
+
+  const alertsLastSeenAt =
+    alertsReadState?.last_seen_at
+      ? new Date(
+          alertsReadState.last_seen_at
+        ).getTime()
+      : 0;
+
+  function isNewAlert(alert: AlertRow) {
+    const alertTime = new Date(
+      alert.published_at ||
+        alert.created_at
+    ).getTime();
+
+    if (
+      !Number.isFinite(alertTime)
+    ) {
+      return false;
+    }
+
+    return alertTime >
+      alertsLastSeenAt;
+  }
+
+  const newAlertsCount =
+    alerts.filter(isNewAlert).length;
 
   const entryCount =
     alerts.filter(
@@ -403,6 +452,33 @@ export default async function TraineeAlertsPage() {
             box-shadow:
               0 12px 26px
               rgba(0,0,0,.20);
+          }
+
+          .alert-card.is-new {
+            border-color:
+              rgba(244,211,94,.62);
+            box-shadow:
+              0 0 0 1px
+              rgba(244,211,94,.08),
+              0 12px 30px
+              rgba(0,0,0,.22);
+          }
+
+          .alert-new-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 22px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            color: #17120a;
+            background: #f4d35e;
+            font-size: 10px;
+            font-weight: 1000;
+            line-height: 1;
+            box-shadow:
+              0 4px 12px
+              rgba(244,211,94,.18);
           }
 
           .alert-card::before {
@@ -724,6 +800,18 @@ export default async function TraineeAlertsPage() {
               0 14px 30px rgba(47,127,134,.11) !important;
           }
 
+          .gt-shell.gt-theme-light .alert-card.is-new {
+            border-color: rgba(184,137,20,.50) !important;
+            box-shadow:
+              0 0 0 1px rgba(184,137,20,.08),
+              0 12px 28px rgba(47,127,134,.10) !important;
+          }
+
+          .gt-shell.gt-theme-light .alert-new-badge {
+            color: #ffffff !important;
+            background: #b88914 !important;
+          }
+
           /* Keep semantic accent stripe */
           .gt-shell.gt-theme-light .alert-card::before {
             background: #b88914 !important;
@@ -900,6 +988,17 @@ export default async function TraineeAlertsPage() {
         <div className="alerts-history-head">
           <h2>
             🕘 آخر التنبيهات — أحدث 15
+            {newAlertsCount > 0 ? (
+              <span
+                style={{
+                  marginInlineStart: 8,
+                  fontSize: 12,
+                  color: "#f4d35e",
+                }}
+              >
+                • {newAlertsCount} جديد
+              </span>
+            ) : null}
           </h2>
 
           <a
@@ -922,12 +1021,16 @@ export default async function TraineeAlertsPage() {
               للمنصة سيظهر هنا.
             </div>
           ) : (
-            alerts.map((alert) => (
+            alerts.map((alert) => {
+              const isNew =
+                isNewAlert(alert);
+
+              return (
               <article
                 key={alert.id}
                 className={`alert-card ${alertClass(
                   alert.alert_type
-                )}`}
+                )}${isNew ? " is-new" : ""}`}
               >
                 <div className="alert-card-top">
                   <div className="alert-title-wrap">
@@ -949,6 +1052,12 @@ export default async function TraineeAlertsPage() {
                         ] ||
                           alert.alert_type}
                       </span>
+
+                      {isNew ? (
+                        <span className="alert-new-badge">
+                          جديد
+                        </span>
+                      ) : null}
                     </div>
 
                     {alert.title ? (
@@ -992,7 +1101,8 @@ export default async function TraineeAlertsPage() {
                   </span>
                 </div>
               </article>
-            ))
+              );
+            })
           )}
         </div>
       </section>
