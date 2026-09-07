@@ -543,20 +543,29 @@ export default async function DashboardPage() {
         trade.status === "waiting"
     ).length || 0;
 
+  const hasAchievedTarget = (trade: any) => {
+    for (let index = 1; index <= 6; index++) {
+      if (
+        trade[`chart_target_${index}_hit_at`] ||
+        trade[`contract_target_${index}_hit_at`]
+      ) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
+  const isOpenTrade = (trade: any) =>
+    trade.status !== "closed" &&
+    trade.status !== "stopped" &&
+    trade.status !== "waiting";
+
   const activeTrades =
-    trades?.filter(
-      (trade) =>
-        trade.status === "entered" ||
-        trade.status === "open"
-    ).length || 0;
+    trades?.filter(isOpenTrade).length || 0;
 
   const successfulTrades =
-    trades?.filter(
-      (trade) =>
-        trade.status === "target1" ||
-        trade.status === "target2" ||
-        trade.status === "target3"
-    ).length || 0;
+    trades?.filter(hasAchievedTarget).length || 0;
 
   const stoppedTrades =
     trades?.filter(
@@ -598,13 +607,26 @@ export default async function DashboardPage() {
     marginTop: 3,
   };
 
-  const closedTrades =
-    successfulTrades + stoppedTrades;
+  const actuallyClosedTrades =
+    trades?.filter(
+      (trade) =>
+        trade.status === "closed" ||
+        trade.status === "stopped"
+    ) || [];
+
+  const successfulClosedTrades =
+    actuallyClosedTrades.filter(
+      (trade) =>
+        trade.status === "closed" &&
+        hasAchievedTarget(trade)
+    ).length;
 
   const successRate =
-    closedTrades > 0
+    actuallyClosedTrades.length > 0
       ? Math.round(
-          (successfulTrades / closedTrades) * 100
+          (successfulClosedTrades /
+            actuallyClosedTrades.length) *
+            100
         )
       : 0;
 
