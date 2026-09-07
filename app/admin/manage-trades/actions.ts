@@ -143,24 +143,105 @@ async function sendPushToAllDevices(
     `PUSH DEBUG: total subscriptions = ${subscriptions.length}`
   );
 
-  const pushBody = JSON.stringify({
-    title: payload.title,
-    body: payload.body,
-    url: payload.url || "/dashboard",
-  });
-
   let sent = 0;
   let failed = 0;
   const expiredSubscriptionIds: number[] = [];
 
+  const badgeCountByUser =
+    new Map<string, number>();
+
+  async function getUserAppBadgeCount(
+    userId: string
+  ) {
+    if (!userId) {
+      return 1;
+    }
+
+    const cached =
+      badgeCountByUser.get(userId);
+
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    try {
+      const {
+        data,
+        error,
+      } = await adminSupabase.rpc(
+        "get_user_app_badge_count",
+        {
+          target_user_id: userId,
+        }
+      );
+
+      if (error) {
+        console.error(
+          "PUSH APP BADGE RPC ERROR:",
+          userId,
+          error
+        );
+
+        badgeCountByUser.set(
+          userId,
+          1
+        );
+
+        return 1;
+      }
+
+      const count = Math.max(
+        0,
+        Number(data || 0)
+      );
+
+      badgeCountByUser.set(
+        userId,
+        count
+      );
+
+      return count;
+    } catch (error) {
+      console.error(
+        "PUSH APP BADGE RPC UNEXPECTED ERROR:",
+        userId,
+        error
+      );
+
+      badgeCountByUser.set(
+        userId,
+        1
+      );
+
+      return 1;
+    }
+  }
+
   for (const subscription of subscriptions) {
+    const userId = String(
+      subscription.user_id || ""
+    );
+
+    const badgeCount =
+      await getUserAppBadgeCount(
+        userId
+      );
+
     console.log(
       "PUSH DEBUG: sending to device",
       {
         subscriptionId: subscription.id,
         userId: subscription.user_id,
+        badgeCount,
       }
     );
+
+    const pushBody = JSON.stringify({
+      title: payload.title,
+      body: payload.body,
+      url: payload.url || "/dashboard",
+      badgeCount,
+    });
 
     try {
       await webpush.sendNotification(
@@ -181,6 +262,7 @@ async function sendPushToAllDevices(
         {
           subscriptionId: subscription.id,
           userId: subscription.user_id,
+          badgeCount,
         }
       );
     } catch (error: any) {
