@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { DashboardAlert } from "@/components/dashboard-alert";
+import { TestPushButton } from "@/components/test-push-button";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -2021,6 +2022,8 @@ export default async function AdminPage() {
             🧩 TradingView
           </Link>
         </div>
+
+        <TestPushButton />
 
         <div className="admin-summary-grid">
           <div className="admin-summary-card">
