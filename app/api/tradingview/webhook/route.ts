@@ -268,6 +268,78 @@ type TargetPushParams = {
   price: number | null;
 };
 
+async function getUnreadAlertsBadgeCount(
+  supabase: any,
+  userId: string
+) {
+  try {
+    const {
+      data: readRow,
+      error: readError,
+    } = await supabase
+      .from("user_section_reads")
+      .select("last_seen_at")
+      .eq("user_id", userId)
+      .eq("section_key", "alerts")
+      .maybeSingle();
+
+    if (readError) {
+      console.error(
+        "TARGET PUSH BADGE READ ERROR:",
+        userId,
+        readError
+      );
+
+      return 1;
+    }
+
+    let query = supabase
+      .from("section_activity")
+      .select("id", {
+        count: "exact",
+        head: true,
+      })
+      .eq("section_key", "alerts")
+      .eq("audience", "all");
+
+    if (readRow?.last_seen_at) {
+      query = query.gt(
+        "created_at",
+        readRow.last_seen_at
+      );
+    }
+
+    const {
+      count,
+      error: countError,
+    } = await query;
+
+    if (countError) {
+      console.error(
+        "TARGET PUSH BADGE COUNT ERROR:",
+        userId,
+        countError
+      );
+
+      return 1;
+    }
+
+    return Math.max(
+      0,
+      Number(count || 0)
+    );
+  } catch (error) {
+    console.error(
+      "TARGET PUSH BADGE UNEXPECTED ERROR:",
+      userId,
+      error
+    );
+
+    return 1;
+  }
+}
+
+
 async function sendTargetPush(
   supabase: any,
   params: TargetPushParams
@@ -308,7 +380,7 @@ async function sendTargetPush(
   } = await supabase
     .from("push_subscriptions")
     .select(
-      "id, endpoint, p256dh, auth"
+      "id, user_id, endpoint, p256dh, auth"
     );
 
   if (subscriptionsError) {
@@ -337,22 +409,23 @@ async function sendTargetPush(
     };
   }
 
-  const payload = JSON.stringify({
-    title: alertTypeLabel(
-      params.alertType
-    ),
-    body:
-      `📊 ${params.symbol}` +
-      (params.price !== null
-        ? ` • السعر ${params.price}`
-        : ""),
-    url: "/dashboard/trading",
-  });
+  const title = alertTypeLabel(
+    params.alertType
+  );
+
+  const body =
+    `📊 ${params.symbol}` +
+    (params.price !== null
+      ? ` • السعر ${params.price}`
+      : "");
 
   let sent = 0;
   let failed = 0;
 
   const expiredSubscriptionIds: number[] = [];
+
+  const badgeCountByUser =
+    new Map<string, number>();
 
   console.log(
     "TARGET PUSH DEBUG: total subscriptions =",
@@ -361,6 +434,35 @@ async function sendTargetPush(
 
   for (const subscription of subscriptions) {
     try {
+      const userId = String(
+        subscription.user_id || ""
+      );
+
+      let badgeCount =
+        badgeCountByUser.get(userId);
+
+      if (badgeCount === undefined) {
+        badgeCount =
+          userId
+            ? await getUnreadAlertsBadgeCount(
+                supabase,
+                userId
+              )
+            : 1;
+
+        badgeCountByUser.set(
+          userId,
+          badgeCount
+        );
+      }
+
+      const payload = JSON.stringify({
+        title,
+        body,
+        url: "/dashboard/trading",
+        badgeCount,
+      });
+
       await webpush.sendNotification(
         {
           endpoint:
@@ -379,7 +481,13 @@ async function sendTargetPush(
 
       console.log(
         "TARGET PUSH DEBUG: device success",
-        subscription.id
+        {
+          subscriptionId:
+            subscription.id,
+          userId:
+            subscription.user_id,
+          badgeCount,
+        }
       );
     } catch (error: any) {
       failed += 1;
