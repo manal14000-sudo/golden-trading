@@ -745,24 +745,23 @@ async function sendNewTradeTelegram(
     }
   }
 
-  lines.push(
-    "",
-    "🧾 <b>تفاصيل الصفقة</b>"
-  );
-
   if (trade.asset_type === "option") {
     lines.push(
-      `📅 انتهاء العقد: ${formatExpirationDate(
+      "",
+      "📅 <b>بيانات العقد</b>",
+      `انتهاء العقد: ${formatExpirationDate(
         trade.expiration_date
       )}`,
-      `⏳ المتبقي: ${telegramTradingDaysLabel(
+      `المتبقي: ${telegramTradingDaysLabel(
         trade.expiration_date
       )}`
     );
   }
 
   lines.push(
-    `🛡️ المخاطرة: ${telegramRiskLabel(
+    "",
+    "🛡️ <b>المخاطر والتوقعات</b>",
+    `المخاطرة: ${telegramRiskLabel(
       trade.risk_level
     )}`,
     `🛑 وقف الخسارة: ${displayDollar(
@@ -3543,7 +3542,7 @@ export async function toggleTradeVisibility(
     error: tradeError,
   } = await supabase
     .from("trades")
-    .select("send_to_site")
+    .select("*")
     .eq("id", tradeId)
     .maybeSingle();
 
@@ -3563,11 +3562,35 @@ export async function toggleTradeVisibility(
   const nextVisibility =
     !Boolean(trade.send_to_site);
 
+  let telegramSentNow = false;
+
+  if (
+    nextVisibility &&
+    !Boolean(trade.send_to_telegram)
+  ) {
+    telegramSentNow =
+      await sendNewTradeTelegram(
+        supabase,
+        trade
+      );
+
+    if (!telegramSentNow) {
+      throw new Error(
+        "تعذر إرسال الصفقة إلى Telegram، لذلك بقيت الصفقة كمسودة ولم يتم نشرها."
+      );
+    }
+  }
+
   const { error } = await supabase
     .from("trades")
     .update({
       send_to_site:
         nextVisibility,
+
+      send_to_telegram:
+        Boolean(
+          trade.send_to_telegram
+        ) || telegramSentNow,
     })
     .eq("id", tradeId);
 
@@ -3595,7 +3618,6 @@ export async function toggleTradeVisibility(
     "/dashboard/alerts"
   );
 }
-
 
 export async function deleteTrade(
   formData: FormData
