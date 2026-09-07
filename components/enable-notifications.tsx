@@ -25,6 +25,34 @@ function urlBase64ToUint8Array(
   );
 }
 
+async function saveSubscription(
+  subscription: PushSubscription
+) {
+  const response = await fetch(
+    "/api/push/subscribe",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+      body: JSON.stringify(
+        subscription.toJSON()
+      ),
+    }
+  );
+
+  if (!response.ok) {
+    const responseText =
+      await response.text();
+
+    throw new Error(
+      responseText ||
+        "Failed to save push subscription"
+    );
+  }
+}
+
 export function EnableNotifications() {
   const [supported, setSupported] =
     useState(false);
@@ -73,14 +101,34 @@ export function EnableNotifications() {
           await registration.pushManager
             .getSubscription();
 
-        setHasSubscription(
-          Boolean(subscription)
-        );
+        if (
+          subscription &&
+          currentPermission === "granted"
+        ) {
+          await saveSubscription(
+            subscription
+          );
+
+          setHasSubscription(true);
+        } else {
+          setHasSubscription(false);
+        }
       } catch (error) {
         console.error(
           "Push status check error:",
           error
         );
+
+        const errorMessage =
+          error instanceof Error
+            ? error.message
+            : String(error);
+
+        setMessage(
+          `تعذر ربط التنبيهات: ${errorMessage}`
+        );
+
+        setHasSubscription(false);
       } finally {
         setChecking(false);
       }
@@ -146,30 +194,9 @@ export function EnableNotifications() {
           });
       }
 
-      const response =
-        await fetch(
-          "/api/push/subscribe",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type":
-                "application/json",
-            },
-            body: JSON.stringify(
-              subscription.toJSON()
-            ),
-          }
-        );
-
-      if (!response.ok) {
-        const responseText =
-          await response.text();
-
-        throw new Error(
-          responseText ||
-            "Failed to save push subscription"
-        );
-      }
+      await saveSubscription(
+        subscription
+      );
 
       setHasSubscription(true);
 
@@ -244,9 +271,11 @@ export function EnableNotifications() {
           marginBottom: 10,
         }}
       >
-        {permission === "granted"
-          ? "أكملي ربط هذا الجهاز ليستقبل تنبيهات الصفقات والأهداف."
-          : "فعّلي التنبيهات ليصلك إشعار عند الصفقات الجديدة وتحقيق الأهداف."}
+        {message
+          ? message
+          : permission === "granted"
+            ? "أكملي ربط هذا الجهاز ليستقبل تنبيهات الصفقات والأهداف."
+            : "فعّلي التنبيهات ليصلك إشعار عند الصفقات الجديدة وتحقيق الأهداف."}
       </div>
 
       <button
@@ -273,20 +302,6 @@ export function EnableNotifications() {
             ? "🔔 إكمال تفعيل التنبيهات"
             : "🔔 تفعيل التنبيهات"}
       </button>
-
-      {message ? (
-        <div
-          style={{
-            marginTop: 8,
-            fontSize: 11,
-            color: "#d7d9de",
-            lineHeight: 1.6,
-            wordBreak: "break-word",
-          }}
-        >
-          {message}
-        </div>
-      ) : null}
     </div>
   );
 }
