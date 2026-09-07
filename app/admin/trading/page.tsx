@@ -81,6 +81,98 @@ type TradeNote = {
   created_at: string;
 };
 
+type TradeAlert = {
+  id: string | number;
+  symbol: string | null;
+  alert_type: string | null;
+  title: string | null;
+  message: string | null;
+  price: number | null;
+  published_at: string | null;
+  created_at: string | null;
+};
+
+type TradeTimelineUpdate = {
+  id: string;
+  rawId: string;
+  source: "note" | "alert";
+  title: string;
+  text: string;
+  created_at: string;
+  alert_type?: string | null;
+};
+
+const CARD_ALERT_TYPES = [
+  "entry",
+  "exit",
+  "stop_loss",
+  "watch",
+  "support_zone",
+  "resistance_zone",
+  "average_adjustment",
+  "positive_return",
+  "negative_start",
+  "custom",
+] as const;
+
+function tradeAlertTypeLabel(
+  value: string | null | undefined
+) {
+  switch (value) {
+    case "entry":
+      return "🟢 دخول";
+    case "exit":
+      return "🚪 خروج";
+    case "stop_loss":
+      return "🛑 وقف خسارة";
+    case "watch":
+      return "👀 مراقبة";
+    case "support_zone":
+      return "🟢 منطقة دعم";
+    case "resistance_zone":
+      return "🔴 منطقة مقاومة";
+    case "average_adjustment":
+      return "⚖️ تعديل المتوسط";
+    case "positive_return":
+      return "🟢 عودة للإيجابية";
+    case "negative_start":
+      return "🔴 بداية السلبية";
+    case "custom":
+      return "📢 تحديث";
+    default:
+      return "📢 تحديث";
+  }
+}
+
+function tradeAlertToneClass(
+  value: string | null | undefined
+) {
+  switch (value) {
+    case "entry":
+    case "support_zone":
+    case "positive_return":
+      return "positive";
+    case "exit":
+    case "stop_loss":
+    case "resistance_zone":
+    case "negative_start":
+      return "danger";
+    case "average_adjustment":
+    case "watch":
+      return "warning";
+    default:
+      return "neutral";
+  }
+}
+
+function updateTimeValue(
+  value: string | null | undefined
+) {
+  if (!value) return 0;
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
+
 function statusLabel(status: string | null) {
   switch (status) {
     case "waiting":
@@ -748,6 +840,85 @@ export default async function AdminTradingPage({
       key,
       current
     );
+  }
+
+  const tradeSymbols =
+    Array.from(
+      new Set(
+        trades
+          .map((trade) =>
+            normalizeTradeSymbol(trade.symbol)
+          )
+          .filter(Boolean)
+      )
+    );
+
+  const {
+    data: tradeAlertsData,
+    error: tradeAlertsError,
+  } =
+    tradeSymbols.length > 0
+      ? await supabase
+          .from("alerts")
+          .select(`
+            id,
+            symbol,
+            alert_type,
+            title,
+            message,
+            price,
+            published_at,
+            created_at
+          `)
+          .eq("status", "published")
+          .eq("publish_to_platform", true)
+          .in("symbol", tradeSymbols)
+          .in(
+            "alert_type",
+            [...CARD_ALERT_TYPES]
+          )
+          .order("published_at", {
+            ascending: false,
+            nullsFirst: false,
+          })
+          .order("created_at", {
+            ascending: false,
+          })
+          .limit(500)
+      : {
+          data: [],
+          error: null,
+        };
+
+  if (tradeAlertsError) {
+    console.error(
+      "ADMIN TRADE ALERTS READ ERROR:",
+      tradeAlertsError
+    );
+  }
+
+  const alertsBySymbol =
+    new Map<string, TradeAlert[]>();
+
+  for (
+    const alert of
+      (tradeAlertsError
+        ? []
+        : tradeAlertsData || [])
+  ) {
+    const key =
+      normalizeTradeSymbol(
+        String(alert.symbol || "")
+      );
+
+    if (!key) continue;
+
+    const current =
+      alertsBySymbol.get(key) || [];
+
+    current.push(alert as TradeAlert);
+
+    alertsBySymbol.set(key, current);
   }
 
   const paths = Array.from(
@@ -2279,6 +2450,52 @@ export default async function AdminTradingPage({
             font-weight: 900;
           }
 
+          .trade-update-kind {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: fit-content;
+            margin: 0 0 8px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 1000;
+            line-height: 1.2;
+            border: 1px solid transparent;
+          }
+
+          .trade-update-kind.positive {
+            color: #8ff0aa;
+            background: rgba(60,180,90,.10);
+            border-color: rgba(80,210,115,.28);
+          }
+
+          .trade-update-kind.danger {
+            color: #ff9b9b;
+            background: rgba(180,40,40,.10);
+            border-color: rgba(255,100,100,.28);
+          }
+
+          .trade-update-kind.warning {
+            color: #f4d35e;
+            background: rgba(216,170,25,.10);
+            border-color: rgba(244,211,94,.30);
+          }
+
+          .trade-update-kind.neutral {
+            color: #d5d8dd;
+            background: rgba(140,140,140,.08);
+            border-color: rgba(180,180,180,.18);
+          }
+
+          .trade-update-alert-title {
+            margin-bottom: 6px;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 1000;
+            line-height: 1.55;
+          }
+
           .trade-update-text {
             flex: 1 1 auto;
             min-height: 0;
@@ -2941,11 +3158,66 @@ export default async function AdminTradingPage({
                   String(trade.id)
                 ) || [];
 
+              const symbolAlerts =
+                alertsBySymbol.get(
+                  normalizeTradeSymbol(
+                    trade.symbol
+                  )
+                ) || [];
+
+              const noteTimeline:
+                TradeTimelineUpdate[] =
+                tradeUpdates.map((note) => ({
+                  id: `note:${note.id}`,
+                  rawId: String(note.id),
+                  source: "note",
+                  title: "📝 تحديث المدربة",
+                  text: note.note,
+                  created_at: note.created_at,
+                  alert_type: null,
+                }));
+
+              const alertTimeline:
+                TradeTimelineUpdate[] =
+                symbolAlerts.map((alert) => ({
+                  id: `alert:${alert.id}`,
+                  rawId: String(alert.id),
+                  source: "alert",
+                  title:
+                    alert.title?.trim() ||
+                    tradeAlertTypeLabel(
+                      alert.alert_type
+                    ),
+                  text:
+                    alert.message?.trim() ||
+                    alert.title?.trim() ||
+                    tradeAlertTypeLabel(
+                      alert.alert_type
+                    ),
+                  created_at:
+                    alert.published_at ||
+                    alert.created_at ||
+                    "",
+                  alert_type:
+                    alert.alert_type,
+                }));
+
+              const combinedTradeUpdates =
+                [
+                  ...noteTimeline,
+                  ...alertTimeline,
+                ].sort(
+                  (a, b) =>
+                    updateTimeValue(b.created_at) -
+                    updateTimeValue(a.created_at)
+                );
+
               const latestTradeUpdate =
-                tradeUpdates[0] || null;
+                combinedTradeUpdates[0] ||
+                null;
 
               const olderTradeUpdates =
-                tradeUpdates.slice(1);
+                combinedTradeUpdates.slice(1);
 
               const previousUpdatesCount =
                 olderTradeUpdates.length +
@@ -4160,10 +4432,31 @@ export default async function AdminTradingPage({
                             </span>
                           </div>
 
+                          {latestTradeUpdate.source ===
+                          "alert" ? (
+                            <>
+                              <span
+                                className={`trade-update-kind ${tradeAlertToneClass(
+                                  latestTradeUpdate.alert_type
+                                )}`}
+                              >
+                                {tradeAlertTypeLabel(
+                                  latestTradeUpdate.alert_type
+                                )}
+                              </span>
+
+                              <div className="trade-update-alert-title">
+                                {latestTradeUpdate.title}
+                              </div>
+                            </>
+                          ) : null}
+
                           <div className="trade-update-text">
-                            {latestTradeUpdate.note}
+                            {latestTradeUpdate.text}
                           </div>
 
+                          {latestTradeUpdate.source ===
+                          "note" ? (
                           <div className="trade-update-inline-actions">
                             <details className="trade-update-inline-edit">
                               <summary>✏️ تعديل</summary>
@@ -4180,7 +4473,7 @@ export default async function AdminTradingPage({
                                 <input
                                   type="hidden"
                                   name="note_id"
-                                  value={String(latestTradeUpdate.id)}
+                                  value={latestTradeUpdate.rawId}
                                 />
                                 <input
                                   type="hidden"
@@ -4197,7 +4490,7 @@ export default async function AdminTradingPage({
                                 <textarea
                                   id={`trade-update-inline-edit-${trade.id}`}
                                   name="trade_note"
-                                  defaultValue={latestTradeUpdate.note}
+                                  defaultValue={latestTradeUpdate.text}
                                   required
                                 />
 
@@ -4247,6 +4540,7 @@ export default async function AdminTradingPage({
                               </div>
                             </details>
                           </div>
+                          ) : null}
                         </div>
 
                         {previousUpdatesCount > 0 ? (
@@ -4256,15 +4550,29 @@ export default async function AdminTradingPage({
                             </summary>
 
                             <div className="trade-update-history-list">
-                              {olderTradeUpdates.map((note) => (
+                              {olderTradeUpdates.map((update) => (
                                 <div
-                                  key={note.id}
+                                  key={update.id}
                                   className="trade-update-history-item"
                                 >
                                   <time>
-                                    {formatDate(note.created_at)}
+                                    {formatDate(update.created_at)}
                                   </time>
-                                  <p>{note.note}</p>
+
+                                  {update.source ===
+                                  "alert" ? (
+                                    <span
+                                      className={`trade-update-kind ${tradeAlertToneClass(
+                                        update.alert_type
+                                      )}`}
+                                    >
+                                      {tradeAlertTypeLabel(
+                                        update.alert_type
+                                      )}
+                                    </span>
+                                  ) : null}
+
+                                  <p>{update.text}</p>
                                 </div>
                               ))}
 
