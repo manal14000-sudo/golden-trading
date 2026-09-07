@@ -1446,10 +1446,11 @@ export default async function TraineeTradingPage() {
           }
 
           .trade-head-status-stack {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
+            display: grid;
+            grid-template-rows: 36px 36px;
+            align-items: stretch;
             gap: 5px;
+            min-height: 77px;
             transform: translateX(-10px);
           }
 
@@ -1471,6 +1472,14 @@ export default async function TraineeTradingPage() {
             font-size: 14px;
             font-weight: 1000;
             letter-spacing: .1px;
+          }
+
+          .trade-head-status-placeholder {
+            width: 192px;
+            height: 36px;
+            min-height: 36px;
+            visibility: hidden;
+            pointer-events: none;
           }
 
           .trade-favorite-form {
@@ -6100,7 +6109,12 @@ export default async function TraineeTradingPage() {
                                 {latestChartAchievement.index}
                               </strong>
                             </span>
-                          ) : null}
+                          ) : (
+                            <span
+                              className="trade-head-status-placeholder"
+                              aria-hidden="true"
+                            />
+                          )}
 
                           {latestContractAchievement ? (
                             <span className="status-pill target-achievement-contract">
@@ -6111,7 +6125,12 @@ export default async function TraineeTradingPage() {
                                 {latestContractAchievement.index}
                               </strong>
                             </span>
-                          ) : null}
+                          ) : (
+                            <span
+                              className="trade-head-status-placeholder"
+                              aria-hidden="true"
+                            />
+                          )}
                         </div>
                       ) : (
                         <span
