@@ -14,9 +14,6 @@ type Trade = {
   risk_level: string | null;
   entry_price: number | null;
   entry_zone: string | null;
-  target_1: number | null;
-  target_2: number | null;
-  target_3: number | null;
   chart_target_1: number | null;
   chart_target_2: number | null;
   chart_target_3: number | null;
@@ -561,9 +558,6 @@ export default async function TraineeTradingPage() {
         risk_level,
         entry_price,
         entry_zone,
-        target_1,
-        target_2,
-        target_3,
         chart_target_1,
         chart_target_2,
         chart_target_3,
