@@ -74,16 +74,48 @@ export function EnableNotifications() {
   const [message, setMessage] =
     useState("");
 
+  const [diagnostic, setDiagnostic] =
+    useState("");
+
   useEffect(() => {
     async function checkPushStatus() {
-      const isSupported =
-        "Notification" in window &&
-        "serviceWorker" in navigator &&
+      const hasNotification =
+        "Notification" in window;
+
+      const hasServiceWorker =
+        "serviceWorker" in navigator;
+
+      const hasPushManager =
         "PushManager" in window;
+
+      const isSupported =
+        hasNotification &&
+        hasServiceWorker &&
+        hasPushManager;
 
       setSupported(isSupported);
 
       if (!isSupported) {
+        const missing: string[] = [];
+
+        if (!hasNotification) {
+          missing.push("Notification");
+        }
+
+        if (!hasServiceWorker) {
+          missing.push("Service Worker");
+        }
+
+        if (!hasPushManager) {
+          missing.push("PushManager");
+        }
+
+        setDiagnostic(
+          `غير مدعوم حاليًا على هذا الجهاز: ${missing.join(
+            " + "
+          )}`
+        );
+
         setChecking(false);
         return;
       }
@@ -100,6 +132,16 @@ export function EnableNotifications() {
         const subscription =
           await registration.pushManager
             .getSubscription();
+
+        if (subscription) {
+          setDiagnostic(
+            `الإذن: ${currentPermission} — يوجد اشتراك Push`
+          );
+        } else {
+          setDiagnostic(
+            `الإذن: ${currentPermission} — لا يوجد اشتراك Push`
+          );
+        }
 
         if (
           subscription &&
@@ -126,6 +168,10 @@ export function EnableNotifications() {
 
         setMessage(
           `تعذر ربط التنبيهات: ${errorMessage}`
+        );
+
+        setDiagnostic(
+          `حدث خطأ أثناء فحص Push: ${errorMessage}`
         );
 
         setHasSubscription(false);
@@ -159,7 +205,11 @@ export function EnableNotifications() {
       if (result !== "granted") {
         if (result === "denied") {
           setMessage(
-            "تم رفض التنبيهات من إعدادات الجهاز."
+            "تم رفض التنبيهات من الجهاز."
+          );
+
+          setDiagnostic(
+            "الإذن الحالي: denied"
           );
         }
 
@@ -200,8 +250,16 @@ export function EnableNotifications() {
 
       setHasSubscription(true);
 
+      setPermission(
+        Notification.permission
+      );
+
       setMessage(
         "✅ تم تفعيل التنبيهات على هذا الجهاز"
+      );
+
+      setDiagnostic(
+        "الإذن: granted — يوجد اشتراك Push وتم حفظه"
       );
     } catch (error) {
       console.error(
@@ -217,20 +275,20 @@ export function EnableNotifications() {
       setMessage(
         `تعذر تفعيل التنبيهات: ${errorMessage}`
       );
+
+      setDiagnostic(
+        `خطأ التفعيل: ${errorMessage}`
+      );
     } finally {
       setLoading(false);
     }
   }
 
-  if (
-    checking ||
-    !supported ||
-    hasSubscription
-  ) {
+  if (checking) {
     return null;
   }
 
-  if (permission === "denied") {
+  if (hasSubscription) {
     return null;
   }
 
@@ -241,7 +299,7 @@ export function EnableNotifications() {
         left: 18,
         bottom: 18,
         zIndex: 9999,
-        maxWidth: 320,
+        maxWidth: 340,
         padding: 14,
         borderRadius: 14,
         border:
@@ -273,35 +331,60 @@ export function EnableNotifications() {
       >
         {message
           ? message
-          : permission === "granted"
-            ? "أكملي ربط هذا الجهاز ليستقبل تنبيهات الصفقات والأهداف."
-            : "فعّلي التنبيهات ليصلك إشعار عند الصفقات الجديدة وتحقيق الأهداف."}
+          : supported
+            ? permission === "denied"
+              ? "التنبيهات مرفوضة على هذا الجهاز."
+              : permission === "granted"
+                ? "الإذن موجود، لكن اشتراك Push غير مكتمل."
+                : "فعّلي التنبيهات ليصلك إشعار عند الصفقات الجديدة وتحقيق الأهداف."
+            : "هذا الجهاز لا يوفّر دعم Web Push في الوضع الحالي."}
       </div>
 
-      <button
-        type="button"
-        onClick={enableNotifications}
-        disabled={loading}
+      <div
         style={{
-          width: "100%",
-          minHeight: 42,
-          borderRadius: 10,
+          marginBottom: 10,
+          padding: 9,
+          borderRadius: 9,
+          background:
+            "rgba(255,255,255,.05)",
           border:
-            "1px solid #f4d35e",
-          background: "#d8aa19",
-          color: "#111",
-          fontWeight: 1000,
-          cursor: loading
-            ? "not-allowed"
-            : "pointer",
+            "1px solid rgba(255,255,255,.08)",
+          color: "#f4d35e",
+          fontSize: 11,
+          lineHeight: 1.7,
+          wordBreak: "break-word",
         }}
       >
-        {loading
-          ? "جارٍ التفعيل..."
-          : permission === "granted"
-            ? "🔔 إكمال تفعيل التنبيهات"
-            : "🔔 تفعيل التنبيهات"}
-      </button>
+        التشخيص: {diagnostic || "غير متوفر"}
+      </div>
+
+      {supported &&
+      permission !== "denied" ? (
+        <button
+          type="button"
+          onClick={enableNotifications}
+          disabled={loading}
+          style={{
+            width: "100%",
+            minHeight: 42,
+            borderRadius: 10,
+            border:
+              "1px solid #f4d35e",
+            background: "#d8aa19",
+            color: "#111",
+            fontWeight: 1000,
+            cursor: loading
+              ? "not-allowed"
+              : "pointer",
+          }}
+        >
+          {loading
+            ? "جارٍ التفعيل..."
+            : permission === "granted"
+              ? "🔔 إكمال تفعيل التنبيهات"
+              : "🔔 تفعيل التنبيهات"}
+        </button>
+      ) : null}
     </div>
   );
 }
