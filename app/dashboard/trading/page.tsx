@@ -6118,6 +6118,122 @@ export default async function TraineeTradingPage() {
             }
           }
 
+
+
+          /* =========================================================
+             MOBILE RISK LAYOUT
+             Row 1: stop loss | expected profit
+             Row 2: expected success rate (full width)
+             Desktop is unchanged.
+             ========================================================= */
+          @media (max-width: 760px) {
+            .gt-shell .trading-page .trade-expectations-row {
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr)) !important;
+              gap: 8px !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-expectations-row
+            > .trade-box:nth-child(1) {
+              grid-column: 1 !important;
+              grid-row: 1 !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-expectations-row
+            > .trade-box:nth-child(3) {
+              grid-column: 2 !important;
+              grid-row: 1 !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-expectations-row
+            > .trade-box:nth-child(2) {
+              grid-column: 1 / -1 !important;
+              grid-row: 2 !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-expectations-row
+            > .trade-box {
+              min-width: 0 !important;
+              box-sizing: border-box !important;
+            }
+          }
+
+
+
+          /* =========================================================
+             MOBILE MAIN TRADE DETAILS — TWO ITEMS PER ROW
+             Entry / entry zone
+             Strike / expiry
+             Risk / days remaining
+             Section headers stay full width
+             ========================================================= */
+          @media (max-width: 560px) {
+            .gt-shell .trading-page .trade-grid {
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr)) !important;
+              gap: 8px !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-grid
+            > .trade-box {
+              min-width: 0 !important;
+              width: 100% !important;
+              box-sizing: border-box !important;
+            }
+
+            .gt-shell .trading-page
+            .target-section-title,
+            .gt-shell .trading-page
+            .risk-section-title,
+            .gt-shell .trading-page
+            .chart-targets-grid,
+            .gt-shell .trading-page
+            .contract-targets-grid,
+            .gt-shell .trading-page
+            .trade-expectations-row,
+            .gt-shell .trading-page
+            .trade-media,
+            .gt-shell .trading-page
+            .trade-result-grid {
+              grid-column: 1 / -1 !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-grid
+            > .trade-box span {
+              font-size: 11px !important;
+              line-height: 1.35 !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-grid
+            > .trade-box strong {
+              font-size: 14px !important;
+              line-height: 1.35 !important;
+              overflow-wrap: anywhere !important;
+            }
+
+            .gt-shell .trading-page
+            .trade-grid
+            > .trade-box
+            .risk-value,
+            .gt-shell .trading-page
+            .trade-grid
+            > .trade-box
+            .expiry-value {
+              width: 100% !important;
+              min-width: 0 !important;
+              font-size: 11px !important;
+              padding-inline: 6px !important;
+              white-space: normal !important;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
