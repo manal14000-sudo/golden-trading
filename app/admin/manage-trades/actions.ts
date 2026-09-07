@@ -128,11 +128,20 @@ async function sendPushToAllDevices(
     !subscriptions ||
     subscriptions.length === 0
   ) {
+    console.log(
+      "PUSH DEBUG: no subscriptions found"
+    );
+
     return {
       sent: 0,
       failed: 0,
+      total: 0,
     };
   }
+
+  console.log(
+    `PUSH DEBUG: total subscriptions = ${subscriptions.length}`
+  );
 
   const pushBody = JSON.stringify({
     title: payload.title,
@@ -145,6 +154,14 @@ async function sendPushToAllDevices(
   const expiredSubscriptionIds: number[] = [];
 
   for (const subscription of subscriptions) {
+    console.log(
+      "PUSH DEBUG: sending to device",
+      {
+        subscriptionId: subscription.id,
+        userId: subscription.user_id,
+      }
+    );
+
     try {
       await webpush.sendNotification(
         {
@@ -158,6 +175,14 @@ async function sendPushToAllDevices(
       );
 
       sent += 1;
+
+      console.log(
+        "PUSH DEBUG: device success",
+        {
+          subscriptionId: subscription.id,
+          userId: subscription.user_id,
+        }
+      );
     } catch (error: any) {
       failed += 1;
 
@@ -171,8 +196,13 @@ async function sendPushToAllDevices(
       }
 
       console.error(
-        "PUSH SEND ERROR:",
-        error
+        "PUSH DEBUG: device failed",
+        {
+          subscriptionId: subscription.id,
+          userId: subscription.user_id,
+          statusCode: error?.statusCode ?? null,
+          message: error?.message ?? String(error),
+        }
       );
     }
   }
@@ -195,9 +225,19 @@ async function sendPushToAllDevices(
     }
   }
 
+  console.log(
+    "PUSH DEBUG: send summary",
+    {
+      total: subscriptions.length,
+      sent,
+      failed,
+    }
+  );
+
   return {
     sent,
     failed,
+    total: subscriptions.length,
   };
 }
 
@@ -1861,6 +1901,16 @@ export async function createTrade(
       await sendNewTradePush(
         tradePayload
       );
+
+    console.log(
+      "NEW TRADE PUSH RESULT",
+      {
+        symbol: tradePayload.symbol,
+        total: pushResult.total ?? null,
+        sent: pushResult.sent,
+        failed: pushResult.failed,
+      }
+    );
 
     if (pushResult.sent > 0) {
       const { error: pushMarkError } =
@@ -3705,6 +3755,17 @@ export async function toggleTradeVisibility(
   ) {
     const pushResult =
       await sendNewTradePush(trade);
+
+    console.log(
+      "PUBLISHED DRAFT PUSH RESULT",
+      {
+        tradeId,
+        symbol: trade.symbol,
+        total: pushResult.total ?? null,
+        sent: pushResult.sent,
+        failed: pushResult.failed,
+      }
+    );
 
     if (pushResult.sent > 0) {
       const { error: pushMarkError } =
