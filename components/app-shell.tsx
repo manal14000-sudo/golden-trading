@@ -3012,33 +3012,172 @@ export function AppShell({
           }
 
           .gt-global-alerts {
-            padding:
-              8px 10px 0;
+            gap: 7px;
+            padding: 8px 10px 0;
           }
 
           .gt-global-alert {
-            padding:
-              11px 42px 11px 11px;
-            gap: 9px;
+            display: grid;
+            grid-template-columns:
+              32px minmax(0, 1fr) 30px;
+            grid-template-areas:
+              "icon body close"
+              ". date .";
+            align-items: center;
+            column-gap: 9px;
+            row-gap: 4px;
+
+            min-height: 0;
+            padding: 10px;
+            border-radius: 14px;
+
+            background:
+              radial-gradient(
+                circle at 88% 10%,
+                rgba(255,102,112,.12),
+                transparent 34%
+              ),
+              linear-gradient(
+                135deg,
+                rgba(91,20,27,.98),
+                rgba(48,14,19,.98)
+              );
+
+            border:
+              1px solid rgba(255,106,116,.42);
+
+            box-shadow:
+              0 9px 22px rgba(0,0,0,.20),
+              inset 0 1px 0 rgba(255,255,255,.035);
+          }
+
+          .gt-global-alert-icon {
+            grid-area: icon;
+
+            width: 32px;
+            height: 32px;
+            align-self: start;
+
+            border-radius: 10px;
+            background:
+              rgba(255,255,255,.08);
+
+            font-size: 16px;
+          }
+
+          .gt-global-alert-body {
+            grid-area: body;
+            min-width: 0;
+            width: 100%;
           }
 
           .gt-global-alert-title {
-            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+
+            margin: 0;
+            color: #fff;
+            font-size: 14px !important;
+            font-weight: 900 !important;
+            line-height: 1.35;
+          }
+
+          .gt-global-alert-symbol {
+            margin: 0;
+            padding: 2px 7px;
+
+            font-size: 10px;
+            line-height: 1.4;
           }
 
           .gt-global-alert-message {
-            font-size: 11px;
+            margin-top: 3px;
+
+            color: #ffdfe1;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            line-height: 1.5;
+
+            white-space: normal;
+            overflow-wrap: break-word;
+            word-break: normal;
+
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
           }
 
           .gt-global-alert-datetime {
-            flex-basis: 100%;
+            grid-area: date;
+
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+
             min-width: 0;
-            margin-inline-start: 39px;
-            margin-left: 0;
-            padding: 2px 0 0;
+            margin: 0;
+            padding: 0;
+
+            color: rgba(255,235,237,.72);
             text-align: right;
+            direction: rtl;
+
             font-size: 9px;
+            font-weight: 700;
+            line-height: 1.35;
             white-space: normal;
+          }
+
+          .gt-global-alert-date,
+          .gt-global-alert-time {
+            display: inline;
+          }
+
+          .gt-global-alert-time::before {
+            content: "•";
+            margin-inline-end: 6px;
+            color: rgba(255,215,217,.42);
+          }
+
+          .gt-global-alert-close {
+            grid-area: close;
+
+            position: static;
+            align-self: start;
+
+            width: 30px;
+            height: 30px;
+            min-width: 30px;
+
+            border-radius: 9px;
+            background:
+              rgba(0,0,0,.16);
+
+            font-size: 13px;
+          }
+
+          .gt-global-alerts-toolbar {
+            justify-content: space-between;
+            gap: 8px;
+            padding-inline: 2px;
+          }
+
+          .gt-global-alerts-toggle {
+            min-height: 30px;
+            padding: 5px 9px;
+
+            border-radius: 8px;
+
+            font-size: 10px;
+          }
+
+          .gt-global-alerts-count {
+            font-size: 10px;
+            white-space: nowrap;
           }
 
           .gt-role-switch {
