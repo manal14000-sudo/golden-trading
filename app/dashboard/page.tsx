@@ -534,6 +534,56 @@ export default async function DashboardPage() {
     }
   }
 
+  const dashboardAlertTypes = new Set([
+    "entry",
+    "exit",
+    "stop_loss",
+    "watch",
+    "support_zone",
+    "resistance_zone",
+    "average_adjustment",
+    "positive_return",
+    "negative_start",
+    "custom",
+  ]);
+
+  function normalizeDashboardSymbol(
+    value: string | null | undefined
+  ) {
+    return String(value || "")
+      .trim()
+      .toUpperCase();
+  }
+
+  function dashboardAlertLabel(
+    value: string | null | undefined
+  ) {
+    switch (value) {
+      case "entry":
+        return "🟢 دخول";
+      case "exit":
+        return "🚪 خروج";
+      case "stop_loss":
+        return "🛑 وقف خسارة";
+      case "watch":
+        return "👀 مراقبة";
+      case "support_zone":
+        return "🟢 عند منطقة دعم";
+      case "resistance_zone":
+        return "🔴 عند منطقة مقاومة";
+      case "average_adjustment":
+        return "⚖️ تعديل المتوسط";
+      case "positive_return":
+        return "🟢 عودة للإيجابية";
+      case "negative_start":
+        return "🔴 بداية السلبية";
+      case "custom":
+        return "📢 تحديث";
+      default:
+        return "📢 تحديث";
+    }
+  }
+
   const totalTrades =
     trades?.length || 0;
 
@@ -663,6 +713,58 @@ export default async function DashboardPage() {
   const latestTradeNoteAt =
     latestTradeNote?.created_at || null;
 
+  const latestDashboardAlert =
+    (latestPlatformAlerts || []).find(
+      (alert) => {
+        const alertType =
+          String(alert.alert_type || "");
+
+        if (
+          !dashboardAlertTypes.has(
+            alertType
+          )
+        ) {
+          return false;
+        }
+
+        const alertSymbol =
+          normalizeDashboardSymbol(
+            alert.symbol
+          );
+
+        if (!alertSymbol) {
+          return false;
+        }
+
+        return (trades || []).some(
+          (trade) =>
+            normalizeDashboardSymbol(
+              trade.symbol
+            ) === alertSymbol
+        );
+      }
+    ) || null;
+
+  const latestTradeFromAlert =
+    latestDashboardAlert && trades
+      ? trades.find(
+          (trade) =>
+            normalizeDashboardSymbol(
+              trade.symbol
+            ) ===
+            normalizeDashboardSymbol(
+              latestDashboardAlert.symbol
+            )
+        ) || null
+      : null;
+
+  const latestDashboardAlertAt =
+    latestDashboardAlert
+      ? latestDashboardAlert.published_at ||
+        latestDashboardAlert.created_at ||
+        null
+      : null;
+
   function targetNumberLabel(index: number) {
     const labels: Record<number, string> = {
       1: "الأول",
@@ -741,45 +843,80 @@ export default async function DashboardPage() {
       ? new Date(latestTargetEvent.at).getTime()
       : 0;
 
+  const latestDashboardAlertTime =
+    latestDashboardAlertAt
+      ? new Date(
+          latestDashboardAlertAt
+        ).getTime()
+      : 0;
+
   const latestEventType =
-    latestTargetEvent &&
-    latestTargetEventTime >= latestTradeNoteTime &&
-    latestTargetEventTime >= latestTradeUpdatedTime
-      ? "target"
-      : latestTradeFromNote &&
-          latestTradeNoteTime >= latestTradeUpdatedTime
-        ? "note"
-        : "trade";
+    latestTradeFromAlert &&
+    latestDashboardAlert &&
+    latestDashboardAlertTime >=
+      latestTargetEventTime &&
+    latestDashboardAlertTime >=
+      latestTradeNoteTime &&
+    latestDashboardAlertTime >=
+      latestTradeUpdatedTime
+      ? "alert"
+      : latestTargetEvent &&
+          latestTargetEventTime >=
+            latestTradeNoteTime &&
+          latestTargetEventTime >=
+            latestTradeUpdatedTime
+        ? "target"
+        : latestTradeFromNote &&
+            latestTradeNoteTime >=
+              latestTradeUpdatedTime
+          ? "note"
+          : "trade";
 
   const latestDashboardTrade =
-    latestEventType === "target"
-      ? latestTargetEvent?.trade || null
-      : latestEventType === "note"
-        ? latestTradeFromNote
-        : latestTrade;
+    latestEventType === "alert"
+      ? latestTradeFromAlert
+      : latestEventType === "target"
+        ? latestTargetEvent?.trade || null
+        : latestEventType === "note"
+          ? latestTradeFromNote
+          : latestTrade;
 
   const latestDashboardUpdateAt =
-    latestEventType === "target"
-      ? latestTargetEvent?.at || null
-      : latestEventType === "note"
-        ? latestTradeNoteAt
-        : latestTradeUpdatedAt;
+    latestEventType === "alert"
+      ? latestDashboardAlertAt
+      : latestEventType === "target"
+        ? latestTargetEvent?.at || null
+        : latestEventType === "note"
+          ? latestTradeNoteAt
+          : latestTradeUpdatedAt;
 
   const latestDashboardActionLabel =
-    latestEventType === "target"
-      ? latestTargetEvent?.label || "تم تحقيق هدف"
-      : statusLabel(
-          latestDashboardTrade?.status || null
-        );
+    latestEventType === "alert"
+      ? dashboardAlertLabel(
+          latestDashboardAlert?.alert_type
+        )
+      : latestEventType === "target"
+        ? latestTargetEvent?.label ||
+          "تم تحقيق هدف"
+        : statusLabel(
+            latestDashboardTrade?.status ||
+              null
+          );
 
   const latestDashboardUpdateNote =
-    latestEventType === "target"
-      ? latestTargetEvent?.trade?.notes ||
-        "تم تحديث بيانات الصفقة مؤخرًا."
-      : latestEventType === "note"
-        ? latestTradeNote?.note || ""
-        : latestTrade?.notes ||
-          "تم تحديث بيانات الصفقة مؤخرًا.";
+    latestEventType === "alert"
+      ? latestDashboardAlert?.message ||
+        latestDashboardAlert?.title ||
+        dashboardAlertLabel(
+          latestDashboardAlert?.alert_type
+        )
+      : latestEventType === "target"
+        ? latestTargetEvent?.trade?.notes ||
+          "تم تحديث بيانات الصفقة مؤخرًا."
+        : latestEventType === "note"
+          ? latestTradeNote?.note || ""
+          : latestTrade?.notes ||
+            "تم تحديث بيانات الصفقة مؤخرًا.";
 
   const latestDashboardUpdateLabel =
     formatTradeUpdateDate(
