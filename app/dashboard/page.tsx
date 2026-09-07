@@ -141,6 +141,18 @@ export default async function DashboardPage() {
         contract_target_4,
         contract_target_5,
         contract_target_6,
+        chart_target_1_hit_at,
+        chart_target_2_hit_at,
+        chart_target_3_hit_at,
+        chart_target_4_hit_at,
+        chart_target_5_hit_at,
+        chart_target_6_hit_at,
+        contract_target_1_hit_at,
+        contract_target_2_hit_at,
+        contract_target_3_hit_at,
+        contract_target_4_hit_at,
+        contract_target_5_hit_at,
+        contract_target_6_hit_at,
         stop_loss,
         status,
         notes,
@@ -701,14 +713,44 @@ export default async function DashboardPage() {
     (watchlistItems || [])
       .slice(0, 5);
 
+  function achievedTargetStatuses(trade: any) {
+    let chartTarget = 0;
+    let contractTarget = 0;
+
+    for (let index = 1; index <= 6; index++) {
+      if (trade[`chart_target_${index}_hit_at`]) {
+        chartTarget = index;
+      }
+
+      if (trade[`contract_target_${index}_hit_at`]) {
+        contractTarget = index;
+      }
+    }
+
+    return {
+      chart:
+        chartTarget > 0
+          ? `تم تحقيق هدف الشارت ${chartTarget}`
+          : null,
+      contract:
+        contractTarget > 0
+          ? `تم تحقيق هدف العقد ${contractTarget}`
+          : null,
+    };
+  }
+
   const openPreview =
     trades
       ?.filter(
         (trade) =>
           trade.status === "entered" ||
-          trade.status === "open"
+          trade.status === "open" ||
+          trade.status === "target1" ||
+          trade.status === "target2" ||
+          trade.status === "target3" ||
+          trade.status === "average_adjustment"
       )
-      .slice(0, 4) || [];
+      .slice(0, 8) || [];
 
   const liveImagePaths = Array.from(
     new Set(
@@ -1285,7 +1327,7 @@ export default async function DashboardPage() {
 
         .open-trades-table {
           width: 100%;
-          min-width: 680px;
+          min-width: 900px;
           border-collapse: collapse;
           margin-top: 8px;
         }
@@ -2366,7 +2408,8 @@ export default async function DashboardPage() {
                     <th>الشركة / النوع</th>
                     <th>الدخول</th>
                     <th>الوقف</th>
-                    <th>الأهداف</th>
+                    <th>🎯 أهداف الشارت</th>
+                    <th>💰 أهداف العقد</th>
                     <th>الحالة</th>
                   </tr>
                 </thead>
@@ -2405,6 +2448,17 @@ export default async function DashboardPage() {
                           trade.chart_target_4,
                           trade.chart_target_5,
                           trade.chart_target_6,
+                        ]
+                          .filter(
+                            (value) =>
+                              value !== null &&
+                              value !== undefined
+                          )
+                          .join(" | ") || "—"}
+                      </td>
+
+                      <td>
+                        {[
                           trade.contract_target_1,
                           trade.contract_target_2,
                           trade.contract_target_3,
@@ -2417,11 +2471,38 @@ export default async function DashboardPage() {
                               value !== null &&
                               value !== undefined
                           )
+                          .map((value) => `$${value}`)
                           .join(" | ") || "—"}
                       </td>
 
                       <td>
-                        {statusLabel(trade.status)}
+                        {(() => {
+                          const achieved =
+                            achievedTargetStatuses(trade);
+
+                          if (!achieved.chart && !achieved.contract) {
+                            return statusLabel(trade.status);
+                          }
+
+                          return (
+                            <div
+                              style={{
+                                display: "grid",
+                                gap: 4,
+                                lineHeight: 1.5,
+                              }}
+                            >
+                              <span>
+                                {achieved.chart ||
+                                  "لم يتحقق هدف للشارت"}
+                              </span>
+                              <span>
+                                {achieved.contract ||
+                                  "لم يتحقق هدف للعقد"}
+                              </span>
+                            </div>
+                          );
+                        })()}
                       </td>
                     </tr>
                   ))}
