@@ -1145,6 +1145,59 @@ export default async function ManageAlertsPage() {
   const recentAlerts =
     (recentAlertsData || []) as AlertRow[];
 
+  const {
+    data: alertsReadState,
+    error: alertsReadStateError,
+  } = await supabase
+    .from("user_section_reads")
+    .select("last_seen_at")
+    .eq("user_id", user.id)
+    .eq("section_key", "alerts")
+    .maybeSingle();
+
+  if (alertsReadStateError) {
+    console.error(
+      "ADMIN ALERTS READ STATE ERROR:",
+      alertsReadStateError
+    );
+  }
+
+  const alertsLastSeenAt =
+    alertsReadState?.last_seen_at
+      ? new Date(
+          alertsReadState.last_seen_at
+        ).getTime()
+      : 0;
+
+  function isNewAdminAlert(
+    alert: AlertRow
+  ) {
+    if (
+      alert.status !== "published"
+    ) {
+      return false;
+    }
+
+    const alertTime = new Date(
+      alert.published_at ||
+        alert.created_at
+    ).getTime();
+
+    if (
+      !Number.isFinite(alertTime)
+    ) {
+      return false;
+    }
+
+    return alertTime >
+      alertsLastSeenAt;
+  }
+
+  const newAlertsCount =
+    recentAlerts.filter(
+      isNewAdminAlert
+    ).length;
+
   return (
     <AppShell
       name={
@@ -1467,6 +1520,28 @@ export default async function ManageAlertsPage() {
             border-radius:12px;
             background:#101217;
             padding:13px
+          }
+
+          .alert-item.is-new{
+            border-color:rgba(244,211,94,.62);
+            box-shadow:
+              0 0 0 1px rgba(244,211,94,.07),
+              0 10px 24px rgba(0,0,0,.18)
+          }
+
+          .alert-new-badge{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            min-height:22px;
+            padding:2px 8px;
+            margin-inline-start:7px;
+            border-radius:999px;
+            background:#f4d35e;
+            color:#17120a;
+            font-size:10px;
+            font-weight:1000;
+            line-height:1
           }
 
           .alert-item-top{
@@ -2017,6 +2092,17 @@ export default async function ManageAlertsPage() {
           <div className="alerts-card-head">
             <h2>
               🕘 آخر التنبيهات — أحدث 15
+              {newAlertsCount > 0 ? (
+                <span
+                  style={{
+                    marginInlineStart: 8,
+                    fontSize: 12,
+                    color: "#f4d35e",
+                  }}
+                >
+                  • {newAlertsCount} جديد
+                </span>
+              ) : null}
             </h2>
 
             <div className="alerts-head-actions">
@@ -2050,10 +2136,20 @@ export default async function ManageAlertsPage() {
           ) : (
             <div className="history-list">
               {recentAlerts
-                .map((alert) => (
+                .map((alert) => {
+                  const isNew =
+                    isNewAdminAlert(
+                      alert
+                    );
+
+                  return (
                   <div
                     key={alert.id}
-                    className="alert-item"
+                    className={`alert-item${
+                      isNew
+                        ? " is-new"
+                        : ""
+                    }`}
                   >
                     <div className="alert-item-top">
                       <div>
@@ -2067,6 +2163,12 @@ export default async function ManageAlertsPage() {
                           {alert.symbol ||
                             "تنبيه"}
                         </span>
+
+                        {isNew ? (
+                          <span className="alert-new-badge">
+                            جديد
+                          </span>
+                        ) : null}
 
                         <div className="alert-message">
                           {
@@ -2143,7 +2245,8 @@ export default async function ManageAlertsPage() {
                       </form>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
             </div>
           )}
         </div>
