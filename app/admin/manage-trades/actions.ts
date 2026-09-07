@@ -412,6 +412,8 @@ type TelegramTrade = {
   risk_level?: string | null;
   entry_price?: number | null;
   entry_zone?: string | null;
+  chart_entry_price?: number | null;
+  chart_entry_zone?: string | null;
   target_1?: number | null;
   target_2?: number | null;
   target_3?: number | null;
@@ -524,50 +526,94 @@ async function sendNewTradeTelegram(
     trade.strike_price !== undefined
   ) {
     lines.push(
-      `🎟️ الاسترايك: ${displayValue(
+      `🎟️ <b>الاسترايك: ${displayValue(
         trade.strike_price
-      )}`
+      )}</b>`
     );
   }
 
   lines.push(
-    `🟢 الدخول: ${displayDollar(
-      trade.entry_price
-    )}`
+    "",
+    "🟢 <b>بيانات الدخول</b>"
   );
-
-  if (trade.entry_zone) {
-    lines.push(
-      `📍 منطقة الدخول: ${displayDollarRange(
-        trade.entry_zone
-      )}`
-    );
-  }
 
   if (
-    trade.expected_success_rate !== null &&
-    trade.expected_success_rate !== undefined
+    trade.chart_entry_price !== null &&
+    trade.chart_entry_price !== undefined
   ) {
     lines.push(
-      `🎯 نسبة النجاح المتوقعة: ${displayValue(
-        trade.expected_success_rate
-      )}%`
-    );
-  }
-
-  if (trade.expected_profit) {
-    lines.push(
-      `📈 الربح المتوقع: ${displayValue(
-        trade.expected_profit
+      "",
+      "📊 <b>دخول الشارت</b>",
+      `السعر: ${displayValue(
+        trade.chart_entry_price
       )}`
     );
+
+    if (trade.chart_entry_zone) {
+      lines.push(
+        `المنطقة: ${displayValue(
+          trade.chart_entry_zone
+        )}`
+      );
+    }
   }
 
-  lines.push(
-    `🛑 وقف الخسارة: ${displayDollar(
-      trade.stop_loss
-    )}`
-  );
+  if (trade.asset_type === "option") {
+    lines.push(
+      "",
+      "💰 <b>دخول عقد الأوبشن</b>"
+    );
+
+    if (
+      trade.entry_price !== null &&
+      trade.entry_price !== undefined
+    ) {
+      lines.push(
+        `سعر الدخول: ${displayDollar(
+          trade.entry_price
+        )}`
+      );
+    }
+
+    if (trade.entry_zone) {
+      lines.push(
+        `منطقة الدخول: ${displayDollarRange(
+          trade.entry_zone
+        )}`
+      );
+    }
+
+    if (
+      trade.option_entry_price !== null &&
+      trade.option_entry_price !== undefined
+    ) {
+      lines.push(
+        `سعر الشراء الفعلي: ${displayDollar(
+          trade.option_entry_price
+        )}`
+      );
+    }
+  } else {
+    if (
+      trade.entry_price !== null &&
+      trade.entry_price !== undefined
+    ) {
+      lines.push(
+        "",
+        `📈 سعر الدخول: ${displayValue(
+          trade.entry_price
+        )}`
+      );
+    }
+
+    if (trade.entry_zone) {
+      lines.push(
+        `📍 منطقة الدخول: ${displayValue(
+          trade.entry_zone
+        )}`
+      );
+    }
+  }
 
   const legacyTargets = [
     trade.target_1,
@@ -594,7 +640,7 @@ async function sendNewTradeTelegram(
           value !== undefined
         ) {
           lines.push(
-            `🎯 هدف ${index + 1}: ${displayDollar(
+            `${index + 1}️⃣ ${displayDollar(
               value
             )}`
           );
@@ -624,6 +670,15 @@ async function sendNewTradeTelegram(
       "📊 <b>أهداف الشارت</b>"
     );
 
+    const chartTargetLabels = [
+      "الأول",
+      "الثاني",
+      "الثالث",
+      "الرابع",
+      "الخامس",
+      "السادس",
+    ];
+
     chartTargets.forEach(
       (value, index) => {
         if (
@@ -631,7 +686,7 @@ async function sendNewTradeTelegram(
           value !== undefined
         ) {
           lines.push(
-            `🎯 هدف الشارت ${index + 1}: ${displayDollar(
+            `🎯 هدف الشارت ${chartTargetLabels[index]}: ${displayValue(
               value
             )}`
           );
@@ -664,6 +719,15 @@ async function sendNewTradeTelegram(
         "💰 <b>أهداف عقد الأوبشن</b>"
       );
 
+      const contractTargetLabels = [
+        "الأول",
+        "الثاني",
+        "الثالث",
+        "الرابع",
+        "الخامس",
+        "السادس",
+      ];
+
       contractTargets.forEach(
         (value, index) => {
           if (
@@ -671,7 +735,7 @@ async function sendNewTradeTelegram(
             value !== undefined
           ) {
             lines.push(
-              `💰 هدف العقد ${index + 1}: ${displayDollar(
+              `💵 هدف العقد ${contractTargetLabels[index]}: ${displayDollar(
                 value
               )}`
             );
@@ -679,16 +743,48 @@ async function sendNewTradeTelegram(
         }
       );
     }
+  }
 
+  lines.push(
+    "",
+    "🧾 <b>تفاصيل الصفقة</b>"
+  );
+
+  if (trade.asset_type === "option") {
     lines.push(
       `📅 انتهاء العقد: ${formatExpirationDate(
         trade.expiration_date
       )}`,
-      `⏳ المتبقي للعقد: ${telegramTradingDaysLabel(
+      `⏳ المتبقي: ${telegramTradingDaysLabel(
         trade.expiration_date
-      )}`,
-      `🛡️ المخاطرة: ${telegramRiskLabel(
-        trade.risk_level
+      )}`
+    );
+  }
+
+  lines.push(
+    `🛡️ المخاطرة: ${telegramRiskLabel(
+      trade.risk_level
+    )}`,
+    `🛑 وقف الخسارة: ${displayDollar(
+      trade.stop_loss
+    )}`
+  );
+
+  if (
+    trade.expected_success_rate !== null &&
+    trade.expected_success_rate !== undefined
+  ) {
+    lines.push(
+      `🎯 نسبة النجاح: ${displayValue(
+        trade.expected_success_rate
+      )}%`
+    );
+  }
+
+  if (trade.expected_profit) {
+    lines.push(
+      `📈 الربح المتوقع: ${displayValue(
+        trade.expected_profit
       )}`
     );
   }
@@ -1497,6 +1593,19 @@ export async function createTrade(
         ) || ""
       ).trim() || null,
 
+    chart_entry_price: numberOrNull(
+      formData.get(
+        "chart_entry_price"
+      )
+    ),
+
+    chart_entry_zone:
+      String(
+        formData.get(
+          "chart_entry_zone"
+        ) || ""
+      ).trim() || null,
+
     target_1: numberOrNull(
       formData.get(
         "target_1"
@@ -1697,6 +1806,8 @@ export async function updateTrade(
       risk_level,
       entry_price,
       entry_zone,
+      chart_entry_price,
+      chart_entry_zone,
       target_1,
       target_2,
       target_3,
@@ -1932,6 +2043,26 @@ export async function updateTrade(
       optionEntryPrice,
 
     quantity,
+
+    entry_zone:
+      String(
+        formData.get(
+          "entry_zone"
+        ) || ""
+      ).trim() || null,
+
+    chart_entry_price: numberOrNull(
+      formData.get(
+        "chart_entry_price"
+      )
+    ),
+
+    chart_entry_zone:
+      String(
+        formData.get(
+          "chart_entry_zone"
+        ) || ""
+      ).trim() || null,
 
     target_1: numberOrNull(
       formData.get(
