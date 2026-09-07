@@ -2497,19 +2497,8 @@ export default async function ManageTradesPage({
 
               <div className="publish-box">
                 <strong>
-                  إرسال التنبيه إلى
+                  خيارات إضافية
                 </strong>
-
-                <label className="publish-choice">
-                  <input
-                    type="checkbox"
-                    name="send_to_site"
-                  />
-
-                  <span>
-                    👁️ نشر للأعضاء الآن
-                  </span>
-                </label>
 
                 <label className="publish-choice">
                   <input
@@ -2518,16 +2507,15 @@ export default async function ManageTradesPage({
                   />
 
                   <span>
-                    ✈️ Telegram
+                    ✈️ إرسال إلى Telegram
                   </span>
                 </label>
 
                 <p className="visibility-help">
-                  💾 اتركي «نشر للأعضاء الآن»
-                  بدون تحديد إذا كنتِ ما زلتِ
-                  تجهزين الصفقة. ستُحفظ عندك
-                  كمسودة ويمكن إظهارها لاحقًا
-                  بزر 👁️ من جدول الصفقات.
+                  💾 استخدمي زر «حفظ كمسودة»
+                  إذا كانت الصفقة ما زالت تحت
+                  التجهيز، أو زر «نشر الصفقة»
+                  لإظهارها للمتدربات مباشرة.
                 </p>
 
                 <p className="telegram-note">
