@@ -114,6 +114,18 @@ export default async function AdminPage() {
         contract_target_4,
         contract_target_5,
         contract_target_6,
+        chart_target_1_hit_at,
+        chart_target_2_hit_at,
+        chart_target_3_hit_at,
+        chart_target_4_hit_at,
+        chart_target_5_hit_at,
+        chart_target_6_hit_at,
+        contract_target_1_hit_at,
+        contract_target_2_hit_at,
+        contract_target_3_hit_at,
+        contract_target_4_hit_at,
+        contract_target_5_hit_at,
+        contract_target_6_hit_at,
         stop_loss,
         status,
         notes,
@@ -342,6 +354,49 @@ export default async function AdminPage() {
       default:
         return status || "-";
     }
+  }
+
+  function latestTargetStatus(
+    trade: any
+  ) {
+    const hits: {
+      label: string;
+      hitAt: string;
+    }[] = [];
+
+    for (let index = 1; index <= 6; index++) {
+      const chartHit =
+        trade[`chart_target_${index}_hit_at`];
+
+      if (chartHit) {
+        hits.push({
+          label: `تم تحقيق الهدف ${index} للشارت`,
+          hitAt: chartHit,
+        });
+      }
+
+      const contractHit =
+        trade[`contract_target_${index}_hit_at`];
+
+      if (contractHit) {
+        hits.push({
+          label: `تم تحقيق الهدف ${index} للعقد`,
+          hitAt: contractHit,
+        });
+      }
+    }
+
+    if (hits.length === 0) {
+      return null;
+    }
+
+    hits.sort(
+      (a, b) =>
+        new Date(b.hitAt).getTime() -
+        new Date(a.hitAt).getTime()
+    );
+
+    return hits[0].label;
   }
 
   function formatTradeUpdateDate(
@@ -697,7 +752,12 @@ export default async function AdminPage() {
         (trade) =>
           trade.status ===
             "entered" ||
-          trade.status === "open"
+          trade.status === "open" ||
+          trade.status === "target1" ||
+          trade.status === "target2" ||
+          trade.status === "target3" ||
+          trade.status ===
+            "average_adjustment"
       )
       .slice(0, 4) || [];
 
@@ -1173,7 +1233,7 @@ export default async function AdminPage() {
 
           .admin-open-table {
             width: 100%;
-            min-width: 650px;
+            min-width: 900px;
             border-collapse: collapse;
             margin-top: 5px;
           }
@@ -2230,7 +2290,11 @@ export default async function AdminPage() {
                       </th>
 
                       <th>
-                        الأهداف
+                        🎯 أهداف الشارت
+                      </th>
+
+                      <th>
+                        💰 أهداف العقد
                       </th>
 
                       <th>
@@ -2281,6 +2345,20 @@ export default async function AdminPage() {
                               trade.chart_target_4,
                               trade.chart_target_5,
                               trade.chart_target_6,
+                            ]
+                              .filter(
+                                (value) =>
+                                  value !==
+                                    null &&
+                                  value !==
+                                    undefined
+                              )
+                              .join(" | ") ||
+                              "—"}
+                          </td>
+
+                          <td>
+                            {[
                               trade.contract_target_1,
                               trade.contract_target_2,
                               trade.contract_target_3,
@@ -2295,14 +2373,21 @@ export default async function AdminPage() {
                                   value !==
                                     undefined
                               )
+                              .map(
+                                (value) =>
+                                  `$${value}`
+                              )
                               .join(" | ") ||
                               "—"}
                           </td>
 
                           <td>
-                            {statusLabel(
-                              trade.status
-                            )}
+                            {latestTargetStatus(
+                              trade
+                            ) ||
+                              statusLabel(
+                                trade.status
+                              )}
                           </td>
                         </tr>
                       )
@@ -2339,9 +2424,12 @@ export default async function AdminPage() {
                             trade.status
                           )}`}
                         >
-                          {statusLabel(
-                            trade.status
-                          )}
+                          {latestTargetStatus(
+                            trade
+                          ) ||
+                            statusLabel(
+                              trade.status
+                            )}
                         </span>
                       </div>
 
@@ -2368,7 +2456,7 @@ export default async function AdminPage() {
 
                         <div className="admin-mobile-field">
                           <span>
-                            الأهداف
+                            🎯 أهداف الشارت
                           </span>
                           <strong>
                             {[
@@ -2378,6 +2466,25 @@ export default async function AdminPage() {
                               trade.chart_target_4,
                               trade.chart_target_5,
                               trade.chart_target_6,
+                            ]
+                              .filter(
+                                (value) =>
+                                  value !==
+                                    null &&
+                                  value !==
+                                    undefined
+                              )
+                              .join(" | ") ||
+                              "—"}
+                          </strong>
+                        </div>
+
+                        <div className="admin-mobile-field">
+                          <span>
+                            💰 أهداف العقد
+                          </span>
+                          <strong>
+                            {[
                               trade.contract_target_1,
                               trade.contract_target_2,
                               trade.contract_target_3,
@@ -2391,6 +2498,10 @@ export default async function AdminPage() {
                                     null &&
                                   value !==
                                     undefined
+                              )
+                              .map(
+                                (value) =>
+                                  `$${value}`
                               )
                               .join(" | ") ||
                               "—"}
