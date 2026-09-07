@@ -1182,6 +1182,55 @@ export function AppShell({
   ]);
 
   useEffect(() => {
+    if (typeof navigator === "undefined") {
+      return;
+    }
+
+    const badgeCount =
+      Math.max(
+        0,
+        Number(sectionBadges.alerts || 0)
+      );
+
+    async function syncAppBadge() {
+      try {
+        if (
+          badgeCount > 0 &&
+          "setAppBadge" in navigator
+        ) {
+          await (
+            navigator as Navigator & {
+              setAppBadge?: (
+                contents?: number
+              ) => Promise<void>;
+            }
+          ).setAppBadge?.(badgeCount);
+
+          return;
+        }
+
+        if (
+          badgeCount === 0 &&
+          "clearAppBadge" in navigator
+        ) {
+          await (
+            navigator as Navigator & {
+              clearAppBadge?: () => Promise<void>;
+            }
+          ).clearAppBadge?.();
+        }
+      } catch (error) {
+        console.error(
+          "APP BADGE SYNC ERROR:",
+          error
+        );
+      }
+    }
+
+    syncAppBadge();
+  }, [sectionBadges.alerts]);
+
+  useEffect(() => {
     setMenuOpen(false);
     setPendingActiveItem(null);
   }, [pathname]);
