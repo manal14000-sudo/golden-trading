@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import webpush from "web-push";
 
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
 
 export async function POST() {
   try {
@@ -23,6 +24,30 @@ export async function POST() {
       );
     }
 
+    const {
+      data: profile,
+      error: profileError,
+    } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (
+      profileError ||
+      !profile ||
+      profile.role !== "admin"
+    ) {
+      return NextResponse.json(
+        {
+          error: "هذه الخاصية للمدرب فقط",
+        },
+        {
+          status: 403,
+        }
+      );
+    }
+
     const publicKey =
       process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
@@ -32,15 +57,23 @@ export async function POST() {
     const subject =
       process.env.VAPID_SUBJECT;
 
+    const supabaseUrl =
+      process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+    const serviceRoleKey =
+      process.env.SUPABASE_SERVICE_ROLE_KEY;
+
     if (
       !publicKey ||
       !privateKey ||
-      !subject
+      !subject ||
+      !supabaseUrl ||
+      !serviceRoleKey
     ) {
       return NextResponse.json(
         {
           error:
-            "إعدادات VAPID غير مكتملة",
+            "إعدادات التنبيهات أو Supabase غير مكتملة",
         },
         {
           status: 500,
@@ -54,15 +87,26 @@ export async function POST() {
       privateKey
     );
 
+    const adminSupabase =
+      createAdminClient(
+        supabaseUrl,
+        serviceRoleKey,
+        {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+          },
+        }
+      );
+
     const {
       data: subscriptions,
       error: subscriptionsError,
-    } = await supabase
+    } = await adminSupabase
       .from("push_subscriptions")
       .select(
         "id, endpoint, p256dh, auth"
-      )
-      .eq("user_id", user.id);
+      );
 
     if (subscriptionsError) {
       console.error(
@@ -88,7 +132,7 @@ export async function POST() {
       return NextResponse.json(
         {
           error:
-            "لا يوجد جهاز مسجل للتنبيهات",
+            "لا توجد أجهزة مسجلة للتنبيهات",
         },
         {
           status: 404,
@@ -137,6 +181,7 @@ export async function POST() {
       success: sent > 0,
       sent,
       failed,
+      total: subscriptions.length,
     });
   } catch (error) {
     console.error(
