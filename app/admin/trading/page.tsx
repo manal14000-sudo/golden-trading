@@ -1217,7 +1217,8 @@ export default async function AdminTradingPage({
       await actionSupabase
         .from("trades")
         .update(payload)
-        .eq("id", tradeId);
+        .eq("id", tradeId)
+        .is("deleted_at", null);
 
     if (error) {
       throw new Error(
