@@ -51,6 +51,25 @@ export async function toggleTradeFavorite(
     );
   }
 
+  const {
+    data: visibleTrade,
+    error: tradeReadError,
+  } = await supabase
+    .from("trades")
+    .select("id")
+    .eq("id", tradeId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (
+    tradeReadError ||
+    !visibleTrade
+  ) {
+    throw new Error(
+      "الصفقة غير متاحة حاليًا."
+    );
+  }
+
   if (favoriteAction === "remove") {
     const { error } = await supabase
       .from("favorites")
