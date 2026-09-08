@@ -923,21 +923,31 @@ export async function POST(
             "TRADINGVIEW TARGET TRADE READ ERROR:",
             exactTradeError
           );
-        } else if (
-          exactTrade &&
-          String(exactTrade.symbol || "")
-            .trim()
-            .toUpperCase() === symbol
-        ) {
+        } else if (exactTrade) {
+          /*
+            trade_id هو المرجع الأقوى للصفقة.
+            لا نشترط تطابق رمز TradingView مع رمز الصفقة،
+            لأن SPX قد يصل من TradingView بصيغ مثل:
+            SPX500 أو SPXW260908C7735
+            بينما الصفقة محفوظة في النظام بالرمز SPX.
+          */
           tradeToUpdate = exactTrade;
+
+          console.log(
+            "TRADINGVIEW TARGET EXACT TRADE MATCHED BY trade_id:",
+            {
+              payloadTradeId,
+              incomingSymbol: symbol,
+              tradeSymbol:
+                exactTrade.symbol || null,
+            }
+          );
         } else {
           console.warn(
-            "TRADINGVIEW TARGET EXACT TRADE DID NOT MATCH; falling back to symbol:",
+            "TRADINGVIEW TARGET TRADE ID NOT FOUND; falling back to symbol:",
             {
               payloadTradeId,
               symbol,
-              exactTradeSymbol:
-                exactTrade?.symbol || null,
             }
           );
         }
