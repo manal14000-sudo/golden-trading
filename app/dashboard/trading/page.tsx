@@ -1013,6 +1013,8 @@ export default async function TraineeTradingPage() {
       .from("trades")
       .select("id, send_to_site")
       .eq("id", tradeId)
+      .eq("send_to_site", true)
+      .is("deleted_at", null)
       .maybeSingle();
 
     if (
