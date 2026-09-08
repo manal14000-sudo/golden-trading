@@ -213,7 +213,7 @@ export default async function DashboardPage() {
       .order("created_at", {
         ascending: false,
       })
-      .limit(1),
+      .limit(50),
 
     supabase
       .from("academy_content_items")
@@ -698,10 +698,13 @@ export default async function DashboardPage() {
       : latestTrade?.created_at || null;
 
   const latestTradeNote =
-    latestTradeNotes &&
-    latestTradeNotes.length > 0
-      ? latestTradeNotes[0]
-      : null;
+    (latestTradeNotes || []).find((note) =>
+      (trades || []).some(
+        (trade) =>
+          String(trade.id) ===
+          String(note.trade_id)
+      )
+    ) || null;
 
   const latestTradeFromNote =
     latestTradeNote && trades
