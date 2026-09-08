@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 function urlBase64ToUint8Array(
   base64String: string
@@ -31,6 +31,36 @@ function delay(ms: number) {
   );
 }
 
+async function getReadyRegistration() {
+  /*
+    على الأجهزة الجديدة قد يكون Service Worker
+    لم يكتمل تسجيله بعد عند أول فتح للتطبيق.
+    لذلك نتأكد من وجود التسجيل قبل فحص Push.
+  */
+  let registration =
+    await navigator.serviceWorker.getRegistration(
+      "/"
+    );
+
+  if (!registration) {
+    registration =
+      await navigator.serviceWorker.register(
+        "/sw.js",
+        {
+          scope: "/",
+        }
+      );
+  }
+
+  if (
+    registration.active
+  ) {
+    return registration;
+  }
+
+  return navigator.serviceWorker.ready;
+}
+
 async function saveSubscription(
   subscription: PushSubscription,
   retry = true
@@ -58,12 +88,6 @@ async function saveSubscription(
   const responseText =
     await response.text();
 
-  /*
-    بعد تسجيل الدخول قد تكون جلسة Supabase
-    وصلت للواجهة قبل أن يصبح طلب الـ API
-    قادرًا على قراءتها. نعيد المحاولة مرة واحدة
-    فقط عند 401 أو 403.
-  */
   if (
     retry &&
     (response.status === 401 ||
@@ -107,10 +131,8 @@ export function EnableNotifications() {
   const [diagnostic, setDiagnostic] =
     useState("");
 
-  useEffect(() => {
-    let mounted = true;
-
-    async function checkPushStatus() {
+  const checkPushStatus =
+    useCallback(async () => {
       const hasNotification =
         "Notification" in window;
 
@@ -124,10 +146,6 @@ export function EnableNotifications() {
         hasNotification &&
         hasServiceWorker &&
         hasPushManager;
-
-      if (!mounted) {
-        return;
-      }
 
       setSupported(isSupported);
 
@@ -146,6 +164,8 @@ export function EnableNotifications() {
           missing.push("PushManager");
         }
 
+        setHasSubscription(false);
+
         setDiagnostic(
           `غير مدعوم حاليًا على هذا الجهاز: ${missing.join(
             " + "
@@ -163,23 +183,17 @@ export function EnableNotifications() {
 
       try {
         const registration =
-          await navigator.serviceWorker.ready;
+          await getReadyRegistration();
 
         const subscription =
           await registration.pushManager
             .getSubscription();
 
-        if (!mounted) {
-          return;
-        }
-
         /*
-          أهم تعديل:
-          إذا الجهاز لديه إذن + اشتراك Push موجود
-          فالتنبيهات مفعلة على مستوى الجهاز بالفعل.
-
-          لا نُظهر نافذة "إكمال التفعيل" لمجرد أن
-          مزامنة الاشتراك مع السيرفر أعادت خطأ مؤقتًا.
+          القاعدة الأساسية:
+          1) يوجد اشتراك + الإذن granted => الجهاز مفعّل، لا نظهر النافذة.
+          2) لا يوجد اشتراك => جهاز جديد، نظهر نافذة التفعيل.
+          3) يوجد اشتراك لكن الإذن ليس granted => لا نعتبره مفعلاً.
         */
         if (
           subscription &&
@@ -187,26 +201,26 @@ export function EnableNotifications() {
         ) {
           setHasSubscription(true);
           setMessage("");
+
           setDiagnostic(
             "الإذن: granted — يوجد اشتراك Push على هذا الجهاز"
           );
+
           setChecking(false);
 
           /*
-            نحاول مزامنة الاشتراك مع السيرفر في الخلفية.
-            فشل المزامنة لا يعيد فتح نافذة التفعيل
-            للمستخدم الذي سبق تفعيل جهازه.
+            مزامنة صامتة مع السيرفر.
+            لو فشلت مؤقتًا لا نزعج المستخدم
+            ولا نعيد إظهار نافذة التفعيل.
           */
           try {
             await saveSubscription(
               subscription
             );
 
-            if (mounted) {
-              setDiagnostic(
-                "الإذن: granted — يوجد اشتراك Push وتمت مزامنته"
-              );
-            }
+            setDiagnostic(
+              "الإذن: granted — يوجد اشتراك Push وتمت مزامنته"
+            );
           } catch (error) {
             console.error(
               "Background push subscription sync error:",
@@ -217,15 +231,23 @@ export function EnableNotifications() {
           return;
         }
 
+        /*
+          مهم جدًا للأجهزة الجديدة:
+          إذا لم نجد PushSubscription محليًا،
+          لا نخفي المكوّن مهما كانت حالة الإذن.
+        */
         setHasSubscription(false);
+        setMessage("");
 
-        if (subscription) {
+        if (!subscription) {
           setDiagnostic(
-            `الإذن: ${currentPermission} — يوجد اشتراك Push`
+            currentPermission === "granted"
+              ? "الإذن: granted — لا يوجد اشتراك Push على هذا الجهاز الجديد"
+              : `الإذن: ${currentPermission} — لا يوجد اشتراك Push`
           );
         } else {
           setDiagnostic(
-            `الإذن: ${currentPermission} — لا يوجد اشتراك Push`
+            `الإذن: ${currentPermission} — يوجد اشتراك Push لكن الإذن غير مكتمل`
           );
         }
       } catch (error) {
@@ -234,37 +256,84 @@ export function EnableNotifications() {
           error
         );
 
-        if (!mounted) {
-          return;
-        }
-
         const errorMessage =
           error instanceof Error
             ? error.message
             : String(error);
 
+        /*
+          لا نخفي نافذة التفعيل عند فشل الفحص
+          على جهاز جديد.
+        */
+        setHasSubscription(false);
+
         setMessage(
-          "تعذر فحص حالة التنبيهات حاليًا."
+          "تعذر فحص حالة التنبيهات حاليًا. يمكنك محاولة تفعيلها من الزر أدناه."
         );
 
         setDiagnostic(
           `حدث خطأ أثناء فحص Push: ${errorMessage}`
         );
-
-        setHasSubscription(false);
       } finally {
-        if (mounted) {
-          setChecking(false);
-        }
+        setChecking(false);
       }
+    }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function runCheck() {
+      if (cancelled) {
+        return;
+      }
+
+      await checkPushStatus();
     }
 
-    checkPushStatus();
+    runCheck();
+
+    /*
+      نعيد الفحص عند الرجوع للتطبيق.
+      هذا مهم خصوصًا بعد أول تثبيت أو بعد
+      تغيير صلاحية الإشعارات من إعدادات الجهاز.
+    */
+    const handleFocus = () => {
+      runCheck();
+    };
+
+    const handleVisibility = () => {
+      if (
+        document.visibilityState ===
+        "visible"
+      ) {
+        runCheck();
+      }
+    };
+
+    window.addEventListener(
+      "focus",
+      handleFocus
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibility
+    );
 
     return () => {
-      mounted = false;
+      cancelled = true;
+
+      window.removeEventListener(
+        "focus",
+        handleFocus
+      );
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibility
+      );
     };
-  }, []);
+  }, [checkPushStatus]);
 
   async function enableNotifications() {
     if (!supported || loading) {
@@ -286,6 +355,8 @@ export function EnableNotifications() {
       }
 
       if (result !== "granted") {
+        setHasSubscription(false);
+
         if (result === "denied") {
           setMessage(
             "تم رفض التنبيهات من الجهاز."
@@ -300,7 +371,7 @@ export function EnableNotifications() {
       }
 
       const registration =
-        await navigator.serviceWorker.ready;
+        await getReadyRegistration();
 
       const publicKey =
         process.env
@@ -328,17 +399,28 @@ export function EnableNotifications() {
       }
 
       /*
-        بمجرد وجود الاشتراك محليًا نعرف أن الجهاز
-        أصبح مشتركًا. بعدها نحفظه في قاعدة البيانات.
+        لا نعتبر العملية مكتملة للمستخدم الجديد
+        إلا بعد وجود PushSubscription فعلي.
       */
-      setHasSubscription(true);
+      if (!subscription) {
+        throw new Error(
+          "تعذر إنشاء اشتراك Push على هذا الجهاز"
+        );
+      }
+
       setPermission(
         Notification.permission
       );
 
+      /*
+        نحفظ الاشتراك في السيرفر أولًا.
+        إذا نجح الحفظ نغلق نافذة التفعيل.
+      */
       await saveSubscription(
         subscription
       );
+
+      setHasSubscription(true);
 
       setMessage(
         "✅ تم تفعيل التنبيهات على هذا الجهاز"
@@ -359,12 +441,13 @@ export function EnableNotifications() {
           : String(error);
 
       /*
-        لو PushSubscription موجود فعليًا على الجهاز
-        لا نعيد إظهار النافذة بسبب فشل API وحده.
+        إذا كان الاشتراك موجودًا بالفعل والجهاز
+        سبق تفعيله، لا نعيد إظهار النافذة بسبب
+        خطأ مزامنة مؤقت.
       */
       try {
         const registration =
-          await navigator.serviceWorker.ready;
+          await getReadyRegistration();
 
         const existingSubscription =
           await registration.pushManager
@@ -377,13 +460,15 @@ export function EnableNotifications() {
         ) {
           setHasSubscription(true);
           setMessage("");
+
           setDiagnostic(
             "الإذن: granted — اشتراك Push موجود على الجهاز"
           );
+
           return;
         }
       } catch {
-        // نستخدم رسالة الخطأ الأصلية أدناه.
+        // نستعمل الخطأ الأصلي أدناه.
       }
 
       setHasSubscription(false);
@@ -415,6 +500,7 @@ export function EnableNotifications() {
         left: 18,
         bottom: 18,
         zIndex: 9999,
+        width: "calc(100% - 36px)",
         maxWidth: 340,
         padding: 14,
         borderRadius: 14,
@@ -425,6 +511,7 @@ export function EnableNotifications() {
           "0 12px 32px rgba(0,0,0,.35)",
         color: "#fff",
         direction: "rtl",
+        boxSizing: "border-box",
       }}
     >
       <div
@@ -451,7 +538,7 @@ export function EnableNotifications() {
             ? permission === "denied"
               ? "التنبيهات مرفوضة على هذا الجهاز."
               : permission === "granted"
-                ? "الإذن موجود، لكن لا يوجد اشتراك Push على هذا الجهاز."
+                ? "هذا جهاز جديد ولم يكتمل اشتراك التنبيهات بعد. اضغطي إكمال تفعيل التنبيهات."
                 : "فعّلي التنبيهات ليصلك إشعار عند الصفقات الجديدة وتحقيق الأهداف."
             : "هذا الجهاز لا يوفّر دعم Web Push في الوضع الحالي."}
       </div>
