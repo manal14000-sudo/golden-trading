@@ -543,9 +543,13 @@ export default async function AdminPage() {
       : 0;
 
   const latestFormalTradeUpdate =
-    tradeNotes && tradeNotes.length > 0
-      ? tradeNotes[0]
-      : null;
+    (tradeNotes || []).find((note) =>
+      (trades || []).some(
+        (trade) =>
+          String(trade.id) ===
+          String(note.trade_id)
+      )
+    ) || null;
 
   const latestFormalTrade =
     latestFormalTradeUpdate
