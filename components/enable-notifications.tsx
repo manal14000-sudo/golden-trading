@@ -25,13 +25,22 @@ function urlBase64ToUint8Array(
   );
 }
 
+function delay(ms: number) {
+  return new Promise<void>(
+    (resolve) => window.setTimeout(resolve, ms)
+  );
+}
+
 async function saveSubscription(
-  subscription: PushSubscription
+  subscription: PushSubscription,
+  retry = true
 ) {
   const response = await fetch(
     "/api/push/subscribe",
     {
       method: "POST",
+      credentials: "include",
+      cache: "no-store",
       headers: {
         "Content-Type":
           "application/json",
@@ -42,15 +51,36 @@ async function saveSubscription(
     }
   );
 
-  if (!response.ok) {
-    const responseText =
-      await response.text();
+  if (response.ok) {
+    return;
+  }
 
-    throw new Error(
-      responseText ||
-        "Failed to save push subscription"
+  const responseText =
+    await response.text();
+
+  /*
+    بعد تسجيل الدخول قد تكون جلسة Supabase
+    وصلت للواجهة قبل أن يصبح طلب الـ API
+    قادرًا على قراءتها. نعيد المحاولة مرة واحدة
+    فقط عند 401 أو 403.
+  */
+  if (
+    retry &&
+    (response.status === 401 ||
+      response.status === 403)
+  ) {
+    await delay(900);
+
+    return saveSubscription(
+      subscription,
+      false
     );
   }
+
+  throw new Error(
+    responseText ||
+      "Failed to save push subscription"
+  );
 }
 
 export function EnableNotifications() {
@@ -78,6 +108,8 @@ export function EnableNotifications() {
     useState("");
 
   useEffect(() => {
+    let mounted = true;
+
     async function checkPushStatus() {
       const hasNotification =
         "Notification" in window;
@@ -92,6 +124,10 @@ export function EnableNotifications() {
         hasNotification &&
         hasServiceWorker &&
         hasPushManager;
+
+      if (!mounted) {
+        return;
+      }
 
       setSupported(isSupported);
 
@@ -133,6 +169,56 @@ export function EnableNotifications() {
           await registration.pushManager
             .getSubscription();
 
+        if (!mounted) {
+          return;
+        }
+
+        /*
+          أهم تعديل:
+          إذا الجهاز لديه إذن + اشتراك Push موجود
+          فالتنبيهات مفعلة على مستوى الجهاز بالفعل.
+
+          لا نُظهر نافذة "إكمال التفعيل" لمجرد أن
+          مزامنة الاشتراك مع السيرفر أعادت خطأ مؤقتًا.
+        */
+        if (
+          subscription &&
+          currentPermission === "granted"
+        ) {
+          setHasSubscription(true);
+          setMessage("");
+          setDiagnostic(
+            "الإذن: granted — يوجد اشتراك Push على هذا الجهاز"
+          );
+          setChecking(false);
+
+          /*
+            نحاول مزامنة الاشتراك مع السيرفر في الخلفية.
+            فشل المزامنة لا يعيد فتح نافذة التفعيل
+            للمستخدم الذي سبق تفعيل جهازه.
+          */
+          try {
+            await saveSubscription(
+              subscription
+            );
+
+            if (mounted) {
+              setDiagnostic(
+                "الإذن: granted — يوجد اشتراك Push وتمت مزامنته"
+              );
+            }
+          } catch (error) {
+            console.error(
+              "Background push subscription sync error:",
+              error
+            );
+          }
+
+          return;
+        }
+
+        setHasSubscription(false);
+
         if (subscription) {
           setDiagnostic(
             `الإذن: ${currentPermission} — يوجد اشتراك Push`
@@ -142,24 +228,15 @@ export function EnableNotifications() {
             `الإذن: ${currentPermission} — لا يوجد اشتراك Push`
           );
         }
-
-        if (
-          subscription &&
-          currentPermission === "granted"
-        ) {
-          await saveSubscription(
-            subscription
-          );
-
-          setHasSubscription(true);
-        } else {
-          setHasSubscription(false);
-        }
       } catch (error) {
         console.error(
           "Push status check error:",
           error
         );
+
+        if (!mounted) {
+          return;
+        }
 
         const errorMessage =
           error instanceof Error
@@ -167,7 +244,7 @@ export function EnableNotifications() {
             : String(error);
 
         setMessage(
-          `تعذر ربط التنبيهات: ${errorMessage}`
+          "تعذر فحص حالة التنبيهات حاليًا."
         );
 
         setDiagnostic(
@@ -176,11 +253,17 @@ export function EnableNotifications() {
 
         setHasSubscription(false);
       } finally {
-        setChecking(false);
+        if (mounted) {
+          setChecking(false);
+        }
       }
     }
 
     checkPushStatus();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   async function enableNotifications() {
@@ -244,14 +327,17 @@ export function EnableNotifications() {
           });
       }
 
-      await saveSubscription(
-        subscription
-      );
-
+      /*
+        بمجرد وجود الاشتراك محليًا نعرف أن الجهاز
+        أصبح مشتركًا. بعدها نحفظه في قاعدة البيانات.
+      */
       setHasSubscription(true);
-
       setPermission(
         Notification.permission
+      );
+
+      await saveSubscription(
+        subscription
       );
 
       setMessage(
@@ -271,6 +357,36 @@ export function EnableNotifications() {
         error instanceof Error
           ? error.message
           : String(error);
+
+      /*
+        لو PushSubscription موجود فعليًا على الجهاز
+        لا نعيد إظهار النافذة بسبب فشل API وحده.
+      */
+      try {
+        const registration =
+          await navigator.serviceWorker.ready;
+
+        const existingSubscription =
+          await registration.pushManager
+            .getSubscription();
+
+        if (
+          existingSubscription &&
+          Notification.permission ===
+            "granted"
+        ) {
+          setHasSubscription(true);
+          setMessage("");
+          setDiagnostic(
+            "الإذن: granted — اشتراك Push موجود على الجهاز"
+          );
+          return;
+        }
+      } catch {
+        // نستخدم رسالة الخطأ الأصلية أدناه.
+      }
+
+      setHasSubscription(false);
 
       setMessage(
         `تعذر تفعيل التنبيهات: ${errorMessage}`
@@ -335,7 +451,7 @@ export function EnableNotifications() {
             ? permission === "denied"
               ? "التنبيهات مرفوضة على هذا الجهاز."
               : permission === "granted"
-                ? "الإذن موجود، لكن اشتراك Push غير مكتمل."
+                ? "الإذن موجود، لكن لا يوجد اشتراك Push على هذا الجهاز."
                 : "فعّلي التنبيهات ليصلك إشعار عند الصفقات الجديدة وتحقيق الأهداف."
             : "هذا الجهاز لا يوفّر دعم Web Push في الوضع الحالي."}
       </div>
