@@ -1915,16 +1915,46 @@ export default async function ManageTradesPage({
             </p>
           </div>
 
-          <div className="trades-count">
-            <span>
-              إجمالي الصفقات
-              المعروضة
-            </span>
+          <div
+            style={{
+              display: "flex",
+              gap: 10,
+              alignItems: "stretch",
+              flexWrap: "wrap",
+            }}
+          >
+            <a
+              href="/admin/manage-trades/trash"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                minWidth: 140,
+                padding: "12px 16px",
+                borderRadius: 14,
+                border:
+                  "1px solid rgba(255,100,100,.28)",
+                background:
+                  "rgba(180,40,40,.08)",
+                color: "#ff9b9b",
+                fontWeight: 900,
+                textDecoration: "none",
+              }}
+            >
+              🗑 المحذوفات
+            </a>
 
-            <strong>
-              {trades?.length ||
-                0}
-            </strong>
+            <div className="trades-count">
+              <span>
+                إجمالي الصفقات
+                المعروضة
+              </span>
+
+              <strong>
+                {trades?.length ||
+                  0}
+              </strong>
+            </div>
           </div>
         </div>
 
