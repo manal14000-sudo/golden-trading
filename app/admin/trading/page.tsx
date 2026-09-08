@@ -735,6 +735,7 @@ export default async function AdminTradingPage({
         created_at
       `)
       .eq("send_to_site", true)
+      .is("deleted_at", null)
       .order("created_at", {
         ascending: false,
       })
