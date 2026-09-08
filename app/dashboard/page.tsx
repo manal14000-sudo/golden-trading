@@ -158,6 +158,7 @@ export default async function DashboardPage() {
         notes,
         created_at
       `)
+      .is("deleted_at", null)
       .order("created_at", {
         ascending: false,
       })
@@ -194,6 +195,7 @@ export default async function DashboardPage() {
         created_at,
         updated_at
       `)
+      .is("deleted_at", null)
       .order("updated_at", {
         ascending: false,
         nullsFirst: false,
