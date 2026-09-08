@@ -3888,11 +3888,12 @@ export async function deleteTrade(
 ) {
   const {
     supabase,
+    user,
   } = await checkAdmin();
 
   const tradeId = String(
     formData.get("trade_id") || ""
-  );
+  ).trim();
 
   if (!tradeId) {
     throw new Error(
@@ -3900,42 +3901,20 @@ export async function deleteTrade(
     );
   }
 
-  const {
-    data: tradeToDelete,
-  } = await supabase
+  const { error } = await supabase
     .from("trades")
-    .select(
-      "company_logo_path, chart_image_path, contract_image_path"
-    )
+    .update({
+      deleted_at: new Date().toISOString(),
+      deleted_by: user.id,
+    })
     .eq("id", tradeId)
-    .maybeSingle();
-
-  const { error } =
-    await supabase
-      .from("trades")
-      .delete()
-      .eq("id", tradeId);
+    .is("deleted_at", null);
 
   if (error) {
     throw new Error(
-      "تعذر حذف الصفقة: " +
+      "تعذر نقل الصفقة إلى المحذوفات: " +
         error.message
     );
-  }
-
-  const filesToDelete = [
-    tradeToDelete?.company_logo_path,
-    tradeToDelete?.chart_image_path,
-    tradeToDelete?.contract_image_path,
-  ].filter(
-    (path): path is string =>
-      Boolean(path)
-  );
-
-  if (filesToDelete.length > 0) {
-    await supabase.storage
-      .from("trade-charts")
-      .remove(filesToDelete);
   }
 
   revalidatePath(
