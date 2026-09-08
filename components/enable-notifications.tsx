@@ -485,11 +485,11 @@ export function EnableNotifications() {
     }
   }
 
-  if (checking) {
-    return null;
-  }
-
-  if (hasSubscription) {
+  if (
+    checking ||
+    !supported ||
+    hasSubscription
+  ) {
     return null;
   }
 
