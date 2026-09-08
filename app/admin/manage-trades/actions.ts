@@ -3928,3 +3928,65 @@ export async function deleteTrade(
     "/dashboard/trading"
   );
 }
+
+export async function restoreTrade(
+  formData: FormData
+) {
+  const {
+    supabase,
+  } = await checkAdmin();
+
+  const tradeId = String(
+    formData.get("trade_id") || ""
+  ).trim();
+
+  if (!tradeId) {
+    throw new Error(
+      "معرّف الصفقة غير موجود."
+    );
+  }
+
+  const {
+    data: restoredTrade,
+    error,
+  } = await supabase
+    .from("trades")
+    .update({
+      deleted_at: null,
+      deleted_by: null,
+    })
+    .eq("id", tradeId)
+    .not("deleted_at", "is", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(
+      "تعذر استعادة الصفقة: " +
+        error.message
+    );
+  }
+
+  if (!restoredTrade) {
+    throw new Error(
+      "الصفقة غير موجودة في المحذوفات أو تمت استعادتها مسبقًا."
+    );
+  }
+
+  revalidatePath(
+    "/admin/manage-trades"
+  );
+  revalidatePath(
+    "/admin/manage-trades/trash"
+  );
+  revalidatePath(
+    "/admin/trading"
+  );
+  revalidatePath("/admin");
+  revalidatePath(
+    "/dashboard"
+  );
+  revalidatePath(
+    "/dashboard/trading"
+  );
+}
