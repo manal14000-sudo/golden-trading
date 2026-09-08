@@ -955,38 +955,85 @@ export default async function ManageTradesPage({
             display: none;
           }
 
+          .close-result-panel[open]::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: 998;
+            background: rgba(0,0,0,.66);
+            backdrop-filter: blur(3px);
+          }
+
           .close-result-form {
-            position: absolute;
-            z-index: 40;
-            inset-inline-end: 0;
-            top: calc(100% + 8px);
-            width: min(330px, 82vw);
-            padding: 14px;
-            border-radius: 12px;
-            border: 1px solid rgba(216,170,25,.36);
-            background: #111318;
-            box-shadow: 0 14px 34px rgba(0,0,0,.52);
+            position: fixed;
+            z-index: 999;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: min(520px, calc(100vw - 32px));
+            max-height: 82vh;
+            overflow-y: auto;
+            box-sizing: border-box;
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid rgba(216,170,25,.46);
+            background:
+              linear-gradient(
+                180deg,
+                rgba(22,24,29,.995),
+                rgba(13,15,19,.995)
+              );
+            box-shadow:
+              0 24px 70px rgba(0,0,0,.72),
+              0 0 0 1px rgba(244,211,94,.06);
           }
 
           .close-result-form h4 {
             margin: 0 0 10px;
             color: #f4d35e;
-            font-size: 15px;
+            font-size: 18px;
+            font-weight: 1000;
           }
 
           .close-result-form p {
-            margin: 0 0 10px;
-            color: #aeb2bb;
-            font-size: 11px;
-            line-height: 1.7;
+            margin: 0 0 14px;
+            color: #b8bdc6;
+            font-size: 12px;
+            line-height: 1.8;
           }
 
           .close-result-form label {
             display: block;
-            margin-top: 9px;
+            margin-top: 11px;
             color: #f1f2f4;
-            font-size: 12px;
-            font-weight: 800;
+            font-size: 13px;
+            font-weight: 900;
+          }
+
+          .close-result-form input,
+          .close-result-form select {
+            width: 100% !important;
+            min-height: 43px;
+            box-sizing: border-box;
+          }
+
+          .close-result-form .admin-action-button {
+            width: 100%;
+            margin-top: 14px;
+            min-height: 44px;
+          }
+
+          @media (max-width: 600px) {
+            .close-result-form {
+              width: calc(100vw - 24px);
+              max-height: 86vh;
+              padding: 16px;
+              border-radius: 14px;
+            }
+
+            .close-result-form h4 {
+              font-size: 16px;
+            }
           }
 
           .result-positive {
