@@ -546,19 +546,19 @@ function targetHitColumn(
   alertType: string
 ): string | null {
   const columns: Record<string, string> = {
-    chart_target1: "chart_target1_hit_at",
-    chart_target2: "chart_target2_hit_at",
-    chart_target3: "chart_target3_hit_at",
-    chart_target4: "chart_target4_hit_at",
-    chart_target5: "chart_target5_hit_at",
-    chart_target6: "chart_target6_hit_at",
+    chart_target1: "chart_target_1_hit_at",
+    chart_target2: "chart_target_2_hit_at",
+    chart_target3: "chart_target_3_hit_at",
+    chart_target4: "chart_target_4_hit_at",
+    chart_target5: "chart_target_5_hit_at",
+    chart_target6: "chart_target_6_hit_at",
 
-    contract_target1: "contract_target1_hit_at",
-    contract_target2: "contract_target2_hit_at",
-    contract_target3: "contract_target3_hit_at",
-    contract_target4: "contract_target4_hit_at",
-    contract_target5: "contract_target5_hit_at",
-    contract_target6: "contract_target6_hit_at",
+    contract_target1: "contract_target_1_hit_at",
+    contract_target2: "contract_target_2_hit_at",
+    contract_target3: "contract_target_3_hit_at",
+    contract_target4: "contract_target_4_hit_at",
+    contract_target5: "contract_target_5_hit_at",
+    contract_target6: "contract_target_6_hit_at",
   };
 
   return columns[alertType] || null;
@@ -930,8 +930,26 @@ export async function POST(
             .toUpperCase() === symbol
         ) {
           tradeToUpdate = exactTrade;
+        } else {
+          console.warn(
+            "TRADINGVIEW TARGET EXACT TRADE DID NOT MATCH; falling back to symbol:",
+            {
+              payloadTradeId,
+              symbol,
+              exactTradeSymbol:
+                exactTrade?.symbol || null,
+            }
+          );
         }
-      } else {
+      }
+
+      /*
+        مهم:
+        إذا لم يصل trade_id، أو وصل trade_id قديم/غير مطابق،
+        لا نتوقف. نبحث عن أحدث صفقة منشورة لنفس الرمز
+        ولم يتحقق هذا الهدف فيها بعد.
+      */
+      if (!tradeToUpdate) {
         const {
           data: matchingTrade,
           error: matchingTradesError,
