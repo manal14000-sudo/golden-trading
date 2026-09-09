@@ -529,15 +529,23 @@ export default async function AdminPage() {
   const successfulClosedTrades =
     actuallyClosedTrades.filter(
       (trade) =>
-        trade.status === "closed" &&
-        hasAchievedTarget(trade)
+        trade.status !== "stopped"
+    ).length;
+
+  const losingClosedTrades =
+    actuallyClosedTrades.filter(
+      (trade) =>
+        trade.status === "stopped"
     ).length;
 
   const successRate =
-    actuallyClosedTrades.length > 0
+    successfulClosedTrades +
+      losingClosedTrades >
+    0
       ? Math.round(
           (successfulClosedTrades /
-            actuallyClosedTrades.length) *
+            (successfulClosedTrades +
+              losingClosedTrades)) *
             100
         )
       : 0;
