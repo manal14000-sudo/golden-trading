@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { SubmitTradeButton } from "@/components/submit-trade-button";
 import { AdminActionButton } from "@/components/admin-action-button";
 import { TradeChartUpload } from "@/components/trade-chart-upload";
+import { DetailsCloseButton } from "@/components/details-close-button";
 import { toggleTradeFavorite } from "./favorite-actions";
 import {
   createTrade,
@@ -1004,8 +1005,40 @@ export default async function ManageTradesPage({
               0 0 0 1px rgba(244,211,94,.06);
           }
 
+          .close-result-x {
+            position: fixed;
+            z-index: 1000;
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,.16);
+            background: rgba(255,255,255,.07);
+            color: #ffffff;
+            font-size: 21px;
+            font-weight: 1000;
+            line-height: 1;
+            cursor: pointer;
+            transition:
+              background .18s ease,
+              border-color .18s ease,
+              transform .12s ease;
+          }
+
+          .close-result-x:hover {
+            background: rgba(255,90,90,.16);
+            border-color: rgba(255,110,110,.38);
+          }
+
+          .close-result-x:active {
+            transform: scale(.94);
+          }
+
           .close-result-form h4 {
             margin: 0 0 10px;
+            padding-left: 42px;
             color: #f4d35e;
             font-size: 18px;
             font-weight: 1000;
@@ -2919,6 +2952,7 @@ export default async function ManageTradesPage({
                       action={closeTradeWithResult}
                       className="close-result-form"
                     >
+                      <DetailsCloseButton className="close-result-x" />
                       <h4>
                         🚪 تسجيل نتيجة الخروج — {selectedControlTrade.symbol} #{selectedControlTrade.id}
                       </h4>
@@ -3034,6 +3068,7 @@ export default async function ManageTradesPage({
                       action={closeTradeWithResult}
                       className="close-result-form"
                     >
+                      <DetailsCloseButton className="close-result-x" />
                       <h4>
                         🛑 وقف خسارة — {selectedControlTrade.symbol} #{selectedControlTrade.id}
                       </h4>
