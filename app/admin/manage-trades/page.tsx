@@ -13,6 +13,7 @@ import {
   updateTradeTargetAchievement,
   closeTradeWithResult,
   toggleTradeVisibility,
+  publishTradeToTelegram,
   deleteTrade,
   addTradeUpdate,
 } from "./actions";
@@ -23,6 +24,7 @@ export default async function ManageTradesPage({
   searchParams?: Promise<{
     note_saved?: string;
     note_error?: string;
+    control_trade_id?: string;
   }>;
 }) {
   const resolvedSearchParams =
@@ -645,6 +647,20 @@ export default async function ManageTradesPage({
     whiteSpace:
       "nowrap" as const,
   };
+
+  const selectedControlTradeId =
+    String(
+      resolvedSearchParams.control_trade_id || ""
+    ).trim();
+
+  const selectedControlTrade =
+    selectedControlTradeId
+      ? (trades || []).find(
+          (trade) =>
+            String(trade.id) ===
+            selectedControlTradeId
+        ) || null
+      : null;
 
   return (
     <AppShell
@@ -2610,7 +2626,7 @@ export default async function ManageTradesPage({
         trades.length > 0 ? (
           <div className="trade-card">
             <h3>
-              ⚡ إجراءات سريعة
+              🎛️ التحكم بالصفقة باستخدام ID
             </h3>
 
             <p
@@ -2618,699 +2634,567 @@ export default async function ManageTradesPage({
                 color: "#aeb1b8",
                 marginTop: -4,
                 marginBottom: 14,
+                lineHeight: 1.8,
               }}
             >
-              استخدمي أزرار
-              الحالة لتحديث
-              الصفقة مباشرة.
+              أدخلي ID الصفقة أولًا. جميع أزرار المتابعة والأهداف والخروج أدناه ستعمل على هذه الصفقة فقط.
             </p>
 
-            <div
+            <form
+              method="get"
+              action="/admin/manage-trades"
               style={{
                 display: "grid",
-                gap: 12,
+                gridTemplateColumns:
+                  "minmax(180px, 320px) auto",
+                gap: 10,
+                alignItems: "end",
+                maxWidth: 560,
+                marginBottom: 16,
               }}
             >
-              {trades
-                .slice(0, 5)
-                .map((trade) => (
-                  <div
-                    key={
-                      trade.id
-                    }
-                    style={{
-                      display:
-                        "flex",
-                      flexWrap:
-                        "wrap",
-                      alignItems:
-                        "center",
-                      justifyContent:
-                        "space-between",
-                      gap: 12,
-                      padding: 12,
-                      borderRadius:
-                        12,
-                      border:
-                        "1px solid rgba(216,170,25,.16)",
-                      background:
-                        "rgba(255,255,255,.018)",
-                    }}
-                  >
-                    <div>
+              <label
+                style={{
+                  color: "#f0f0f0",
+                  fontSize: 14,
+                  fontWeight: 800,
+                }}
+              >
+                ID الصفقة
+                <input
+                  name="control_trade_id"
+                  type="number"
+                  min="1"
+                  required
+                  defaultValue={
+                    selectedControlTradeId
+                  }
+                  placeholder="مثال: 40"
+                  style={inputStyle}
+                />
+              </label>
+
+              <button
+                type="submit"
+                style={{
+                  minHeight: 42,
+                  padding: "10px 20px",
+                  borderRadius: 9,
+                  border:
+                    "1px solid #8a6d20",
+                  background:
+                    "linear-gradient(180deg,#d8aa19,#a77d0c)",
+                  color: "#111",
+                  fontWeight: 1000,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                🔎 عرض الصفقة
+              </button>
+            </form>
+
+            {selectedControlTradeId &&
+            !selectedControlTrade ? (
+              <div
+                style={{
+                  padding: "12px 14px",
+                  borderRadius: 11,
+                  border:
+                    "1px solid rgba(255,100,100,.28)",
+                  background:
+                    "rgba(180,40,40,.08)",
+                  color: "#ff9b9b",
+                  fontWeight: 900,
+                }}
+              >
+                لم يتم العثور على صفقة ظاهرة بهذا الـ ID ضمن آخر 50 صفقة.
+              </div>
+            ) : null}
+
+            {selectedControlTrade ? (
+              <div
+                style={{
+                  border:
+                    "1px solid rgba(216,170,25,.24)",
+                  borderRadius: 14,
+                  background:
+                    "rgba(255,255,255,.018)",
+                  overflow: "visible",
+                }}
+              >
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns:
+                      "repeat(auto-fit, minmax(125px, 1fr))",
+                    gap: 1,
+                    background:
+                      "rgba(255,255,255,.055)",
+                    borderRadius: 13,
+                    overflow: "hidden",
+                  }}
+                >
+                  {[
+                    {
+                      label: "الرمز",
+                      value:
+                        selectedControlTrade.symbol,
+                    },
+                    {
+                      label: "ID",
+                      value: `#${selectedControlTrade.id}`,
+                    },
+                    {
+                      label: "النوع",
+                      value:
+                        selectedControlTrade.asset_type ===
+                        "option"
+                          ? selectedControlTrade.option_type ===
+                            "put"
+                            ? "PUT"
+                            : "CALL"
+                          : "سهم",
+                    },
+                    {
+                      label: "الاسترايك",
+                      value:
+                        selectedControlTrade.strike_price ??
+                        "—",
+                    },
+                    {
+                      label: "الانتهاء",
+                      value:
+                        selectedControlTrade.expiration_date ||
+                        "—",
+                    },
+                    {
+                      label: "الحالة",
+                      value: statusLabel(
+                        selectedControlTrade.status
+                      ),
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      style={{
+                        padding: "12px 10px",
+                        background: "#111318",
+                        textAlign: "center",
+                      }}
+                    >
+                      <div
+                        style={{
+                          color: "#979ca5",
+                          fontSize: 10,
+                          fontWeight: 800,
+                          marginBottom: 5,
+                        }}
+                      >
+                        {item.label}
+                      </div>
                       <strong
                         style={{
                           color:
-                            "#fff",
-                          fontSize:
-                            16,
+                            item.label === "ID"
+                              ? "#f4d35e"
+                              : "#fff",
+                          fontSize: 14,
                         }}
                       >
-                        {
-                          trade.symbol
-                        }
+                        {String(item.value)}
                       </strong>
-
-                      <div
-                        style={{
-                          marginTop:
-                            5,
-                        }}
-                      >
-                        <span
-                          className={`status-pill ${statusClass(
-                            trade.status
-                          )}`}
-                        >
-                          {statusLabel(
-                            trade.status
-                          )}
-                        </span>
-                      </div>
-
-                      <div
-                        style={{
-                          marginTop: 7,
-                          display: "flex",
-                          flexWrap: "wrap",
-                          gap: 6,
-                        }}
-                      >
-                        <span
-                          className={`risk-pill ${riskClass(
-                            trade.risk_level
-                          )}`}
-                        >
-                          {riskLabel(
-                            trade.risk_level
-                          )}
-                        </span>
-
-                        {trade.asset_type ===
-                          "option" ? (
-                          <span
-                            className={`expiry-pill ${expiryTradingClass(
-                              trade.expiration_date
-                            )}`}
-                          >
-                            {expiryTradingLabel(
-                              trade.expiration_date
-                            )}
-                          </span>
-                        ) : null}
-                      </div>
                     </div>
+                  ))}
+                </div>
 
-                    <div className="quick-actions">
-                      <form
-                        action={
-                          toggleTradeVisibility
-                        }
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 8,
+                    alignItems: "center",
+                    padding: "14px 14px 4px",
+                  }}
+                >
+                  <form action={updateTradeStatus}>
+                    <input
+                      type="hidden"
+                      name="trade_id"
+                      value={selectedControlTrade.id}
+                    />
+                    <input
+                      type="hidden"
+                      name="status"
+                      value="waiting"
+                    />
+                    <AdminActionButton
+                      variant="warning"
+                      pendingText="جاري التحديث..."
+                    >
+                      👀 مراقبة
+                    </AdminActionButton>
+                  </form>
+
+                  <form action={updateTradeStatus}>
+                    <input
+                      type="hidden"
+                      name="trade_id"
+                      value={selectedControlTrade.id}
+                    />
+                    <input
+                      type="hidden"
+                      name="status"
+                      value="average_adjustment"
+                    />
+                    <AdminActionButton
+                      variant="gold"
+                      pendingText="جاري التحديث..."
+                    >
+                      ⚖️ تعديل المتوسط
+                    </AdminActionButton>
+                  </form>
+
+                  <form action={updateTradeStatus}>
+                    <input
+                      type="hidden"
+                      name="trade_id"
+                      value={selectedControlTrade.id}
+                    />
+                    <input
+                      type="hidden"
+                      name="status"
+                      value="entered"
+                    />
+                    <AdminActionButton
+                      variant="success"
+                      pendingText="جاري التحديث..."
+                    >
+                      🟢 دخول
+                    </AdminActionButton>
+                  </form>
+
+                  <details className="close-result-panel">
+                    <summary
+                      className="admin-action-summary"
+                      style={{
+                        cursor: "pointer",
+                        background: "#3b3012",
+                        color: "#ffd84d",
+                        border: "1px solid #75601f",
+                        borderRadius: 8,
+                        padding: "8px 15px",
+                        whiteSpace: "nowrap",
+                        fontWeight: 900,
+                      }}
+                    >
+                      🚪 خروج
+                    </summary>
+
+                    <form
+                      action={closeTradeWithResult}
+                      className="close-result-form"
+                    >
+                      <h4>
+                        🚪 تسجيل نتيجة الخروج — {selectedControlTrade.symbol} #{selectedControlTrade.id}
+                      </h4>
+                      <p>
+                        سيتم إغلاق هذه الصفقة فقط حسب الـ ID الظاهر.
+                      </p>
+
+                      <input
+                        type="hidden"
+                        name="trade_id"
+                        value={selectedControlTrade.id}
+                      />
+                      <input
+                        type="hidden"
+                        name="status"
+                        value="closed"
+                      />
+
+                      {selectedControlTrade.asset_type ===
+                      "option" ? (
+                        <label>
+                          سعر شراء العقد الفعلي
+                          <input
+                            name="option_entry_price"
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            required
+                            defaultValue={
+                              selectedControlTrade.option_entry_price ??
+                              ""
+                            }
+                            style={smallInputStyle}
+                          />
+                        </label>
+                      ) : null}
+
+                      <label>
+                        سعر الخروج الفعلي *
+                        <input
+                          name="actual_exit_price"
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          required
+                          style={smallInputStyle}
+                        />
+                      </label>
+
+                      <label>
+                        الكمية
+                        <input
+                          name="quantity"
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          defaultValue={
+                            selectedControlTrade.quantity ??
+                            ""
+                          }
+                          style={smallInputStyle}
+                        />
+                      </label>
+
+                      <label>
+                        سبب الإغلاق
+                        <select
+                          name="close_reason"
+                          defaultValue="manual"
+                          style={smallInputStyle}
+                        >
+                          <option value="manual">
+                            خروج يدوي
+                          </option>
+                          <option value="target">
+                            تحقق هدف
+                          </option>
+                          <option value="plan_end">
+                            انتهاء الخطة
+                          </option>
+                        </select>
+                      </label>
+
+                      <AdminActionButton
+                        variant="warning"
+                        pendingText="جاري حساب النتيجة..."
+                        fullWidth
+                        style={{ marginTop: 12 }}
                       >
+                        🚪 تأكيد خروج #{selectedControlTrade.id}
+                      </AdminActionButton>
+                    </form>
+                  </details>
+
+                  <details className="close-result-panel">
+                    <summary
+                      className="admin-action-summary"
+                      style={{
+                        cursor: "pointer",
+                        background: "#3a1216",
+                        color: "#ff9a9a",
+                        border: "1px solid #74323a",
+                        borderRadius: 8,
+                        padding: "8px 15px",
+                        whiteSpace: "nowrap",
+                        fontWeight: 900,
+                      }}
+                    >
+                      🛑 وقف خسارة
+                    </summary>
+
+                    <form
+                      action={closeTradeWithResult}
+                      className="close-result-form"
+                    >
+                      <h4>
+                        🛑 وقف خسارة — {selectedControlTrade.symbol} #{selectedControlTrade.id}
+                      </h4>
+                      <p>
+                        سيتم تطبيق وقف الخسارة على هذه الصفقة فقط.
+                      </p>
+
+                      <input
+                        type="hidden"
+                        name="trade_id"
+                        value={selectedControlTrade.id}
+                      />
+                      <input
+                        type="hidden"
+                        name="status"
+                        value="stopped"
+                      />
+                      <input
+                        type="hidden"
+                        name="close_reason"
+                        value="stop_loss"
+                      />
+
+                      {selectedControlTrade.asset_type ===
+                      "option" ? (
+                        <label>
+                          سعر شراء العقد الفعلي
+                          <input
+                            name="option_entry_price"
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            required
+                            defaultValue={
+                              selectedControlTrade.option_entry_price ??
+                              ""
+                            }
+                            style={smallInputStyle}
+                          />
+                        </label>
+                      ) : null}
+
+                      <label>
+                        سعر الخروج الفعلي *
                         <input
-                          type="hidden"
-                          name="trade_id"
-                          value={
-                            trade.id
-                          }
+                          name="actual_exit_price"
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          required
+                          style={smallInputStyle}
                         />
+                      </label>
 
-                        <AdminActionButton
-                          variant={
-                            trade.send_to_site
-                              ? "warning"
-                              : "success"
+                      <label>
+                        الكمية
+                        <input
+                          name="quantity"
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          defaultValue={
+                            selectedControlTrade.quantity ??
+                            ""
                           }
-                          pendingText={
-                            trade.send_to_site
-                              ? "جاري الإخفاء..."
-                              : "جاري النشر..."
-                          }
-                        >
-                          {trade.send_to_site
-                            ? "🙈 إخفاء"
-                            : "👁️ نشر"}
-                        </AdminActionButton>
-                      </form>
+                          style={smallInputStyle}
+                        />
+                      </label>
 
-                      <form
-                        action={
-                          updateTradeStatus
-                        }
+                      <AdminActionButton
+                        variant="danger"
+                        pendingText="جاري حساب النتيجة..."
+                        fullWidth
+                        style={{ marginTop: 12 }}
                       >
-                        <input
-                          type="hidden"
-                          name="trade_id"
-                          value={
-                            trade.id
-                          }
-                        />
+                        🛑 تأكيد وقف #{selectedControlTrade.id}
+                      </AdminActionButton>
+                    </form>
+                  </details>
+                </div>
 
-                        <input
-                          type="hidden"
-                          name="status"
-                          value="waiting"
-                        />
+                <div
+                  className="target-quick-groups"
+                  style={{
+                    padding: "10px 14px 14px",
+                  }}
+                >
+                  <div className="target-quick-group chart">
+                    <span className="target-quick-label">
+                      🎯 أهداف الشارت
+                    </span>
 
-                        <AdminActionButton
-                          variant="warning"
-                          pendingText="جاري التحديث..."
-                        >
-                          👀 مراقبة
-                        </AdminActionButton>
-                      </form>
-
-                      <form
-                        action={
-                          updateTradeStatus
-                        }
-                      >
-                        <input
-                          type="hidden"
-                          name="trade_id"
-                          value={
-                            trade.id
-                          }
-                        />
-
-                        <input
-                          type="hidden"
-                          name="status"
-                          value="average_adjustment"
-                        />
-
-                        <AdminActionButton
-                          variant="gold"
-                          pendingText="جاري التحديث..."
-                        >
-                          ⚖️ تعديل المتوسط
-                        </AdminActionButton>
-                      </form>
-
-                      <form
-                        action={
-                          updateTradeStatus
-                        }
-                      >
-                        <input
-                          type="hidden"
-                          name="trade_id"
-                          value={
-                            trade.id
-                          }
-                        />
-
-                        <input
-                          type="hidden"
-                          name="status"
-                          value="entered"
-                        />
-
-                        <AdminActionButton
-                          variant="success"
-                          pendingText="جاري التحديث..."
-                        >
-                          🟢 دخول
-                        </AdminActionButton>
-                      </form>
-
-                      <form
-                        action={
-                          updateTradeStatus
-                        }
-                      >
-                        <input
-                          type="hidden"
-                          name="trade_id"
-                          value={
-                            trade.id
-                          }
-                        />
-
-                        <input
-                          type="hidden"
-                          name="status"
-                          value="target1"
-                        />
-
-                        <AdminActionButton
-                          variant="gold"
-                          pendingText="جاري التحديث..."
-                        >
-                          🎯 هدف 1
-                        </AdminActionButton>
-                      </form>
-
-                      <form
-                        action={
-                          updateTradeStatus
-                        }
-                      >
-                        <input
-                          type="hidden"
-                          name="trade_id"
-                          value={
-                            trade.id
-                          }
-                        />
-
-                        <input
-                          type="hidden"
-                          name="status"
-                          value="target2"
-                        />
-
-                        <AdminActionButton
-                          variant="gold"
-                          pendingText="جاري التحديث..."
-                        >
-                          🎯 هدف 2
-                        </AdminActionButton>
-                      </form>
-
-                      <form
-                        action={
-                          updateTradeStatus
-                        }
-                      >
-                        <input
-                          type="hidden"
-                          name="trade_id"
-                          value={
-                            trade.id
-                          }
-                        />
-
-                        <input
-                          type="hidden"
-                          name="status"
-                          value="target3"
-                        />
-
-                        <AdminActionButton
-                          variant="gold"
-                          pendingText="جاري التحديث..."
-                        >
-                          🎯 هدف 3
-                        </AdminActionButton>
-                      </form>
-
-                      <div className="target-quick-groups">
-                        <div className="target-quick-group chart">
-                          <span className="target-quick-label">
-                            🎯 تحقيق أهداف الشارت
-                          </span>
-
-                          <div className="target-quick-buttons">
-                            {[
-                              {
-                                type: "chart_target1",
-                                label: "🎯 شارت 1",
-                                hit: trade.chart_target_1_hit_at,
-                              },
-                              {
-                                type: "chart_target2",
-                                label: "🎯 شارت 2",
-                                hit: trade.chart_target_2_hit_at,
-                              },
-                              {
-                                type: "chart_target3",
-                                label: "🎯🏆 شارت 3",
-                                hit: trade.chart_target_3_hit_at,
-                              },
-                              {
-                                type: "chart_target4",
-                                label: "🎯🚀 شارت 4",
-                                hit: trade.chart_target_4_hit_at,
-                              },
-                              {
-                                type: "chart_target5",
-                                label: "🎯✈️ شارت 5",
-                                hit: trade.chart_target_5_hit_at,
-                              },
-                              {
-                                type: "chart_target6",
-                                label: "🎯🔥 شارت 6",
-                                hit: trade.chart_target_6_hit_at,
-                              },
-                            ].map(
-                              (target) => (
-                                <form
-                                  key={
-                                    target.type
-                                  }
-                                  action={
-                                    updateTradeTargetAchievement
-                                  }
-                                >
-                                  <input
-                                    type="hidden"
-                                    name="trade_id"
-                                    value={
-                                      trade.id
-                                    }
-                                  />
-
-                                  <input
-                                    type="hidden"
-                                    name="target_alert_type"
-                                    value={
-                                      target.type
-                                    }
-                                  />
-
-                                  <AdminActionButton
-                                    variant={
-                                      target.hit
-                                        ? "success"
-                                        : "gold"
-                                    }
-                                    pendingText="جاري التسجيل..."
-                                  >
-                                    {target.hit
-                                      ? `✅ ${target.label.replace(
-                                          /^[^ ]+ /,
-                                          ""
-                                        )}`
-                                      : target.label}
-                                  </AdminActionButton>
-                                </form>
-                              )
-                            )}
-                          </div>
-                        </div>
-
-                        {trade.asset_type ===
-                        "option" ? (
-                          <div className="target-quick-group contract">
-                            <span className="target-quick-label">
-                              💰 تحقيق أهداف العقد
-                            </span>
-
-                            <div className="target-quick-buttons">
-                              {[
-                                {
-                                  type: "contract_target1",
-                                  label: "💰 عقد 1",
-                                  hit: trade.contract_target_1_hit_at,
-                                },
-                                {
-                                  type: "contract_target2",
-                                  label: "💰 عقد 2",
-                                  hit: trade.contract_target_2_hit_at,
-                                },
-                                {
-                                  type: "contract_target3",
-                                  label: "💰🏆 عقد 3",
-                                  hit: trade.contract_target_3_hit_at,
-                                },
-                                {
-                                  type: "contract_target4",
-                                  label: "💰🚀 عقد 4",
-                                  hit: trade.contract_target_4_hit_at,
-                                },
-                                {
-                                  type: "contract_target5",
-                                  label: "💰✈️ عقد 5",
-                                  hit: trade.contract_target_5_hit_at,
-                                },
-                                {
-                                  type: "contract_target6",
-                                  label: "💰🔥 عقد 6",
-                                  hit: trade.contract_target_6_hit_at,
-                                },
-                              ].map(
-                                (target) => (
-                                  <form
-                                    key={
-                                      target.type
-                                    }
-                                    action={
-                                      updateTradeTargetAchievement
-                                    }
-                                  >
-                                    <input
-                                      type="hidden"
-                                      name="trade_id"
-                                      value={
-                                        trade.id
-                                      }
-                                    />
-
-                                    <input
-                                      type="hidden"
-                                      name="target_alert_type"
-                                      value={
-                                        target.type
-                                      }
-                                    />
-
-                                    <AdminActionButton
-                                      variant={
-                                        target.hit
-                                          ? "success"
-                                          : "gold"
-                                      }
-                                      pendingText="جاري التسجيل..."
-                                    >
-                                      {target.hit
-                                        ? `✅ ${target.label.replace(
-                                            /^[^ ]+ /,
-                                            ""
-                                          )}`
-                                        : target.label}
-                                    </AdminActionButton>
-                                  </form>
-                                )
-                              )}
-                            </div>
-                          </div>
-                        ) : null}
-                      </div>
-
-                      <details className="close-result-panel">
-                        <summary
-                          className="admin-action-summary"
-                          style={{
-                            cursor: "pointer",
-                            background: "#3a1216",
-                            color: "#ff9a9a",
-                            border: "1px solid #74323a",
-                            borderRadius: 8,
-                            padding: "8px 11px",
-                            whiteSpace: "nowrap",
-                            fontWeight: 800,
-                          }}
-                        >
-                          🛑 وقف خسارة
-                        </summary>
-
+                    <div className="target-quick-buttons">
+                      {[
+                        ["chart_target1","🎯 شارت 1",selectedControlTrade.chart_target_1_hit_at],
+                        ["chart_target2","🎯 شارت 2",selectedControlTrade.chart_target_2_hit_at],
+                        ["chart_target3","🎯🏆 شارت 3",selectedControlTrade.chart_target_3_hit_at],
+                        ["chart_target4","🎯🚀 شارت 4",selectedControlTrade.chart_target_4_hit_at],
+                        ["chart_target5","🎯✈️ شارت 5",selectedControlTrade.chart_target_5_hit_at],
+                        ["chart_target6","🎯🔥 شارت 6",selectedControlTrade.chart_target_6_hit_at],
+                      ].map(([type, label, hit]) => (
                         <form
-                          action={closeTradeWithResult}
-                          className="close-result-form"
+                          key={String(type)}
+                          action={updateTradeTargetAchievement}
                         >
-                          <h4>🛑 تسجيل نتيجة وقف الخسارة ($)</h4>
-                          <p>
-                            أدخلي سعر الخروج الفعلي، وسيحسب النظام العائد المحقق تلقائيًا.
-                          </p>
-
                           <input
                             type="hidden"
                             name="trade_id"
-                            value={trade.id}
+                            value={selectedControlTrade.id}
                           />
                           <input
                             type="hidden"
-                            name="status"
-                            value="stopped"
+                            name="target_alert_type"
+                            value={String(type)}
                           />
-                          <input
-                            type="hidden"
-                            name="close_reason"
-                            value="stop_loss"
-                          />
-
-                          {trade.asset_type === "option" ? (
-                            <label>
-                              سعر شراء العقد الفعلي
-                              <input
-                                name="option_entry_price"
-                                type="number"
-                                min="0.01"
-                                step="0.01"
-                                required
-                                defaultValue={
-                                  trade.option_entry_price ??
-                                  ""
-                                }
-                                style={smallInputStyle}
-                              />
-                            </label>
-                          ) : null}
-
-                          <label>
-                            سعر الخروج الفعلي *
-                            <input
-                              name="actual_exit_price"
-                              type="number"
-                              min="0.01"
-                              step="0.01"
-                              required
-                              style={smallInputStyle}
-                            />
-                          </label>
-
-                          <label>
-                            الكمية
-                            <input
-                              name="quantity"
-                              type="number"
-                              min="0.01"
-                              step="0.01"
-                              defaultValue={
-                                trade.quantity ??
-                                ""
-                              }
-                              placeholder={
-                                trade.asset_type === "option"
-                                  ? "عدد العقود"
-                                  : "عدد الأسهم"
-                              }
-                              style={smallInputStyle}
-                            />
-                          </label>
-
                           <AdminActionButton
-                            variant="danger"
-                            pendingText="جاري حساب النتيجة..."
-                            fullWidth
-                            style={{ marginTop: 12 }}
+                            variant={hit ? "success" : "gold"}
+                            pendingText="جاري التسجيل..."
                           >
-                            🛑 حفظ وقف الخسارة ($) والنتيجة
+                            {hit ? `✅ ${String(label)}` : String(label)}
                           </AdminActionButton>
                         </form>
-                      </details>
-
-                      <details className="close-result-panel">
-                        <summary
-                          className="admin-action-summary"
-                          style={{
-                            cursor: "pointer",
-                            background: "#3b3012",
-                            color: "#ffd84d",
-                            border: "1px solid #75601f",
-                            borderRadius: 8,
-                            padding: "8px 11px",
-                            whiteSpace: "nowrap",
-                            fontWeight: 800,
-                          }}
-                        >
-                          🚪 خروج
-                        </summary>
-
-                        <form
-                          action={closeTradeWithResult}
-                          className="close-result-form"
-                        >
-                          <h4>🚪 تسجيل نتيجة الخروج</h4>
-                          <p>
-                            للأسهم نحسب من سعر دخول السهم، وللأوبشن من سعر شراء العقد الفعلي.
-                          </p>
-
-                          <input
-                            type="hidden"
-                            name="trade_id"
-                            value={trade.id}
-                          />
-                          <input
-                            type="hidden"
-                            name="status"
-                            value="closed"
-                          />
-
-                          {trade.asset_type === "option" ? (
-                            <label>
-                              سعر شراء العقد الفعلي
-                              <input
-                                name="option_entry_price"
-                                type="number"
-                                min="0.01"
-                                step="0.01"
-                                required
-                                defaultValue={
-                                  trade.option_entry_price ??
-                                  ""
-                                }
-                                style={smallInputStyle}
-                              />
-                            </label>
-                          ) : null}
-
-                          <label>
-                            سعر الخروج الفعلي *
-                            <input
-                              name="actual_exit_price"
-                              type="number"
-                              min="0.01"
-                              step="0.01"
-                              required
-                              style={smallInputStyle}
-                            />
-                          </label>
-
-                          <label>
-                            الكمية
-                            <input
-                              name="quantity"
-                              type="number"
-                              min="0.01"
-                              step="0.01"
-                              defaultValue={
-                                trade.quantity ??
-                                ""
-                              }
-                              placeholder={
-                                trade.asset_type === "option"
-                                  ? "عدد العقود"
-                                  : "عدد الأسهم"
-                              }
-                              style={smallInputStyle}
-                            />
-                          </label>
-
-                          <label>
-                            سبب الإغلاق
-                            <select
-                              name="close_reason"
-                              defaultValue="manual_exit"
-                              style={smallInputStyle}
-                            >
-                              <option value="manual_exit">
-                                خروج يدوي
-                              </option>
-                              <option value="target">
-                                تحقق هدف
-                              </option>
-                              <option value="plan_end">
-                                انتهاء الخطة
-                              </option>
-                            </select>
-                          </label>
-
-                          <AdminActionButton
-                            variant="warning"
-                            pendingText="جاري حساب النتيجة..."
-                            fullWidth
-                            style={{ marginTop: 12 }}
-                          >
-                            🚪 حفظ الخروج والنتيجة
-                          </AdminActionButton>
-                        </form>
-                      </details>
+                      ))}
                     </div>
                   </div>
-                ))}
-            </div>
+
+                  {selectedControlTrade.asset_type ===
+                  "option" ? (
+                    <div className="target-quick-group contract">
+                      <span className="target-quick-label">
+                        💰 أهداف العقد
+                      </span>
+
+                      <div className="target-quick-buttons">
+                        {[
+                          ["contract_target1","💰 عقد 1",selectedControlTrade.contract_target_1_hit_at],
+                          ["contract_target2","💰 عقد 2",selectedControlTrade.contract_target_2_hit_at],
+                          ["contract_target3","💰🏆 عقد 3",selectedControlTrade.contract_target_3_hit_at],
+                          ["contract_target4","💰🚀 عقد 4",selectedControlTrade.contract_target_4_hit_at],
+                          ["contract_target5","💰✈️ عقد 5",selectedControlTrade.contract_target_5_hit_at],
+                          ["contract_target6","💰🔥 عقد 6",selectedControlTrade.contract_target_6_hit_at],
+                        ].map(([type, label, hit]) => (
+                          <form
+                            key={String(type)}
+                            action={updateTradeTargetAchievement}
+                          >
+                            <input
+                              type="hidden"
+                              name="trade_id"
+                              value={selectedControlTrade.id}
+                            />
+                            <input
+                              type="hidden"
+                              name="target_alert_type"
+                              value={String(type)}
+                            />
+                            <AdminActionButton
+                              variant={hit ? "success" : "gold"}
+                              pendingText="جاري التسجيل..."
+                            >
+                              {hit ? `✅ ${String(label)}` : String(label)}
+                            </AdminActionButton>
+                          </form>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <div
+                style={{
+                  padding: "13px 14px",
+                  borderRadius: 11,
+                  border:
+                    "1px dashed rgba(216,170,25,.25)",
+                  background:
+                    "rgba(216,170,25,.035)",
+                  color: "#c7cbd2",
+                  lineHeight: 1.8,
+                }}
+              >
+                اكتبي ID الصفقة ثم اضغطي «عرض الصفقة».
+              </div>
+            )}
           </div>
         ) : null}
 
@@ -3957,6 +3841,34 @@ export default async function ManageTradesPage({
                                 {trade.send_to_site
                                   ? "🙈 إخفاء"
                                   : "👁️ إظهار"}
+                              </AdminActionButton>
+                            </form>
+
+                            <form
+                              className="visibility-action"
+                              action={
+                                publishTradeToTelegram
+                              }
+                            >
+                              <input
+                                type="hidden"
+                                name="trade_id"
+                                value={
+                                  trade.id
+                                }
+                              />
+
+                              <AdminActionButton
+                                variant={
+                                  trade.send_to_telegram
+                                    ? "gold"
+                                    : "success"
+                                }
+                                pendingText="جاري النشر في Telegram..."
+                              >
+                                {trade.send_to_telegram
+                                  ? "✈️ إعادة نشر Telegram"
+                                  : "✈️ نشر Telegram"}
                               </AdminActionButton>
                             </form>
                           </td>
