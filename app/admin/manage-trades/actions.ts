@@ -3747,6 +3747,89 @@ export async function deleteTradeUpdate(
   }
 }
 
+
+export async function publishTradeToTelegram(
+  formData: FormData
+) {
+  const {
+    supabase,
+  } = await checkAdmin();
+
+  const tradeId = String(
+    formData.get("trade_id") || ""
+  ).trim();
+
+  if (!tradeId) {
+    throw new Error(
+      "معرّف الصفقة غير موجود."
+    );
+  }
+
+  const {
+    data: trade,
+    error: tradeError,
+  } = await supabase
+    .from("trades")
+    .select("*")
+    .eq("id", tradeId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (
+    tradeError ||
+    !trade
+  ) {
+    throw new Error(
+      "تعذر العثور على الصفقة المطلوبة للنشر في Telegram."
+    );
+  }
+
+  const sent =
+    await sendNewTradeTelegram(
+      supabase,
+      trade
+    );
+
+  if (!sent) {
+    throw new Error(
+      "تعذر نشر الصفقة في Telegram."
+    );
+  }
+
+  const {
+    error: updateError,
+  } = await supabase
+    .from("trades")
+    .update({
+      send_to_telegram: true,
+      updated_at:
+        new Date().toISOString(),
+    })
+    .eq("id", tradeId)
+    .is("deleted_at", null);
+
+  if (updateError) {
+    throw new Error(
+      "تم إرسال الصفقة إلى Telegram، لكن تعذر تحديث حالة النشر: " +
+        updateError.message
+    );
+  }
+
+  revalidatePath(
+    "/admin/manage-trades"
+  );
+  revalidatePath(
+    "/admin/trading"
+  );
+  revalidatePath("/admin");
+  revalidatePath(
+    "/dashboard"
+  );
+  revalidatePath(
+    "/dashboard/trading"
+  );
+}
+
 export async function toggleTradeVisibility(
   formData: FormData
 ) {
