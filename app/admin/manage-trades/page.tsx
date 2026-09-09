@@ -2817,6 +2817,30 @@ export default async function ManageTradesPage({
                     padding: "14px 14px 4px",
                   }}
                 >
+                  <form action={toggleTradeVisibility}>
+                    <input
+                      type="hidden"
+                      name="trade_id"
+                      value={selectedControlTrade.id}
+                    />
+                    <AdminActionButton
+                      variant={
+                        selectedControlTrade.send_to_site
+                          ? "warning"
+                          : "success"
+                      }
+                      pendingText={
+                        selectedControlTrade.send_to_site
+                          ? "جاري الإخفاء..."
+                          : "جاري الإظهار..."
+                      }
+                    >
+                      {selectedControlTrade.send_to_site
+                        ? "🙈 إخفاء عن الأعضاء"
+                        : "👁️ إظهار للأعضاء"}
+                    </AdminActionButton>
+                  </form>
+
                   <form action={updateTradeStatus}>
                     <input
                       type="hidden"
