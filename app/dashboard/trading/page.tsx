@@ -576,7 +576,16 @@ function targetAchievementLabel(
 }
 
 
-export default async function TraineeTradingPage() {
+export default async function TraineeTradingPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{
+    filter?: string;
+  }>;
+}) {
+  const resolvedSearchParams =
+    (await searchParams) || {};
+
   const supabase = await createClient();
 
   const {
@@ -1070,12 +1079,37 @@ export default async function TraineeTradingPage() {
     redirect("/dashboard/trading");
   }
 
-  const activeCount =
+  const openStatuses = [
+    "entered",
+    "open",
+    "target1",
+    "target2",
+    "target3",
+    "average_adjustment",
+  ];
+
+  const openTrades =
     trades.filter((trade) =>
-      ["entered", "open"].includes(
+      openStatuses.includes(
         trade.status || ""
       )
-    ).length;
+    );
+
+  const waitingTrades =
+    trades.filter(
+      (trade) =>
+        trade.status === "waiting"
+    );
+
+  const closedTrades =
+    trades.filter((trade) =>
+      ["stopped", "closed"].includes(
+        trade.status || ""
+      )
+    );
+
+  const activeCount =
+    openTrades.length;
 
   const targetCount =
     trades.filter((trade) =>
@@ -1085,11 +1119,28 @@ export default async function TraineeTradingPage() {
     ).length;
 
   const closedCount =
-    trades.filter((trade) =>
-      ["stopped", "closed"].includes(
-        trade.status || ""
-      )
-    ).length;
+    closedTrades.length;
+
+  const requestedFilter =
+    String(
+      resolvedSearchParams.filter || "all"
+    ).trim();
+
+  const tradeFilter =
+    ["all", "open", "waiting", "closed"].includes(
+      requestedFilter
+    )
+      ? requestedFilter
+      : "all";
+
+  const filteredTrades =
+    tradeFilter === "open"
+      ? openTrades
+      : tradeFilter === "waiting"
+        ? waitingTrades
+        : tradeFilter === "closed"
+          ? closedTrades
+          : trades;
 
   return (
     <AppShell
@@ -1201,6 +1252,129 @@ export default async function TraineeTradingPage() {
 
           .trade-kpi.closed strong {
             color: #ff8a8a;
+          }
+
+          .trade-filter-bar {
+            display: grid;
+            grid-template-columns:
+              repeat(4, minmax(0, 1fr));
+            gap: 9px;
+            margin-bottom: 18px;
+          }
+
+          .trade-filter-button {
+            min-height: 48px;
+            padding: 10px 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            box-sizing: border-box;
+            border-radius: 13px;
+            border: 1px solid rgba(255,255,255,.10);
+            background:
+              linear-gradient(
+                180deg,
+                rgba(24,26,31,.98),
+                rgba(14,16,20,.98)
+              );
+            color: #d8dbe1;
+            text-decoration: none;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 1000;
+            transition:
+              transform .14s ease,
+              border-color .18s ease,
+              background .18s ease,
+              color .18s ease,
+              box-shadow .18s ease;
+          }
+
+          .trade-filter-button:hover {
+            transform: translateY(-1px);
+            border-color: rgba(244,211,94,.34);
+            color: #f4d35e;
+          }
+
+          .trade-filter-button.active {
+            color: #121316;
+            border-color: #f4d35e;
+            background:
+              linear-gradient(
+                180deg,
+                #f4d35e,
+                #d8aa19
+              );
+            box-shadow:
+              0 8px 22px rgba(216,170,25,.16);
+          }
+
+          .trade-filter-count {
+            min-width: 25px;
+            height: 25px;
+            padding: 0 7px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            border-radius: 999px;
+            background: rgba(255,255,255,.09);
+            color: inherit;
+            font-size: 11px;
+            font-weight: 1000;
+          }
+
+          .trade-filter-button.active
+          .trade-filter-count {
+            background: rgba(0,0,0,.12);
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-filter-button {
+            color: #36575a;
+            border-color: #c5d9d7;
+            background:
+              linear-gradient(
+                180deg,
+                #ffffff,
+                #eef5f4
+              );
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-filter-button:hover {
+            color: #1f6f6b;
+            border-color: #8fc3bf;
+          }
+
+          .gt-shell.gt-theme-light
+          .trading-page
+          .trade-filter-button.active {
+            color: #ffffff;
+            border-color: #1f6f6b;
+            background:
+              linear-gradient(
+                180deg,
+                #2d8580,
+                #1f6f6b
+              );
+          }
+
+          @media (max-width: 650px) {
+            .trade-filter-bar {
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+              gap: 8px;
+            }
+
+            .trade-filter-button {
+              min-height: 44px;
+              padding: 9px 8px;
+              font-size: 12px;
+            }
           }
 
           .trades-container {
@@ -6270,18 +6444,86 @@ export default async function TraineeTradingPage() {
           </div>
         </div>
 
+        <nav
+          className="trade-filter-bar"
+          aria-label="تصفية الصفقات"
+        >
+          <a
+            href="/dashboard/trading?filter=all"
+            className={`trade-filter-button ${
+              tradeFilter === "all"
+                ? "active"
+                : ""
+            }`}
+          >
+            📋 الكل
+            <span className="trade-filter-count">
+              {trades.length}
+            </span>
+          </a>
+
+          <a
+            href="/dashboard/trading?filter=open"
+            className={`trade-filter-button ${
+              tradeFilter === "open"
+                ? "active"
+                : ""
+            }`}
+          >
+            🟢 صفقات مفتوحة
+            <span className="trade-filter-count">
+              {openTrades.length}
+            </span>
+          </a>
+
+          <a
+            href="/dashboard/trading?filter=waiting"
+            className={`trade-filter-button ${
+              tradeFilter === "waiting"
+                ? "active"
+                : ""
+            }`}
+          >
+            👀 تحت المراقبة
+            <span className="trade-filter-count">
+              {waitingTrades.length}
+            </span>
+          </a>
+
+          <a
+            href="/dashboard/trading?filter=closed"
+            className={`trade-filter-button ${
+              tradeFilter === "closed"
+                ? "active"
+                : ""
+            }`}
+          >
+            ⚫ صفقات مغلقة
+            <span className="trade-filter-count">
+              {closedTrades.length}
+            </span>
+          </a>
+        </nav>
+
         <div className="trades-container">
           <div className="trades-grid">
-          {trades.length === 0 ? (
+          {filteredTrades.length === 0 ? (
             <div className="empty-trades">
               <strong>
-                لا توجد صفقات منشورة حاليًا
+                {tradeFilter === "open"
+                  ? "لا توجد صفقات مفتوحة حاليًا"
+                  : tradeFilter === "waiting"
+                    ? "لا توجد صفقات تحت المراقبة حاليًا"
+                    : tradeFilter === "closed"
+                      ? "لا توجد صفقات مغلقة حاليًا"
+                      : "لا توجد صفقات منشورة حاليًا"}
               </strong>
-              عند نشر صفقة إلى الموقع من لوحة
-              المدربة ستظهر هنا مباشرة.
+              {tradeFilter === "all"
+                ? "عند نشر صفقة إلى الموقع من لوحة المدربة ستظهر هنا مباشرة."
+                : "يمكنك اختيار «الكل» لعرض جميع الصفقات."}
             </div>
           ) : (
-            trades.map((trade) => {
+            filteredTrades.map((trade) => {
               const chartUrl =
                 trade.chart_image_path
                   ? signedUrlMap.get(
