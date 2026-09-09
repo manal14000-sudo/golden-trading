@@ -1113,9 +1113,20 @@ export default async function TraineeTradingPage({
 
   const targetCount =
     trades.filter((trade) =>
-      ["target1", "target2", "target3"].includes(
-        trade.status || ""
-      )
+      [
+        trade.chart_target_1_hit_at,
+        trade.chart_target_2_hit_at,
+        trade.chart_target_3_hit_at,
+        trade.chart_target_4_hit_at,
+        trade.chart_target_5_hit_at,
+        trade.chart_target_6_hit_at,
+        trade.contract_target_1_hit_at,
+        trade.contract_target_2_hit_at,
+        trade.contract_target_3_hit_at,
+        trade.contract_target_4_hit_at,
+        trade.contract_target_5_hit_at,
+        trade.contract_target_6_hit_at,
+      ].some(Boolean)
     ).length;
 
   const closedCount =
@@ -1123,7 +1134,7 @@ export default async function TraineeTradingPage({
 
   const requestedFilter =
     String(
-      resolvedSearchParams.filter || "all"
+      resolvedSearchParams.filter || "open"
     ).trim();
 
   const tradeFilter =
