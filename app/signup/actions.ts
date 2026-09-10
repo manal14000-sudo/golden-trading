@@ -13,13 +13,17 @@ const ALLOWED_COUNTRY_CODES = [
   "+968", // عمان
   "+962", // الأردن
   "+20",  // مصر
-];
+] as const;
 
 function normalizeLocalPhone(
   countryCode: string,
   input: string
 ): string | null {
-  if (!ALLOWED_COUNTRY_CODES.includes(countryCode)) {
+  if (
+    !ALLOWED_COUNTRY_CODES.includes(
+      countryCode as (typeof ALLOWED_COUNTRY_CODES)[number]
+    )
+  ) {
     return null;
   }
 
@@ -30,23 +34,101 @@ function normalizeLocalPhone(
   }
 
   /*
-   * إذا كتبت المتدربة صفر البداية
-   * مثل 055 أو 050 في السعودية،
-   * نحذفه قبل إضافة مفتاح الدولة.
+   * إذا كتبت المتدربة الرقم بصيغة دولية 00
+   * نحذف 00 من البداية.
    */
-  digits = digits.replace(/^0+/, "");
-
-  const fullPhone = `${countryCode}${digits}`;
-
-  /*
-   * تحقق عام مناسب للدول المحددة لدينا.
-   * التحقق النهائي أيضًا يتم داخل Supabase.
-   */
-  if (!/^\+\d{8,15}$/.test(fullPhone)) {
-    return null;
+  if (digits.startsWith("00")) {
+    digits = digits.slice(2);
   }
 
-  return fullPhone;
+  /*
+   * نحذف مفتاح الدولة إذا كتبته المتدربة
+   * داخل خانة الرقم بالخطأ.
+   *
+   * مثال:
+   * الدولة +973
+   * والرقم المكتوب 9733XXXXXXX
+   */
+  const dialDigits = countryCode.replace("+", "");
+
+  if (digits.startsWith(dialDigits)) {
+    digits = digits.slice(dialDigits.length);
+  }
+
+  /*
+   * حذف صفر واحد فقط من بداية الرقم المحلي.
+   * مثال السعودية:
+   * 05XXXXXXXX -> 5XXXXXXXX
+   */
+  if (digits.startsWith("0")) {
+    digits = digits.slice(1);
+  }
+
+  /*
+   * تحقق حسب الدولة
+   */
+  switch (countryCode) {
+    // السعودية
+    case "+966":
+      if (!/^5\d{8}$/.test(digits)) {
+        return null;
+      }
+      break;
+
+    // الكويت
+    case "+965":
+      if (!/^\d{8}$/.test(digits)) {
+        return null;
+      }
+      break;
+
+    // البحرين
+    case "+973":
+      if (!/^\d{8}$/.test(digits)) {
+        return null;
+      }
+      break;
+
+    // الإمارات
+    case "+971":
+      if (!/^5\d{8}$/.test(digits)) {
+        return null;
+      }
+      break;
+
+    // قطر
+    case "+974":
+      if (!/^\d{8}$/.test(digits)) {
+        return null;
+      }
+      break;
+
+    // عمان
+    case "+968":
+      if (!/^\d{8}$/.test(digits)) {
+        return null;
+      }
+      break;
+
+    // الأردن
+    case "+962":
+      if (!/^7\d{8}$/.test(digits)) {
+        return null;
+      }
+      break;
+
+    // مصر
+    case "+20":
+      if (!/^1\d{9}$/.test(digits)) {
+        return null;
+      }
+      break;
+
+    default:
+      return null;
+  }
+
+  return `${countryCode}${digits}`;
 }
 
 function signupError(message: string): never {
@@ -100,7 +182,7 @@ export async function signup(
 
   if (
     !ALLOWED_COUNTRY_CODES.includes(
-      countryCode
+      countryCode as (typeof ALLOWED_COUNTRY_CODES)[number]
     )
   ) {
     signupError(
@@ -116,7 +198,7 @@ export async function signup(
 
   if (!normalizedPhone) {
     signupError(
-      "رقم الجوال غير صحيح. يرجى التأكد من اختيار الدولة وكتابة رقم الجوال المحلي بشكل صحيح."
+      "رقم الجوال غير صحيح للدولة المختارة. يرجى التأكد من الرقم والمحاولة مرة أخرى."
     );
   }
 
@@ -140,7 +222,7 @@ export async function signup(
 
   /*
    * التحقق من أن رقم الجوال
-   * لم يستخدم في حساب سابق.
+   * غير مستخدم في حساب سابق.
    */
   const {
     data: phoneRegistered,
