@@ -280,6 +280,10 @@ export default async function SignupPage({
                     🇰🇼 الكويت +965
                   </option>
 
+                  <option value="+973">
+                    🇧🇭 البحرين +973
+                  </option>
+
                   <option value="+971">
                     🇦🇪 الإمارات +971
                   </option>
