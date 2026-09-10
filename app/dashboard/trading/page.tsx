@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 
@@ -6476,8 +6477,9 @@ export default async function TraineeTradingPage({
           className="trade-filter-bar"
           aria-label="تصفية الصفقات"
         >
-          <a
+          <Link
             href="/dashboard/trading?filter=all"
+            prefetch={true}
             className={`trade-filter-button ${
               tradeFilter === "all"
                 ? "active"
@@ -6488,10 +6490,11 @@ export default async function TraineeTradingPage({
             <span className="trade-filter-count">
               {trades.length}
             </span>
-          </a>
+          </Link>
 
-          <a
+          <Link
             href="/dashboard/trading?filter=open"
+            prefetch={true}
             className={`trade-filter-button ${
               tradeFilter === "open"
                 ? "active"
@@ -6502,10 +6505,11 @@ export default async function TraineeTradingPage({
             <span className="trade-filter-count">
               {openTrades.length}
             </span>
-          </a>
+          </Link>
 
-          <a
+          <Link
             href="/dashboard/trading?filter=waiting"
+            prefetch={true}
             className={`trade-filter-button ${
               tradeFilter === "waiting"
                 ? "active"
@@ -6516,10 +6520,11 @@ export default async function TraineeTradingPage({
             <span className="trade-filter-count">
               {waitingTrades.length}
             </span>
-          </a>
+          </Link>
 
-          <a
+          <Link
             href="/dashboard/trading?filter=closed"
+            prefetch={true}
             className={`trade-filter-button ${
               tradeFilter === "closed"
                 ? "active"
@@ -6530,7 +6535,7 @@ export default async function TraineeTradingPage({
             <span className="trade-filter-count">
               {closedTrades.length}
             </span>
-          </a>
+          </Link>
         </nav>
 
         <div className="trades-container">
