@@ -1111,7 +1111,7 @@ export default async function AdminPage() {
             display: grid;
             grid-template-columns:
               repeat(
-                4,
+                5,
                 minmax(0, 1fr)
               );
             gap: 10px;
@@ -1939,7 +1939,7 @@ export default async function AdminPage() {
             .admin-stats {
               grid-template-columns:
                 repeat(
-                  4,
+                  3,
                   minmax(0, 1fr)
                 );
             }
@@ -2143,6 +2143,12 @@ export default async function AdminPage() {
             <span>صفقات قائمة</span>
             <strong>{activeTrades}</strong>
             <small>لا تزال مفتوحة</small>
+          </div>
+
+          <div className="admin-stat">
+            <span>صفقات مغلقة</span>
+            <strong>{actuallyClosedTrades.length}</strong>
+            <small>رابحة وخاسرة</small>
           </div>
 
           <div className="admin-stat">
