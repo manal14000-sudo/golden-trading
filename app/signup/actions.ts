@@ -4,28 +4,49 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-function normalizeSaudiPhone(
+const ALLOWED_COUNTRY_CODES = [
+  "+966", // السعودية
+  "+965", // الكويت
+  "+973", // البحرين
+  "+971", // الإمارات
+  "+974", // قطر
+  "+968", // عمان
+  "+962", // الأردن
+  "+20",  // مصر
+];
+
+function normalizeLocalPhone(
+  countryCode: string,
   input: string
 ): string | null {
+  if (!ALLOWED_COUNTRY_CODES.includes(countryCode)) {
+    return null;
+  }
+
   let digits = input.replace(/\D/g, "");
 
-  if (digits.startsWith("00966")) {
-    digits = digits.slice(2);
+  if (!digits) {
+    return null;
   }
 
-  if (/^05\d{8}$/.test(digits)) {
-    return `+966${digits.slice(1)}`;
+  /*
+   * إذا كتبت المتدربة صفر البداية
+   * مثل 055 أو 050 في السعودية،
+   * نحذفه قبل إضافة مفتاح الدولة.
+   */
+  digits = digits.replace(/^0+/, "");
+
+  const fullPhone = `${countryCode}${digits}`;
+
+  /*
+   * تحقق عام مناسب للدول المحددة لدينا.
+   * التحقق النهائي أيضًا يتم داخل Supabase.
+   */
+  if (!/^\+\d{8,15}$/.test(fullPhone)) {
+    return null;
   }
 
-  if (/^5\d{8}$/.test(digits)) {
-    return `+966${digits}`;
-  }
-
-  if (/^9665\d{8}$/.test(digits)) {
-    return `+${digits}`;
-  }
-
-  return null;
+  return fullPhone;
 }
 
 function signupError(message: string): never {
@@ -43,12 +64,19 @@ export async function signup(
     formData.get("full_name") ?? ""
   ).trim();
 
+  const countryCode = String(
+    formData.get("country_code") ?? ""
+  ).trim();
+
   const rawPhone = String(
     formData.get("phone") ?? ""
   ).trim();
 
   const normalizedPhone =
-    normalizeSaudiPhone(rawPhone);
+    normalizeLocalPhone(
+      countryCode,
+      rawPhone
+    );
 
   const email = String(
     formData.get("email") ?? ""
@@ -70,6 +98,16 @@ export async function signup(
     );
   }
 
+  if (
+    !ALLOWED_COUNTRY_CODES.includes(
+      countryCode
+    )
+  ) {
+    signupError(
+      "يرجى اختيار الدولة."
+    );
+  }
+
   if (!rawPhone) {
     signupError(
       "يرجى كتابة رقم الجوال."
@@ -78,7 +116,7 @@ export async function signup(
 
   if (!normalizedPhone) {
     signupError(
-      "رقم الجوال غير صحيح. يرجى كتابة رقم جوال سعودي صحيح مثل 05XXXXXXXX."
+      "رقم الجوال غير صحيح. يرجى التأكد من اختيار الدولة وكتابة رقم الجوال المحلي بشكل صحيح."
     );
   }
 
@@ -100,6 +138,10 @@ export async function signup(
     );
   }
 
+  /*
+   * التحقق من أن رقم الجوال
+   * لم يستخدم في حساب سابق.
+   */
   const {
     data: phoneRegistered,
     error: phoneCheckError,
@@ -135,12 +177,15 @@ export async function signup(
   } = await supabase.auth.signUp({
     email,
     password,
+
     options: {
       data: {
         full_name: fullName,
         phone: normalizedPhone,
         phone_normalized:
           normalizedPhone,
+        country_code:
+          countryCode,
       },
 
       emailRedirectTo:
