@@ -3,11 +3,14 @@ import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { AdminActionButton } from "@/components/admin-action-button";
 import { MembersHorizontalScroll } from "@/components/members-horizontal-scroll";
+
 import {
   updateMembership,
   updateAllMemberships,
   updateMemberExpiry,
   updateMembershipType,
+  updateTelegramAccess,
+  updateTelegramTrialDays,
 } from "./actions";
 
 type Member = {
@@ -16,12 +19,31 @@ type Member = {
   phone: string | null;
   email: string | null;
   telegram_username: string | null;
+
   membership_status: string | null;
   subscription_status: string | null;
   subscription_start_date: string | null;
   subscription_end_date: string | null;
+
   created_at: string | null;
-  membership_type: "silver" | "gold" | "diamond" | null;
+
+  membership_type:
+    | "silver"
+    | "gold"
+    | "diamond"
+    | null;
+
+  /* =========================
+     Telegram
+  ========================= */
+
+  telegram_access_enabled: boolean;
+  telegram_trial_days: number;
+  telegram_access_status: string | null;
+  telegram_user_id: string | null;
+  telegram_invite_link: string | null;
+  telegram_joined_at: string | null;
+  telegram_expires_at: string | null;
 };
 
 type PageProps = {
@@ -31,15 +53,24 @@ type PageProps = {
   }>;
 };
 
-function dateOnly(value: string | null | undefined) {
-  return value ? String(value).slice(0, 10) : "";
+function dateOnly(
+  value: string | null | undefined
+) {
+  return value
+    ? String(value).slice(0, 10)
+    : "";
 }
 
-function displayDate(value: string | null | undefined) {
+function displayDate(
+  value: string | null | undefined
+) {
   if (!value) return "—";
 
   const raw = dateOnly(value);
-  const parsed = new Date(`${raw}T12:00:00`);
+
+  const parsed = new Date(
+    `${raw}T12:00:00`
+  );
 
   if (Number.isNaN(parsed.getTime())) {
     return value;
@@ -82,42 +113,145 @@ function displayDateTime(
 }
 
 function todayRiyadh() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Riyadh",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+  return new Intl.DateTimeFormat(
+    "en-CA",
+    {
+      timeZone: "Asia/Riyadh",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }
+  ).format(new Date());
 }
 
-function isExpired(value: string | null | undefined) {
+function isExpired(
+  value: string | null | undefined
+) {
   const end = dateOnly(value);
-  return Boolean(end && end < todayRiyadh());
+
+  return Boolean(
+    end &&
+    end < todayRiyadh()
+  );
 }
 
-function membershipLabel(status: string | null) {
+/* =========================
+   Telegram helpers
+========================= */
+
+function telegramStatusLabel(
+  member: Member
+) {
+  if (!member.telegram_access_enabled) {
+    return "🔒 مقفلة";
+  }
+
+  switch (
+    member.telegram_access_status
+  ) {
+    case "waiting":
+      return "🟡 بانتظار الانضمام";
+
+    case "active":
+      return "🟢 نشطة";
+
+    case "expired":
+      return "🔴 منتهية";
+
+    case "locked":
+      return "🔒 مقفلة";
+
+    default:
+      return "🔓 مفتوحة";
+  }
+}
+
+function telegramStatusClass(
+  member: Member
+) {
+  if (!member.telegram_access_enabled) {
+    return "telegram-status locked";
+  }
+
+  switch (
+    member.telegram_access_status
+  ) {
+    case "waiting":
+      return "telegram-status waiting";
+
+    case "active":
+      return "telegram-status active";
+
+    case "expired":
+      return "telegram-status expired";
+
+    default:
+      return "telegram-status unlocked";
+  }
+}
+
+function telegramDaysRemaining(
+  value: string | null
+) {
+  if (!value) return null;
+
+  const expiry = new Date(value);
+
+  if (
+    Number.isNaN(expiry.getTime())
+  ) {
+    return null;
+  }
+
+  const now = new Date();
+
+  const diff =
+    expiry.getTime() -
+    now.getTime();
+
+  const days = Math.ceil(
+    diff / (1000 * 60 * 60 * 24)
+  );
+
+  return Math.max(0, days);
+}
+
+/* ========================= */
+
+function membershipLabel(
+  status: string | null
+) {
   switch (status) {
     case "pending":
       return "بانتظار الموافقة";
+
     case "approved":
       return "مقبولة";
+
     case "rejected":
       return "مرفوضة";
+
     case "suspended":
       return "موقوفة";
+
     default:
       return status || "—";
   }
 }
 
-function membershipClass(status: string | null) {
+function membershipClass(
+  status: string | null
+) {
   switch (status) {
     case "approved":
       return "member-status approved";
+
     case "rejected":
       return "member-status rejected";
+
     case "suspended":
       return "member-status suspended";
+
     default:
       return "member-status pending";
   }
@@ -129,10 +263,13 @@ function membershipTypeLabel(
   switch (type) {
     case "silver":
       return "🥈 فضية";
+
     case "gold":
       return "🥇 ذهبية";
+
     case "diamond":
       return "💎 ماسية";
+
     default:
       return "— غير محددة";
   }
@@ -144,10 +281,13 @@ function membershipTypeClass(
   switch (type) {
     case "silver":
       return "membership-type silver";
+
     case "gold":
       return "membership-type gold";
+
     case "diamond":
       return "membership-type diamond";
+
     default:
       return "membership-type unset";
   }
@@ -156,18 +296,26 @@ function membershipTypeClass(
 export default async function MembersPage({
   searchParams,
 }: PageProps) {
-  const supabase = await createClient();
+  const supabase =
+    await createClient();
 
   const {
     data: { user },
     error: userError,
-  } = await supabase.auth.getUser();
+  } =
+    await supabase.auth.getUser();
 
-  if (userError || !user) {
+  if (
+    userError ||
+    !user
+  ) {
     redirect("/login");
   }
 
-  const { data: profile, error: profileError } =
+  const {
+    data: profile,
+    error: profileError,
+  } =
     await supabase
       .from("profiles")
       .select("full_name, role")
@@ -187,14 +335,23 @@ export default async function MembersPage({
     );
   }
 
-  if (profile.role !== "admin") {
+  if (
+    profile.role !== "admin"
+  ) {
     redirect("/dashboard");
   }
+
+  /* =========================
+     الأعضاء الأساسيون
+  ========================= */
 
   const {
     data: rawMembers,
     error: membersError,
-  } = await supabase.rpc("admin_members");
+  } =
+    await supabase.rpc(
+      "admin_members"
+    );
 
   if (membersError) {
     throw new Error(
@@ -204,109 +361,224 @@ export default async function MembersPage({
   }
 
   const rawMemberList =
-    (rawMembers || []) as Omit<
-      Member,
-      "created_at"
-    >[];
+    (rawMembers || []) as Array<
+      Omit<
+        Member,
+        | "created_at"
+        | "telegram_access_enabled"
+        | "telegram_trial_days"
+        | "telegram_access_status"
+        | "telegram_user_id"
+        | "telegram_invite_link"
+        | "telegram_joined_at"
+        | "telegram_expires_at"
+      >
+    >;
+
+  /*
+   * نقرأ حقول Telegram مباشرة من profiles
+   * حتى لا نحتاج الآن إلى تعديل
+   * admin_members RPC.
+   */
 
   const {
-    data: registrationRows,
-    error: registrationError,
-  } = await supabase
-    .from("profiles")
-    .select("id, created_at")
-    .eq("role", "trainee");
+    data: profileRows,
+    error: profileRowsError,
+  } =
+    await supabase
+      .from("profiles")
+      .select(`
+        id,
+        created_at,
+        telegram_access_enabled,
+        telegram_trial_days,
+        telegram_access_status,
+        telegram_user_id,
+        telegram_invite_link,
+        telegram_joined_at,
+        telegram_expires_at
+      `)
+      .eq("role", "trainee");
 
-  if (registrationError) {
+  if (profileRowsError) {
     throw new Error(
-      "تعذر قراءة تاريخ تسجيل الأعضاء: " +
-        registrationError.message
+      "تعذر قراءة إعدادات Telegram للأعضاء: " +
+        profileRowsError.message
     );
   }
 
-  const registrationMap = new Map(
-    (registrationRows || []).map((row) => [
-      row.id,
-      row.created_at || null,
-    ])
-  );
+  const profileMap =
+    new Map(
+      (profileRows || []).map(
+        (row) => [
+          row.id,
+          row,
+        ]
+      )
+    );
 
   const members: Member[] =
-    rawMemberList.map((member) => ({
-      ...member,
-      created_at:
-        registrationMap.get(member.id) || null,
-    }));
+    rawMemberList.map(
+      (member) => {
+        const extra =
+          profileMap.get(
+            member.id
+          );
 
-  const params = (await searchParams) || {};
-  const query = String(params.q || "")
-    .trim()
-    .toLowerCase();
-  const statusFilter = String(
-    params.status || "all"
-  );
+        return {
+          ...member,
 
-  const filteredMembers = members.filter(
-    (member) => {
-      const matchesSearch =
-        !query ||
-        [
-          member.full_name,
-          member.phone,
-          member.email,
-          member.telegram_username,
-        ].some((value) =>
-          String(value || "")
-            .toLowerCase()
-            .includes(query)
-        );
+          created_at:
+            extra?.created_at ||
+            null,
 
-      const expired = isExpired(
-        member.subscription_end_date
-      );
+          telegram_access_enabled:
+            extra?.telegram_access_enabled ??
+            false,
 
-      let matchesStatus = true;
+          telegram_trial_days:
+            extra?.telegram_trial_days ??
+            14,
 
-      if (statusFilter === "active") {
-        matchesStatus =
-          member.membership_status === "approved" &&
-          member.subscription_status === "active" &&
-          !expired;
-      } else if (statusFilter === "pending") {
-        matchesStatus =
-          member.membership_status === "pending";
-      } else if (statusFilter === "expired") {
-        matchesStatus = expired;
-      } else if (statusFilter === "suspended") {
-        matchesStatus =
-          member.membership_status === "suspended";
-      } else if (statusFilter === "rejected") {
-        matchesStatus =
-          member.membership_status === "rejected";
+          telegram_access_status:
+            extra?.telegram_access_status ||
+            "locked",
+
+          telegram_user_id:
+            extra?.telegram_user_id ||
+            null,
+
+          telegram_invite_link:
+            extra?.telegram_invite_link ||
+            null,
+
+          telegram_joined_at:
+            extra?.telegram_joined_at ||
+            null,
+
+          telegram_expires_at:
+            extra?.telegram_expires_at ||
+            null,
+        };
       }
+    );
 
-      return matchesSearch && matchesStatus;
-    }
-  );
+  /* =========================
+     البحث والفلترة
+  ========================= */
 
-  const totalMembers = members.length;
+  const params =
+    (await searchParams) || {};
 
-  const activeMembers = members.filter(
-    (member) =>
-      member.membership_status === "approved" &&
-      member.subscription_status === "active" &&
-      !isExpired(member.subscription_end_date)
-  ).length;
+  const query =
+    String(params.q || "")
+      .trim()
+      .toLowerCase();
 
-  const pendingMembers = members.filter(
-    (member) =>
-      member.membership_status === "pending"
-  ).length;
+  const statusFilter =
+    String(
+      params.status || "all"
+    );
 
-  const expiredMembers = members.filter(
-    (member) =>
-      isExpired(member.subscription_end_date)
-  ).length;
+  const filteredMembers =
+    members.filter(
+      (member) => {
+        const matchesSearch =
+          !query ||
+          [
+            member.full_name,
+            member.phone,
+            member.email,
+            member.telegram_username,
+          ].some((value) =>
+            String(value || "")
+              .toLowerCase()
+              .includes(query)
+          );
+
+        const expired =
+          isExpired(
+            member.subscription_end_date
+          );
+
+        let matchesStatus = true;
+
+        if (
+          statusFilter === "active"
+        ) {
+          matchesStatus =
+            member.membership_status ===
+              "approved" &&
+            member.subscription_status ===
+              "active" &&
+            !expired;
+        } else if (
+          statusFilter === "pending"
+        ) {
+          matchesStatus =
+            member.membership_status ===
+            "pending";
+        } else if (
+          statusFilter === "expired"
+        ) {
+          matchesStatus =
+            expired;
+        } else if (
+          statusFilter === "suspended"
+        ) {
+          matchesStatus =
+            member.membership_status ===
+            "suspended";
+        } else if (
+          statusFilter === "rejected"
+        ) {
+          matchesStatus =
+            member.membership_status ===
+            "rejected";
+        }
+
+        return (
+          matchesSearch &&
+          matchesStatus
+        );
+      }
+    );
+
+  /* =========================
+     الإحصائيات
+  ========================= */
+
+  const totalMembers =
+    members.length;
+
+  const activeMembers =
+    members.filter(
+      (member) =>
+        member.membership_status ===
+          "approved" &&
+        member.subscription_status ===
+          "active" &&
+        !isExpired(
+          member.subscription_end_date
+        )
+    ).length;
+
+  const pendingMembers =
+    members.filter(
+      (member) =>
+        member.membership_status ===
+        "pending"
+    ).length;
+
+  const expiredMembers =
+    members.filter(
+      (member) =>
+        isExpired(
+          member.subscription_end_date
+        )
+    ).length;
+
+  /* ========================= */
 
   return (
     <AppShell
@@ -439,12 +711,13 @@ export default async function MembersPage({
             overflow-x: auto;
             overflow-y: visible;
             border-radius: 12px;
-            border: 1px solid rgba(255,255,255,.05);
+            border:
+              1px solid rgba(255,255,255,.05);
           }
 
           .members-table {
             width: 100%;
-            min-width: 1660px;
+            min-width: 2250px;
             border-collapse: collapse;
             text-align: center;
           }
@@ -501,26 +774,34 @@ export default async function MembersPage({
 
           .member-status.approved {
             color: #69e58c;
-            background: rgba(50,180,90,.10);
-            border: 1px solid rgba(80,210,115,.24);
+            background:
+              rgba(50,180,90,.10);
+            border:
+              1px solid rgba(80,210,115,.24);
           }
 
           .member-status.pending {
             color: #f4d35e;
-            background: rgba(216,170,25,.08);
-            border: 1px solid rgba(244,211,94,.24);
+            background:
+              rgba(216,170,25,.08);
+            border:
+              1px solid rgba(244,211,94,.24);
           }
 
           .member-status.rejected {
             color: #ff8a8a;
-            background: rgba(190,50,50,.10);
-            border: 1px solid rgba(255,100,100,.24);
+            background:
+              rgba(190,50,50,.10);
+            border:
+              1px solid rgba(255,100,100,.24);
           }
 
           .member-status.suspended {
             color: #ffbd6b;
-            background: rgba(190,120,40,.10);
-            border: 1px solid rgba(255,185,100,.24);
+            background:
+              rgba(190,120,40,.10);
+            border:
+              1px solid rgba(255,185,100,.24);
           }
 
           .member-sub-active {
@@ -551,26 +832,34 @@ export default async function MembersPage({
 
           .membership-type.silver {
             color: #e2e5e9;
-            background: rgba(210,215,222,.08);
-            border: 1px solid rgba(210,215,222,.24);
+            background:
+              rgba(210,215,222,.08);
+            border:
+              1px solid rgba(210,215,222,.24);
           }
 
           .membership-type.gold {
             color: #f4d35e;
-            background: rgba(216,170,25,.08);
-            border: 1px solid rgba(244,211,94,.28);
+            background:
+              rgba(216,170,25,.08);
+            border:
+              1px solid rgba(244,211,94,.28);
           }
 
           .membership-type.diamond {
             color: #9fdcff;
-            background: rgba(80,180,235,.08);
-            border: 1px solid rgba(120,205,255,.28);
+            background:
+              rgba(80,180,235,.08);
+            border:
+              1px solid rgba(120,205,255,.28);
           }
 
           .membership-type.unset {
             color: #9ea2aa;
-            background: rgba(255,255,255,.03);
-            border: 1px solid rgba(255,255,255,.09);
+            background:
+              rgba(255,255,255,.03);
+            border:
+              1px solid rgba(255,255,255,.09);
           }
 
           .membership-type-form {
@@ -601,10 +890,6 @@ export default async function MembersPage({
             color: #f4d35e;
             cursor: pointer;
             font-weight: 900;
-          }
-
-          .membership-type-save:hover {
-            filter: brightness(1.15);
           }
 
           .member-actions {
@@ -640,6 +925,188 @@ export default async function MembersPage({
             font-weight: 800;
           }
 
+          /* =========================
+             Telegram
+          ========================= */
+
+          .telegram-cell {
+            min-width: 190px;
+          }
+
+          .telegram-status {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 145px;
+            padding: 7px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 900;
+            white-space: nowrap;
+          }
+
+          .telegram-status.locked {
+            color: #a6a8ad;
+            background:
+              rgba(255,255,255,.04);
+            border:
+              1px solid rgba(255,255,255,.10);
+          }
+
+          .telegram-status.waiting {
+            color: #ffd45c;
+            background:
+              rgba(216,170,25,.09);
+            border:
+              1px solid rgba(244,211,94,.28);
+          }
+
+          .telegram-status.active {
+            color: #69e58c;
+            background:
+              rgba(50,180,90,.10);
+            border:
+              1px solid rgba(80,210,115,.28);
+          }
+
+          .telegram-status.expired {
+            color: #ff8a8a;
+            background:
+              rgba(190,50,50,.10);
+            border:
+              1px solid rgba(255,100,100,.28);
+          }
+
+          .telegram-status.unlocked {
+            color: #7edcff;
+            background:
+              rgba(60,170,220,.08);
+            border:
+              1px solid rgba(100,200,245,.24);
+          }
+
+          .telegram-details {
+            min-width: 220px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            text-align: right;
+            direction: rtl;
+          }
+
+          .telegram-detail-line {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            color: #c7cad0;
+            font-size: 11px;
+          }
+
+          .telegram-detail-line strong {
+            color: #f0f1f3;
+          }
+
+          .telegram-days-form {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-width: 175px;
+          }
+
+          .telegram-days-input {
+            width: 75px;
+            padding: 8px 7px;
+            border-radius: 8px;
+            border: 1px solid #4a3b20;
+            background: #0d0f13;
+            color: #fff;
+            text-align: center;
+            outline: none;
+          }
+
+          .telegram-small-save {
+            min-height: 35px;
+            padding: 7px 9px;
+            border-radius: 8px;
+            border: 1px solid #6d5b26;
+            background: #28210f;
+            color: #f4d35e;
+            cursor: pointer;
+            font-weight: 900;
+          }
+
+          .telegram-manage-form {
+            min-width: 310px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+          }
+
+          .telegram-link-input {
+            width: 100%;
+            box-sizing: border-box;
+            direction: ltr;
+            padding: 9px 10px;
+            border-radius: 8px;
+            border: 1px solid #4a3b20;
+            background: #0d0f13;
+            color: #fff;
+            outline: none;
+          }
+
+          .telegram-buttons {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+          }
+
+          .telegram-enable {
+            flex: 1;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border:
+              1px solid rgba(80,210,115,.35);
+            background:
+              rgba(40,145,75,.14);
+            color: #78e99a;
+            cursor: pointer;
+            font-weight: 900;
+          }
+
+          .telegram-disable {
+            flex: 1;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border:
+              1px solid rgba(255,100,100,.32);
+            background:
+              rgba(150,35,35,.16);
+            color: #ff9b9b;
+            cursor: pointer;
+            font-weight: 900;
+          }
+
+          .telegram-enable:hover,
+          .telegram-disable:hover,
+          .telegram-small-save:hover {
+            filter: brightness(1.15);
+          }
+
+          .telegram-link-view {
+            direction: ltr;
+            unicode-bidi: plaintext;
+            font-size: 10px;
+            color: #84d8ff;
+            max-width: 280px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          /* ========================= */
+
           .members-bulk-actions {
             display: flex;
             flex-wrap: wrap;
@@ -648,8 +1115,10 @@ export default async function MembersPage({
             margin: 0 0 16px;
             padding: 12px;
             border-radius: 12px;
-            border: 1px solid rgba(216,170,25,.16);
-            background: rgba(216,170,25,.025);
+            border:
+              1px solid rgba(216,170,25,.16);
+            background:
+              rgba(216,170,25,.025);
           }
 
           .members-bulk-title {
@@ -683,14 +1152,18 @@ export default async function MembersPage({
 
           .bulk-confirm.danger summary {
             color: #ff9b9b;
-            background: rgba(150,35,35,.18);
-            border: 1px solid rgba(255,100,100,.35);
+            background:
+              rgba(150,35,35,.18);
+            border:
+              1px solid rgba(255,100,100,.35);
           }
 
           .bulk-confirm.success summary {
             color: #78e99a;
-            background: rgba(40,145,75,.13);
-            border: 1px solid rgba(85,210,120,.28);
+            background:
+              rgba(40,145,75,.13);
+            border:
+              1px solid rgba(85,210,120,.28);
           }
 
           .bulk-confirm-panel {
@@ -699,8 +1172,10 @@ export default async function MembersPage({
             padding: 12px;
             border-radius: 10px;
             background: #111318;
-            border: 1px solid rgba(255,255,255,.10);
-            box-shadow: 0 12px 28px rgba(0,0,0,.28);
+            border:
+              1px solid rgba(255,255,255,.10);
+            box-shadow:
+              0 12px 28px rgba(0,0,0,.28);
           }
 
           .bulk-confirm-panel p {
@@ -729,7 +1204,8 @@ export default async function MembersPage({
             }
 
             .members-tools {
-              grid-template-columns: 1fr 1fr;
+              grid-template-columns:
+                1fr 1fr;
             }
 
             .members-search-button {
@@ -754,42 +1230,72 @@ export default async function MembersPage({
         `}</style>
 
         <div className="members-hero">
-          <h2>👥 الأعضاء</h2>
+          <h2>
+            👥 الأعضاء
+          </h2>
+
           <p>
             إدارة عضويات المتدربين وحالة
-            الاشتراك وتاريخ الانتهاء من مكان واحد.
+            الاشتراك وقناة تنبيهات Telegram
+            من مكان واحد.
           </p>
         </div>
 
         <div className="members-kpis">
           <div className="member-kpi gold">
-            <span>إجمالي الأعضاء</span>
-            <strong>{totalMembers}</strong>
+            <span>
+              إجمالي الأعضاء
+            </span>
+
+            <strong>
+              {totalMembers}
+            </strong>
           </div>
 
           <div className="member-kpi green">
-            <span>الأعضاء النشطون</span>
-            <strong>{activeMembers}</strong>
+            <span>
+              الأعضاء النشطون
+            </span>
+
+            <strong>
+              {activeMembers}
+            </strong>
           </div>
 
           <div className="member-kpi orange">
-            <span>بانتظار الموافقة</span>
-            <strong>{pendingMembers}</strong>
+            <span>
+              بانتظار الموافقة
+            </span>
+
+            <strong>
+              {pendingMembers}
+            </strong>
           </div>
 
           <div className="member-kpi red">
-            <span>الاشتراكات المنتهية</span>
-            <strong>{expiredMembers}</strong>
+            <span>
+              الاشتراكات المنتهية
+            </span>
+
+            <strong>
+              {expiredMembers}
+            </strong>
           </div>
         </div>
 
         <div className="members-card">
-          <form method="get" className="members-tools">
+          <form
+            method="get"
+            className="members-tools"
+          >
             <label>
               البحث عن عضو
+
               <input
                 name="q"
-                defaultValue={params.q || ""}
+                defaultValue={
+                  params.q || ""
+                }
                 className="members-input"
                 placeholder="الاسم أو الجوال أو الإيميل أو Telegram"
               />
@@ -797,17 +1303,37 @@ export default async function MembersPage({
 
             <label>
               فلترة الحالة
+
               <select
                 name="status"
-                defaultValue={statusFilter}
+                defaultValue={
+                  statusFilter
+                }
                 className="members-select"
               >
-                <option value="all">جميع الأعضاء</option>
-                <option value="active">النشطون</option>
-                <option value="pending">بانتظار الموافقة</option>
-                <option value="expired">المنتهية</option>
-                <option value="suspended">الموقوفة</option>
-                <option value="rejected">المرفوضة</option>
+                <option value="all">
+                  جميع الأعضاء
+                </option>
+
+                <option value="active">
+                  النشطون
+                </option>
+
+                <option value="pending">
+                  بانتظار الموافقة
+                </option>
+
+                <option value="expired">
+                  المنتهية
+                </option>
+
+                <option value="suspended">
+                  الموقوفة
+                </option>
+
+                <option value="rejected">
+                  المرفوضة
+                </option>
               </select>
             </label>
 
@@ -825,19 +1351,29 @@ export default async function MembersPage({
             </div>
 
             <details className="bulk-confirm danger">
-              <summary>⏸ إيقاف عضوية الجميع</summary>
+              <summary>
+                ⏸ إيقاف عضوية الجميع
+              </summary>
+
               <div className="bulk-confirm-panel">
                 <p>
-                  سيتم إيقاف جميع عضويات المتدربين
-                  النشطين ومنع دخولهم حتى تعيدي
-                  التفعيل. الحساب الإداري لن يتأثر.
+                  سيتم إيقاف جميع عضويات
+                  المتدربين النشطين ومنع
+                  دخولهم حتى تعيدي التفعيل.
+                  الحساب الإداري لن يتأثر.
                 </p>
-                <form action={updateAllMemberships}>
+
+                <form
+                  action={
+                    updateAllMemberships
+                  }
+                >
                   <input
                     type="hidden"
                     name="bulk_membership_action"
                     value="suspend_all"
                   />
+
                   <AdminActionButton
                     variant="danger"
                     pendingText="جاري إيقاف الجميع..."
@@ -849,19 +1385,28 @@ export default async function MembersPage({
             </details>
 
             <details className="bulk-confirm success">
-              <summary>▶️ إعادة تفعيل الجميع</summary>
+              <summary>
+                ▶️ إعادة تفعيل الجميع
+              </summary>
+
               <div className="bulk-confirm-panel">
                 <p>
                   سيعاد تفعيل الأعضاء الذين تم
-                  إيقافهم، ولن يتم تغيير العضويات
-                  المرفوضة.
+                  إيقافهم، ولن يتم تغيير
+                  العضويات المرفوضة.
                 </p>
-                <form action={updateAllMemberships}>
+
+                <form
+                  action={
+                    updateAllMemberships
+                  }
+                >
                   <input
                     type="hidden"
                     name="bulk_membership_action"
                     value="reactivate_all"
                   />
+
                   <AdminActionButton
                     variant="success"
                     pendingText="جاري إعادة التفعيل..."
@@ -873,7 +1418,8 @@ export default async function MembersPage({
             </details>
           </div>
 
-          {filteredMembers.length === 0 ? (
+          {filteredMembers.length ===
+          0 ? (
             <div className="empty-members">
               لا توجد نتائج مطابقة.
             </div>
@@ -886,284 +1432,576 @@ export default async function MembersPage({
                     <th>الجوال</th>
                     <th>الإيميل</th>
                     <th>Telegram</th>
-                    <th>نوع العضوية</th>
-                    <th>تعديل النوع</th>
-                    <th>حالة العضوية</th>
-                    <th>الاشتراك</th>
-                    <th>تاريخ التسجيل</th>
-                    <th>بداية العضوية</th>
-                    <th>نهاية العضوية</th>
-                    <th>تعديل فترة العضوية</th>
-                    <th>الإجراء</th>
+
+                    <th>
+                      🔔 قناة التنبيهات
+                    </th>
+
+                    <th>
+                      مدة Telegram
+                    </th>
+
+                    <th>
+                      تفاصيل Telegram
+                    </th>
+
+                    <th>
+                      إدارة Telegram
+                    </th>
+
+                    <th>
+                      نوع العضوية
+                    </th>
+
+                    <th>
+                      تعديل النوع
+                    </th>
+
+                    <th>
+                      حالة العضوية
+                    </th>
+
+                    <th>
+                      الاشتراك
+                    </th>
+
+                    <th>
+                      تاريخ التسجيل
+                    </th>
+
+                    <th>
+                      بداية العضوية
+                    </th>
+
+                    <th>
+                      نهاية العضوية
+                    </th>
+
+                    <th>
+                      تعديل فترة العضوية
+                    </th>
+
+                    <th>
+                      الإجراء
+                    </th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {filteredMembers.map((member) => {
-                    const expired = isExpired(
-                      member.subscription_end_date
-                    );
+                  {filteredMembers.map(
+                    (member) => {
+                      const expired =
+                        isExpired(
+                          member.subscription_end_date
+                        );
 
-                    return (
-                      <tr key={member.id}>
-                        <td>
-                          <span className="member-name">
-                            {member.full_name || "متدرب"}
-                          </span>
-                        </td>
+                      const telegramRemaining =
+                        telegramDaysRemaining(
+                          member.telegram_expires_at
+                        );
 
-                        <td>
-                          <span className="member-contact">
-                            {member.phone || "—"}
-                          </span>
-                        </td>
+                      return (
+                        <tr
+                          key={
+                            member.id
+                          }
+                        >
+                          <td>
+                            <span className="member-name">
+                              {member.full_name ||
+                                "متدرب"}
+                            </span>
+                          </td>
 
-                        <td>
-                          <span className="member-contact">
-                            {member.email || "—"}
-                          </span>
-                        </td>
+                          <td>
+                            <span className="member-contact">
+                              {member.phone ||
+                                "—"}
+                            </span>
+                          </td>
 
-                        <td>
-                          <span className="member-contact">
-                            {member.telegram_username || "—"}
-                          </span>
-                        </td>
+                          <td>
+                            <span className="member-contact">
+                              {member.email ||
+                                "—"}
+                            </span>
+                          </td>
 
-                        <td>
-                          <span
-                            className={membershipTypeClass(
-                              member.membership_type
-                            )}
-                          >
-                            {membershipTypeLabel(
-                              member.membership_type
-                            )}
-                          </span>
-                        </td>
+                          <td>
+                            <span className="member-contact">
+                              {member.telegram_username ||
+                                "—"}
+                            </span>
+                          </td>
 
-                        <td>
-                          <form
-                            action={updateMembershipType}
-                            className="membership-type-form"
-                          >
-                            <input
-                              type="hidden"
-                              name="member_id"
-                              value={member.id}
-                            />
+                          {/* =====================
+                              حالة Telegram
+                          ===================== */}
 
-                            <select
-                              name="membership_type"
-                              defaultValue={
-                                member.membership_type ||
-                                ""
+                          <td className="telegram-cell">
+                            <span
+                              className={
+                                telegramStatusClass(
+                                  member
+                                )
                               }
-                              className="membership-type-select"
                             >
-                              <option value="">
-                                غير محددة
-                              </option>
-                              <option value="silver">
-                                🥈 فضية
-                              </option>
-                              <option value="gold">
-                                🥇 ذهبية
-                              </option>
-                              <option value="diamond">
-                                💎 ماسية
-                              </option>
-                            </select>
+                              {telegramStatusLabel(
+                                member
+                              )}
+                            </span>
+                          </td>
 
-                            <button
-                              type="submit"
-                              className="membership-type-save"
-                              title="حفظ نوع العضوية"
+                          {/* =====================
+                              مدة التجربة
+                          ===================== */}
+
+                          <td>
+                            <form
+                              action={
+                                updateTelegramTrialDays
+                              }
+                              className="telegram-days-form"
                             >
-                              💾
-                            </button>
-                          </form>
-                        </td>
+                              <input
+                                type="hidden"
+                                name="member_id"
+                                value={
+                                  member.id
+                                }
+                              />
 
-                        <td>
-                          <span
-                            className={membershipClass(
-                              member.membership_status
-                            )}
-                          >
-                            {membershipLabel(
-                              member.membership_status
-                            )}
-                          </span>
-                        </td>
+                              <input
+                                type="number"
+                                name="telegram_trial_days"
+                                min="1"
+                                max="365"
+                                defaultValue={
+                                  member.telegram_trial_days ||
+                                  14
+                                }
+                                className="telegram-days-input"
+                                title="مدة Telegram بالأيام"
+                              />
 
-                        <td>
-                          <span
-                            className={
-                              member.subscription_status === "active"
-                                ? "member-sub-active"
-                                : "member-sub-inactive"
-                            }
-                          >
-                            {member.subscription_status === "active"
-                              ? "نشط"
-                              : "غير نشط"}
-                          </span>
-                        </td>
+                              <span>
+                                يوم
+                              </span>
 
-                        <td>
-                          <span className="member-registration">
-                            {displayDateTime(
-                              member.created_at
-                            )}
-                          </span>
-                        </td>
+                              <button
+                                type="submit"
+                                className="telegram-small-save"
+                                title="حفظ عدد الأيام"
+                              >
+                                💾
+                              </button>
+                            </form>
+                          </td>
 
-                        <td>
-                          <span>
-                            {displayDate(
-                              member.subscription_start_date
-                            )}
-                          </span>
-                        </td>
+                          {/* =====================
+                              تفاصيل Telegram
+                          ===================== */}
 
-                        <td>
-                          <span
-                            className={
-                              expired
-                                ? "member-expired"
-                                : ""
-                            }
-                          >
-                            {displayDate(
-                              member.subscription_end_date
-                            )}
-                          </span>
-                        </td>
+                          <td>
+                            <div className="telegram-details">
+                              <div className="telegram-detail-line">
+                                <span>
+                                  الانضمام:
+                                </span>
 
-                        <td>
-                          <form
-                            action={updateMemberExpiry}
-                            className="expiry-form"
-                          >
-                            <input
-                              type="hidden"
-                              name="member_id"
-                              value={member.id}
-                            />
+                                <strong>
+                                  {displayDateTime(
+                                    member.telegram_joined_at
+                                  )}
+                                </strong>
+                              </div>
 
-                            <input
-                              type="date"
-                              name="subscription_start_date"
-                              defaultValue={dateOnly(
+                              <div className="telegram-detail-line">
+                                <span>
+                                  الانتهاء:
+                                </span>
+
+                                <strong>
+                                  {displayDateTime(
+                                    member.telegram_expires_at
+                                  )}
+                                </strong>
+                              </div>
+
+                              <div className="telegram-detail-line">
+                                <span>
+                                  المتبقي:
+                                </span>
+
+                                <strong>
+                                  {telegramRemaining ===
+                                  null
+                                    ? "—"
+                                    : `${telegramRemaining} يوم`}
+                                </strong>
+                              </div>
+
+                              {member.telegram_invite_link && (
+                                <div
+                                  className="telegram-link-view"
+                                  title={
+                                    member.telegram_invite_link
+                                  }
+                                >
+                                  {
+                                    member.telegram_invite_link
+                                  }
+                                </div>
+                              )}
+                            </div>
+                          </td>
+
+                          {/* =====================
+                              إدارة Telegram
+                          ===================== */}
+
+                          <td>
+                            <form
+                              action={
+                                updateTelegramAccess
+                              }
+                              className="telegram-manage-form"
+                            >
+                              <input
+                                type="hidden"
+                                name="member_id"
+                                value={
+                                  member.id
+                                }
+                              />
+
+                              <input
+                                type="hidden"
+                                name="telegram_trial_days"
+                                value={
+                                  member.telegram_trial_days ||
+                                  14
+                                }
+                              />
+
+                              <input
+                                type="url"
+                                name="telegram_invite_link"
+                                defaultValue={
+                                  member.telegram_invite_link ||
+                                  ""
+                                }
+                                className="telegram-link-input"
+                                placeholder="رابط الانضمام إلى Telegram"
+                              />
+
+                              <div className="telegram-buttons">
+                                {!member.telegram_access_enabled ? (
+                                  <button
+                                    type="submit"
+                                    name="telegram_action"
+                                    value="enable"
+                                    className="telegram-enable"
+                                  >
+                                    🔓 فتح
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="submit"
+                                    name="telegram_action"
+                                    value="disable"
+                                    className="telegram-disable"
+                                  >
+                                    🔒 قفل
+                                  </button>
+                                )}
+                              </div>
+                            </form>
+                          </td>
+
+                          {/* =====================
+                              نوع العضوية
+                          ===================== */}
+
+                          <td>
+                            <span
+                              className={
+                                membershipTypeClass(
+                                  member.membership_type
+                                )
+                              }
+                            >
+                              {membershipTypeLabel(
+                                member.membership_type
+                              )}
+                            </span>
+                          </td>
+
+                          <td>
+                            <form
+                              action={
+                                updateMembershipType
+                              }
+                              className="membership-type-form"
+                            >
+                              <input
+                                type="hidden"
+                                name="member_id"
+                                value={
+                                  member.id
+                                }
+                              />
+
+                              <select
+                                name="membership_type"
+                                defaultValue={
+                                  member.membership_type ||
+                                  ""
+                                }
+                                className="membership-type-select"
+                              >
+                                <option value="">
+                                  غير محددة
+                                </option>
+
+                                <option value="silver">
+                                  🥈 فضية
+                                </option>
+
+                                <option value="gold">
+                                  🥇 ذهبية
+                                </option>
+
+                                <option value="diamond">
+                                  💎 ماسية
+                                </option>
+                              </select>
+
+                              <button
+                                type="submit"
+                                className="membership-type-save"
+                                title="حفظ نوع العضوية"
+                              >
+                                💾
+                              </button>
+                            </form>
+                          </td>
+
+                          <td>
+                            <span
+                              className={
+                                membershipClass(
+                                  member.membership_status
+                                )
+                              }
+                            >
+                              {membershipLabel(
+                                member.membership_status
+                              )}
+                            </span>
+                          </td>
+
+                          <td>
+                            <span
+                              className={
+                                member.subscription_status ===
+                                "active"
+                                  ? "member-sub-active"
+                                  : "member-sub-inactive"
+                              }
+                            >
+                              {member.subscription_status ===
+                              "active"
+                                ? "نشط"
+                                : "غير نشط"}
+                            </span>
+                          </td>
+
+                          <td>
+                            <span className="member-registration">
+                              {displayDateTime(
+                                member.created_at
+                              )}
+                            </span>
+                          </td>
+
+                          <td>
+                            <span>
+                              {displayDate(
                                 member.subscription_start_date
                               )}
-                              className="expiry-input"
-                              title="بداية العضوية"
-                            />
+                            </span>
+                          </td>
 
-                            <input
-                              type="date"
-                              name="subscription_end_date"
-                              defaultValue={dateOnly(
+                          <td>
+                            <span
+                              className={
+                                expired
+                                  ? "member-expired"
+                                  : ""
+                              }
+                            >
+                              {displayDate(
                                 member.subscription_end_date
                               )}
-                              className="expiry-input"
-                              title="نهاية العضوية"
-                            />
+                            </span>
+                          </td>
 
-                            <button
-                              type="submit"
-                              className="expiry-save"
-                              title="حفظ فترة العضوية"
+                          <td>
+                            <form
+                              action={
+                                updateMemberExpiry
+                              }
+                              className="expiry-form"
                             >
-                              💾
-                            </button>
-                          </form>
-                        </td>
+                              <input
+                                type="hidden"
+                                name="member_id"
+                                value={
+                                  member.id
+                                }
+                              />
 
-                        <td>
-                          <div className="member-actions">
-                            {member.membership_status !== "approved" && (
-                              <form action={updateMembership}>
-                                <input
-                                  type="hidden"
-                                  name="member_id"
-                                  value={member.id}
-                                />
-                                <input
-                                  type="hidden"
-                                  name="membership_action"
-                                  value={
-                                    member.membership_status === "suspended"
-                                      ? "reactivate"
-                                      : "approve"
+                              <input
+                                type="date"
+                                name="subscription_start_date"
+                                defaultValue={dateOnly(
+                                  member.subscription_start_date
+                                )}
+                                className="expiry-input"
+                                title="بداية العضوية"
+                              />
+
+                              <input
+                                type="date"
+                                name="subscription_end_date"
+                                defaultValue={dateOnly(
+                                  member.subscription_end_date
+                                )}
+                                className="expiry-input"
+                                title="نهاية العضوية"
+                              />
+
+                              <button
+                                type="submit"
+                                className="expiry-save"
+                                title="حفظ فترة العضوية"
+                              >
+                                💾
+                              </button>
+                            </form>
+                          </td>
+
+                          <td>
+                            <div className="member-actions">
+                              {member.membership_status !==
+                                "approved" && (
+                                <form
+                                  action={
+                                    updateMembership
                                   }
-                                />
+                                >
+                                  <input
+                                    type="hidden"
+                                    name="member_id"
+                                    value={
+                                      member.id
+                                    }
+                                  />
 
-                                <AdminActionButton
-                                  variant="success"
-                                  pendingText={
-                                    member.membership_status === "suspended"
-                                      ? "جاري إعادة التفعيل..."
-                                      : "جاري القبول..."
+                                  <input
+                                    type="hidden"
+                                    name="membership_action"
+                                    value={
+                                      member.membership_status ===
+                                      "suspended"
+                                        ? "reactivate"
+                                        : "approve"
+                                    }
+                                  />
+
+                                  <AdminActionButton
+                                    variant="success"
+                                    pendingText={
+                                      member.membership_status ===
+                                      "suspended"
+                                        ? "جاري إعادة التفعيل..."
+                                        : "جاري القبول..."
+                                    }
+                                  >
+                                    {member.membership_status ===
+                                    "suspended"
+                                      ? "▶️ إعادة تفعيل"
+                                      : "✅ قبول"}
+                                  </AdminActionButton>
+                                </form>
+                              )}
+
+                              {member.membership_status ===
+                                "pending" && (
+                                <form
+                                  action={
+                                    updateMembership
                                   }
                                 >
-                                  {member.membership_status === "suspended"
-                                    ? "▶️ إعادة تفعيل"
-                                    : "✅ قبول"}
-                                </AdminActionButton>
-                              </form>
-                            )}
+                                  <input
+                                    type="hidden"
+                                    name="member_id"
+                                    value={
+                                      member.id
+                                    }
+                                  />
 
-                            {member.membership_status === "pending" && (
-                              <form action={updateMembership}>
-                                <input
-                                  type="hidden"
-                                  name="member_id"
-                                  value={member.id}
-                                />
-                                <input
-                                  type="hidden"
-                                  name="membership_action"
-                                  value="reject"
-                                />
+                                  <input
+                                    type="hidden"
+                                    name="membership_action"
+                                    value="reject"
+                                  />
 
-                                <AdminActionButton
-                                  variant="danger"
-                                  pendingText="جاري الرفض..."
+                                  <AdminActionButton
+                                    variant="danger"
+                                    pendingText="جاري الرفض..."
+                                  >
+                                    ❌ رفض
+                                  </AdminActionButton>
+                                </form>
+                              )}
+
+                              {member.membership_status ===
+                                "approved" && (
+                                <form
+                                  action={
+                                    updateMembership
+                                  }
                                 >
-                                  ❌ رفض
-                                </AdminActionButton>
-                              </form>
-                            )}
+                                  <input
+                                    type="hidden"
+                                    name="member_id"
+                                    value={
+                                      member.id
+                                    }
+                                  />
 
-                            {member.membership_status === "approved" && (
-                              <form action={updateMembership}>
-                                <input
-                                  type="hidden"
-                                  name="member_id"
-                                  value={member.id}
-                                />
-                                <input
-                                  type="hidden"
-                                  name="membership_action"
-                                  value="suspend"
-                                />
+                                  <input
+                                    type="hidden"
+                                    name="membership_action"
+                                    value="suspend"
+                                  />
 
-                                <AdminActionButton
-                                  variant="warning"
-                                  pendingText="جاري الإيقاف..."
-                                >
-                                  ⏸ إيقاف
-                                </AdminActionButton>
-                              </form>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                                  <AdminActionButton
+                                    variant="warning"
+                                    pendingText="جاري الإيقاف..."
+                                  >
+                                    ⏸ إيقاف
+                                  </AdminActionButton>
+                                </form>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }
+                  )}
                 </tbody>
               </table>
             </MembersHorizontalScroll>
