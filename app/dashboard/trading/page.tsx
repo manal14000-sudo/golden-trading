@@ -6422,6 +6422,21 @@ export default async function TraineeTradingPage({
             }
           }
 
+
+          /* iPad / touch tablet layout:
+             keep two complete trade cards on larger iPads instead of 3 clipped cards */
+          @media
+            (min-width: 1060px)
+            and (max-width: 1366px)
+            and (hover: none)
+            and (pointer: coarse) {
+            .gt-shell .trading-page .trades-grid {
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr)) !important;
+              gap: 12px;
+            }
+          }
+
         `}</style>
 
         <div className="trading-hero">
