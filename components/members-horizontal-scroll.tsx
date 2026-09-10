@@ -14,13 +14,6 @@ type Props = {
   children: ReactNode;
 };
 
-type BarStyle = {
-  left: number;
-  width: number;
-  innerWidth: number;
-  visible: boolean;
-};
-
 export function MembersHorizontalScroll({
   children,
 }: Props) {
@@ -30,13 +23,11 @@ export function MembersHorizontalScroll({
   const fixedScrollRef =
     useRef<HTMLDivElement | null>(null);
 
-  const syncingRef = useRef(false);
-
   const [mounted, setMounted] =
     useState(false);
 
   const [barStyle, setBarStyle] =
-    useState<BarStyle>({
+    useState({
       left: 0,
       width: 0,
       innerWidth: 0,
@@ -47,9 +38,7 @@ export function MembersHorizontalScroll({
     const tableWrap =
       tableWrapRef.current;
 
-    if (!tableWrap) {
-      return;
-    }
+    if (!tableWrap) return;
 
     const rect =
       tableWrap.getBoundingClientRect();
@@ -64,25 +53,24 @@ export function MembersHorizontalScroll({
       tableWrap.scrollWidth >
       tableWrap.clientWidth + 1;
 
-    /*
-     * نظهر الشريط طالما أن أي جزء
-     * من جدول الأعضاء موجود داخل الشاشة.
-     */
     const tableIsVisible =
       rect.bottom > 0 &&
       rect.top < viewportHeight;
 
-    const left =
-      Math.max(0, rect.left);
+    const left = Math.max(
+      0,
+      rect.left
+    );
 
-    const right =
-      Math.min(
-        viewportWidth,
-        rect.right
-      );
+    const right = Math.min(
+      viewportWidth,
+      rect.right
+    );
 
-    const width =
-      Math.max(0, right - left);
+    const width = Math.max(
+      0,
+      right - left
+    );
 
     setBarStyle({
       left,
@@ -94,20 +82,6 @@ export function MembersHorizontalScroll({
         hasHorizontalOverflow &&
         width > 0,
     });
-
-    const fixedScroll =
-      fixedScrollRef.current;
-
-    if (
-      fixedScroll &&
-      Math.abs(
-        fixedScroll.scrollLeft -
-          tableWrap.scrollLeft
-      ) > 1
-    ) {
-      fixedScroll.scrollLeft =
-        tableWrap.scrollLeft;
-    }
   }, []);
 
   useEffect(() => {
@@ -119,9 +93,7 @@ export function MembersHorizontalScroll({
   }, []);
 
   useEffect(() => {
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
 
     updateBar();
 
@@ -136,10 +108,6 @@ export function MembersHorizontalScroll({
       handleUpdate
     );
 
-    /*
-     * true مهم لأن التمرير عندنا قد يكون
-     * داخل gt-content وليس window نفسه.
-     */
     window.addEventListener(
       "scroll",
       handleUpdate,
@@ -171,11 +139,16 @@ export function MembersHorizontalScroll({
     };
   }, [mounted, updateBar]);
 
-  function handleTableScroll() {
-    if (syncingRef.current) {
-      return;
-    }
+  /*
+   * الجدول والشريط الثابت كلاهما
+   * يعملان LTR من ناحية التمرير فقط،
+   * بينما محتوى الجدول يبقى RTL.
+   *
+   * بهذه الطريقة تكون قيم scrollLeft
+   * متطابقة ولا يحصل تعليق أثناء السحب.
+   */
 
+  function handleTableScroll() {
     const tableWrap =
       tableWrapRef.current;
 
@@ -189,23 +162,18 @@ export function MembersHorizontalScroll({
       return;
     }
 
-    syncingRef.current = true;
-
-    fixedScroll.scrollLeft =
-      tableWrap.scrollLeft;
-
-    window.requestAnimationFrame(
-      () => {
-        syncingRef.current = false;
-      }
-    );
+    if (
+      Math.abs(
+        fixedScroll.scrollLeft -
+          tableWrap.scrollLeft
+      ) > 1
+    ) {
+      fixedScroll.scrollLeft =
+        tableWrap.scrollLeft;
+    }
   }
 
   function handleFixedScroll() {
-    if (syncingRef.current) {
-      return;
-    }
-
     const tableWrap =
       tableWrapRef.current;
 
@@ -219,16 +187,15 @@ export function MembersHorizontalScroll({
       return;
     }
 
-    syncingRef.current = true;
-
-    tableWrap.scrollLeft =
-      fixedScroll.scrollLeft;
-
-    window.requestAnimationFrame(
-      () => {
-        syncingRef.current = false;
-      }
-    );
+    if (
+      Math.abs(
+        tableWrap.scrollLeft -
+          fixedScroll.scrollLeft
+      ) > 1
+    ) {
+      tableWrap.scrollLeft =
+        fixedScroll.scrollLeft;
+    }
   }
 
   const fixedScrollbar =
@@ -243,25 +210,35 @@ export function MembersHorizontalScroll({
             aria-label="شريط تمرير أفقي ثابت لجدول الأعضاء"
             style={{
               position: "fixed",
-              left: barStyle.left,
-              bottom: 0,
-              width: barStyle.width,
 
-              height: 22,
+              left:
+                barStyle.left,
+
+              bottom: 0,
+
+              width:
+                barStyle.width,
+
+              height: 24,
 
               overflowX: "scroll",
               overflowY: "hidden",
 
               zIndex: 2147483647,
 
-              background: "#111318",
+              background:
+                "#111318",
 
               borderTop:
-                "1px solid rgba(244,211,94,.38)",
+                "1px solid rgba(244,211,94,.45)",
 
               boxShadow:
-                "0 -5px 18px rgba(0,0,0,.38)",
+                "0 -5px 18px rgba(0,0,0,.45)",
 
+              /*
+               * مهم جدًا:
+               * الشريط نفسه LTR
+               */
               direction: "ltr",
             }}
           >
@@ -269,6 +246,10 @@ export function MembersHorizontalScroll({
               style={{
                 width:
                   barStyle.innerWidth,
+
+                minWidth:
+                  barStyle.innerWidth,
+
                 height: 1,
               }}
             />
@@ -285,8 +266,28 @@ export function MembersHorizontalScroll({
         onScroll={
           handleTableScroll
         }
+        style={{
+          /*
+           * التمرير نفسه LTR
+           */
+          direction: "ltr",
+        }}
       >
-        {children}
+        <div
+          style={{
+            /*
+             * لكن بيانات الجدول
+             * تبقى عربية RTL
+             */
+            direction: "rtl",
+
+            width: "max-content",
+
+            minWidth: "100%",
+          }}
+        >
+          {children}
+        </div>
       </div>
 
       {fixedScrollbar}
