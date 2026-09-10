@@ -44,6 +44,95 @@ function revalidateMembershipPages() {
 }
 
 /* =========================================================
+   Telegram helpers
+========================================================= */
+
+async function createTelegramInviteLink(
+  memberId: string
+) {
+  const botToken =
+    process.env.TELEGRAM_BOT_TOKEN;
+
+  const chatId =
+    process.env.TELEGRAM_CHAT_ID;
+
+  if (!botToken) {
+    throw new Error(
+      "TELEGRAM_BOT_TOKEN غير موجود في إعدادات Vercel."
+    );
+  }
+
+  if (!chatId) {
+    throw new Error(
+      "TELEGRAM_CHAT_ID غير موجود في إعدادات Vercel."
+    );
+  }
+
+  /*
+   * Telegram يسمح باسم للرابط بحد أقصى 32 حرفًا.
+   * نستخدم جزءًا من memberId ليسهل تمييز الرابط داخل Telegram.
+   */
+  const inviteName =
+    `GT-${memberId.replace(/-/g, "").slice(0, 20)}`;
+
+  const response = await fetch(
+    `https://api.telegram.org/bot${botToken}/createChatInviteLink`,
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+
+      body: JSON.stringify({
+        chat_id: chatId,
+
+        name: inviteName,
+
+        /*
+         * الرابط مخصص لمستخدم واحد فقط.
+         */
+        member_limit: 1,
+      }),
+
+      cache: "no-store",
+    }
+  );
+
+  const result =
+    await response
+      .json()
+      .catch(() => null);
+
+  if (
+    !response.ok ||
+    !result?.ok ||
+    !result?.result?.invite_link
+  ) {
+    console.error(
+      "TELEGRAM CREATE INVITE ERROR:",
+      result
+    );
+
+    const telegramDescription =
+      String(
+        result?.description || ""
+      ).trim();
+
+    throw new Error(
+      telegramDescription
+        ? `تعذر إنشاء رابط Telegram: ${telegramDescription}`
+        : "تعذر إنشاء رابط Telegram."
+    );
+  }
+
+  return String(
+    result.result.invite_link
+  ).trim();
+}
+
+/* =========================================================
    إدارة العضوية
 ========================================================= */
 
@@ -325,11 +414,6 @@ export async function updateTelegramAccess(
     formData.get("telegram_trial_days") || 14
   );
 
-  const inviteLink =
-    String(
-      formData.get("telegram_invite_link") || ""
-    ).trim() || null;
-
   if (!memberId) {
     throw new Error(
       "معرّف العضو غير موجود."
@@ -348,30 +432,88 @@ export async function updateTelegramAccess(
 
   /*
    * فتح الصلاحية:
-   * لا يبدأ العد الآن.
-   * يبدأ لاحقًا عند تأكيد انضمام المتدربة فعليًا إلى Telegram.
+   * 1- ننشئ رابط Telegram تلقائيًا.
+   * 2- الرابط يسمح بعضو واحد فقط.
+   * 3- لا يبدأ العد الآن.
+   * 4- العداد يبدأ لاحقًا عندما يؤكد Webhook
+   *    أن المتدربة دخلت القناة فعليًا.
    */
   if (action === "enable") {
+    const {
+      data: member,
+      error: memberError,
+    } = await supabase
+      .from("profiles")
+      .select(`
+        id,
+        role,
+        telegram_access_enabled,
+        telegram_invite_link
+      `)
+      .eq("id", memberId)
+      .eq("role", "trainee")
+      .maybeSingle();
+
+    if (memberError) {
+      throw new Error(
+        "تعذر قراءة بيانات العضو: " +
+          memberError.message
+      );
+    }
+
+    if (!member) {
+      throw new Error(
+        "لم يتم العثور على المتدربة."
+      );
+    }
+
+    /*
+     * إذا كانت الصلاحية مفتوحة أصلًا ومعها رابط،
+     * لا ننشئ رابطًا جديدًا بالضغط المتكرر.
+     */
+    if (
+      member.telegram_access_enabled &&
+      member.telegram_invite_link
+    ) {
+      revalidateMembershipPages();
+      return;
+    }
+
+    const inviteLink =
+      await createTelegramInviteLink(
+        memberId
+      );
+
     const { error } = await supabase
       .from("profiles")
       .update({
         telegram_access_enabled: true,
         telegram_trial_days: rawDays,
         telegram_access_status: "waiting",
-        telegram_invite_link: inviteLink,
 
-        // نبدأ تجربة جديدة نظيفة
+        /*
+         * الرابط يُنشأ من البوت تلقائيًا.
+         */
+        telegram_invite_link:
+          inviteLink,
+
+        /*
+         * تبدأ تجربة جديدة نظيفة،
+         * لكن التاريخ لا يبدأ حتى الانضمام.
+         */
+        telegram_user_id: null,
         telegram_joined_at: null,
         telegram_expires_at: null,
 
-        updated_at: new Date().toISOString(),
+        updated_at:
+          new Date().toISOString(),
       })
       .eq("id", memberId)
       .eq("role", "trainee");
 
     if (error) {
       throw new Error(
-        "تعذر فتح قناة Telegram: " +
+        "تم إنشاء رابط Telegram، لكن تعذر حفظه في العضوية: " +
           error.message
       );
     }
@@ -389,9 +531,16 @@ export async function updateTelegramAccess(
       .update({
         telegram_access_enabled: false,
         telegram_access_status: "locked",
+
+        /*
+         * نزيل الرابط من ملف المتدربة.
+         * سنضيف لاحقًا إلغاء الرابط نفسه من Telegram
+         * عند بناء نظام القفل/الانتهاء الكامل.
+         */
         telegram_invite_link: null,
 
-        updated_at: new Date().toISOString(),
+        updated_at:
+          new Date().toISOString(),
       })
       .eq("id", memberId)
       .eq("role", "trainee");
