@@ -43,6 +43,10 @@ function revalidateMembershipPages() {
   revalidatePath("/dashboard/settings");
 }
 
+/* =========================================================
+   إدارة العضوية
+========================================================= */
+
 export async function updateMembership(
   formData: FormData
 ) {
@@ -106,6 +110,10 @@ export async function updateMembership(
   revalidateMembershipPages();
 }
 
+/* =========================================================
+   الإجراءات الجماعية
+========================================================= */
+
 export async function updateAllMemberships(
   formData: FormData
 ) {
@@ -166,6 +174,10 @@ export async function updateAllMemberships(
 
   revalidateMembershipPages();
 }
+
+/* =========================================================
+   تعديل فترة العضوية
+========================================================= */
 
 export async function updateMemberExpiry(
   formData: FormData
@@ -229,6 +241,10 @@ export async function updateMemberExpiry(
   revalidateMembershipPages();
 }
 
+/* =========================================================
+   تعديل نوع العضوية
+========================================================= */
+
 export async function updateMembershipType(
   formData: FormData
 ) {
@@ -280,6 +296,168 @@ export async function updateMembershipType(
   if (error) {
     throw new Error(
       "تعذر تحديث نوع العضوية: " +
+        error.message
+    );
+  }
+
+  revalidateMembershipPages();
+}
+
+/* =========================================================
+   Telegram
+   فتح / قفل صلاحية قناة التنبيهات
+========================================================= */
+
+export async function updateTelegramAccess(
+  formData: FormData
+) {
+  const supabase = await checkAdmin();
+
+  const memberId = String(
+    formData.get("member_id") || ""
+  ).trim();
+
+  const action = String(
+    formData.get("telegram_action") || ""
+  ).trim();
+
+  const rawDays = Number(
+    formData.get("telegram_trial_days") || 14
+  );
+
+  const inviteLink =
+    String(
+      formData.get("telegram_invite_link") || ""
+    ).trim() || null;
+
+  if (!memberId) {
+    throw new Error(
+      "معرّف العضو غير موجود."
+    );
+  }
+
+  if (
+    !Number.isInteger(rawDays) ||
+    rawDays < 1 ||
+    rawDays > 365
+  ) {
+    throw new Error(
+      "مدة Telegram يجب أن تكون بين يوم واحد و365 يومًا."
+    );
+  }
+
+  /*
+   * فتح الصلاحية:
+   * لا يبدأ العد الآن.
+   * يبدأ لاحقًا عند تأكيد انضمام المتدربة فعليًا إلى Telegram.
+   */
+  if (action === "enable") {
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        telegram_access_enabled: true,
+        telegram_trial_days: rawDays,
+        telegram_access_status: "waiting",
+        telegram_invite_link: inviteLink,
+
+        // نبدأ تجربة جديدة نظيفة
+        telegram_joined_at: null,
+        telegram_expires_at: null,
+
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", memberId)
+      .eq("role", "trainee");
+
+    if (error) {
+      throw new Error(
+        "تعذر فتح قناة Telegram: " +
+          error.message
+      );
+    }
+
+    revalidateMembershipPages();
+    return;
+  }
+
+  /*
+   * قفل الصلاحية يدويًا
+   */
+  if (action === "disable") {
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        telegram_access_enabled: false,
+        telegram_access_status: "locked",
+        telegram_invite_link: null,
+
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", memberId)
+      .eq("role", "trainee");
+
+    if (error) {
+      throw new Error(
+        "تعذر قفل قناة Telegram: " +
+          error.message
+      );
+    }
+
+    revalidateMembershipPages();
+    return;
+  }
+
+  throw new Error(
+    "إجراء Telegram غير صالح."
+  );
+}
+
+/* =========================================================
+   تعديل عدد أيام Telegram
+========================================================= */
+
+export async function updateTelegramTrialDays(
+  formData: FormData
+) {
+  const supabase = await checkAdmin();
+
+  const memberId = String(
+    formData.get("member_id") || ""
+  ).trim();
+
+  const days = Number(
+    formData.get("telegram_trial_days")
+  );
+
+  if (!memberId) {
+    throw new Error(
+      "معرّف العضو غير موجود."
+    );
+  }
+
+  if (
+    !Number.isInteger(days) ||
+    days < 1 ||
+    days > 365
+  ) {
+    throw new Error(
+      "عدد الأيام يجب أن يكون بين 1 و365."
+    );
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      telegram_trial_days: days,
+      updated_at:
+        new Date().toISOString(),
+    })
+    .eq("id", memberId)
+    .eq("role", "trainee");
+
+  if (error) {
+    throw new Error(
+      "تعذر تحديث مدة Telegram: " +
         error.message
     );
   }
