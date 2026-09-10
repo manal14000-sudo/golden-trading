@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { AdminActionButton } from "@/components/admin-action-button";
 import { MembersHorizontalScroll } from "@/components/members-horizontal-scroll";
+import { CopyTelegramLinkButton } from "@/components/copy-telegram-link-button";
 
 import {
   updateMembership,
@@ -1684,16 +1685,37 @@ export default async function MembersPage({
                                 }
                               />
 
-                              <input
-                                type="url"
-                                name="telegram_invite_link"
-                                defaultValue={
-                                  member.telegram_invite_link ||
-                                  ""
-                                }
-                                className="telegram-link-input"
-                                placeholder="رابط الانضمام إلى Telegram"
-                              />
+                              {member.telegram_invite_link ? (
+                                <>
+                                  <div
+                                    className="telegram-link-input"
+                                    title={member.telegram_invite_link}
+                                    style={{
+                                      cursor: "text",
+                                      userSelect: "all",
+                                      overflow: "hidden",
+                                      textOverflow: "ellipsis",
+                                      whiteSpace: "nowrap",
+                                    }}
+                                  >
+                                    {member.telegram_invite_link}
+                                  </div>
+
+                                  <CopyTelegramLinkButton
+                                    link={member.telegram_invite_link}
+                                  />
+                                </>
+                              ) : (
+                                <div
+                                  className="telegram-link-input"
+                                  style={{
+                                    color: "#777",
+                                    cursor: "default",
+                                  }}
+                                >
+                                  لا يوجد رابط حاليًا
+                                </div>
+                              )}
 
                               <div className="telegram-buttons">
                                 {!member.telegram_access_enabled ? (
