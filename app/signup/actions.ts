@@ -4,12 +4,51 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export async function signup(formData: FormData) {
+function normalizeSaudiPhone(
+  input: string
+): string | null {
+  let digits = input.replace(/\D/g, "");
+
+  if (digits.startsWith("00966")) {
+    digits = digits.slice(2);
+  }
+
+  if (/^05\d{8}$/.test(digits)) {
+    return `+966${digits.slice(1)}`;
+  }
+
+  if (/^5\d{8}$/.test(digits)) {
+    return `+966${digits}`;
+  }
+
+  if (/^9665\d{8}$/.test(digits)) {
+    return `+${digits}`;
+  }
+
+  return null;
+}
+
+function signupError(message: string): never {
+  redirect(
+    `/signup?error=${encodeURIComponent(message)}`
+  );
+}
+
+export async function signup(
+  formData: FormData
+) {
   const supabase = await createClient();
 
   const fullName = String(
     formData.get("full_name") ?? ""
   ).trim();
+
+  const rawPhone = String(
+    formData.get("phone") ?? ""
+  ).trim();
+
+  const normalizedPhone =
+    normalizeSaudiPhone(rawPhone);
 
   const email = String(
     formData.get("email") ?? ""
@@ -26,61 +65,98 @@ export async function signup(formData: FormData) {
   );
 
   if (fullName.length < 2) {
-    redirect(
-      `/signup?error=${encodeURIComponent(
-        "يرجى كتابة الاسم الكامل."
-      )}`
+    signupError(
+      "يرجى كتابة الاسم الكامل."
+    );
+  }
+
+  if (!rawPhone) {
+    signupError(
+      "يرجى كتابة رقم الجوال."
+    );
+  }
+
+  if (!normalizedPhone) {
+    signupError(
+      "رقم الجوال غير صحيح. يرجى كتابة رقم جوال سعودي صحيح مثل 05XXXXXXXX."
     );
   }
 
   if (!email) {
-    redirect(
-      `/signup?error=${encodeURIComponent(
-        "يرجى كتابة البريد الإلكتروني."
-      )}`
+    signupError(
+      "يرجى كتابة البريد الإلكتروني."
     );
   }
 
   if (password.length < 8) {
-    redirect(
-      `/signup?error=${encodeURIComponent(
-        "كلمة المرور يجب أن تكون 8 أحرف على الأقل."
-      )}`
+    signupError(
+      "كلمة المرور يجب أن تكون 8 أحرف على الأقل."
     );
   }
 
   if (password !== confirmPassword) {
-    redirect(
-      `/signup?error=${encodeURIComponent(
-        "كلمتا المرور غير متطابقتين."
-      )}`
+    signupError(
+      "كلمتا المرور غير متطابقتين."
     );
   }
 
-  const requestHeaders = await headers();
+  const {
+    data: phoneRegistered,
+    error: phoneCheckError,
+  } = await supabase.rpc(
+    "is_phone_registered",
+    {
+      p_phone: normalizedPhone,
+    }
+  );
+
+  if (phoneCheckError) {
+    signupError(
+      "تعذر التحقق من رقم الجوال حاليًا. حاول مرة أخرى."
+    );
+  }
+
+  if (phoneRegistered) {
+    signupError(
+      "رقم الجوال مسجل مسبقًا في المنصة. لا يمكن إنشاء حساب آخر بنفس رقم الجوال."
+    );
+  }
+
+  const requestHeaders =
+    await headers();
 
   const origin =
     requestHeaders.get("origin") ||
     "https://golden-trading-xi.vercel.app";
 
-  const { error } = await supabase.auth.signUp({
+  const {
+    data,
+    error,
+  } = await supabase.auth.signUp({
     email,
     password,
     options: {
       data: {
         full_name: fullName,
+        phone: normalizedPhone,
+        phone_normalized:
+          normalizedPhone,
       },
 
-      // بعد تأكيد البريد يرجع المستخدم لصفحة الدخول
-      emailRedirectTo: `${origin}/login?signup=confirmed`,
+      emailRedirectTo:
+        `${origin}/login?signup=confirmed`,
     },
   });
 
   if (error) {
-    redirect(
-      `/signup?error=${encodeURIComponent(
-        "تعذر إرسال طلب العضوية. تأكد من البريد الإلكتروني وحاول مرة أخرى."
-      )}`
+    signupError(
+      "تعذر إرسال طلب العضوية. تأكد من البيانات وحاول مرة أخرى."
+    );
+  }
+
+  if (!data.user) {
+    signupError(
+      "تعذر إنشاء الحساب. حاول مرة أخرى."
     );
   }
 
