@@ -56,9 +56,39 @@ export default async function SignupPage({
           font-weight: 900;
         }
 
-        .signup-form input {
+        .signup-form input,
+        .signup-form select {
           width: 100%;
           box-sizing: border-box;
+        }
+
+        .phone-row {
+          display: grid;
+          grid-template-columns: 165px 1fr;
+          gap: 8px;
+          direction: ltr;
+        }
+
+        .country-select {
+          height: 46px;
+          border-radius: 10px;
+          border: 1px solid rgba(212, 175, 55, 0.35);
+          background: #111318;
+          color: #fff;
+          padding: 0 10px;
+          font-size: 14px;
+          cursor: pointer;
+        }
+
+        .phone-input {
+          height: 46px;
+          border-radius: 10px;
+          border: 1px solid rgba(212, 175, 55, 0.35);
+          background: #111318;
+          color: #fff;
+          padding: 0 12px;
+          direction: ltr;
+          text-align: left;
         }
 
         .phone-hint {
@@ -148,6 +178,14 @@ export default async function SignupPage({
           .signup-card {
             width: calc(100% - 28px);
           }
+
+          .phone-row {
+            grid-template-columns: 145px 1fr;
+          }
+
+          .country-select {
+            font-size: 13px;
+          }
         }
       `}</style>
 
@@ -226,21 +264,59 @@ export default async function SignupPage({
                 <span className="required-star">*</span>
               </label>
 
-              <input
-                id="phone"
-                name="phone"
-                type="tel"
-                autoComplete="tel"
-                required
-                inputMode="tel"
-                placeholder="05XXXXXXXX"
-                minLength={10}
-                maxLength={20}
-                dir="ltr"
-              />
+              <div className="phone-row">
+                <select
+                  id="country_code"
+                  name="country_code"
+                  defaultValue="+966"
+                  className="country-select"
+                  aria-label="مفتاح الدولة"
+                >
+                  <option value="+966">
+                    🇸🇦 السعودية +966
+                  </option>
+
+                  <option value="+965">
+                    🇰🇼 الكويت +965
+                  </option>
+
+                  <option value="+971">
+                    🇦🇪 الإمارات +971
+                  </option>
+
+                  <option value="+974">
+                    🇶🇦 قطر +974
+                  </option>
+
+                  <option value="+968">
+                    🇴🇲 عُمان +968
+                  </option>
+
+                  <option value="+962">
+                    🇯🇴 الأردن +962
+                  </option>
+
+                  <option value="+20">
+                    🇪🇬 مصر +20
+                  </option>
+                </select>
+
+                <input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  autoComplete="tel"
+                  required
+                  inputMode="tel"
+                  placeholder="05XXXXXXXX"
+                  minLength={7}
+                  maxLength={20}
+                  className="phone-input"
+                />
+              </div>
 
               <div className="phone-hint">
-                رقم الجوال مطلوب ولا يمكن استخدام نفس الرقم لإنشاء عضوية أخرى.
+                اختر الدولة ثم اكتب رقم الجوال المحلي.
               </div>
             </div>
 
