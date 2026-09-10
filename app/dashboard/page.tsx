@@ -1150,7 +1150,7 @@ export default async function DashboardPage() {
         .stats-grid {
           display: grid;
           grid-template-columns:
-            repeat(4,minmax(0,1fr));
+            repeat(5,minmax(0,1fr));
           gap: 10px;
         }
 
@@ -2382,7 +2382,7 @@ export default async function DashboardPage() {
 
         @media (max-width:1180px) {
           .stats-grid {
-            grid-template-columns: repeat(4,minmax(0,1fr));
+            grid-template-columns: repeat(3,minmax(0,1fr));
           }
 
           .dashboard-grid {
@@ -2513,6 +2513,12 @@ export default async function DashboardPage() {
             <span>صفقات قائمة</span>
             <strong>{activeTrades}</strong>
             <small>لا تزال مفتوحة</small>
+          </div>
+
+          <div className="stat-card">
+            <span>صفقات مغلقة</span>
+            <strong>{actuallyClosedTrades.length}</strong>
+            <small>رابحة وخاسرة</small>
           </div>
 
           <div className="stat-card">
