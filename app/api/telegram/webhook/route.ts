@@ -81,17 +81,73 @@ function wasOutsideStatus(
   ].includes(status);
 }
 
-async function revokeTelegramInviteLink(
-  inviteLink: string
+/* =========================================================
+   Telegram API helper
+========================================================= */
+
+async function telegramRequest(
+  method: string,
+  body: Record<string, unknown>
 ) {
   const botToken =
     process.env.TELEGRAM_BOT_TOKEN;
 
+  if (!botToken) {
+    throw new Error(
+      "TELEGRAM_BOT_TOKEN is missing."
+    );
+  }
+
+  const response = await fetch(
+    `https://api.telegram.org/bot${botToken}/${method}`,
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+
+      body: JSON.stringify(body),
+
+      cache: "no-store",
+    }
+  );
+
+  const result =
+    await response
+      .json()
+      .catch(() => null);
+
+  if (
+    !response.ok ||
+    !result?.ok
+  ) {
+    console.error(
+      `TELEGRAM ${method} ERROR:`,
+      result
+    );
+
+    throw new Error(
+      result?.description ||
+        `Telegram ${method} failed.`
+    );
+  }
+
+  return result;
+}
+
+/* =========================================================
+   إلغاء رابط الدعوة
+========================================================= */
+
+async function revokeTelegramInviteLink(
+  inviteLink: string
+) {
   const chatId =
     process.env.TELEGRAM_CHAT_ID;
 
   if (
-    !botToken ||
     !chatId ||
     !inviteLink
   ) {
@@ -103,41 +159,13 @@ async function revokeTelegramInviteLink(
   }
 
   try {
-    const response = await fetch(
-      `https://api.telegram.org/bot${botToken}/revokeChatInviteLink`,
+    await telegramRequest(
+      "revokeChatInviteLink",
       {
-        method: "POST",
-
-        headers: {
-          "Content-Type":
-            "application/json",
-        },
-
-        body: JSON.stringify({
-          chat_id: chatId,
-          invite_link: inviteLink,
-        }),
-
-        cache: "no-store",
+        chat_id: chatId,
+        invite_link: inviteLink,
       }
     );
-
-    const result =
-      await response
-        .json()
-        .catch(() => null);
-
-    if (
-      !response.ok ||
-      !result?.ok
-    ) {
-      console.error(
-        "TELEGRAM INVITE REVOKE ERROR:",
-        result
-      );
-
-      return false;
-    }
 
     return true;
   } catch (error) {
@@ -149,6 +177,59 @@ async function revokeTelegramInviteLink(
     return false;
   }
 }
+
+/* =========================================================
+   إخراج حساب غير مصرح له
+========================================================= */
+
+async function removeTelegramUser(
+  telegramUserId: string
+) {
+  const chatId =
+    process.env.TELEGRAM_CHAT_ID;
+
+  if (
+    !chatId ||
+    !telegramUserId
+  ) {
+    throw new Error(
+      "Telegram removal configuration is missing."
+    );
+  }
+
+  /*
+   * نحظره أولًا لإخراجه من القناة.
+   */
+  await telegramRequest(
+    "banChatMember",
+    {
+      chat_id: chatId,
+      user_id:
+        Number(telegramUserId),
+    }
+  );
+
+  /*
+   * ثم نفك الحظر مباشرة.
+   * يظل خارج القناة،
+   * لكن يمكنه الانضمام مستقبلًا
+   * إذا حصل على صلاحية صحيحة.
+   */
+  await telegramRequest(
+    "unbanChatMember",
+    {
+      chat_id: chatId,
+      user_id:
+        Number(telegramUserId),
+
+      only_if_banned: true,
+    }
+  );
+}
+
+/* =========================================================
+   Telegram Webhook
+========================================================= */
 
 export async function POST(
   request: NextRequest
@@ -206,7 +287,8 @@ export async function POST(
       return NextResponse.json(
         {
           ok: false,
-          error: "Invalid JSON body.",
+          error:
+            "Invalid JSON body.",
         },
         {
           status: 400,
@@ -244,8 +326,12 @@ export async function POST(
       );
 
     const joinedNow =
-      wasOutsideStatus(oldStatus) &&
-      isJoinedStatus(newStatus);
+      wasOutsideStatus(
+        oldStatus
+      ) &&
+      isJoinedStatus(
+        newStatus
+      );
 
     if (!joinedNow) {
       return NextResponse.json(
@@ -341,6 +427,11 @@ export async function POST(
         }
       );
 
+    /*
+     * نحدد المتدربة من رابط الدعوة.
+     * ونقرأ أيضًا آخر حساب Telegram
+     * سبق أن ارتبط بها.
+     */
     const {
       data: member,
       error: memberError,
@@ -351,7 +442,8 @@ export async function POST(
         telegram_access_enabled,
         telegram_access_status,
         telegram_trial_days,
-        telegram_joined_at
+        telegram_joined_at,
+        telegram_last_user_id
       `)
       .eq(
         "telegram_invite_link",
@@ -427,6 +519,115 @@ export async function POST(
       );
     }
 
+    /* =====================================================
+       حماية التجديد بنفس الحساب
+    ===================================================== */
+
+    const lastTelegramUserId =
+      String(
+        member.telegram_last_user_id ||
+          ""
+      ).trim();
+
+    /*
+     * إذا سبق ربط حساب Telegram
+     * وكانت محاولة الانضمام الآن
+     * من حساب مختلف:
+     *
+     * 1- نخرج الحساب الغريب.
+     * 2- نلغي الرابط.
+     * 3- نقفل صلاحية الرابط في النظام.
+     */
+    if (
+      lastTelegramUserId &&
+      lastTelegramUserId !==
+        telegramUserId
+    ) {
+      console.warn(
+        "TELEGRAM ACCOUNT MISMATCH:",
+        {
+          profileId:
+            member.id,
+
+          expectedTelegramUserId:
+            lastTelegramUserId,
+
+          receivedTelegramUserId:
+            telegramUserId,
+        }
+      );
+
+      try {
+        await removeTelegramUser(
+          telegramUserId
+        );
+      } catch (removeError) {
+        console.error(
+          "TELEGRAM UNAUTHORIZED USER REMOVE ERROR:",
+          removeError
+        );
+      }
+
+      const inviteRevoked =
+        await revokeTelegramInviteLink(
+          inviteLink
+        );
+
+      const {
+        error: lockError,
+      } = await supabase
+        .from("profiles")
+        .update({
+          telegram_access_enabled:
+            false,
+
+          telegram_access_status:
+            "locked",
+
+          telegram_invite_link:
+            null,
+
+          telegram_joined_at:
+            null,
+
+          telegram_expires_at:
+            null,
+
+          updated_at:
+            new Date()
+              .toISOString(),
+        })
+        .eq(
+          "id",
+          member.id
+        );
+
+      if (lockError) {
+        console.error(
+          "TELEGRAM MISMATCH LOCK ERROR:",
+          lockError
+        );
+      }
+
+      return NextResponse.json(
+        {
+          ok: true,
+          activated: false,
+          rejected: true,
+          reason:
+            "Telegram account does not match the previously linked account.",
+          inviteRevoked,
+        },
+        {
+          status: 200,
+        }
+      );
+    }
+
+    /* =====================================================
+       تفعيل التجربة / التجديد
+    ===================================================== */
+
     const {
       error: activateError,
     } = await supabase.rpc(
@@ -446,6 +647,76 @@ export async function POST(
         activateError
       );
 
+      /*
+       * حماية إضافية:
+       * قاعدة البيانات نفسها أيضًا
+       * تتحقق من تطابق الحساب.
+       */
+      const mismatch =
+        String(
+          activateError.message ||
+            ""
+        ).includes(
+          "Telegram account does not match"
+        );
+
+      if (mismatch) {
+        try {
+          await removeTelegramUser(
+            telegramUserId
+          );
+        } catch (removeError) {
+          console.error(
+            "TELEGRAM RPC MISMATCH REMOVE ERROR:",
+            removeError
+          );
+        }
+
+        await revokeTelegramInviteLink(
+          inviteLink
+        );
+
+        await supabase
+          .from("profiles")
+          .update({
+            telegram_access_enabled:
+              false,
+
+            telegram_access_status:
+              "locked",
+
+            telegram_invite_link:
+              null,
+
+            telegram_joined_at:
+              null,
+
+            telegram_expires_at:
+              null,
+
+            updated_at:
+              new Date()
+                .toISOString(),
+          })
+          .eq(
+            "id",
+            member.id
+          );
+
+        return NextResponse.json(
+          {
+            ok: true,
+            activated: false,
+            rejected: true,
+            reason:
+              "Telegram account mismatch.",
+          },
+          {
+            status: 200,
+          }
+        );
+      }
+
       return NextResponse.json(
         {
           ok: false,
@@ -459,7 +730,7 @@ export async function POST(
     }
 
     /*
-     * بعد نجاح الانضمام وبدء العداد
+     * بعد نجاح الدخول وبدء العداد
      * نلغي رابط الدعوة فورًا.
      */
     const inviteRevoked =
