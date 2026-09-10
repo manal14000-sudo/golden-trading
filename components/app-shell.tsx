@@ -89,12 +89,6 @@ type GlobalPlatformAlert = {
   created_at: string | null;
 };
 
-const DISMISSED_ALERT_KEY_PREFIX =
-  "golden-trading-dismissed-alert:";
-
-const DISMISSED_ALERTS_STORAGE_KEY =
-  "golden-trading-dismissed-platform-alerts";
-
 const UI_THEME_STORAGE_KEY =
   "golden-trading-ui-theme";
 
@@ -393,71 +387,6 @@ function formatGlobalAlertDateTime(
   };
 }
 
-function readSharedDismissedAlertIds() {
-  if (
-    typeof window === "undefined"
-  ) {
-    return new Set<string>();
-  }
-
-  try {
-    const raw =
-      window.localStorage.getItem(
-        DISMISSED_ALERTS_STORAGE_KEY
-      );
-
-    if (!raw) {
-      return new Set<string>();
-    }
-
-    const parsed = JSON.parse(raw);
-
-    if (!Array.isArray(parsed)) {
-      return new Set<string>();
-    }
-
-    return new Set(
-      parsed
-        .map((value) =>
-          String(value || "").trim()
-        )
-        .filter(Boolean)
-    );
-  } catch (error) {
-    console.error(
-      "APP SHELL DISMISSED ALERTS READ ERROR:",
-      error
-    );
-
-    return new Set<string>();
-  }
-}
-
-function saveSharedDismissedAlertIds(
-  ids: Set<string>
-) {
-  if (
-    typeof window === "undefined"
-  ) {
-    return;
-  }
-
-  try {
-    const values =
-      Array.from(ids).slice(-500);
-
-    window.localStorage.setItem(
-      DISMISSED_ALERTS_STORAGE_KEY,
-      JSON.stringify(values)
-    );
-  } catch (error) {
-    console.error(
-      "APP SHELL DISMISSED ALERTS SAVE ERROR:",
-      error
-    );
-  }
-}
-
 export function AppShell({
   name,
   role,
@@ -701,37 +630,20 @@ export function AppShell({
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
     );
 
-    function isDismissed(alertId: string) {
-      if (typeof window === "undefined") {
-        return false;
-      }
-
-      const normalizedId =
-        String(alertId || "").trim();
-
-      if (!normalizedId) {
-        return false;
-      }
-
-      const sharedDismissedIds =
-        readSharedDismissedAlertIds();
+    async function loadGlobalAlerts() {
+      const {
+        data: { user: currentUser },
+        error: userError,
+      } = await supabase.auth.getUser();
 
       if (
-        sharedDismissedIds.has(
-          normalizedId
-        )
+        userError ||
+        !currentUser ||
+        !mounted
       ) {
-        return true;
+        return;
       }
 
-      return (
-        window.localStorage.getItem(
-          `${DISMISSED_ALERT_KEY_PREFIX}${normalizedId}`
-        ) === "1"
-      );
-    }
-
-    async function loadGlobalAlerts() {
       const {
         data,
         error,
@@ -767,12 +679,46 @@ export function AppShell({
         return;
       }
 
+      const alertIds = ((data || []) as GlobalPlatformAlert[])
+        .map((alert) => String(alert.id || "").trim())
+        .filter(Boolean);
+
+      let dismissedIds = new Set<string>();
+
+      if (alertIds.length > 0) {
+        const {
+          data: dismissedRows,
+          error: dismissedError,
+        } = await supabase
+          .from("user_alert_dismissals")
+          .select("alert_id")
+          .eq("user_id", currentUser.id)
+          .in("alert_id", alertIds);
+
+        if (dismissedError) {
+          console.error(
+            "APP SHELL DISMISSED ALERTS DB READ ERROR:",
+            dismissedError
+          );
+        } else {
+          dismissedIds = new Set(
+            (dismissedRows || []).map((row) =>
+              String(row.alert_id)
+            )
+          );
+        }
+      }
+
+      if (!mounted) {
+        return;
+      }
+
       const visibleAlerts =
         ((data || []) as GlobalPlatformAlert[])
           .filter(
             (alert) =>
               alert?.id &&
-              !isDismissed(
+              !dismissedIds.has(
                 String(alert.id)
               )
           )
@@ -809,24 +755,6 @@ export function AppShell({
       loadGlobalAlerts();
     };
 
-    const handleDismissStorage = (
-      event: StorageEvent
-    ) => {
-      if (
-        event.key ===
-          DISMISSED_ALERTS_STORAGE_KEY ||
-        (
-          event.key &&
-          event.key.startsWith(
-            DISMISSED_ALERT_KEY_PREFIX
-          )
-        ) ||
-        event.key === null
-      ) {
-        loadGlobalAlerts();
-      }
-    };
-
     const handleVisibility = () => {
       if (
         document.visibilityState ===
@@ -839,11 +767,6 @@ export function AppShell({
     window.addEventListener(
       "focus",
       handleFocus
-    );
-
-    window.addEventListener(
-      "storage",
-      handleDismissStorage
     );
 
     document.addEventListener(
@@ -861,11 +784,6 @@ export function AppShell({
       window.removeEventListener(
         "focus",
         handleFocus
-      );
-
-      window.removeEventListener(
-        "storage",
-        handleDismissStorage
       );
 
       document.removeEventListener(
@@ -1201,7 +1119,7 @@ export function AppShell({
     );
   }
 
-  function dismissGlobalAlert(
+  async function dismissGlobalAlert(
     alertId: string
   ) {
     const normalizedId =
@@ -1211,27 +1129,7 @@ export function AppShell({
       return;
     }
 
-    if (
-      typeof window !== "undefined"
-    ) {
-      const sharedDismissedIds =
-        readSharedDismissedAlertIds();
-
-      sharedDismissedIds.add(
-        normalizedId
-      );
-
-      saveSharedDismissedAlertIds(
-        sharedDismissedIds
-      );
-
-      // Keep the old key too so previously deployed pages remain compatible.
-      window.localStorage.setItem(
-        `${DISMISSED_ALERT_KEY_PREFIX}${normalizedId}`,
-        "1"
-      );
-    }
-
+    // Hide immediately for a responsive UI.
     setGlobalAlerts(
       (current) =>
         current.filter(
@@ -1240,6 +1138,47 @@ export function AppShell({
             normalizedId
         )
     );
+
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+    );
+
+    const {
+      data: { user: currentUser },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (
+      userError ||
+      !currentUser
+    ) {
+      console.error(
+        "APP SHELL DISMISSED ALERT USER ERROR:",
+        userError
+      );
+      return;
+    }
+
+    const { error } = await supabase
+      .from("user_alert_dismissals")
+      .upsert(
+        {
+          user_id: currentUser.id,
+          alert_id: normalizedId,
+          dismissed_at: new Date().toISOString(),
+        },
+        {
+          onConflict: "user_id,alert_id",
+        }
+      );
+
+    if (error) {
+      console.error(
+        "APP SHELL DISMISSED ALERT DB SAVE ERROR:",
+        error
+      );
+    }
   }
 
   function getNavBadgeCount(
