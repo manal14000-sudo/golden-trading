@@ -68,10 +68,6 @@ async function createTelegramInviteLink(
     );
   }
 
-  /*
-   * Telegram يسمح باسم للرابط بحد أقصى 32 حرفًا.
-   * نستخدم جزءًا من memberId ليسهل تمييز الرابط داخل Telegram.
-   */
   const inviteName =
     `GT-${memberId.replace(/-/g, "").slice(0, 20)}`;
 
@@ -87,12 +83,7 @@ async function createTelegramInviteLink(
 
       body: JSON.stringify({
         chat_id: chatId,
-
         name: inviteName,
-
-        /*
-         * الرابط مخصص لمستخدم واحد فقط.
-         */
         member_limit: 1,
       }),
 
@@ -130,6 +121,77 @@ async function createTelegramInviteLink(
   return String(
     result.result.invite_link
   ).trim();
+}
+
+async function revokeTelegramInviteLink(
+  inviteLink: string
+) {
+  const botToken =
+    process.env.TELEGRAM_BOT_TOKEN;
+
+  const chatId =
+    process.env.TELEGRAM_CHAT_ID;
+
+  if (!botToken) {
+    throw new Error(
+      "TELEGRAM_BOT_TOKEN غير موجود في إعدادات Vercel."
+    );
+  }
+
+  if (!chatId) {
+    throw new Error(
+      "TELEGRAM_CHAT_ID غير موجود في إعدادات Vercel."
+    );
+  }
+
+  if (!inviteLink) {
+    return;
+  }
+
+  const response = await fetch(
+    `https://api.telegram.org/bot${botToken}/revokeChatInviteLink`,
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+
+      body: JSON.stringify({
+        chat_id: chatId,
+        invite_link: inviteLink,
+      }),
+
+      cache: "no-store",
+    }
+  );
+
+  const result =
+    await response
+      .json()
+      .catch(() => null);
+
+  if (
+    !response.ok ||
+    !result?.ok
+  ) {
+    console.error(
+      "TELEGRAM REVOKE INVITE ERROR:",
+      result
+    );
+
+    const telegramDescription =
+      String(
+        result?.description || ""
+      ).trim();
+
+    throw new Error(
+      telegramDescription
+        ? `تعذر إلغاء رابط Telegram: ${telegramDescription}`
+        : "تعذر إلغاء رابط Telegram."
+    );
+  }
 }
 
 /* =========================================================
@@ -181,8 +243,10 @@ export async function updateMembership(
     .update({
       membership_status:
         membershipStatus,
+
       subscription_status:
         subscriptionStatus,
+
       updated_at:
         new Date().toISOString(),
     })
@@ -209,7 +273,9 @@ export async function updateAllMemberships(
   const supabase = await checkAdmin();
 
   const action = String(
-    formData.get("bulk_membership_action") || ""
+    formData.get(
+      "bulk_membership_action"
+    ) || ""
   );
 
   if (
@@ -221,18 +287,26 @@ export async function updateAllMemberships(
     );
   }
 
-  const now = new Date().toISOString();
+  const now =
+    new Date().toISOString();
 
   if (action === "suspend_all") {
     const { error } = await supabase
       .from("profiles")
       .update({
-        membership_status: "suspended",
-        subscription_status: "inactive",
+        membership_status:
+          "suspended",
+
+        subscription_status:
+          "inactive",
+
         updated_at: now,
       })
       .eq("role", "trainee")
-      .neq("membership_status", "rejected");
+      .neq(
+        "membership_status",
+        "rejected"
+      );
 
     if (error) {
       throw new Error(
@@ -246,12 +320,19 @@ export async function updateAllMemberships(
     const { error } = await supabase
       .from("profiles")
       .update({
-        membership_status: "approved",
-        subscription_status: "active",
+        membership_status:
+          "approved",
+
+        subscription_status:
+          "active",
+
         updated_at: now,
       })
       .eq("role", "trainee")
-      .eq("membership_status", "suspended");
+      .eq(
+        "membership_status",
+        "suspended"
+      );
 
     if (error) {
       throw new Error(
@@ -312,8 +393,10 @@ export async function updateMemberExpiry(
     .update({
       subscription_start_date:
         startDate,
+
       subscription_end_date:
         expiryDate,
+
       updated_at:
         new Date().toISOString(),
     })
@@ -376,6 +459,7 @@ export async function updateMembershipType(
     .update({
       membership_type:
         membershipType,
+
       updated_at:
         new Date().toISOString(),
     })
@@ -411,7 +495,9 @@ export async function updateTelegramAccess(
   ).trim();
 
   const rawDays = Number(
-    formData.get("telegram_trial_days") || 14
+    formData.get(
+      "telegram_trial_days"
+    ) || 14
   );
 
   if (!memberId) {
@@ -432,11 +518,8 @@ export async function updateTelegramAccess(
 
   /*
    * فتح الصلاحية:
-   * 1- ننشئ رابط Telegram تلقائيًا.
-   * 2- الرابط يسمح بعضو واحد فقط.
-   * 3- لا يبدأ العد الآن.
-   * 4- العداد يبدأ لاحقًا عندما يؤكد Webhook
-   *    أن المتدربة دخلت القناة فعليًا.
+   * ننشئ رابطًا خاصًا بالمتدربة.
+   * العداد لا يبدأ إلا عند دخولها فعليًا.
    */
   if (action === "enable") {
     const {
@@ -468,8 +551,8 @@ export async function updateTelegramAccess(
     }
 
     /*
-     * إذا كانت الصلاحية مفتوحة أصلًا ومعها رابط،
-     * لا ننشئ رابطًا جديدًا بالضغط المتكرر.
+     * منع إنشاء روابط متكررة
+     * عند الضغط على فتح أكثر من مرة.
      */
     if (
       member.telegram_access_enabled &&
@@ -487,23 +570,26 @@ export async function updateTelegramAccess(
     const { error } = await supabase
       .from("profiles")
       .update({
-        telegram_access_enabled: true,
-        telegram_trial_days: rawDays,
-        telegram_access_status: "waiting",
+        telegram_access_enabled:
+          true,
 
-        /*
-         * الرابط يُنشأ من البوت تلقائيًا.
-         */
+        telegram_trial_days:
+          rawDays,
+
+        telegram_access_status:
+          "waiting",
+
         telegram_invite_link:
           inviteLink,
 
-        /*
-         * تبدأ تجربة جديدة نظيفة،
-         * لكن التاريخ لا يبدأ حتى الانضمام.
-         */
-        telegram_user_id: null,
-        telegram_joined_at: null,
-        telegram_expires_at: null,
+        telegram_user_id:
+          null,
+
+        telegram_joined_at:
+          null,
+
+        telegram_expires_at:
+          null,
 
         updated_at:
           new Date().toISOString(),
@@ -512,6 +598,24 @@ export async function updateTelegramAccess(
       .eq("role", "trainee");
 
     if (error) {
+      /*
+       * مهم:
+       * إذا أنشأ Telegram الرابط لكن
+       * فشل حفظه في Supabase،
+       * نلغيه حتى لا يبقى رابطًا صالحًا
+       * غير مرتبط بعضوية.
+       */
+      try {
+        await revokeTelegramInviteLink(
+          inviteLink
+        );
+      } catch (revokeError) {
+        console.error(
+          "TELEGRAM CLEANUP INVITE ERROR:",
+          revokeError
+        );
+      }
+
       throw new Error(
         "تم إنشاء رابط Telegram، لكن تعذر حفظه في العضوية: " +
           error.message
@@ -523,21 +627,61 @@ export async function updateTelegramAccess(
   }
 
   /*
-   * قفل الصلاحية يدويًا
+   * قفل الصلاحية يدويًا:
+   * نقرأ الرابط أولًا،
+   * ثم نلغيه من Telegram،
+   * ثم نقفل الصلاحية في قاعدة البيانات.
    */
   if (action === "disable") {
+    const {
+      data: member,
+      error: memberError,
+    } = await supabase
+      .from("profiles")
+      .select(`
+        id,
+        telegram_invite_link
+      `)
+      .eq("id", memberId)
+      .eq("role", "trainee")
+      .maybeSingle();
+
+    if (memberError) {
+      throw new Error(
+        "تعذر قراءة بيانات Telegram للمتدربة: " +
+          memberError.message
+      );
+    }
+
+    if (!member) {
+      throw new Error(
+        "لم يتم العثور على المتدربة."
+      );
+    }
+
+    /*
+     * إذا كان هناك رابط دعوة،
+     * نلغيه فعليًا من Telegram أولًا.
+     */
+    if (
+      member.telegram_invite_link
+    ) {
+      await revokeTelegramInviteLink(
+        member.telegram_invite_link
+      );
+    }
+
     const { error } = await supabase
       .from("profiles")
       .update({
-        telegram_access_enabled: false,
-        telegram_access_status: "locked",
+        telegram_access_enabled:
+          false,
 
-        /*
-         * نزيل الرابط من ملف المتدربة.
-         * سنضيف لاحقًا إلغاء الرابط نفسه من Telegram
-         * عند بناء نظام القفل/الانتهاء الكامل.
-         */
-        telegram_invite_link: null,
+        telegram_access_status:
+          "locked",
+
+        telegram_invite_link:
+          null,
 
         updated_at:
           new Date().toISOString(),
@@ -547,7 +691,7 @@ export async function updateTelegramAccess(
 
     if (error) {
       throw new Error(
-        "تعذر قفل قناة Telegram: " +
+        "تم إلغاء رابط Telegram، لكن تعذر تحديث حالة العضوية: " +
           error.message
       );
     }
@@ -575,7 +719,9 @@ export async function updateTelegramTrialDays(
   ).trim();
 
   const days = Number(
-    formData.get("telegram_trial_days")
+    formData.get(
+      "telegram_trial_days"
+    )
   );
 
   if (!memberId) {
@@ -597,7 +743,9 @@ export async function updateTelegramTrialDays(
   const { error } = await supabase
     .from("profiles")
     .update({
-      telegram_trial_days: days,
+      telegram_trial_days:
+        days,
+
       updated_at:
         new Date().toISOString(),
     })
