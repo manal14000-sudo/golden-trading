@@ -50,9 +50,21 @@ export default async function SignupPage({
           font-weight: 700;
         }
 
+        .required-star {
+          color: #ff6b6b;
+          margin-right: 4px;
+          font-weight: 900;
+        }
+
         .signup-form input {
           width: 100%;
           box-sizing: border-box;
+        }
+
+        .phone-hint {
+          color: #9ca3af;
+          font-size: 12px;
+          line-height: 1.6;
         }
 
         .membership-note {
@@ -195,6 +207,7 @@ export default async function SignupPage({
             <div className="field">
               <label htmlFor="full_name">
                 الاسم الكامل
+                <span className="required-star">*</span>
               </label>
 
               <input
@@ -208,8 +221,33 @@ export default async function SignupPage({
             </div>
 
             <div className="field">
+              <label htmlFor="phone">
+                رقم الجوال
+                <span className="required-star">*</span>
+              </label>
+
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                required
+                inputMode="tel"
+                placeholder="05XXXXXXXX"
+                minLength={10}
+                maxLength={20}
+                dir="ltr"
+              />
+
+              <div className="phone-hint">
+                رقم الجوال مطلوب ولا يمكن استخدام نفس الرقم لإنشاء عضوية أخرى.
+              </div>
+            </div>
+
+            <div className="field">
               <label htmlFor="email">
                 البريد الإلكتروني
+                <span className="required-star">*</span>
               </label>
 
               <input
@@ -224,6 +262,7 @@ export default async function SignupPage({
             <div className="field">
               <label htmlFor="password">
                 كلمة المرور
+                <span className="required-star">*</span>
               </label>
 
               <input
@@ -239,6 +278,7 @@ export default async function SignupPage({
             <div className="field">
               <label htmlFor="confirm_password">
                 تأكيد كلمة المرور
+                <span className="required-star">*</span>
               </label>
 
               <input
