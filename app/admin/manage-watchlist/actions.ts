@@ -5,6 +5,10 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
 
+/* =========================================================
+   التحقق من صلاحية الإدارة
+========================================================= */
+
 async function checkAdmin() {
   const supabase = await createClient();
 
@@ -41,6 +45,10 @@ async function checkAdmin() {
     user,
   };
 }
+
+/* =========================================================
+   أدوات مساعدة
+========================================================= */
 
 function textOrNull(
   value: FormDataEntryValue | null
@@ -103,6 +111,367 @@ function optionBiasValue(
   return bias;
 }
 
+function escapeHtml(value: unknown) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function riyadhDateTime() {
+  return new Intl.DateTimeFormat(
+    "ar-SA",
+    {
+      timeZone: "Asia/Riyadh",
+      dateStyle: "medium",
+      timeStyle: "short",
+    }
+  ).format(new Date());
+}
+
+function optionBiasLabel(
+  optionBias: string | null
+) {
+  if (optionBias === "call") {
+    return "CALL";
+  }
+
+  if (optionBias === "put") {
+    return "PUT";
+  }
+
+  return null;
+}
+
+/* =========================================================
+   تكوين رسالة المراقبة
+========================================================= */
+
+function buildWatchlistMessage(params: {
+  companyName: string | null;
+  symbol: string;
+  optionBias: string | null;
+  importantLevel: string | null;
+  note: string | null;
+}) {
+  const lines: string[] = [];
+
+  if (params.companyName) {
+    lines.push(
+      `${params.companyName} (${params.symbol})`
+    );
+  } else {
+    lines.push(params.symbol);
+  }
+
+  const bias =
+    optionBiasLabel(
+      params.optionBias
+    );
+
+  if (bias) {
+    lines.push(
+      `نوع المتابعة: ${bias}`
+    );
+  }
+
+  if (params.importantLevel) {
+    lines.push(
+      `المستوى المهم: ${params.importantLevel}`
+    );
+  }
+
+  if (params.note) {
+    lines.push(
+      params.note
+    );
+  }
+
+  lines.push(
+    "",
+    "للمتابعة والتدريب الفني، وليست توصية استثمارية."
+  );
+
+  return lines.join("\n");
+}
+
+/* =========================================================
+   إرسال Telegram
+========================================================= */
+
+async function sendWatchlistTelegram(params: {
+  companyName: string | null;
+  symbol: string;
+  optionBias: string | null;
+  importantLevel: string | null;
+  note: string | null;
+}) {
+  const token =
+    process.env.TELEGRAM_BOT_TOKEN;
+
+  const chatId =
+    process.env.TELEGRAM_CHAT_ID;
+
+  if (!token || !chatId) {
+    console.error(
+      "WATCHLIST TELEGRAM ENV ERROR: Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID"
+    );
+
+    return false;
+  }
+
+  const lines: string[] = [
+    "<b>👀 شركة جديدة تحت المراقبة</b>",
+    "",
+  ];
+
+  if (params.companyName) {
+    lines.push(
+      `📊 <b>${escapeHtml(
+        params.symbol
+      )}</b> — ${escapeHtml(
+        params.companyName
+      )}`
+    );
+  } else {
+    lines.push(
+      `📊 الرمز: <b>${escapeHtml(
+        params.symbol
+      )}</b>`
+    );
+  }
+
+  const bias =
+    optionBiasLabel(
+      params.optionBias
+    );
+
+  if (bias) {
+    lines.push(
+      `📈 نوع المتابعة: <b>${escapeHtml(
+        bias
+      )}</b>`
+    );
+  }
+
+  if (params.importantLevel) {
+    lines.push(
+      `🎯 المستوى المهم: <b>${escapeHtml(
+        params.importantLevel
+      )}</b>`
+    );
+  }
+
+  if (params.note) {
+    lines.push(
+      "",
+      `📝 ${escapeHtml(
+        params.note
+      )}`
+    );
+  }
+
+  lines.push(
+    "",
+    "📚 <i>للمتابعة والتدريب الفني، وليست توصية استثمارية.</i>",
+    "",
+    `🕒 ${riyadhDateTime()}`
+  );
+
+  try {
+    const response = await fetch(
+      `https://api.telegram.org/bot${token}/sendMessage`,
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type":
+            "application/json",
+        },
+
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: lines.join("\n"),
+          parse_mode: "HTML",
+        }),
+
+        cache: "no-store",
+      }
+    );
+
+    const result =
+      await response
+        .json()
+        .catch(() => null);
+
+    if (
+      !response.ok ||
+      !result?.ok
+    ) {
+      console.error(
+        "WATCHLIST TELEGRAM SEND ERROR:",
+        result
+      );
+
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error(
+      "WATCHLIST TELEGRAM REQUEST ERROR:",
+      error
+    );
+
+    return false;
+  }
+}
+
+/* =========================================================
+   نشر تنبيه المراقبة
+   - داخل المنصة
+   - Telegram
+   - مرة واحدة فقط لكل عنصر مراقبة
+========================================================= */
+
+async function publishWatchlistAlert(params: {
+  supabase: any;
+  userId: string;
+  itemId: string;
+  companyName: string | null;
+  symbol: string;
+  optionBias: string | null;
+  importantLevel: string | null;
+  note: string | null;
+}) {
+  const source =
+    `watchlist:${params.itemId}`;
+
+  /*
+    منع تكرار التنبيه لنفس عنصر المراقبة.
+    حتى لو تم إخفاؤه ثم إظهاره مرة أخرى.
+  */
+  const {
+    data: existingAlert,
+    error: existingAlertError,
+  } = await params.supabase
+    .from("alerts")
+    .select("id")
+    .eq("source", source)
+    .eq("alert_type", "watch")
+    .maybeSingle();
+
+  if (existingAlertError) {
+    console.error(
+      "WATCHLIST ALERT CHECK ERROR:",
+      existingAlertError
+    );
+
+    return;
+  }
+
+  if (existingAlert) {
+    return;
+  }
+
+  const message =
+    buildWatchlistMessage({
+      companyName:
+        params.companyName,
+      symbol:
+        params.symbol,
+      optionBias:
+        params.optionBias,
+      importantLevel:
+        params.importantLevel,
+      note:
+        params.note,
+    });
+
+  const now =
+    new Date().toISOString();
+
+  const {
+    error: alertInsertError,
+  } = await params.supabase
+    .from("alerts")
+    .insert({
+      symbol:
+        params.symbol,
+
+      alert_type:
+        "watch",
+
+      title:
+        "شركة جديدة تحت المراقبة",
+
+      message,
+
+      price:
+        null,
+
+      source,
+
+      status:
+        "published",
+
+      publish_to_platform:
+        true,
+
+      publish_to_telegram:
+        true,
+
+      created_by:
+        params.userId,
+
+      published_at:
+        now,
+    });
+
+  if (alertInsertError) {
+    console.error(
+      "WATCHLIST ALERT INSERT ERROR:",
+      alertInsertError
+    );
+
+    return;
+  }
+
+  /*
+    لا نرمي Error عند فشل Telegram
+    لأن الشركة والتنبيه تم حفظهما بالفعل.
+    هذا يمنع تكرار إضافة الشركة بالخطأ.
+  */
+  await sendWatchlistTelegram({
+    companyName:
+      params.companyName,
+    symbol:
+      params.symbol,
+    optionBias:
+      params.optionBias,
+    importantLevel:
+      params.importantLevel,
+    note:
+      params.note,
+  });
+
+  revalidatePath(
+    "/dashboard/alerts"
+  );
+
+  revalidatePath(
+    "/dashboard"
+  );
+
+  revalidatePath(
+    "/admin/manage-alerts"
+  );
+}
+
+/* =========================================================
+   إضافة شركة جديدة
+========================================================= */
+
 export async function createWatchlistItem(
   formData: FormData
 ) {
@@ -123,9 +492,10 @@ export async function createWatchlistItem(
     );
   }
 
-  // الاسم العربي يحدد تلقائيًا من نفس قاموس نخبة الشركات.
   const companyName =
-    getArabicCompanyNameBySymbol(symbol);
+    getArabicCompanyNameBySymbol(
+      symbol
+    );
 
   const watchStatus = String(
     formData.get("watch_status") ||
@@ -139,7 +509,9 @@ export async function createWatchlistItem(
 
   const importantLevel =
     textOrNull(
-      formData.get("important_level")
+      formData.get(
+        "important_level"
+      )
     );
 
   const note =
@@ -155,7 +527,9 @@ export async function createWatchlistItem(
 
   const displayOrder =
     integerOrZero(
-      formData.get("display_order")
+      formData.get(
+        "display_order"
+      )
     );
 
   validateWatchStatus(
@@ -163,27 +537,38 @@ export async function createWatchlistItem(
   );
 
   const {
+    data: insertedItem,
     error,
   } = await supabase
     .from("watchlist_items")
     .insert({
       symbol,
+
       company_name:
         companyName,
+
       watch_status:
         watchStatus,
+
       option_bias:
         optionBias,
+
       important_level:
         importantLevel,
+
       note,
+
       is_visible:
         isVisible,
+
       display_order:
         displayOrder,
+
       created_by:
         user.id,
-    });
+    })
+    .select("id")
+    .single();
 
   if (error) {
     throw new Error(
@@ -192,12 +577,58 @@ export async function createWatchlistItem(
     );
   }
 
+  /*
+    إذا كانت ظاهرة للمتدربات
+    نرسل التنبيه مباشرة.
+  */
+  if (
+    isVisible &&
+    insertedItem?.id
+  ) {
+    await publishWatchlistAlert({
+      supabase,
+
+      userId:
+        user.id,
+
+      itemId:
+        String(
+          insertedItem.id
+        ),
+
+      companyName,
+
+      symbol,
+
+      optionBias,
+
+      importantLevel,
+
+      note,
+    });
+  }
+
   revalidatePath(
     "/admin/manage-watchlist"
   );
-  revalidatePath("/admin/favorites");
-  revalidatePath("/dashboard");
+
+  revalidatePath(
+    "/admin/favorites"
+  );
+
+  revalidatePath(
+    "/dashboard"
+  );
+
+  revalidatePath(
+    "/dashboard/alerts"
+  );
 }
+
+/* =========================================================
+   تعديل بيانات الشركة
+   لا يرسل تنبيه جديد
+========================================================= */
 
 export async function updateWatchlistItem(
   formData: FormData
@@ -228,9 +659,10 @@ export async function updateWatchlistItem(
     );
   }
 
-  // عند تغيير الرمز يتحدث الاسم العربي تلقائيًا أيضًا.
   const companyName =
-    getArabicCompanyNameBySymbol(symbol);
+    getArabicCompanyNameBySymbol(
+      symbol
+    );
 
   const watchStatus = String(
     formData.get("watch_status") ||
@@ -244,7 +676,9 @@ export async function updateWatchlistItem(
 
   const importantLevel =
     textOrNull(
-      formData.get("important_level")
+      formData.get(
+        "important_level"
+      )
     );
 
   const note =
@@ -260,7 +694,9 @@ export async function updateWatchlistItem(
 
   const displayOrder =
     integerOrZero(
-      formData.get("display_order")
+      formData.get(
+        "display_order"
+      )
     );
 
   validateWatchStatus(
@@ -273,17 +709,24 @@ export async function updateWatchlistItem(
     .from("watchlist_items")
     .update({
       symbol,
+
       company_name:
         companyName,
+
       watch_status:
         watchStatus,
+
       option_bias:
         optionBias,
+
       important_level:
         importantLevel,
+
       note,
+
       is_visible:
         isVisible,
+
       display_order:
         displayOrder,
     })
@@ -299,9 +742,20 @@ export async function updateWatchlistItem(
   revalidatePath(
     "/admin/manage-watchlist"
   );
-  revalidatePath("/admin/favorites");
-  revalidatePath("/dashboard");
+
+  revalidatePath(
+    "/admin/favorites"
+  );
+
+  revalidatePath(
+    "/dashboard"
+  );
 }
+
+/* =========================================================
+   تغيير حالة المراقبة
+   لا يرسل تنبيه جديد
+========================================================= */
 
 export async function updateWatchlistStatus(
   formData: FormData
@@ -348,15 +802,29 @@ export async function updateWatchlistStatus(
   revalidatePath(
     "/admin/manage-watchlist"
   );
-  revalidatePath("/admin/favorites");
-  revalidatePath("/dashboard");
+
+  revalidatePath(
+    "/admin/favorites"
+  );
+
+  revalidatePath(
+    "/dashboard"
+  );
 }
+
+/* =========================================================
+   إظهار / إخفاء الشركة
+
+   إذا كانت مخفية ثم تم إظهارها لأول مرة:
+   يرسل التنبيه إلى المنصة وTelegram.
+========================================================= */
 
 export async function updateWatchlistVisibility(
   formData: FormData
 ) {
   const {
     supabase,
+    user,
   } = await checkAdmin();
 
   const itemId = String(
@@ -375,6 +843,43 @@ export async function updateWatchlistVisibility(
     );
   }
 
+  /*
+    نقرأ بيانات الشركة قبل التحديث
+    حتى نستطيع تكوين التنبيه.
+  */
+  const {
+    data: item,
+    error: itemReadError,
+  } = await supabase
+    .from("watchlist_items")
+    .select(`
+      id,
+      symbol,
+      company_name,
+      option_bias,
+      important_level,
+      note,
+      is_visible
+    `)
+    .eq("id", itemId)
+    .maybeSingle();
+
+  if (itemReadError) {
+    throw new Error(
+      "تعذر قراءة بيانات الشركة: " +
+        itemReadError.message
+    );
+  }
+
+  if (!item) {
+    throw new Error(
+      "عنصر المراقبة غير موجود."
+    );
+  }
+
+  const wasVisible =
+    Boolean(item.is_visible);
+
   const {
     error,
   } = await supabase
@@ -392,12 +897,66 @@ export async function updateWatchlistVisibility(
     );
   }
 
+  /*
+    فقط عند الانتقال:
+    مخفي → ظاهر
+
+    ومع ذلك publishWatchlistAlert
+    يتأكد أيضًا من عدم وجود تنبيه سابق.
+  */
+  if (
+    !wasVisible &&
+    isVisible
+  ) {
+    await publishWatchlistAlert({
+      supabase,
+
+      userId:
+        user.id,
+
+      itemId,
+
+      companyName:
+        item.company_name,
+
+      symbol:
+        String(
+          item.symbol || ""
+        )
+          .trim()
+          .toUpperCase(),
+
+      optionBias:
+        item.option_bias,
+
+      importantLevel:
+        item.important_level,
+
+      note:
+        item.note,
+    });
+  }
+
   revalidatePath(
     "/admin/manage-watchlist"
   );
-  revalidatePath("/admin/favorites");
-  revalidatePath("/dashboard");
+
+  revalidatePath(
+    "/admin/favorites"
+  );
+
+  revalidatePath(
+    "/dashboard"
+  );
+
+  revalidatePath(
+    "/dashboard/alerts"
+  );
 }
+
+/* =========================================================
+   حذف عنصر المراقبة
+========================================================= */
 
 export async function deleteWatchlistItem(
   formData: FormData
@@ -433,6 +992,12 @@ export async function deleteWatchlistItem(
   revalidatePath(
     "/admin/manage-watchlist"
   );
-  revalidatePath("/admin/favorites");
-  revalidatePath("/dashboard");
+
+  revalidatePath(
+    "/admin/favorites"
+  );
+
+  revalidatePath(
+    "/dashboard"
+  );
 }
