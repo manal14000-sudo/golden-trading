@@ -261,6 +261,46 @@ export default async function AdminPage() {
     );
   }
 
+  // استبعاد تنبيهات البنر التي سبق أن أغلقها هذا المستخدم.
+  // هذا يمنع رجوع البنر في الصفحة الرئيسية بعد إغلاق التطبيق وفتحه من جديد.
+  const platformAlertIds = (latestPlatformAlerts || [])
+    .map((alert) => String(alert.id || "").trim())
+    .filter(Boolean);
+
+  let visiblePlatformAlerts = latestPlatformAlerts || [];
+
+  if (platformAlertIds.length > 0) {
+    const {
+      data: dismissedAlertRows,
+      error: dismissedAlertsError,
+    } = await supabase
+      .from("user_alert_dismissals")
+      .select("alert_id")
+      .eq("user_id", user.id)
+      .in("alert_id", platformAlertIds);
+
+    if (dismissedAlertsError) {
+      console.error(
+        "تعذر قراءة التنبيهات المغلقة للمستخدم:",
+        dismissedAlertsError.message
+      );
+    } else {
+      const dismissedAlertIds = new Set(
+        (dismissedAlertRows || []).map((row) =>
+          String(row.alert_id || "").trim()
+        )
+      );
+
+      visiblePlatformAlerts = (latestPlatformAlerts || []).filter(
+        (alert) =>
+          alert?.id &&
+          !dismissedAlertIds.has(
+            String(alert.id).trim()
+          )
+      );
+    }
+  }
+
   const marketSettingsMap =
     new Map(
       (
@@ -2088,7 +2128,7 @@ export default async function AdminPage() {
 
         <DashboardAlert
           initialAlerts={
-            latestPlatformAlerts || []
+            visiblePlatformAlerts
           }
           href="/admin/manage-alerts"
           hrefLabel="عرض التنبيهات"
