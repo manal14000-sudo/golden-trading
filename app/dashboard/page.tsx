@@ -331,6 +331,46 @@ export default async function DashboardPage() {
     );
   }
 
+  // Filter out platform alerts that this user has already dismissed.
+  // This keeps the dashboard banner hidden even after closing and reopening the app.
+  const platformAlertIds = (latestPlatformAlerts || [])
+    .map((alert) => String(alert.id || "").trim())
+    .filter(Boolean);
+
+  let visiblePlatformAlerts = latestPlatformAlerts || [];
+
+  if (platformAlertIds.length > 0) {
+    const {
+      data: dismissedAlertRows,
+      error: dismissedAlertsError,
+    } = await supabase
+      .from("user_alert_dismissals")
+      .select("alert_id")
+      .eq("user_id", user.id)
+      .in("alert_id", platformAlertIds);
+
+    if (dismissedAlertsError) {
+      console.error(
+        "تعذر قراءة التنبيهات المغلقة للمستخدم:",
+        dismissedAlertsError.message
+      );
+    } else {
+      const dismissedAlertIds = new Set(
+        (dismissedAlertRows || []).map((row) =>
+          String(row.alert_id || "").trim()
+        )
+      );
+
+      visiblePlatformAlerts = (latestPlatformAlerts || []).filter(
+        (alert) =>
+          alert?.id &&
+          !dismissedAlertIds.has(
+            String(alert.id).trim()
+          )
+      );
+    }
+  }
+
   const marketSettingsMap =
     new Map(
       (marketSettingsRows || []).map(
@@ -2458,7 +2498,7 @@ export default async function DashboardPage() {
 
         <DashboardAlert
           initialAlerts={
-            latestPlatformAlerts || []
+            visiblePlatformAlerts
           }
           href="/dashboard/alerts"
           hrefLabel="عرض التنبيهات"
