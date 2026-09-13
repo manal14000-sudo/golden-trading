@@ -36,6 +36,7 @@ export const metadata = {
         type: "image/png",
       },
     ],
+
     apple: [
       {
         url: "/apple-touch-icon.png",
@@ -48,7 +49,13 @@ export const metadata = {
   appleWebApp: {
     capable: true,
     title: "التداول الذهبي",
-    statusBarStyle: "black" as const,
+    statusBarStyle: "black-translucent" as const,
+  },
+
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+    "apple-mobile-web-app-status-bar-style": "black-translucent",
+    "mobile-web-app-capable": "yes",
   },
 };
 
