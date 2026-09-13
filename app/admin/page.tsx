@@ -2066,20 +2066,29 @@ export default async function AdminPage() {
               font-size: clamp(28px, 3vw, 36px);
             }
 
+            .admin-stats {
+              grid-template-columns:
+                repeat(5, minmax(0, 1fr)) !important;
+              gap: 7px;
+            }
+
             .admin-stat {
-              padding: 12px 10px;
+              min-width: 0;
+              padding: 10px 7px;
             }
 
             .admin-stat span {
-              font-size: 11px;
+              font-size: 10px;
+              line-height: 1.35;
             }
 
             .admin-stat strong {
-              font-size: 24px;
+              font-size: 21px;
             }
 
             .admin-stat small {
-              font-size: 9px;
+              font-size: 8px;
+              line-height: 1.35;
             }
 
             .admin-market-strip {
