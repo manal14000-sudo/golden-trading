@@ -31,6 +31,36 @@ function delay(ms: number) {
   );
 }
 
+function isStandaloneApp() {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  const navigatorWithStandalone =
+    window.navigator as Navigator & {
+      standalone?: boolean;
+    };
+
+  const displayModeStandalone =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(
+      "(display-mode: standalone)"
+    ).matches;
+
+  const iosStandalone =
+    navigatorWithStandalone.standalone === true;
+
+  const appModeDataset =
+    document.documentElement.dataset.appMode ===
+    "standalone";
+
+  return (
+    displayModeStandalone ||
+    iosStandalone ||
+    appModeDataset
+  );
+}
+
 async function getReadyRegistration() {
   /*
     على الأجهزة الجديدة قد يكون Service Worker
@@ -108,6 +138,12 @@ async function saveSubscription(
 }
 
 export function EnableNotifications() {
+  const [appModeReady, setAppModeReady] =
+    useState(false);
+
+  const [standalone, setStandalone] =
+    useState(false);
+
   const [supported, setSupported] =
     useState(false);
 
@@ -131,6 +167,93 @@ export function EnableNotifications() {
   const [diagnostic, setDiagnostic] =
     useState("");
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const mediaQuery =
+      window.matchMedia(
+        "(display-mode: standalone)"
+      );
+
+    const detectMode = () => {
+      if (cancelled) {
+        return;
+      }
+
+      setStandalone(
+        isStandaloneApp()
+      );
+      setAppModeReady(true);
+    };
+
+    detectMode();
+
+    /*
+      نعيد الفحص بعد لحظات قصيرة لأن AppMode
+      قد يكتب data-app-mode بعد تركيب هذا المكوّن.
+      هذا مهم خصوصًا في iPhone عند أول فتح من الأيقونة.
+    */
+    const timer1 =
+      window.setTimeout(detectMode, 250);
+    const timer2 =
+      window.setTimeout(detectMode, 1000);
+
+    const handleVisibility = () => {
+      if (
+        document.visibilityState === "visible"
+      ) {
+        detectMode();
+      }
+    };
+
+    window.addEventListener(
+      "focus",
+      detectMode
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibility
+    );
+
+    if (
+      typeof mediaQuery.addEventListener ===
+      "function"
+    ) {
+      mediaQuery.addEventListener(
+        "change",
+        detectMode
+      );
+    }
+
+    return () => {
+      cancelled = true;
+
+      window.clearTimeout(timer1);
+      window.clearTimeout(timer2);
+
+      window.removeEventListener(
+        "focus",
+        detectMode
+      );
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibility
+      );
+
+      if (
+        typeof mediaQuery.removeEventListener ===
+        "function"
+      ) {
+        mediaQuery.removeEventListener(
+          "change",
+          detectMode
+        );
+      }
+    };
+  }, []);
+
   const checkPushStatus =
     useCallback(async () => {
       const hasNotification =
@@ -140,7 +263,13 @@ export function EnableNotifications() {
         "serviceWorker" in navigator;
 
       const hasPushManager =
-        "PushManager" in window;
+        "PushManager" in window ||
+        (
+          typeof ServiceWorkerRegistration !==
+            "undefined" &&
+          "pushManager" in
+            ServiceWorkerRegistration.prototype
+        );
 
       const isSupported =
         hasNotification &&
@@ -485,9 +614,16 @@ export function EnableNotifications() {
     }
   }
 
+  /*
+    مهم:
+    - المتصفح العادي: لا نظهر أي زر أو نافذة تنبيهات.
+    - التطبيق المثبت من الأيقونة: نظهر التفعيل إذا لم يوجد اشتراك.
+    - الجهاز المفعّل سابقًا: نخفي النافذة.
+  */
   if (
+    !appModeReady ||
+    !standalone ||
     checking ||
-    !supported ||
     hasSubscription
   ) {
     return null;
@@ -561,11 +697,14 @@ export function EnableNotifications() {
         التشخيص: {diagnostic || "غير متوفر"}
       </div>
 
-      {supported &&
-      permission !== "denied" ? (
+      {permission !== "denied" ? (
         <button
           type="button"
-          onClick={enableNotifications}
+          onClick={
+            supported
+              ? enableNotifications
+              : checkPushStatus
+          }
           disabled={loading}
           style={{
             width: "100%",
@@ -583,9 +722,11 @@ export function EnableNotifications() {
         >
           {loading
             ? "جارٍ التفعيل..."
-            : permission === "granted"
-              ? "🔔 إكمال تفعيل التنبيهات"
-              : "🔔 تفعيل التنبيهات"}
+            : !supported
+              ? "🔄 إعادة فحص دعم التنبيهات"
+              : permission === "granted"
+                ? "🔔 إكمال تفعيل التنبيهات"
+                : "🔔 تفعيل التنبيهات"}
         </button>
       ) : null}
     </div>
