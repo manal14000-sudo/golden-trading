@@ -2019,6 +2019,170 @@ export default async function AdminPage() {
             }
           }
 
+
+          /* =========================================
+             iPad / iPad Air — الصفحة الرئيسية فقط
+             يمنع أي تمدد أفقي أو قص من جهة اليسار
+             ========================================= */
+          @media (min-width: 701px) and (max-width: 1180px) {
+            .admin-dashboard {
+              width: 100%;
+              max-width: 100%;
+              min-width: 0;
+              padding: 16px;
+              gap: 14px;
+              overflow-x: hidden;
+              box-sizing: border-box;
+            }
+
+            .admin-dashboard > * {
+              min-width: 0;
+              max-width: 100%;
+              box-sizing: border-box;
+            }
+
+            .admin-header {
+              min-width: 0;
+              max-width: 100%;
+            }
+
+            .admin-header > * {
+              min-width: 0;
+            }
+
+            .admin-header h1 {
+              font-size: clamp(28px, 3.2vw, 36px);
+            }
+
+            .admin-stats {
+              width: 100%;
+              min-width: 0;
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+              gap: 10px;
+            }
+
+            .admin-stat {
+              min-width: 0;
+              width: 100%;
+              padding: 13px;
+            }
+
+            .admin-market-strip {
+              width: 100%;
+              min-width: 0;
+              grid-template-columns:
+                minmax(0,1fr) auto;
+              gap: 10px;
+            }
+
+            .admin-market-strip-title {
+              grid-column: 1 / -1;
+            }
+
+            .admin-market-strip-main,
+            .admin-market-time {
+              min-width: 0;
+            }
+
+            .admin-quick-actions {
+              width: 100%;
+              min-width: 0;
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+              gap: 10px;
+            }
+
+            .admin-quick-link {
+              min-width: 0;
+              width: 100%;
+              padding-inline: 10px;
+              white-space: normal;
+              text-align: center;
+            }
+
+            .admin-summary-grid {
+              width: 100%;
+              min-width: 0;
+              grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+              gap: 10px;
+            }
+
+            .admin-summary-card,
+            .admin-open-card {
+              min-width: 0;
+              max-width: 100%;
+              width: 100%;
+              box-sizing: border-box;
+            }
+
+            .admin-summary-head {
+              min-width: 0;
+              flex-wrap: wrap;
+            }
+
+            .admin-summary-head h3,
+            .admin-view-all {
+              min-width: 0;
+            }
+
+            .admin-mini-row {
+              min-width: 0;
+            }
+
+            .admin-mini-symbol,
+            .admin-mini-value {
+              min-width: 0;
+              overflow-wrap: anywhere;
+            }
+
+            .admin-open-card {
+              overflow: hidden;
+            }
+
+            .admin-open-table-wrap {
+              width: 100%;
+              max-width: 100%;
+              min-width: 0;
+              overflow-x: auto;
+              -webkit-overflow-scrolling: touch;
+            }
+
+            .admin-open-table {
+              min-width: 760px;
+            }
+
+            .admin-alert-banner {
+              width: 100%;
+              min-width: 0;
+              grid-template-columns:
+                auto minmax(0, 1fr);
+            }
+
+            .admin-alert-link {
+              grid-column: 1 / -1;
+              width: fit-content;
+            }
+
+            .admin-live-compact-row,
+            .admin-live-compact-main,
+            .admin-zoom-actions {
+              min-width: 0;
+              max-width: 100%;
+            }
+
+            .admin-latest-time,
+            .admin-latest-note,
+            .admin-zoom-title,
+            .admin-zoom-note,
+            .admin-zoom-code {
+              max-width: 100%;
+              min-width: 0;
+              overflow-wrap: anywhere;
+            }
+          }
+
           @media (max-width: 700px) {
             .admin-summary-grid {
               grid-template-columns: 1fr;
