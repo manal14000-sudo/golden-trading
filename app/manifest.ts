@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "التداول الذهبي",
     description: "منصة التداول الذهبي",
 
-    start_url: "/",
+    start_url: "/login",
     scope: "/",
 
     display: "standalone",
