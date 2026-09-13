@@ -2421,12 +2421,37 @@ export default async function DashboardPage() {
         }
 
         @media (max-width:1180px) {
-          .stats-grid {
-            grid-template-columns: repeat(3,minmax(0,1fr));
-          }
-
           .dashboard-grid {
             grid-template-columns: repeat(2,minmax(0,1fr));
+          }
+        }
+
+        /* iPad / iPad Air:
+           إبقاء بطاقات الإحصائيات الخمس في صف واحد */
+        @media (min-width:761px) and (max-width:1180px) {
+          .stats-grid {
+            grid-template-columns:
+              repeat(5,minmax(0,1fr));
+            gap: 7px;
+          }
+
+          .stat-card {
+            min-width: 0;
+            padding: 10px 7px;
+          }
+
+          .stat-card span {
+            font-size: 10px;
+            line-height: 1.35;
+          }
+
+          .stat-card strong {
+            font-size: 21px;
+          }
+
+          .stat-card small {
+            font-size: 8px;
+            line-height: 1.35;
           }
         }
 
