@@ -235,13 +235,131 @@ export function DashboardAlert({
   ] = useState(false);
 
   useEffect(() => {
-    const loadDismissedIds = () => {
-      setDismissedIds(
-        readDismissedAlertIds()
-      );
+    let cancelled = false;
 
+    async function loadDismissedIds() {
+      /*
+        نبدأ بالنسخة المحلية حتى نحافظ على
+        الإغلاقات الموجودة على هذا الجهاز.
+      */
+      const localDismissed =
+        readDismissedAlertIds();
+
+      const combined =
+        new Set<string>(
+          localDismissed
+        );
+
+      try {
+        const supabase =
+          createBrowserClient(
+            process.env
+              .NEXT_PUBLIC_SUPABASE_URL!,
+            process.env
+              .NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+          );
+
+        const {
+          data: { user },
+          error: userError,
+        } = await supabase.auth.getUser();
+
+        if (userError) {
+          console.error(
+            "DASHBOARD ALERT USER ERROR:",
+            userError
+          );
+        }
+
+        if (user) {
+          /*
+            المصدر الدائم هو Supabase المرتبط
+            بحساب المستخدم، وليس الجهاز.
+          */
+          const {
+            data: dismissedRows,
+            error: dismissedError,
+          } = await supabase
+            .from("user_alert_dismissals")
+            .select("alert_id")
+            .eq("user_id", user.id);
+
+          if (dismissedError) {
+            console.error(
+              "DASHBOARD ALERT DISMISSALS READ ERROR:",
+              dismissedError
+            );
+          } else {
+            for (
+              const row of dismissedRows || []
+            ) {
+              const alertId =
+                String(
+                  row.alert_id || ""
+                ).trim();
+
+              if (alertId) {
+                combined.add(alertId);
+              }
+            }
+          }
+
+          /*
+            ترحيل أي إغلاقات قديمة كانت محفوظة
+            محليًا فقط إلى Supabase، حتى لا تضيع
+            عند حذف التطبيق لاحقًا.
+          */
+          if (
+            localDismissed.size > 0
+          ) {
+            const rows =
+              Array.from(
+                localDismissed
+              ).map((alertId) => ({
+                user_id: user.id,
+                alert_id: alertId,
+                dismissed_at:
+                  new Date().toISOString(),
+              }));
+
+            const {
+              error: migrateError,
+            } = await supabase
+              .from(
+                "user_alert_dismissals"
+              )
+              .upsert(rows, {
+                onConflict:
+                  "user_id,alert_id",
+              });
+
+            if (migrateError) {
+              console.error(
+                "DASHBOARD ALERT DISMISSALS MIGRATION ERROR:",
+                migrateError
+              );
+            }
+          }
+        }
+      } catch (error) {
+        console.error(
+          "DASHBOARD ALERT DISMISSALS LOAD ERROR:",
+          error
+        );
+      }
+
+      if (cancelled) {
+        return;
+      }
+
+      saveDismissedAlertIds(
+        combined
+      );
+      setDismissedIds(
+        combined
+      );
       setDismissedIdsReady(true);
-    };
+    }
 
     loadDismissedIds();
 
@@ -263,6 +381,8 @@ export function DashboardAlert({
     );
 
     return () => {
+      cancelled = true;
+
       window.removeEventListener(
         "storage",
         handleStorage
@@ -495,15 +615,27 @@ export function DashboardAlert({
       ? recentAlerts
       : recentAlerts.slice(0, 1);
 
-  function dismissAlert(
+  async function dismissAlert(
     alertId: string
   ) {
+    const normalizedAlertId =
+      String(alertId || "").trim();
+
+    if (!normalizedAlertId) {
+      return;
+    }
+
+    /*
+      نخفي البنر فورًا ونحفظه محليًا.
+    */
     setDismissedIds(
       (current) => {
         const next =
           new Set(current);
 
-        next.add(alertId);
+        next.add(
+          normalizedAlertId
+        );
 
         saveDismissedAlertIds(
           next
@@ -512,6 +644,70 @@ export function DashboardAlert({
         return next;
       }
     );
+
+    /*
+      ثم نحفظ الإغلاق على حساب المستخدم
+      في Supabase، حتى يبقى مخفيًا بعد
+      حذف التطبيق وإعادة تثبيته أو عند
+      استخدام جهاز آخر.
+    */
+    try {
+      const supabase =
+        createBrowserClient(
+          process.env
+            .NEXT_PUBLIC_SUPABASE_URL!,
+          process.env
+            .NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+        );
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (
+        userError ||
+        !user
+      ) {
+        console.error(
+          "DASHBOARD ALERT DISMISS USER ERROR:",
+          userError
+        );
+        return;
+      }
+
+      const {
+        error,
+      } = await supabase
+        .from(
+          "user_alert_dismissals"
+        )
+        .upsert(
+          {
+            user_id: user.id,
+            alert_id:
+              normalizedAlertId,
+            dismissed_at:
+              new Date().toISOString(),
+          },
+          {
+            onConflict:
+              "user_id,alert_id",
+          }
+        );
+
+      if (error) {
+        console.error(
+          "DASHBOARD ALERT DISMISS SAVE ERROR:",
+          error
+        );
+      }
+    } catch (error) {
+      console.error(
+        "DASHBOARD ALERT DISMISS ERROR:",
+        error
+      );
+    }
   }
 
   if (
