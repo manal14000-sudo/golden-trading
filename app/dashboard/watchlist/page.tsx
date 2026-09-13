@@ -149,34 +149,77 @@ export default async function TraineeWatchlistPage() {
     redirect("/admin");
   }
 
-  const {
-    data: itemsData,
-    error: itemsError,
-  } = await supabase
-    .from("watchlist_items")
-    .select(`
-      id,
-      symbol,
-      company_name,
-      watch_status,
-      important_level,
-      note,
-      display_order,
-      created_at,
-      status_updated_at
-    `)
-    .eq("is_visible", true)
-    .order("display_order", {
-      ascending: true,
-    })
-    .order("created_at", {
-      ascending: false,
-    });
+  // قراءة قائمة المراقبة.
+  // نحاول أولًا جلب status_updated_at، وإذا لم يكن العمود موجودًا
+  // نعيد القراءة بدون هذا العمود حتى لا تتوقف الصفحة بالكامل.
+  let itemsData: any[] | null = null;
+  let itemsError: any = null;
+
+  {
+    const primaryResult = await supabase
+      .from("watchlist_items")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        watch_status,
+        important_level,
+        note,
+        display_order,
+        created_at,
+        status_updated_at
+      `)
+      .eq("is_visible", true)
+      .order("display_order", {
+        ascending: true,
+      })
+      .order("created_at", {
+        ascending: false,
+      });
+
+    itemsData = primaryResult.data;
+    itemsError = primaryResult.error;
+  }
 
   if (itemsError) {
-    throw new Error(
-      "تعذر تحميل قائمة المراقبة: " +
-        itemsError.message
+    console.error(
+      "WATCHLIST PRIMARY READ ERROR:",
+      itemsError.message
+    );
+
+    const fallbackResult = await supabase
+      .from("watchlist_items")
+      .select(`
+        id,
+        symbol,
+        company_name,
+        watch_status,
+        important_level,
+        note,
+        display_order,
+        created_at
+      `)
+      .eq("is_visible", true)
+      .order("display_order", {
+        ascending: true,
+      })
+      .order("created_at", {
+        ascending: false,
+      });
+
+    if (fallbackResult.error) {
+      throw new Error(
+        "تعذر تحميل قائمة المراقبة: " +
+          fallbackResult.error.message
+      );
+    }
+
+    itemsData = (fallbackResult.data || []).map(
+      (item) => ({
+        ...item,
+        status_updated_at:
+          item.created_at || null,
+      })
     );
   }
 
@@ -192,16 +235,17 @@ export default async function TraineeWatchlistPage() {
     .eq("user_id", user.id)
     .eq("item_type", "watchlist");
 
+  // تعطل قراءة المفضلة لا يجب أن يمنع فتح قائمة المراقبة.
   if (favoritesError) {
-    throw new Error(
-      "تعذر قراءة المفضلة: " +
-        favoritesError.message
+    console.error(
+      "WATCHLIST FAVORITES READ ERROR:",
+      favoritesError.message
     );
   }
 
   const favoriteIds = new Set(
-    (favoriteRows || []).map((row) =>
-      String(row.item_id)
+    (favoritesError ? [] : favoriteRows || []).map(
+      (row) => String(row.item_id)
     )
   );
 
