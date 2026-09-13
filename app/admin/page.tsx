@@ -2022,14 +2022,14 @@ export default async function AdminPage() {
 
           /* =========================================
              iPad / iPad Air — الصفحة الرئيسية فقط
-             يمنع أي تمدد أفقي أو قص من جهة اليسار
+             إصلاح القص مع الحفاظ على ترتيب البوكسات كما هو
              ========================================= */
           @media (min-width: 701px) and (max-width: 1180px) {
             .admin-dashboard {
               width: 100%;
               max-width: 100%;
               min-width: 0;
-              padding: 16px;
+              padding: 14px;
               gap: 14px;
               overflow-x: hidden;
               box-sizing: border-box;
@@ -2041,99 +2041,87 @@ export default async function AdminPage() {
               box-sizing: border-box;
             }
 
-            .admin-header {
+            .admin-header,
+            .admin-header > *,
+            .admin-stats,
+            .admin-stat,
+            .admin-market-strip,
+            .admin-market-strip-main,
+            .admin-quick-actions,
+            .admin-quick-link,
+            .admin-summary-grid,
+            .admin-summary-card,
+            .admin-open-card,
+            .admin-summary-head,
+            .admin-mini-row,
+            .admin-live-compact-row,
+            .admin-live-compact-main,
+            .admin-zoom-actions {
               min-width: 0;
               max-width: 100%;
-            }
-
-            .admin-header > * {
-              min-width: 0;
+              box-sizing: border-box;
             }
 
             .admin-header h1 {
-              font-size: clamp(28px, 3.2vw, 36px);
-            }
-
-            .admin-stats {
-              width: 100%;
-              min-width: 0;
-              grid-template-columns:
-                repeat(2, minmax(0, 1fr));
-              gap: 10px;
+              font-size: clamp(28px, 3vw, 36px);
             }
 
             .admin-stat {
-              min-width: 0;
-              width: 100%;
-              padding: 13px;
+              padding: 12px 10px;
+            }
+
+            .admin-stat span {
+              font-size: 11px;
+            }
+
+            .admin-stat strong {
+              font-size: 24px;
+            }
+
+            .admin-stat small {
+              font-size: 9px;
             }
 
             .admin-market-strip {
-              width: 100%;
-              min-width: 0;
-              grid-template-columns:
-                minmax(0,1fr) auto;
-              gap: 10px;
+              gap: 8px;
+              padding: 9px 10px;
             }
 
-            .admin-market-strip-title {
-              grid-column: 1 / -1;
-            }
-
-            .admin-market-strip-main,
+            .admin-market-strip-title,
+            .admin-market-momentum,
             .admin-market-time {
-              min-width: 0;
-            }
-
-            .admin-quick-actions {
-              width: 100%;
-              min-width: 0;
-              grid-template-columns:
-                repeat(2, minmax(0, 1fr));
-              gap: 10px;
+              white-space: normal;
+              overflow-wrap: anywhere;
             }
 
             .admin-quick-link {
-              min-width: 0;
-              width: 100%;
-              padding-inline: 10px;
+              padding-inline: 8px;
+              font-size: 13px;
               white-space: normal;
               text-align: center;
             }
 
-            .admin-summary-grid {
-              width: 100%;
-              min-width: 0;
-              grid-template-columns:
-                repeat(2, minmax(0, 1fr));
-              gap: 10px;
-            }
-
-            .admin-summary-card,
-            .admin-open-card {
-              min-width: 0;
-              max-width: 100%;
-              width: 100%;
-              box-sizing: border-box;
+            .admin-summary-card {
+              padding: 13px;
             }
 
             .admin-summary-head {
-              min-width: 0;
               flex-wrap: wrap;
             }
 
-            .admin-summary-head h3,
-            .admin-view-all {
-              min-width: 0;
-            }
-
-            .admin-mini-row {
-              min-width: 0;
+            .admin-summary-head h3 {
+              font-size: 17px;
             }
 
             .admin-mini-symbol,
-            .admin-mini-value {
+            .admin-mini-value,
+            .admin-latest-time,
+            .admin-latest-note,
+            .admin-zoom-title,
+            .admin-zoom-note,
+            .admin-zoom-code {
               min-width: 0;
+              max-width: 100%;
               overflow-wrap: anywhere;
             }
 
@@ -2154,30 +2142,11 @@ export default async function AdminPage() {
             }
 
             .admin-alert-banner {
-              width: 100%;
-              min-width: 0;
-              grid-template-columns:
-                auto minmax(0, 1fr);
-            }
-
-            .admin-alert-link {
-              grid-column: 1 / -1;
-              width: fit-content;
-            }
-
-            .admin-live-compact-row,
-            .admin-live-compact-main,
-            .admin-zoom-actions {
               min-width: 0;
               max-width: 100%;
             }
 
-            .admin-latest-time,
-            .admin-latest-note,
-            .admin-zoom-title,
-            .admin-zoom-note,
-            .admin-zoom-code {
-              max-width: 100%;
+            .admin-alert-message {
               min-width: 0;
               overflow-wrap: anywhere;
             }
