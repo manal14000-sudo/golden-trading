@@ -95,6 +95,82 @@ const UI_THEME_STORAGE_KEY =
 const SIDEBAR_COLLAPSED_STORAGE_KEY =
   "golden-trading-sidebar-collapsed";
 
+const DISMISSED_ALERTS_STORAGE_KEY =
+  "golden-trading-dismissed-platform-alerts";
+
+function getDismissedAlertsStorageKey(
+  userId: string
+) {
+  return `${DISMISSED_ALERTS_STORAGE_KEY}:${userId}`;
+}
+
+function readLocalDismissedAlerts(
+  userId: string
+) {
+  if (typeof window === "undefined") {
+    return new Set<string>();
+  }
+
+  try {
+    const raw = window.localStorage.getItem(
+      getDismissedAlertsStorageKey(userId)
+    );
+
+    if (!raw) {
+      return new Set<string>();
+    }
+
+    const parsed = JSON.parse(raw);
+
+    if (!Array.isArray(parsed)) {
+      return new Set<string>();
+    }
+
+    return new Set(
+      parsed
+        .map((value) =>
+          String(value || "").trim()
+        )
+        .filter(Boolean)
+    );
+  } catch {
+    return new Set<string>();
+  }
+}
+
+function saveLocalDismissedAlerts(
+  userId: string,
+  ids: Set<string>
+) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(
+      getDismissedAlertsStorageKey(userId),
+      JSON.stringify(Array.from(ids))
+    );
+  } catch {
+    // Ignore localStorage errors.
+  }
+}
+
+function addLocalDismissedAlert(
+  userId: string,
+  alertId: string
+) {
+  const ids =
+    readLocalDismissedAlerts(userId);
+
+  ids.add(alertId);
+
+  saveLocalDismissedAlerts(
+    userId,
+    ids
+  );
+}
+
 function resolveActiveItem(
   pathname: string,
   isAdmin: boolean
@@ -683,7 +759,10 @@ export function AppShell({
         .map((alert) => String(alert.id || "").trim())
         .filter(Boolean);
 
-      let dismissedIds = new Set<string>();
+      const dismissedIds =
+        readLocalDismissedAlerts(
+          currentUser.id
+        );
 
       if (alertIds.length > 0) {
         const {
@@ -701,10 +780,22 @@ export function AppShell({
             dismissedError
           );
         } else {
-          dismissedIds = new Set(
-            (dismissedRows || []).map((row) =>
-              String(row.alert_id)
-            )
+          for (const row of dismissedRows || []) {
+            const dismissedId =
+              String(
+                row.alert_id || ""
+              ).trim();
+
+            if (dismissedId) {
+              dismissedIds.add(
+                dismissedId
+              );
+            }
+          }
+
+          saveLocalDismissedAlerts(
+            currentUser.id,
+            dismissedIds
           );
         }
       }
@@ -1159,6 +1250,11 @@ export function AppShell({
       );
       return;
     }
+
+    addLocalDismissedAlert(
+      currentUser.id,
+      normalizedId
+    );
 
     const { error } = await supabase
       .from("user_alert_dismissals")
