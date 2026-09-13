@@ -1,17 +1,24 @@
-import { type NextRequest } from "next/server";
-import { updateSession } from "@/lib/supabase/proxy";
+"use client";
 
-export async function proxy(request: NextRequest) {
-  return updateSession(request);
+import { useEffect } from "react";
+
+export function AppMode() {
+  useEffect(() => {
+    const isStandalone =
+      window.matchMedia(
+        "(display-mode: standalone)"
+      ).matches ||
+      (
+        window.navigator as Navigator & {
+          standalone?: boolean;
+        }
+      ).standalone === true;
+
+    document.documentElement.dataset.appMode =
+      isStandalone
+        ? "standalone"
+        : "browser";
+  }, []);
+
+  return null;
 }
-
-export const config = {
-  matcher: [
-    /*
-      لا نمرر ملفات الـ PWA والملفات العامة عبر حماية الجلسة.
-      هذا مهم حتى يستطيع iPhone قراءة الـ manifest و Service Worker
-      عند إضافة المنصة إلى الشاشة الرئيسية.
-    */
-    "/((?!api/|_next/static|_next/image|favicon\.ico|manifest\.webmanifest|sw\.js|apple-touch-icon\.png|icon-192\.png|icon-512\.png|icon-maskable-512\.png|favicon-16x16\.png|favicon-32x32\.png|favicon-48x48\.png|.*\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-  ],
-};
