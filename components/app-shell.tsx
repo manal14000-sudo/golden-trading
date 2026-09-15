@@ -3454,9 +3454,17 @@ export function AppShell({
                           );
 
                         if (!option) {
+                          const price =
+                            formatPlatformAlertPrice(
+                              alert.price
+                            );
+
                           return (
                             <span className="gt-global-alert-symbol">
-                              {alert.symbol}
+                              📊 {alert.symbol}
+                              {price
+                                ? ` | 💵 ${price}`
+                                : ""}
                             </span>
                           );
                         }
