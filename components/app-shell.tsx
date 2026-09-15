@@ -463,6 +463,57 @@ function formatGlobalAlertDateTime(
   };
 }
 
+
+type ParsedPlatformOption = {
+  underlying: string;
+  optionType: "CALL" | "PUT";
+  strike: string;
+};
+
+function parsePlatformOptionSymbol(
+  value: string | null | undefined
+): ParsedPlatformOption | null {
+  const raw = String(value || "")
+    .trim()
+    .toUpperCase();
+
+  const match = raw.match(
+    /^([A-Z][A-Z0-9.-]*?)(\\d{6})([CP])(\\d+(?:\\.\\d+)?)$/
+  );
+
+  if (!match) {
+    return null;
+  }
+
+  const [, underlying, , optionCode, strikeRaw] =
+    match;
+
+  const strikeNumber = Number(strikeRaw);
+
+  return {
+    underlying,
+    optionType:
+      optionCode === "C" ? "CALL" : "PUT",
+    strike: Number.isFinite(strikeNumber)
+      ? String(strikeNumber)
+      : strikeRaw,
+  };
+}
+
+function formatPlatformAlertPrice(
+  value: number | null | undefined
+) {
+  if (
+    value === null ||
+    value === undefined ||
+    !Number.isFinite(Number(value))
+  ) {
+    return null;
+  }
+
+  return String(Number(value));
+}
+
 export function AppShell({
   name,
   role,
@@ -3396,9 +3447,41 @@ export function AppShell({
                       "تنبيه جديد"}
 
                     {alert.symbol ? (
-                      <span className="gt-global-alert-symbol">
-                        {alert.symbol}
-                      </span>
+                      (() => {
+                        const option =
+                          parsePlatformOptionSymbol(
+                            alert.symbol
+                          );
+
+                        if (!option) {
+                          return (
+                            <span className="gt-global-alert-symbol">
+                              {alert.symbol}
+                            </span>
+                          );
+                        }
+
+                        const price =
+                          formatPlatformAlertPrice(
+                            alert.price
+                          );
+
+                        return (
+                          <span className="gt-global-alert-symbol">
+                            📊 {option.underlying}
+                            {" | "}
+                            {option.optionType === "CALL"
+                              ? "🟢"
+                              : "🔴"}{" "}
+                            {option.optionType}
+                            {" | "}
+                            🎯 Strike {option.strike}
+                            {price
+                              ? ` | 💵 ${price}`
+                              : ""}
+                          </span>
+                        );
+                      })()
                     ) : null}
                   </div>
 
