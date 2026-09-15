@@ -232,21 +232,52 @@ async function sendTelegram(params: {
     return false;
   }
 
+  const option =
+    parseOptionSymbol(params.symbol);
+
   const lines = [
     `<b>${alertTypeLabel(
       params.alertType
     )}</b>`,
     "",
-    `📊 الرمز: <b>${escapeHtml(
-      params.symbol
-    )}</b>`,
   ];
+
+  if (option) {
+    lines.push(
+      `📊 الشركة: <b>${escapeHtml(
+        option.underlying
+      )}</b>`,
+      `${
+        option.optionType === "CALL"
+          ? "🟢"
+          : "🔴"
+      } نوع العقد: <b>${escapeHtml(
+        option.optionType
+      )}</b>`,
+      `🎯 الاسترايك: <b>${escapeHtml(
+        option.strike
+      )}</b>`,
+      `🧾 رمز العقد: <b>${escapeHtml(
+        option.fullSymbol
+      )}</b>`
+    );
+  } else {
+    lines.push(
+      `📊 الرمز: <b>${escapeHtml(
+        params.symbol
+      )}</b>`
+    );
+  }
 
   if (params.price !== null) {
     lines.push(
-      `💰 السعر: ${escapeHtml(
+      `${
+        option
+          ? "💵 سعر العقد"
+          : "💰 السعر"
+      }: <b>${escapeHtml(
         params.price
-      )}`
+      )}</b>`
     );
   }
 
@@ -302,7 +333,6 @@ async function sendTelegram(params: {
 
   return true;
 }
-
 
 type TargetPushParams = {
   symbol: string;
