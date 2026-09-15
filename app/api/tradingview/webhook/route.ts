@@ -65,6 +65,48 @@ function escapeHtml(value: unknown) {
     .replaceAll(">", "&gt;");
 }
 
+function parseOptionSymbol(value: string) {
+  const raw = String(value || "")
+    .trim()
+    .toUpperCase();
+
+  const match = raw.match(
+    /^([A-Z][A-Z0-9.-]*?)(\d{6})([CP])(\d+(?:\.\d+)?)$/
+  );
+
+  if (!match) {
+    return null;
+  }
+
+  const [
+    ,
+    underlying,
+    expiration,
+    optionCode,
+    strikeRaw,
+  ] = match;
+
+  const strikeNumber =
+    Number(strikeRaw);
+
+  const strike =
+    Number.isFinite(strikeNumber)
+      ? String(strikeNumber)
+      : strikeRaw;
+
+  return {
+    underlying,
+    expiration,
+    optionType:
+      optionCode === "C"
+        ? "CALL"
+        : "PUT",
+    strike,
+    fullSymbol: raw,
+  };
+}
+
+
 function alertTypeLabel(type: string) {
   switch (type) {
     // =========================
