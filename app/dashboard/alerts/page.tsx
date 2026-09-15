@@ -131,6 +131,59 @@ function alertClass(type: string) {
   return "neutral";
 }
 
+function riyadhDateKey(value: string | Date) {
+  const date =
+    value instanceof Date
+      ? value
+      : new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  const parts = new Intl.DateTimeFormat(
+    "en-CA",
+    {
+      timeZone: "Asia/Riyadh",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }
+  ).formatToParts(date);
+
+  const map = parts.reduce<
+    Record<string, string>
+  >((acc, part) => {
+    if (part.type !== "literal") {
+      acc[part.type] = part.value;
+    }
+
+    return acc;
+  }, {});
+
+  return `${map.year}-${map.month}-${map.day}`;
+}
+
+function isTodayInRiyadh(
+  value: string | null
+) {
+  if (!value) {
+    return false;
+  }
+
+  const publishedDay =
+    riyadhDateKey(value);
+
+  if (!publishedDay) {
+    return false;
+  }
+
+  return (
+    publishedDay ===
+    riyadhDateKey(new Date())
+  );
+}
+
 export default async function TraineeAlertsPage() {
   const supabase = await createClient();
 
@@ -224,44 +277,12 @@ export default async function TraineeAlertsPage() {
   const alerts =
     (alertsData || []) as AlertRow[];
 
-  const {
-    data: alertsReadState,
-    error: alertsReadStateError,
-  } = await supabase
-    .from("user_section_reads")
-    .select("last_seen_at")
-    .eq("user_id", user.id)
-    .eq("section_key", "alerts")
-    .maybeSingle();
-
-  if (alertsReadStateError) {
-    console.error(
-      "ALERTS READ STATE ERROR:",
-      alertsReadStateError
-    );
-  }
-
-  const alertsLastSeenAt =
-    alertsReadState?.last_seen_at
-      ? new Date(
-          alertsReadState.last_seen_at
-        ).getTime()
-      : 0;
 
   function isNewAlert(alert: AlertRow) {
-    const alertTime = new Date(
+    return isTodayInRiyadh(
       alert.published_at ||
         alert.created_at
-    ).getTime();
-
-    if (
-      !Number.isFinite(alertTime)
-    ) {
-      return false;
-    }
-
-    return alertTime >
-      alertsLastSeenAt;
+    );
   }
 
   const newAlertsCount =
