@@ -237,7 +237,8 @@ function buildTradingViewPayload(
   secret: string,
   alertType: string,
   message: string,
-  tradeId: string
+  tradeId: string,
+  targetPrice: string
 ) {
   return JSON.stringify(
     {
@@ -246,6 +247,7 @@ function buildTradingViewPayload(
       symbol: "{{ticker}}",
       alert_type: alertType,
       price: "{{close}}",
+      target_price: targetPrice || null,
       message,
     },
     null,
@@ -256,7 +258,8 @@ function buildTradingViewPayload(
 function buildPreviewPayload(
   alertType: string,
   message: string,
-  tradeId: string
+  tradeId: string,
+  targetPrice: string
 ) {
   return JSON.stringify(
     {
@@ -265,6 +268,7 @@ function buildPreviewPayload(
       symbol: "{{ticker}}",
       alert_type: alertType,
       price: "{{close}}",
+      target_price: targetPrice || null,
       message,
     },
     null,
@@ -277,11 +281,16 @@ export default async function TradingViewToolsPage({
 }: {
   searchParams: Promise<{
     trade_id?: string;
+    target_price?: string;
   }>;
 }) {
   const params = await searchParams;
   const tradeId = String(
     params?.trade_id || ""
+  ).trim();
+
+  const targetPrice = String(
+    params?.target_price || ""
   ).trim();
   const supabase =
     await createClient();
@@ -497,7 +506,7 @@ export default async function TradingViewToolsPage({
           .trade-id-form {
             display: grid;
             grid-template-columns:
-              minmax(0, 1fr) auto;
+              minmax(0, 1fr) minmax(0, 1fr) auto;
             gap: 10px;
             align-items: stretch;
           }
@@ -786,15 +795,15 @@ export default async function TradingViewToolsPage({
 
         <div className="tv-card">
           <h2>
-            🆔 رقم الصفقة (Trade ID)
+            🆔 رقم الصفقة + 🎯 سعر الهدف
           </h2>
 
           <p className="tv-card-subtitle">
             انسخي رقم الصفقة من بطاقة المدربة،
-            الصقيه هنا ثم اضغطي «تحديث الأكواد».
-            سيتم إدخال نفس الرقم تلقائيًا في جميع
-            رسائل JSON: أهداف الشارت وأهداف العقد
-            وبقية التنبيهات.
+            ثم أدخلي سعر الهدف الموجود على الخط الأفقي،
+            واضغطي «تحديث الأكواد». سيتم إدخال رقم الصفقة
+            وسعر الهدف تلقائيًا في رسالة JSON، مع الاحتفاظ
+            بسعر العقد الفعلي وقت التنبيه عبر {"{{close}}"}.
           </p>
 
           <form
@@ -805,8 +814,17 @@ export default async function TradingViewToolsPage({
               name="trade_id"
               defaultValue={tradeId}
               className="trade-id-input"
-              placeholder="مثال: 43"
+              placeholder="رقم الصفقة — مثال: 43"
               inputMode="numeric"
+              required
+            />
+
+            <input
+              name="target_price"
+              defaultValue={targetPrice}
+              className="trade-id-input"
+              placeholder="سعر الهدف — مثال: 3.50"
+              inputMode="decimal"
               required
             />
 
@@ -821,6 +839,7 @@ export default async function TradingViewToolsPage({
           {tradeId ? (
             <div className="trade-id-ready">
               ✅ الأكواد الحالية مرتبطة بالصفقة رقم: {tradeId}
+              {targetPrice ? ` — الهدف: ${targetPrice}` : ""}
             </div>
           ) : null}
         </div>
@@ -848,14 +867,16 @@ export default async function TradingViewToolsPage({
                     secret,
                     template.alertType,
                     template.message,
-                    tradeId
+                    tradeId,
+                    targetPrice
                   );
 
                 const previewPayload =
                   buildPreviewPayload(
                     template.alertType,
                     template.message,
-                    tradeId
+                    tradeId,
+                    targetPrice
                   );
 
                 return (
@@ -903,7 +924,8 @@ export default async function TradingViewToolsPage({
                       <TradingViewCopyButton
                         text={
                           secretReady &&
-                          tradeId
+                          tradeId &&
+                          targetPrice
                             ? realPayload
                             : ""
                         }
@@ -911,7 +933,8 @@ export default async function TradingViewToolsPage({
                         successLabel="✅ تم النسخ"
                         disabled={
                           !secretReady ||
-                          !tradeId
+                          !tradeId ||
+                          !targetPrice
                         }
                       />
                     </div>
