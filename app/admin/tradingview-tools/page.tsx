@@ -233,6 +233,13 @@ const templates: TradingViewTemplate[] = [
   },
 ];
 
+function isTargetAlertType(alertType: string) {
+  return (
+    alertType.startsWith("chart_target") ||
+    alertType.startsWith("contract_target")
+  );
+}
+
 function buildTradingViewPayload(
   secret: string,
   alertType: string,
@@ -247,7 +254,9 @@ function buildTradingViewPayload(
       symbol: "{{ticker}}",
       alert_type: alertType,
       price: "{{close}}",
-      target_price: targetPrice || null,
+      ...(isTargetAlertType(alertType)
+        ? { target_price: targetPrice || null }
+        : {}),
       message,
     },
     null,
@@ -268,7 +277,12 @@ function buildPreviewPayload(
       symbol: "{{ticker}}",
       alert_type: alertType,
       price: "{{close}}",
-      target_price: targetPrice || null,
+      ...(isTargetAlertType(alertType)
+        ? {
+            target_price:
+              targetPrice || "أدخلي سعر الهدف",
+          }
+        : {}),
       message,
     },
     null,
@@ -825,7 +839,6 @@ export default async function TradingViewToolsPage({
               className="trade-id-input"
               placeholder="سعر الهدف — مثال: 3.50"
               inputMode="decimal"
-              required
             />
 
             <button
@@ -879,6 +892,11 @@ export default async function TradingViewToolsPage({
                     targetPrice
                   );
 
+                const targetRequired =
+                  isTargetAlertType(
+                    template.alertType
+                  );
+
                 return (
                   <article
                     key={
@@ -925,7 +943,8 @@ export default async function TradingViewToolsPage({
                         text={
                           secretReady &&
                           tradeId &&
-                          targetPrice
+                          (!targetRequired ||
+                            targetPrice)
                             ? realPayload
                             : ""
                         }
@@ -934,7 +953,8 @@ export default async function TradingViewToolsPage({
                         disabled={
                           !secretReady ||
                           !tradeId ||
-                          !targetPrice
+                          (targetRequired &&
+                            !targetPrice)
                         }
                       />
                     </div>
