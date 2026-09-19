@@ -83,6 +83,9 @@ type GlobalPlatformAlert = {
   title: string | null;
   message: string | null;
   price: number | null;
+  tradingview_payload: {
+    target_price?: string | number | null;
+  } | null;
   status: string | null;
   publish_to_platform: boolean | null;
   published_at: string | null;
@@ -514,6 +517,24 @@ function formatPlatformAlertPrice(
   return String(Number(value));
 }
 
+function getPlatformAlertTargetPrice(
+  alert: GlobalPlatformAlert
+) {
+  const rawTargetPrice =
+    alert.tradingview_payload?.target_price;
+
+  if (
+    rawTargetPrice === null ||
+    rawTargetPrice === undefined ||
+    rawTargetPrice === "" ||
+    !Number.isFinite(Number(rawTargetPrice))
+  ) {
+    return null;
+  }
+
+  return String(Number(rawTargetPrice));
+}
+
 export function AppShell({
   name,
   role,
@@ -783,6 +804,7 @@ export function AppShell({
           title,
           message,
           price,
+          tradingview_payload,
           status,
           publish_to_platform,
           published_at,
@@ -3459,11 +3481,19 @@ export function AppShell({
                               alert.price
                             );
 
+                          const targetPrice =
+                            getPlatformAlertTargetPrice(
+                              alert
+                            );
+
                           return (
                             <span className="gt-global-alert-symbol">
                               📊 {alert.symbol}
+                              {targetPrice
+                                ? ` | 🎯$ الهدف ${targetPrice}$`
+                                : ""}
                               {price
-                                ? ` | 💵 ${price}`
+                                ? ` | 💵 وقت التنبيه ${price}$`
                                 : ""}
                             </span>
                           );
@@ -3472,6 +3502,11 @@ export function AppShell({
                         const price =
                           formatPlatformAlertPrice(
                             alert.price
+                          );
+
+                        const targetPrice =
+                          getPlatformAlertTargetPrice(
+                            alert
                           );
 
                         return (
@@ -3484,8 +3519,11 @@ export function AppShell({
                             {option.optionType}
                             {" | "}
                             🎯 Strike {option.strike}
+                            {targetPrice
+                              ? ` | 🎯$ الهدف ${targetPrice}$`
+                              : ""}
                             {price
-                              ? ` | 💵 ${price}`
+                              ? ` | 💵 وقت التنبيه ${price}$`
                               : ""}
                           </span>
                         );
