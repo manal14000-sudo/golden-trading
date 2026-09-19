@@ -975,13 +975,7 @@ export async function POST(
           ),
 
         tradingview_payload:
-          targetPrice !== null
-            ? {
-                ...body,
-                target_price:
-                  targetPrice,
-              }
-            : body,
+          body,
 
         published_at:
           shouldPublish
@@ -1160,6 +1154,36 @@ export async function POST(
             }
           }
         }
+      }
+    }
+
+    // بعد معرفة الهدف من الصفقة، نحفظه داخل payload
+    // حتى تستطيع المنصة عرضه مع سعر وقت التنبيه.
+    if (
+      targetPrice !== null &&
+      insertedAlert?.id
+    ) {
+      const {
+        error: payloadUpdateError,
+      } = await supabase
+        .from("alerts")
+        .update({
+          tradingview_payload: {
+            ...body,
+            target_price:
+              targetPrice,
+          },
+        })
+        .eq(
+          "id",
+          insertedAlert.id
+        );
+
+      if (payloadUpdateError) {
+        console.error(
+          "TRADINGVIEW ALERT TARGET PRICE PAYLOAD UPDATE ERROR:",
+          payloadUpdateError
+        );
       }
     }
 
