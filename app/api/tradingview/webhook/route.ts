@@ -216,6 +216,7 @@ async function sendTelegram(params: {
   symbol: string;
   alertType: string;
   price: number | null;
+  targetPrice: number | null;
   message: string;
 }) {
   const token =
@@ -269,15 +270,23 @@ async function sendTelegram(params: {
     );
   }
 
+  if (params.targetPrice !== null) {
+    lines.push(
+      `🎯$ الهدف: <b>${escapeHtml(
+        params.targetPrice
+      )}$</b>`
+    );
+  }
+
   if (params.price !== null) {
     lines.push(
       `${
         option
-          ? "💵 سعر العقد"
-          : "💰 السعر"
+          ? "💵 وقت التنبيه"
+          : "💵 وقت التنبيه"
       }: <b>${escapeHtml(
         params.price
-      )}</b>`
+      )}$</b>`
     );
   }
 
@@ -636,6 +645,46 @@ function targetHitColumn(
   return columns[alertType] || null;
 }
 
+function targetValueColumn(
+  alertType: string
+): string | null {
+  const columns: Record<string, string> = {
+    chart_target1: "chart_target_1",
+    chart_target2: "chart_target_2",
+    chart_target3: "chart_target_3",
+    chart_target4: "chart_target_4",
+    chart_target5: "chart_target_5",
+    chart_target6: "chart_target_6",
+
+    contract_target1: "contract_target_1",
+    contract_target2: "contract_target_2",
+    contract_target3: "contract_target_3",
+    contract_target4: "contract_target_4",
+    contract_target5: "contract_target_5",
+    contract_target6: "contract_target_6",
+  };
+
+  return columns[alertType] || null;
+}
+
+function finiteNumber(
+  value: unknown
+): number | null {
+  if (
+    value === null ||
+    value === undefined ||
+    value === ""
+  ) {
+    return null;
+  }
+
+  const parsed = Number(value);
+
+  return Number.isFinite(parsed)
+    ? parsed
+    : null;
+}
+
 export async function POST(
   request: NextRequest
 ) {
@@ -926,7 +975,13 @@ export async function POST(
           ),
 
         tradingview_payload:
-          body,
+          targetPrice !== null
+            ? {
+                ...body,
+                target_price:
+                  targetPrice,
+              }
+            : body,
 
         published_at:
           shouldPublish
@@ -956,28 +1011,30 @@ export async function POST(
 
     // =====================================================
     // مزامنة تحقق أهداف الشارت/العقد مع بطاقة الصفقة
+    // وقراءة سعر الهدف من الصفقة المحفوظة
     // =====================================================
     const hitColumn =
       targetHitColumn(alertType);
 
+    const targetColumn =
+      targetValueColumn(alertType);
+
     let tradeTargetUpdated = false;
     let matchedTradeId: string | null = null;
+    let targetPrice: number | null = null;
 
-    if (
-      shouldPublish &&
-      hitColumn
-    ) {
+    let tradeToUpdate: {
+      id: string | number;
+      [key: string]: unknown;
+    } | null = null;
+
+    if (hitColumn) {
       const payloadTradeId =
         body.trade_id === null ||
         body.trade_id === undefined ||
         body.trade_id === ""
           ? null
           : String(body.trade_id);
-
-      let tradeToUpdate: {
-        id: string | number;
-        [key: string]: unknown;
-      } | null = null;
 
       if (payloadTradeId) {
         const {
@@ -996,13 +1053,6 @@ export async function POST(
             exactTradeError
           );
         } else if (exactTrade) {
-          /*
-            trade_id هو المرجع الأقوى للصفقة.
-            لا نشترط تطابق رمز TradingView مع رمز الصفقة،
-            لأن SPX قد يصل من TradingView بصيغ مثل:
-            SPX500 أو SPXW260908C7735
-            بينما الصفقة محفوظة في النظام بالرمز SPX.
-          */
           tradeToUpdate = exactTrade;
 
           console.log(
@@ -1025,13 +1075,13 @@ export async function POST(
         }
       }
 
-      /*
-        مهم:
-        إذا لم يصل trade_id، أو وصل trade_id قديم/غير مطابق،
-        لا نتوقف. نبحث عن أحدث صفقة منشورة لنفس الرمز
-        ولم يتحقق هذا الهدف فيها بعد.
-      */
       if (!tradeToUpdate) {
+        const option =
+          parseOptionSymbol(symbol);
+
+        const fallbackSymbol =
+          option?.underlying || symbol;
+
         const {
           data: matchingTrade,
           error: matchingTradesError,
@@ -1039,7 +1089,7 @@ export async function POST(
           .from("trades")
           .select("*")
           .eq("send_to_site", true)
-          .ilike("symbol", symbol)
+          .ilike("symbol", fallbackSymbol)
           .is(hitColumn, null)
           .order("created_at", {
             ascending: false,
@@ -1058,7 +1108,7 @@ export async function POST(
         } else {
           console.warn(
             "TRADINGVIEW TARGET TRADE MATCH SKIPPED: No visible trade with an unhit target matched symbol:",
-            symbol,
+            fallbackSymbol,
             hitColumn
           );
         }
@@ -1068,35 +1118,46 @@ export async function POST(
         matchedTradeId =
           String(tradeToUpdate.id);
 
-        const alreadyHit =
-          Boolean(
-            tradeToUpdate[hitColumn]
-          );
+        if (targetColumn) {
+          targetPrice =
+            finiteNumber(
+              tradeToUpdate[
+                targetColumn
+              ]
+            );
+        }
 
-        if (!alreadyHit) {
-          const hitAt =
-            new Date().toISOString();
-
-          const {
-            error: targetUpdateError,
-          } = await supabase
-            .from("trades")
-            .update({
-              [hitColumn]: hitAt,
-              updated_at: hitAt,
-            })
-            .eq(
-              "id",
-              tradeToUpdate.id
+        if (shouldPublish) {
+          const alreadyHit =
+            Boolean(
+              tradeToUpdate[hitColumn]
             );
 
-          if (targetUpdateError) {
-            console.error(
-              "TRADINGVIEW TARGET CARD UPDATE ERROR:",
-              targetUpdateError
-            );
-          } else {
-            tradeTargetUpdated = true;
+          if (!alreadyHit) {
+            const hitAt =
+              new Date().toISOString();
+
+            const {
+              error: targetUpdateError,
+            } = await supabase
+              .from("trades")
+              .update({
+                [hitColumn]: hitAt,
+                updated_at: hitAt,
+              })
+              .eq(
+                "id",
+                tradeToUpdate.id
+              );
+
+            if (targetUpdateError) {
+              console.error(
+                "TRADINGVIEW TARGET CARD UPDATE ERROR:",
+                targetUpdateError
+              );
+            } else {
+              tradeTargetUpdated = true;
+            }
           }
         }
       }
@@ -1114,6 +1175,7 @@ export async function POST(
           symbol,
           alertType,
           price,
+          targetPrice,
           message:
             finalMessage,
         });
@@ -1186,6 +1248,9 @@ export async function POST(
 
         matched_trade_id:
           matchedTradeId,
+
+        target_price:
+          targetPrice,
       },
       {
         status: 200,
