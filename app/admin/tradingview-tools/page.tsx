@@ -233,19 +233,11 @@ const templates: TradingViewTemplate[] = [
   },
 ];
 
-function isTargetAlertType(alertType: string) {
-  return (
-    alertType.startsWith("chart_target") ||
-    alertType.startsWith("contract_target")
-  );
-}
-
 function buildTradingViewPayload(
   secret: string,
   alertType: string,
   message: string,
-  tradeId: string,
-  targetPrice: string
+  tradeId: string
 ) {
   return JSON.stringify(
     {
@@ -254,9 +246,6 @@ function buildTradingViewPayload(
       symbol: "{{ticker}}",
       alert_type: alertType,
       price: "{{close}}",
-      ...(isTargetAlertType(alertType)
-        ? { target_price: targetPrice || null }
-        : {}),
       message,
     },
     null,
@@ -267,8 +256,7 @@ function buildTradingViewPayload(
 function buildPreviewPayload(
   alertType: string,
   message: string,
-  tradeId: string,
-  targetPrice: string
+  tradeId: string
 ) {
   return JSON.stringify(
     {
@@ -277,12 +265,6 @@ function buildPreviewPayload(
       symbol: "{{ticker}}",
       alert_type: alertType,
       price: "{{close}}",
-      ...(isTargetAlertType(alertType)
-        ? {
-            target_price:
-              targetPrice || "أدخلي سعر الهدف",
-          }
-        : {}),
       message,
     },
     null,
@@ -295,7 +277,6 @@ export default async function TradingViewToolsPage({
 }: {
   searchParams: Promise<{
     trade_id?: string;
-    target_price?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -303,9 +284,6 @@ export default async function TradingViewToolsPage({
     params?.trade_id || ""
   ).trim();
 
-  const targetPrice = String(
-    params?.target_price || ""
-  ).trim();
   const supabase =
     await createClient();
 
@@ -520,7 +498,7 @@ export default async function TradingViewToolsPage({
           .trade-id-form {
             display: grid;
             grid-template-columns:
-              minmax(0, 1fr) minmax(0, 1fr) auto;
+              minmax(0, 1fr) auto;
             gap: 10px;
             align-items: stretch;
           }
@@ -809,7 +787,7 @@ export default async function TradingViewToolsPage({
 
         <div className="tv-card">
           <h2>
-            🆔 رقم الصفقة + 🎯 سعر الهدف
+            🆔 رقم الصفقة
           </h2>
 
           <p className="tv-card-subtitle">
@@ -833,14 +811,6 @@ export default async function TradingViewToolsPage({
               required
             />
 
-            <input
-              name="target_price"
-              defaultValue={targetPrice}
-              className="trade-id-input"
-              placeholder="سعر الهدف — مثال: 3.50"
-              inputMode="decimal"
-            />
-
             <button
               type="submit"
               className="trade-id-update"
@@ -852,7 +822,7 @@ export default async function TradingViewToolsPage({
           {tradeId ? (
             <div className="trade-id-ready">
               ✅ الأكواد الحالية مرتبطة بالصفقة رقم: {tradeId}
-              {targetPrice ? ` — الهدف: ${targetPrice}` : ""}
+
             </div>
           ) : null}
         </div>
@@ -880,21 +850,14 @@ export default async function TradingViewToolsPage({
                     secret,
                     template.alertType,
                     template.message,
-                    tradeId,
-                    targetPrice
+                    tradeId
                   );
 
                 const previewPayload =
                   buildPreviewPayload(
                     template.alertType,
                     template.message,
-                    tradeId,
-                    targetPrice
-                  );
-
-                const targetRequired =
-                  isTargetAlertType(
-                    template.alertType
+                    tradeId
                   );
 
                 return (
@@ -942,9 +905,7 @@ export default async function TradingViewToolsPage({
                       <TradingViewCopyButton
                         text={
                           secretReady &&
-                          tradeId &&
-                          (!targetRequired ||
-                            targetPrice)
+                          tradeId
                             ? realPayload
                             : ""
                         }
@@ -952,9 +913,7 @@ export default async function TradingViewToolsPage({
                         successLabel="✅ تم النسخ"
                         disabled={
                           !secretReady ||
-                          !tradeId ||
-                          (targetRequired &&
-                            !targetPrice)
+                          !tradeId
                         }
                       />
                     </div>
