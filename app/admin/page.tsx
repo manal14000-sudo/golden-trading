@@ -1433,7 +1433,8 @@ export default async function AdminPage() {
 
           .admin-mini-symbol {
             color: #ffffff;
-            font-size: 16px;
+            font-size: 20px;
+            line-height: 1.25;
             font-weight: 1000;
             letter-spacing: .2px;
           }
@@ -2001,7 +2002,7 @@ export default async function AdminPage() {
           }
 
           .admin-watch-bias {
-            font-size: 17px;
+            font-size: 18px;
             font-weight: 1000;
             line-height: 1.2;
             letter-spacing: 0.2px;
