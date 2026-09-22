@@ -72,6 +72,7 @@ type Trade = {
   close_reason: string | null;
   closed_at: string | null;
   send_to_site: boolean | null;
+  entry_status: string | null;
   created_at: string | null;
 };
 
@@ -734,6 +735,7 @@ export default async function AdminTradingPage({
         close_reason,
         closed_at,
         send_to_site,
+        entry_status,
         created_at
       `)
       .eq("send_to_site", true)
@@ -969,6 +971,65 @@ export default async function AdminTradingPage({
       String(row.item_id)
     )
   );
+
+  async function toggleEntryStatus(
+    formData: FormData
+  ) {
+    "use server";
+
+    const actionSupabase = await createClient();
+
+    const {
+      data: { user: actionUser },
+      error: actionUserError,
+    } = await actionSupabase.auth.getUser();
+
+    if (actionUserError || !actionUser) {
+      redirect("/login");
+    }
+
+    const { data: actionProfile } =
+      await actionSupabase
+        .from("profiles")
+        .select("role")
+        .eq("id", actionUser.id)
+        .maybeSingle();
+
+    if (!actionProfile || actionProfile.role !== "admin") {
+      throw new Error("ليس لديك صلاحية تعديل حالة الدخول.");
+    }
+
+    const tradeId = String(
+      formData.get("trade_id") || ""
+    ).trim();
+
+    const currentStatus = String(
+      formData.get("current_entry_status") || "valid"
+    ).trim();
+
+    if (!tradeId) {
+      throw new Error("معرّف الصفقة غير موجود.");
+    }
+
+    const nextStatus =
+      currentStatus === "invalid" ? "valid" : "invalid";
+
+    const { error } = await actionSupabase
+      .from("trades")
+      .update({ entry_status: nextStatus })
+      .eq("id", tradeId)
+      .is("deleted_at", null);
+
+    if (error) {
+      throw new Error(
+        "تعذر تحديث صلاحية الدخول: " + error.message
+      );
+    }
+
+    revalidatePath("/admin/trading");
+    revalidatePath("/dashboard/trading");
+  }
+
 
   async function quickEditTradeCard(
     formData: FormData
@@ -1966,6 +2027,38 @@ export default async function AdminTradingPage({
             color: #dfe1e5;
             font-size: 13px;
             font-weight: 900;
+          }
+
+          .entry-status-form {
+            margin: 0;
+            flex: 0 0 auto;
+          }
+
+          .entry-status-button {
+            min-width: 128px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            font-size: 12px;
+            font-weight: 1000;
+            cursor: pointer;
+            transition: transform .14s ease, opacity .18s ease;
+          }
+
+          .entry-status-button:hover {
+            transform: translateY(-1px);
+          }
+
+          .entry-status-button.valid {
+            color: #a8ffd0;
+            background: rgba(42,175,100,.14);
+            border-color: rgba(86,229,151,.42);
+          }
+
+          .entry-status-button.invalid {
+            color: #ffc0c5;
+            background: rgba(205,67,80,.14);
+            border-color: rgba(255,112,126,.42);
           }
 
           .option-badge {
@@ -3973,6 +4066,35 @@ export default async function AdminTradingPage({
                         )}
                       </span>
                     </div>
+
+                    <form
+                      action={toggleEntryStatus}
+                      className="entry-status-form"
+                    >
+                      <input
+                        type="hidden"
+                        name="trade_id"
+                        value={trade.id}
+                      />
+                      <input
+                        type="hidden"
+                        name="current_entry_status"
+                        value={trade.entry_status || "valid"}
+                      />
+                      <button
+                        type="submit"
+                        className={`entry-status-button ${
+                          trade.entry_status === "invalid"
+                            ? "invalid"
+                            : "valid"
+                        }`}
+                        title="اضغطي لتغيير صلاحية الدخول"
+                      >
+                        {trade.entry_status === "invalid"
+                          ? "🔴 غير صالح للدخول"
+                          : "🟢 صالح للدخول"}
+                      </button>
+                    </form>
 
                     <span
                       className={`option-badge ${optionClass}`}
