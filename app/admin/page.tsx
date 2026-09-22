@@ -1959,6 +1959,24 @@ export default async function AdminPage() {
             line-height: 1.5;
           }
 
+
+          /* حجم CALL / PUT داخل قائمة المراقبة فقط */
+          .admin-mini-value.admin-watch-bias,
+          .admin-mini-value.admin-watch-bias.trade-call,
+          .admin-mini-value.admin-watch-bias.trade-put {
+            font-size: 18px !important;
+            font-weight: 1000 !important;
+            line-height: 1.25;
+          }
+
+          .admin-mini-value.admin-watch-bias.trade-call {
+            color: #69e58c !important;
+          }
+
+          .admin-mini-value.admin-watch-bias.trade-put {
+            color: #ff6f7b !important;
+          }
+
           @media (max-width: 1280px) {
             .admin-summary-grid {
               grid-template-columns:
