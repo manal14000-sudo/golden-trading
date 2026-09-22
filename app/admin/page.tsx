@@ -1447,6 +1447,28 @@ export default async function AdminPage() {
             line-height: 1.5;
           }
 
+
+          .admin-watch-symbol {
+            font-size: 20px !important;
+            font-weight: 1000 !important;
+            line-height: 1.25 !important;
+          }
+
+          .admin-watch-bias {
+            font-size: 18px !important;
+            font-weight: 1000 !important;
+            line-height: 1.2 !important;
+            letter-spacing: 0.2px !important;
+          }
+
+          .admin-watch-bias.trade-call {
+            color: #4ade80 !important;
+          }
+
+          .admin-watch-bias.trade-put {
+            color: #ff5c6c !important;
+          }
+
           .admin-empty {
             color: #b2b6be;
             font-size: 13px;
@@ -2492,12 +2514,12 @@ export default async function AdminPage() {
                     className="admin-mini-row"
                     key={item.id}
                   >
-                    <span className="admin-mini-symbol">
+                    <span className="admin-mini-symbol admin-watch-symbol">
                       {item.symbol}
                     </span>
 
                     <span
-                      className={`admin-mini-value ${
+                      className={`admin-mini-value admin-watch-bias ${
                         item.option_bias === "call"
                           ? "trade-call"
                           : item.option_bias === "put"
