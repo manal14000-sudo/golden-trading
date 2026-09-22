@@ -2451,11 +2451,20 @@ export default async function AdminPage() {
                       {item.symbol}
                     </span>
 
-                    <span className="admin-mini-value">
-                      👀{" "}
-                      {item.important_level ||
-                        item.note ||
-                        "تحت المراقبة"}
+                    <span
+                      className={`admin-mini-value ${
+                        item.option_bias === "call"
+                          ? "trade-call"
+                          : item.option_bias === "put"
+                            ? "trade-put"
+                            : ""
+                      }`}
+                    >
+                      {item.option_bias === "call"
+                        ? "CALL"
+                        : item.option_bias === "put"
+                          ? "PUT"
+                          : "مراقبة"}
                     </span>
                   </div>
                 )
