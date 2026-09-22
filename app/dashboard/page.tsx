@@ -1418,6 +1418,21 @@ export default async function DashboardPage() {
           text-align: left;
         }
 
+        .trainee-watch-bias {
+          font-size: 17px;
+          font-weight: 1000;
+          line-height: 1.2;
+          letter-spacing: 0.2px;
+        }
+
+        .trainee-watch-bias.trade-call {
+          color: #4ade80;
+        }
+
+        .trainee-watch-bias.trade-put {
+          color: #ff5c6c;
+        }
+
         .empty-mini {
           color: #8e949e;
           font-size: 13px;
@@ -2619,16 +2634,20 @@ export default async function DashboardPage() {
                     {item.symbol}
                   </span>
 
-                  <span className="mini-value">
+                  <span
+                    className={`mini-value trainee-watch-bias ${
+                      item.option_bias === "call"
+                        ? "trade-call"
+                        : item.option_bias === "put"
+                          ? "trade-put"
+                          : ""
+                    }`}
+                  >
                     {item.option_bias === "call"
                       ? "CALL"
                       : item.option_bias === "put"
                         ? "PUT"
-                        : item.watch_status === "near_support"
-                          ? "قرب الدعم"
-                          : item.watch_status === "near_resistance"
-                            ? "قرب المقاومة"
-                            : "تحت المراقبة"}
+                        : "تحت المراقبة"}
                   </span>
                 </div>
               ))
@@ -2660,11 +2679,20 @@ export default async function DashboardPage() {
                     {item.symbol}
                   </span>
 
-                  <span className="mini-value">
-                    👀{" "}
-                    {item.important_level ||
-                      item.note ||
-                      "تحت المراقبة"}
+                  <span
+                    className={`mini-value trainee-watch-bias ${
+                      item.option_bias === "call"
+                        ? "trade-call"
+                        : item.option_bias === "put"
+                          ? "trade-put"
+                          : ""
+                    }`}
+                  >
+                    {item.option_bias === "call"
+                      ? "CALL"
+                      : item.option_bias === "put"
+                        ? "PUT"
+                        : "تحت المراقبة"}
                   </span>
                 </div>
               ))
