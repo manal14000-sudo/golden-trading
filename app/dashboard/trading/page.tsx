@@ -43,6 +43,7 @@ type Trade = {
   contract_target_6_hit_at: string | null;
   stop_loss: number | null;
   status: string | null;
+  entry_status: string | null;
   notes: string | null;
   company_logo_path: string | null;
   chart_image_path: string | null;
@@ -694,6 +695,7 @@ export default async function TraineeTradingPage({
         contract_target_6_hit_at,
         stop_loss,
         status,
+        entry_status,
         notes,
         company_logo_path,
         chart_image_path,
@@ -1835,6 +1837,29 @@ export default async function TraineeTradingPage({
             color: #dfe1e5;
             font-size: 13px;
             font-weight: 900;
+          }
+
+          .entry-status-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 11px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 1000;
+            white-space: nowrap;
+          }
+
+          .entry-status-badge.valid {
+            color: #8fffc0;
+            background: rgba(42,175,100,.14);
+            border: 1px solid rgba(86,229,151,.42);
+          }
+
+          .entry-status-badge.invalid {
+            color: #ff9ca6;
+            background: rgba(205,67,80,.14);
+            border: 1px solid rgba(255,112,126,.42);
           }
 
           .option-badge {
@@ -6844,6 +6869,18 @@ export default async function TraineeTradingPage({
                         )}
                       </span>
                     </div>
+
+                    <span
+                      className={`entry-status-badge ${
+                        trade.entry_status === "invalid"
+                          ? "invalid"
+                          : "valid"
+                      }`}
+                    >
+                      {trade.entry_status === "invalid"
+                        ? "🔴 غير صالح للدخول"
+                        : "🟢 صالح للدخول"}
+                    </span>
 
                     <span
                       className={`option-badge ${optionClass}`}
