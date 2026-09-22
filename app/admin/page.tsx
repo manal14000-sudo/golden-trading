@@ -2000,6 +2000,21 @@ export default async function AdminPage() {
             }
           }
 
+          .admin-watch-bias {
+            font-size: 17px;
+            font-weight: 1000;
+            line-height: 1.2;
+            letter-spacing: 0.2px;
+          }
+
+          .admin-watch-bias.trade-call {
+            color: #4ade80;
+          }
+
+          .admin-watch-bias.trade-put {
+            color: #ff5c6c;
+          }
+
           @media (max-width: 860px) {
             .admin-stats {
               grid-template-columns:
@@ -2398,7 +2413,7 @@ export default async function AdminPage() {
                     </span>
 
                     <span
-                      className={`admin-mini-value ${
+                      className={`admin-mini-value admin-watch-bias ${
                         item.option_bias === "call"
                           ? "trade-call"
                           : item.option_bias === "put"
