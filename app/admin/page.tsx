@@ -2439,6 +2439,17 @@ export default async function AdminPage() {
                             ? "trade-put"
                             : ""
                       }`}
+                      style={{
+                        fontSize: "20px",
+                        fontWeight: 1000,
+                        lineHeight: 1.25,
+                        color:
+                          item.option_bias === "call"
+                            ? "#4ade80"
+                            : item.option_bias === "put"
+                              ? "#ff5c6c"
+                              : undefined,
+                      }}
                     >
                       {item.option_bias ===
                       "call"
