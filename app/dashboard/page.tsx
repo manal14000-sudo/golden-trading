@@ -1418,8 +1418,14 @@ export default async function DashboardPage() {
           text-align: left;
         }
 
+        .trainee-watch-symbol {
+          font-size: 20px;
+          font-weight: 1000;
+          line-height: 1.25;
+        }
+
         .trainee-watch-bias {
-          font-size: 17px;
+          font-size: 18px;
           font-weight: 1000;
           line-height: 1.2;
           letter-spacing: 0.2px;
@@ -2675,7 +2681,7 @@ export default async function DashboardPage() {
                   className="mini-row"
                   key={item.id}
                 >
-                  <span className="mini-symbol">
+                  <span className="mini-symbol trainee-watch-symbol">
                     {item.symbol}
                   </span>
 
