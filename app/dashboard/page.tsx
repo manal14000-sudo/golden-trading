@@ -2804,37 +2804,72 @@ export default async function DashboardPage() {
 
                       <td>
                         {[
-                          trade.chart_target_1,
-                          trade.chart_target_2,
-                          trade.chart_target_3,
-                          trade.chart_target_4,
-                          trade.chart_target_5,
-                          trade.chart_target_6,
+                          { value: trade.chart_target_1, hit: trade.chart_target_1_hit_at },
+                          { value: trade.chart_target_2, hit: trade.chart_target_2_hit_at },
+                          { value: trade.chart_target_3, hit: trade.chart_target_3_hit_at },
+                          { value: trade.chart_target_4, hit: trade.chart_target_4_hit_at },
+                          { value: trade.chart_target_5, hit: trade.chart_target_5_hit_at },
+                          { value: trade.chart_target_6, hit: trade.chart_target_6_hit_at },
                         ]
                           .filter(
-                            (value) =>
-                              value !== null &&
-                              value !== undefined
+                            (target) =>
+                              target.value !== null &&
+                              target.value !== undefined
                           )
-                          .join(" | ") || "—"}
+                          .map((target, index, targets) => (
+                            <span key={index}>
+                              <span
+                                style={{
+                                  color: target.hit
+                                    ? "#69e58c"
+                                    : "inherit",
+                                  fontWeight: target.hit
+                                    ? 1000
+                                    : "inherit",
+                                }}
+                              >
+                                {target.value}
+                              </span>
+                              {index < targets.length - 1
+                                ? " | "
+                                : ""}
+                            </span>
+                          ))}
                       </td>
 
                       <td>
                         {[
-                          trade.contract_target_1,
-                          trade.contract_target_2,
-                          trade.contract_target_3,
-                          trade.contract_target_4,
-                          trade.contract_target_5,
-                          trade.contract_target_6,
+                          { value: trade.contract_target_1, hit: trade.contract_target_1_hit_at },
+                          { value: trade.contract_target_2, hit: trade.contract_target_2_hit_at },
+                          { value: trade.contract_target_3, hit: trade.contract_target_3_hit_at },
+                          { value: trade.contract_target_4, hit: trade.contract_target_4_hit_at },
+                          { value: trade.contract_target_5, hit: trade.contract_target_5_hit_at },
+                          { value: trade.contract_target_6, hit: trade.contract_target_6_hit_at },
                         ]
                           .filter(
-                            (value) =>
-                              value !== null &&
-                              value !== undefined
+                            (target) =>
+                              target.value !== null &&
+                              target.value !== undefined
                           )
-                          .map((value) => `$${value}`)
-                          .join(" | ") || "—"}
+                          .map((target, index, targets) => (
+                            <span key={index}>
+                              <span
+                                style={{
+                                  color: target.hit
+                                    ? "#69e58c"
+                                    : "inherit",
+                                  fontWeight: target.hit
+                                    ? 1000
+                                    : "inherit",
+                                }}
+                              >
+                                ${target.value}
+                              </span>
+                              {index < targets.length - 1
+                                ? " | "
+                                : ""}
+                            </span>
+                          ))}
                       </td>
 
                       <td>
