@@ -2735,10 +2735,7 @@ async function publishTargetAchievementToPlatform(
 export async function updateTradeTargetAchievement(
   formData: FormData
 ) {
-  const {
-    supabase,
-    user,
-  } = await checkAdmin();
+  const { supabase, user } = await checkAdmin();
 
   const tradeId = String(
     formData.get("trade_id") || ""
@@ -2749,15 +2746,10 @@ export async function updateTradeTargetAchievement(
   ).trim();
 
   if (!tradeId) {
-    throw new Error(
-      "معرّف الصفقة غير موجود."
-    );
+    throw new Error("معرّف الصفقة غير موجود.");
   }
 
-  const config =
-    targetAchievementConfig(
-      alertType
-    );
+  const config = targetAchievementConfig(alertType);
 
   if (!config) {
     throw new Error(
@@ -2765,54 +2757,46 @@ export async function updateTradeTargetAchievement(
     );
   }
 
-  const {
-    data: trade,
-    error: tradeError,
-  } = await supabase
-    .from("trades")
-    .select(`
-      symbol,
-      asset_type,
-      chart_target_1,
-      chart_target_2,
-      chart_target_3,
-      chart_target_4,
-      chart_target_5,
-      chart_target_6,
-      contract_target_1,
-      contract_target_2,
-      contract_target_3,
-      contract_target_4,
-      contract_target_5,
-      contract_target_6,
-      chart_target_1_hit_at,
-      chart_target_2_hit_at,
-      chart_target_3_hit_at,
-      chart_target_4_hit_at,
-      chart_target_5_hit_at,
-      chart_target_6_hit_at,
-      contract_target_1_hit_at,
-      contract_target_2_hit_at,
-      contract_target_3_hit_at,
-      contract_target_4_hit_at,
-      contract_target_5_hit_at,
-      contract_target_6_hit_at,
-      send_to_site,
-      send_to_telegram
-    `)
-    .eq("id", tradeId)
-    .maybeSingle();
+  const { data: trade, error: tradeError } =
+    await supabase
+      .from("trades")
+      .select(`
+        symbol,
+        asset_type,
+        chart_target_1,
+        chart_target_2,
+        chart_target_3,
+        chart_target_4,
+        chart_target_5,
+        chart_target_6,
+        contract_target_1,
+        contract_target_2,
+        contract_target_3,
+        contract_target_4,
+        contract_target_5,
+        contract_target_6,
+        chart_target_1_hit_at,
+        chart_target_2_hit_at,
+        chart_target_3_hit_at,
+        chart_target_4_hit_at,
+        chart_target_5_hit_at,
+        chart_target_6_hit_at,
+        contract_target_1_hit_at,
+        contract_target_2_hit_at,
+        contract_target_3_hit_at,
+        contract_target_4_hit_at,
+        contract_target_5_hit_at,
+        contract_target_6_hit_at,
+        send_to_site,
+        send_to_telegram
+      `)
+      .eq("id", tradeId)
+      .maybeSingle();
 
-  if (
-    tradeError ||
-    !trade
-  ) {
+  if (tradeError || !trade) {
     throw new Error(
       "تعذر قراءة الصفقة: " +
-        (
-          tradeError?.message ||
-          "الصفقة غير موجودة."
-        )
+        (tradeError?.message || "الصفقة غير موجودة.")
     );
   }
 
@@ -2826,26 +2810,44 @@ export async function updateTradeTargetAchievement(
   }
 
   const tradeRecord =
-    trade as unknown as
-      Record<string, unknown>;
+    trade as unknown as Record<string, unknown>;
 
   const existingHit =
-    tradeRecord[
-      config.hitColumn
-    ];
+    tradeRecord[config.hitColumn];
 
-  // Prevent duplicate alerts if the same achieved target is clicked again.
+  // إذا كان الهدف متحققًا، فالضغط عليه مرة أخرى يلغي التحقق.
   if (existingHit) {
-    revalidatePath(
-      "/admin/manage-trades"
-    );
+    const now = new Date().toISOString();
+
+    const { error: resetError } =
+      await supabase
+        .from("trades")
+        .update({
+          [config.hitColumn]: null,
+          updated_at: now,
+        })
+        .eq("id", tradeId);
+
+    if (resetError) {
+      throw new Error(
+        "تعذر إلغاء تحقق الهدف: " +
+          resetError.message
+      );
+    }
+
+    revalidatePath("/admin/manage-trades");
+    revalidatePath("/admin/trading");
+    revalidatePath("/admin");
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/trading");
+    revalidatePath("/dashboard/alerts");
+    revalidatePath("/dashboard/alerts/archive");
+
     return;
   }
 
   const rawTargetPrice =
-    tradeRecord[
-      config.priceColumn
-    ];
+    tradeRecord[config.priceColumn];
 
   const targetPrice =
     rawTargetPrice === null ||
@@ -2862,8 +2864,7 @@ export async function updateTradeTargetAchievement(
     );
   }
 
-  const now =
-    new Date().toISOString();
+  const now = new Date().toISOString();
 
   const { error: updateError } =
     await supabase
@@ -2881,14 +2882,15 @@ export async function updateTradeTargetAchievement(
     );
   }
 
+  // التنبيهات ترسل عند تسجيل التحقق فقط، وليس عند إلغائه.
   if (trade.send_to_site) {
     await publishTargetAchievementToPlatform(
       supabase,
       user.id,
       tradeId,
-      String(
-        trade.symbol || ""
-      ).trim().toUpperCase(),
+      String(trade.symbol || "")
+        .trim()
+        .toUpperCase(),
       config,
       targetPrice
     );
@@ -2902,25 +2904,13 @@ export async function updateTradeTargetAchievement(
     );
   }
 
-  revalidatePath(
-    "/admin/manage-trades"
-  );
-  revalidatePath(
-    "/admin/trading"
-  );
+  revalidatePath("/admin/manage-trades");
+  revalidatePath("/admin/trading");
   revalidatePath("/admin");
-  revalidatePath(
-    "/dashboard"
-  );
-  revalidatePath(
-    "/dashboard/trading"
-  );
-  revalidatePath(
-    "/dashboard/alerts"
-  );
-  revalidatePath(
-    "/dashboard/alerts/archive"
-  );
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/trading");
+  revalidatePath("/dashboard/alerts");
+  revalidatePath("/dashboard/alerts/archive");
 }
 
 
