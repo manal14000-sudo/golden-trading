@@ -1604,30 +1604,6 @@ export default async function AdminPage() {
             font-weight: 1000 !important;
           }
 
-
-          .admin-targets-list {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 5px;
-          }
-
-          .admin-target-item {
-            color: #ffffff;
-            font-weight: 850;
-            white-space: nowrap;
-          }
-
-          .admin-target-item.hit {
-            color: #69e58c !important;
-            font-weight: 1000 !important;
-          }
-
-          .admin-target-separator {
-            color: #70757e;
-            font-weight: 700;
-          }
-
           .admin-alert-banner {
             display: grid;
             grid-template-columns: auto minmax(0, 1fr) auto;
@@ -2892,71 +2868,38 @@ export default async function AdminPage() {
                           </td>
 
                           <td>
-                            <div className="admin-targets-list">
-                              {[1, 2, 3, 4, 5, 6]
-                                .map((index) => ({
-                                  value:
-                                    trade[`chart_target_${index}`],
-                                  hit:
-                                    trade[`chart_target_${index}_hit_at`],
-                                }))
-                                .filter(
-                                  (target) =>
-                                    target.value !== null &&
-                                    target.value !== undefined
-                                )
-                                .map((target, index, targets) => (
-                                  <span key={index}>
-                                    <span
-                                      className={`admin-target-item ${
-                                        target.hit ? "hit" : ""
-                                      }`}
-                                    >
-                                      {target.hit ? "✓ " : ""}
-                                      {target.value}
-                                    </span>
-                                    {index < targets.length - 1 && (
-                                      <span className="admin-target-separator">
-                                        {" | "}
-                                      </span>
-                                    )}
-                                  </span>
-                                ))}
-                            </div>
+                            {[
+                              trade.chart_target_1,
+                              trade.chart_target_2,
+                              trade.chart_target_3,
+                              trade.chart_target_4,
+                              trade.chart_target_5,
+                              trade.chart_target_6,
+                            ]
+                              .filter(
+                                (value) =>
+                                  value !== null &&
+                                  value !== undefined
+                              )
+                              .join(" | ") || "—"}
                           </td>
 
                           <td>
-                            <div className="admin-targets-list">
-                              {[1, 2, 3, 4, 5, 6]
-                                .map((index) => ({
-                                  value:
-                                    trade[`contract_target_${index}`],
-                                  hit:
-                                    trade[`contract_target_${index}_hit_at`],
-                                }))
-                                .filter(
-                                  (target) =>
-                                    target.value !== null &&
-                                    target.value !== undefined
-                                )
-                                .map((target, index, targets) => (
-                                  <span key={index}>
-                                    <span
-                                      className={`admin-target-item ${
-                                        target.hit ? "hit" : ""
-                                      }`}
-                                    >
-                                      {target.hit ? "✓ " : ""}
-                                      ${target.value}
-                                    </span>
-                                    {index < targets.length - 1 && (
-                                      <span className="admin-target-separator">
-                                        {" | "}
-                                      </span>
-                                    )}
-                                  </span>
-                                ))}
-                            </div>
+                            {[
+                              trade.contract_target_1,
+                              trade.contract_target_2,
+                              trade.contract_target_3,
+                              trade.contract_target_4,
+                              trade.contract_target_5,
+                              trade.contract_target_6,
+                            ]
+                              .filter(
+                                (value) =>
+                                  value !== null &&
+                                  value !== undefined
+                              )
+                              .map((value) => `$${value}`)
+                              .join(" | ") || "—"}
                           </td>
 
                           <td>
@@ -3088,71 +3031,42 @@ export default async function AdminPage() {
 
                         <div className="admin-mobile-field">
                           <span>🎯 أهداف الشارت</span>
-                          <strong className="admin-targets-list">
-                            {[1, 2, 3, 4, 5, 6]
-                              .map((index) => ({
-                                value:
-                                  trade[`chart_target_${index}`],
-                                hit:
-                                  trade[`chart_target_${index}_hit_at`],
-                              }))
+                          <strong>
+                            {[
+                              trade.chart_target_1,
+                              trade.chart_target_2,
+                              trade.chart_target_3,
+                              trade.chart_target_4,
+                              trade.chart_target_5,
+                              trade.chart_target_6,
+                            ]
                               .filter(
-                                (target) =>
-                                  target.value !== null &&
-                                  target.value !== undefined
+                                (value) =>
+                                  value !== null &&
+                                  value !== undefined
                               )
-                              .map((target, index, targets) => (
-                                <span key={index}>
-                                  <span
-                                    className={`admin-target-item ${
-                                      target.hit ? "hit" : ""
-                                    }`}
-                                  >
-                                    {target.hit ? "✓ " : ""}
-                                    {target.value}
-                                  </span>
-                                  {index < targets.length - 1 && (
-                                    <span className="admin-target-separator">
-                                      {" | "}
-                                    </span>
-                                  )}
-                                </span>
-                              ))}
+                              .join(" | ") || "—"}
                           </strong>
                         </div>
 
                         <div className="admin-mobile-field">
                           <span>💰 أهداف العقد</span>
-                          <strong className="admin-targets-list">
-                            {[1, 2, 3, 4, 5, 6]
-                              .map((index) => ({
-                                value:
-                                  trade[`contract_target_${index}`],
-                                hit:
-                                  trade[`contract_target_${index}_hit_at`],
-                              }))
+                          <strong>
+                            {[
+                              trade.contract_target_1,
+                              trade.contract_target_2,
+                              trade.contract_target_3,
+                              trade.contract_target_4,
+                              trade.contract_target_5,
+                              trade.contract_target_6,
+                            ]
                               .filter(
-                                (target) =>
-                                  target.value !== null &&
-                                  target.value !== undefined
+                                (value) =>
+                                  value !== null &&
+                                  value !== undefined
                               )
-                              .map((target, index, targets) => (
-                                <span key={index}>
-                                  <span
-                                    className={`admin-target-item ${
-                                      target.hit ? "hit" : ""
-                                    }`}
-                                  >
-                                    {target.hit ? "✓ " : ""}
-                                    ${target.value}
-                                  </span>
-                                  {index < targets.length - 1 && (
-                                    <span className="admin-target-separator">
-                                      {" | "}
-                                    </span>
-                                  )}
-                                </span>
-                              ))}
+                              .map((value) => `$${value}`)
+                              .join(" | ") || "—"}
                           </strong>
                         </div>
 
