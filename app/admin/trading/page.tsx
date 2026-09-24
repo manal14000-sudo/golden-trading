@@ -183,6 +183,8 @@ function statusLabel(status: string | null) {
       return "تم الدخول";
     case "open":
       return "مفتوحة";
+    case "average_adjustment":
+      return "تعديل المتوسط";
     case "target1":
       return "تحقق الهدف الأول";
     case "target2":
