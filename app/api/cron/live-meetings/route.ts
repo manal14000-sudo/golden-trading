@@ -1,12 +1,6 @@
 
-import {
-  NextRequest,
-  NextResponse,
-} from "next/server";
-
-import {
-  createClient,
-} from "@supabase/supabase-js";
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,17 +37,11 @@ type Meeting = {
   live_ended_at: string | null;
 };
 
-type ResultStatus =
-  | "sent"
-  | "retry"
-  | "canceled";
+type ResultStatus = "sent" | "retry" | "canceled";
 
 function getDatabase() {
-  const url =
-    process.env.NEXT_PUBLIC_SUPABASE_URL;
-
-  const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !key) {
     throw new Error(
@@ -69,14 +57,39 @@ function getDatabase() {
   });
 }
 
-type Database = ReturnType<
-  typeof getDatabase
->;
+type Database = ReturnType<typeof getDatabase>;
+
+/**
+ * Convert errors, including Supabase PostgrestError
+ * objects, into readable diagnostic messages.
+ */
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  if (error && typeof error === "object") {
+    const details = error as Record<string, unknown>;
+
+    try {
+      return JSON.stringify({
+        code: details.code ?? null,
+        message: details.message ?? null,
+        details: details.details ?? null,
+        hint: details.hint ?? null,
+      });
+    } catch {
+      return "Unable to serialize error details.";
+    }
+  }
+
+  return String(error);
+}
 
 function sameTime(
   first: string | null,
   second: string | null
-) {
+): boolean {
   if (!first || !second) {
     return first === second;
   }
@@ -87,9 +100,7 @@ function sameTime(
   );
 }
 
-function formatSaudiDate(
-  value: string | null
-) {
+function formatSaudiDate(value: string | null): string {
   if (!value) {
     return "غير محدد";
   }
@@ -115,22 +126,12 @@ function formatSaudiDate(
   ).format(date);
 }
 
-function buildMessage(
-  meeting: Meeting,
-  kind: JobKind
-) {
-  const title =
-    meeting.title?.trim() ||
-    "لقاء مباشر";
+function buildMessage(meeting: Meeting, kind: JobKind) {
+  const title = meeting.title?.trim() || "لقاء مباشر";
 
-  const date =
-    formatSaudiDate(
-      meeting.scheduled_at
-    );
+  const date = formatSaudiDate(meeting.scheduled_at);
 
-  const link =
-    meeting.external_url?.trim() ||
-    "";
+  const link = meeting.external_url?.trim() || "";
 
   let heading = "";
   let details = "";
@@ -138,38 +139,30 @@ function buildMessage(
 
   switch (kind) {
     case "before_60":
-      heading =
-        "⏰ تذكير: بقيت ساعة على اللقاء";
-      details =
-        "استعدي للقاء القادم، ويسعدنا حضورك.";
+      heading = "⏰ تذكير: بقيت ساعة على اللقاء";
+      details = "استعدي للقاء القادم، ويسعدنا حضورك.";
       break;
 
     case "before_30":
-      heading =
-        "⏰ تذكير: بقي نصف ساعة على اللقاء";
-      details =
-        "اقترب موعد اللقاء، جهزي نفسك للحضور.";
+      heading = "⏰ تذكير: بقي نصف ساعة على اللقاء";
+      details = "اقترب موعد اللقاء، جهزي نفسك للحضور.";
       break;
 
     case "before_5":
-      heading =
-        "🚨 بقيت 5 دقائق على اللقاء";
+      heading = "🚨 بقيت 5 دقائق على اللقاء";
       details =
         "اللقاء على وشك البدء، يمكنك الاستعداد للدخول.";
       includeLink = true;
       break;
 
     case "started":
-      heading =
-        "🔴 البث المباشر الآن";
-      details =
-        "بدأ اللقاء بالفعل، انضمي إلينا الآن.";
+      heading = "🔴 البث المباشر الآن";
+      details = "بدأ اللقاء بالفعل، انضمي إلينا الآن.";
       includeLink = true;
       break;
 
     case "ended":
-      heading =
-        "🌷 شكرًا لحضورك اللقاء";
+      heading = "🌷 شكرًا لحضورك اللقاء";
       details =
         "انتهى اللقاء المباشر. نشكرك على حضورك ومشاركتك.";
       break;
@@ -182,15 +175,10 @@ function buildMessage(
   ];
 
   if (kind !== "ended") {
-    lines.push(
-      `📅 الموعد: ${date}`
-    );
+    lines.push(`📅 الموعد: ${date}`);
   }
 
-  lines.push(
-    "",
-    details
-  );
+  lines.push("", details);
 
   if (includeLink && link) {
     lines.push(
@@ -214,25 +202,20 @@ function buildMessage(
 function isJobStillValid(
   job: NotificationJob,
   meeting: Meeting
-) {
-  if (
-    meeting.status !== "published"
-  ) {
+): boolean {
+  if (meeting.status !== "published") {
     return false;
   }
 
   if (
-    ![
-      "live_zoom",
-      "live_youtube",
-    ].includes(meeting.content_type)
+    !["live_zoom", "live_youtube"].includes(
+      meeting.content_type
+    )
   ) {
     return false;
   }
 
-  const state =
-    meeting.live_state ||
-    "scheduled";
+  const state = meeting.live_state || "scheduled";
 
   if (
     job.kind === "before_60" ||
@@ -254,21 +237,15 @@ function isJobStillValid(
 
     if (
       !meeting.scheduled_at ||
-      new Date(
-        meeting.scheduled_at
-      ).getTime() <= Date.now()
+      new Date(meeting.scheduled_at).getTime() <= Date.now()
     ) {
       return false;
     }
 
     const delay =
-      Date.now() -
-      new Date(job.due_at).getTime();
+      Date.now() - new Date(job.due_at).getTime();
 
-    return (
-      delay >= 0 &&
-      delay <= 3 * 60 * 1000
-    );
+    return delay >= 0 && delay <= 3 * 60 * 1000;
   }
 
   if (job.kind === "started") {
@@ -306,9 +283,7 @@ async function cancelJob(
   reason: string
 ) {
   const { error } = await db
-    .from(
-      "live_meeting_notification_jobs"
-    )
+    .from("live_meeting_notification_jobs")
     .update({
       status: "canceled",
       claimed_until: null,
@@ -318,7 +293,9 @@ async function cancelJob(
     .eq("status", "processing");
 
   if (error) {
-    throw error;
+    throw new Error(
+      `Cancel job failed: ${getErrorMessage(error)}`
+    );
   }
 }
 
@@ -340,7 +317,9 @@ async function finishJob(
   );
 
   if (error) {
-    throw error;
+    throw new Error(
+      `Finish job failed: ${getErrorMessage(error)}`
+    );
   }
 }
 
@@ -360,59 +339,55 @@ async function sendPlatformAlert(
     .limit(1)
     .maybeSingle();
 
-  if (adminError || !admin) {
+  if (adminError) {
+    throw new Error(
+      `Admin profile query failed: ${
+        getErrorMessage(adminError)
+      }`
+    );
+  }
+
+  if (!admin) {
     throw new Error(
       "No admin profile available for alert creation."
     );
   }
 
-  const {
-    error: insertError,
-  } = await db
+  const { error: insertError } = await db
     .from("alerts")
     .upsert(
       {
-        live_notification_job_id:
-          job.id,
-
+        live_notification_job_id: job.id,
         symbol: null,
         alert_type: "custom",
         title,
         message,
         price: null,
-
         source: "manual",
         status: "published",
-
         publish_to_platform: true,
         publish_to_telegram: false,
-
         created_by: admin.id,
-        published_at:
-          new Date().toISOString(),
+        published_at: new Date().toISOString(),
       },
       {
-        onConflict:
-          "live_notification_job_id",
+        onConflict: "live_notification_job_id",
         ignoreDuplicates: true,
       }
     );
 
   if (insertError) {
     throw new Error(
-      `Platform alert error: ${insertError.message}`
+      `Platform alert error: ${
+        getErrorMessage(insertError)
+      }`
     );
   }
 }
 
-async function sendTelegram(
-  text: string
-) {
-  const token =
-    process.env.TELEGRAM_BOT_TOKEN;
-
-  const chatId =
-    process.env.TELEGRAM_CHAT_ID;
+async function sendTelegram(text: string) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
 
   if (!token || !chatId) {
     throw new Error(
@@ -424,22 +399,16 @@ async function sendTelegram(
     `https://api.telegram.org/bot${token}/sendMessage`,
     {
       method: "POST",
-
       headers: {
-        "Content-Type":
-          "application/json",
+        "Content-Type": "application/json",
       },
-
       body: JSON.stringify({
         chat_id: chatId,
         text,
         disable_web_page_preview: true,
       }),
-
       cache: "no-store",
-
-      signal:
-        AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(8000),
     }
   );
 
@@ -447,13 +416,10 @@ async function sendTelegram(
     .json()
     .catch(() => null);
 
-  if (
-    !response.ok ||
-    !result?.ok
-  ) {
+  if (!response.ok || !result?.ok) {
     throw new Error(
       result?.description ||
-      "Telegram delivery failed."
+      `Telegram delivery failed: HTTP ${response.status}`
     );
   }
 }
@@ -462,11 +428,8 @@ async function processJob(
   db: Database,
   job: NotificationJob
 ): Promise<ResultStatus> {
-  let platformSent =
-    job.platform_sent;
-
-  let telegramSent =
-    job.telegram_sent;
+  let platformSent = job.platform_sent;
+  let telegramSent = job.telegram_sent;
 
   try {
     const {
@@ -492,7 +455,11 @@ async function processJob(
       .maybeSingle();
 
     if (meetingError) {
-      throw meetingError;
+      throw new Error(
+        `Meeting query failed: ${
+          getErrorMessage(meetingError)
+        }`
+      );
     }
 
     if (!meeting) {
@@ -501,11 +468,11 @@ async function processJob(
         job.id,
         "Meeting not found."
       );
+
       return "canceled";
     }
 
-    const liveMeeting =
-      meeting as unknown as Meeting;
+    const liveMeeting = meeting as unknown as Meeting;
 
     const {
       data: topic,
@@ -517,25 +484,27 @@ async function processJob(
       .maybeSingle();
 
     if (topicError) {
-      throw topicError;
+      throw new Error(
+        `Topic query failed: ${
+          getErrorMessage(topicError)
+        }`
+      );
     }
 
     if (
       topic?.access_type !== "open" ||
-      !isJobStillValid(
-        job,
-        liveMeeting
-      )
+      !isJobStillValid(job, liveMeeting)
     ) {
       await cancelJob(
         db,
         job.id,
         "Meeting changed or access is restricted."
       );
+
       return "canceled";
     }
 
-    // رابط HTTPS فقط
+    // Require a valid HTTPS link for join notifications.
     if (
       job.kind === "before_5" ||
       job.kind === "started"
@@ -545,12 +514,8 @@ async function processJob(
           liveMeeting.external_url || ""
         );
 
-        if (
-          url.protocol !== "https:"
-        ) {
-          throw new Error(
-            "HTTPS required"
-          );
+        if (url.protocol !== "https:") {
+          throw new Error("HTTPS required");
         }
       } catch {
         throw new Error(
@@ -559,13 +524,12 @@ async function processJob(
       }
     }
 
-    const notification =
-      buildMessage(
-        liveMeeting,
-        job.kind
-      );
+    const notification = buildMessage(
+      liveMeeting,
+      job.kind
+    );
 
-    // داخل المنصة: إدراج واحد فقط لكل مهمة
+    // Send the platform notification once per job.
     if (!platformSent) {
       await sendPlatformAlert(
         db,
@@ -577,7 +541,7 @@ async function processJob(
       platformSent = true;
     }
 
-    // إعادة التحقق قبل إرسال الرابط إلى القناة
+    // Recheck the meeting before Telegram delivery.
     const {
       data: latestMeeting,
       error: latestError,
@@ -601,7 +565,11 @@ async function processJob(
       .maybeSingle();
 
     if (latestError) {
-      throw latestError;
+      throw new Error(
+        `Meeting recheck failed: ${
+          getErrorMessage(latestError)
+        }`
+      );
     }
 
     if (
@@ -616,14 +584,12 @@ async function processJob(
         job.id,
         "Meeting changed before Telegram delivery."
       );
+
       return "canceled";
     }
 
     if (!telegramSent) {
-      await sendTelegram(
-        notification.text
-      );
-
+      await sendTelegram(notification.text);
       telegramSent = true;
     }
 
@@ -636,12 +602,8 @@ async function processJob(
     );
 
     return "sent";
-
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Unknown delivery error";
+    const message = getErrorMessage(error);
 
     console.error(
       "LIVE MEETING NOTIFICATION ERROR:",
@@ -664,21 +626,16 @@ async function processJob(
   }
 }
 
-export async function POST(
-  request: NextRequest
-) {
+export async function POST(request: NextRequest) {
   const expectedSecret =
     process.env.LIVE_CRON_SECRET;
 
   const authorization =
-    request.headers.get(
-      "authorization"
-    );
+    request.headers.get("authorization");
 
   if (
     !expectedSecret ||
-    authorization !==
-      `Bearer ${expectedSecret}`
+    authorization !== `Bearer ${expectedSecret}`
   ) {
     return NextResponse.json(
       {
@@ -705,7 +662,11 @@ export async function POST(
     );
 
     if (error) {
-      throw error;
+      throw new Error(
+        `Claim jobs failed: ${
+          getErrorMessage(error)
+        }`
+      );
     }
 
     const jobs =
@@ -719,12 +680,7 @@ export async function POST(
     };
 
     for (const job of jobs) {
-      const result =
-        await processJob(
-          db,
-          job
-        );
-
+      const result = await processJob(db, job);
       summary[result] += 1;
     }
 
@@ -732,11 +688,10 @@ export async function POST(
       ok: true,
       ...summary,
     });
-
   } catch (error) {
     console.error(
       "LIVE CRON ERROR:",
-      error
+      getErrorMessage(error)
     );
 
     return NextResponse.json(
