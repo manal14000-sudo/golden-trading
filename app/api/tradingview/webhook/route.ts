@@ -5,6 +5,7 @@ import {
 
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
+import { closeTradeIfAllTargetsHit } from "@/lib/trading/all-targets";
 
 const allowedAlertTypes = new Set([
   // =========================
@@ -1236,9 +1237,34 @@ export async function POST(
       pushFailed = pushResult.failed;
     }
 
+    let allTargetsClosed = false;
+
+    if (
+      tradeTargetUpdated &&
+      matchedTradeId
+    ) {
+      try {
+        const allTargets =
+          await closeTradeIfAllTargetsHit(
+            matchedTradeId
+          );
+
+        allTargetsClosed =
+          allTargets.closed;
+      } catch (allTargetsError) {
+        console.error(
+          "TRADINGVIEW ALL TARGETS CHECK ERROR:",
+          allTargetsError
+        );
+      }
+    }
+
     return NextResponse.json(
       {
         ok: true,
+
+        all_targets_closed:
+          allTargetsClosed,
 
         alert_id:
           insertedAlert.id,
