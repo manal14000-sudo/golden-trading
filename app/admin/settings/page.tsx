@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { SettingsActionButton } from "@/components/settings-action-button";
+import { SoundSettings } from "@/components/sound-settings";
 
 type SettingRow = {
   setting_key: string;
@@ -1147,6 +1148,8 @@ export default async function AdminSettingsPage() {
             العامة للمنصة.
           </p>
         </div>
+
+        <SoundSettings />
 
         <form id="general-settings-form" action={saveGeneralSettings}>
           <div className="settings-section">
