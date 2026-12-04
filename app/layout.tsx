@@ -1,5 +1,6 @@
 import "./globals.css";
 import "./effects.css";
+import "./light-theme-fixes.css";
 
 import { RegisterServiceWorker } from "@/components/register-service-worker";
 import { EnableNotifications } from "@/components/enable-notifications";
