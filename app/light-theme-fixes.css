@@ -1,0 +1,56 @@
+/* =====================================================================
+   التداول الذهبي — تحسين وضوح النصوص في المظهر الفاتح فقط
+   كل القواعد هنا محصورة داخل .gt-theme-light، فلا يتأثر المظهر الداكن.
+
+   ملاحظة: في المظهر الفاتح قاعدة عامة تفرض لونًا رماديًا مزرقًا
+   (#3A646A) على كل ما بداخل الجداول وأزرار التصفية. القواعد التالية
+   أقوى منها عمدًا (تكرار اسم الفئة يرفع الأولوية) حتى تظهر الألوان
+   المقصودة بوضوح.
+   ===================================================================== */
+
+/* 1) الأهداف المحققة في جدول الصفقات المفتوحة (الصفحة الرئيسية) */
+.gt-shell.gt-theme-light .gt-page-content .open-trades-table td .home-target-hit.home-target-hit.home-target-hit {
+  color: #0f7a3d !important;
+  background: #dcf5e5 !important;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-weight: 900;
+}
+
+/* 2) نوع العقد في الجدول: CALL أخضر و PUT أحمر */
+.gt-shell.gt-theme-light .gt-page-content .open-trades-table td .trade-call.trade-call.trade-call {
+  color: #1d7a47 !important;
+}
+
+.gt-shell.gt-theme-light .gt-page-content .open-trades-table td .trade-put.trade-put.trade-put {
+  color: #b02f3e !important;
+}
+
+/* 3) عناوين البطاقات الإحصائية الصغيرة فوق الأرقام */
+.gt-shell.gt-theme-light .gt-page-content [class*="stat"] > span,
+.gt-shell.gt-theme-light .gt-page-content [class*="stat"] > small,
+.gt-shell.gt-theme-light .gt-page-content .stat-card small {
+  color: #2f4a4f !important;
+}
+
+/* 4) قائمة النخبة: القطاع والتخصص على البطاقات الملونة */
+.gt-shell.gt-theme-light .gt-page-content .elite-sector,
+.gt-shell.gt-theme-light .gt-page-content .elite-specialty {
+  color: #2f4a4f !important;
+}
+
+/* 5) الإضاءات: العنوان والتاريخ على رأس البطاقة البنفسجي */
+.gt-shell.gt-theme-light .gt-page-content .light-card-head .light-title {
+  color: #2a1650 !important;
+}
+
+.gt-shell.gt-theme-light .gt-page-content .light-card-head .light-date {
+  color: #3b3155 !important;
+}
+
+/* 6) المفضلة: سجل التحديثات والتواريخ */
+.gt-shell.gt-theme-light .gt-page-content .favorites-page summary,
+.gt-shell.gt-theme-light .gt-page-content .favorites-page time,
+.gt-shell.gt-theme-light .gt-page-content .favorite-trade-update-original-label {
+  color: #4a5862 !important;
+}
