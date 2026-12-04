@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { LogoutButton } from "./logout-button";
+import { emitPlatformAlert } from "./ui-effects";
 import { RealtimeAutoRefresh } from "./realtime-auto-refresh";
 
 type Props = {
@@ -91,6 +92,43 @@ type GlobalPlatformAlert = {
   published_at: string | null;
   created_at: string | null;
 };
+
+/*
+ * معرّفات التنبيهات التي ظهرت للمستخدم في هذه الجلسة.
+ * أول تحميل يُسجَّل بصمت، وأي تنبيه جديد بعده يشغّل الصوت والمؤثر.
+ */
+let seenPlatformAlertIds: Set<string> | null = null;
+
+function notifyNewPlatformAlerts(
+  alerts: GlobalPlatformAlert[]
+) {
+  const ids = alerts
+    .map((alert) => String(alert?.id || ""))
+    .filter(Boolean);
+
+  if (!seenPlatformAlertIds) {
+    seenPlatformAlertIds = new Set(ids);
+    return;
+  }
+
+  const fresh = alerts.filter(
+    (alert) =>
+      alert?.id &&
+      !seenPlatformAlertIds!.has(String(alert.id))
+  );
+
+  for (const id of ids) {
+    seenPlatformAlertIds.add(id);
+  }
+
+  if (fresh.length > 0) {
+    // صوت واحد للدفعة، للأحدث
+    emitPlatformAlert({
+      alertType: fresh[0].alert_type,
+      title: fresh[0].title,
+    });
+  }
+}
 
 const UI_THEME_STORAGE_KEY =
   "golden-trading-ui-theme";
@@ -890,6 +928,7 @@ export function AppShell({
 
       setGlobalAlerts(visibleAlerts);
       setDismissStateReady(true);
+      notifyNewPlatformAlerts(visibleAlerts);
     }
 
     loadGlobalAlerts();
