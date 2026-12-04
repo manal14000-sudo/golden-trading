@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
+import { closeTradeIfAllTargetsHit } from "@/lib/trading/all-targets";
 
 async function checkAdmin() {
   const supabase = await createClient();
@@ -2901,6 +2902,16 @@ export async function updateTradeTargetAchievement(
       trade,
       config,
       targetPrice
+    );
+  }
+
+  // إذا كان هذا آخر هدف: إغلاق الصفقة وإرسال رسالة "جميع الأهداف"
+  try {
+    await closeTradeIfAllTargetsHit(tradeId, user.id);
+  } catch (allTargetsError) {
+    console.error(
+      "ALL TARGETS CHECK ERROR:",
+      allTargetsError
     );
   }
 
