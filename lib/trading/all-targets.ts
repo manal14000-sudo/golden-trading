@@ -66,10 +66,14 @@ function escapeHtml(value: unknown) {
 function riyadhNow() {
   const now = new Date();
 
-  const date = new Intl.DateTimeFormat("ar-SA", {
-    timeZone: "Asia/Riyadh",
-    dateStyle: "full",
-  }).format(now);
+  // التاريخ الهجري (تقويم أم القرى)
+  const date = new Intl.DateTimeFormat(
+    "ar-SA-u-ca-islamic-umalqura",
+    {
+      timeZone: "Asia/Riyadh",
+      dateStyle: "full",
+    }
+  ).format(now);
 
   const time = new Intl.DateTimeFormat("ar-SA", {
     timeZone: "Asia/Riyadh",
