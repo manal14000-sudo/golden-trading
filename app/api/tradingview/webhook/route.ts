@@ -281,12 +281,8 @@ async function sendTelegram(params: {
 
   if (params.price !== null) {
     lines.push(
-      `${
-        option
-          ? "💵 وقت التنبيه"
-          : "💵 وقت التنبيه"
-      }: <b>${escapeHtml(
-        params.price
+      `💵 السعر وقت التنبيه: <b>${escapeHtml(
+        Number(params.price).toFixed(2)
       )}$</b>`
     );
   }
@@ -668,6 +664,29 @@ function targetValueColumn(
   return columns[alertType] || null;
 }
 
+function rejectionLabel(reason: string) {
+  switch (reason) {
+    case "price_not_reached":
+      return "السعر لم يصل إلى الهدف";
+    case "already_hit":
+      return "الهدف مسجل مسبقًا";
+    case "trade_closed":
+      return "الصفقة مغلقة";
+    case "no_matching_trade":
+      return "لا توجد صفقة مطابقة";
+    case "ambiguous_trade":
+      return "أكثر من صفقة مطابقة، أضيفي trade_id للتنبيه";
+    case "not_an_option":
+      return "الصفقة ليست عقد أوبشن";
+    case "target_missing":
+      return "قيمة الهدف غير محفوظة في الصفقة";
+    case "price_missing":
+      return "التنبيه بلا سعر";
+    default:
+      return reason;
+  }
+}
+
 function finiteNumber(
   value: unknown
 ): number | null {
@@ -922,11 +941,6 @@ export async function POST(
         rule.auto_publish
       );
 
-    const status =
-      shouldPublish
-        ? "published"
-        : "pending";
-
     const defaultMessage =
       `${alertTypeLabel(
         alertType
@@ -938,6 +952,224 @@ export async function POST(
     const finalMessage =
       message ||
       defaultMessage;
+
+    // =====================================================
+    // تنبيهات الأهداف: نحدد الصفقة ونتحقق من السعر
+    // قبل حفظ التنبيه أو نشر أي شيء.
+    // =====================================================
+    const hitColumn =
+      targetHitColumn(alertType);
+
+    const targetColumn =
+      targetValueColumn(alertType);
+
+    const isContractTarget =
+      alertType.startsWith("contract_");
+
+    let tradeToUpdate: {
+      id: string | number;
+      [key: string]: unknown;
+    } | null = null;
+
+    let matchedTradeId: string | null = null;
+    let targetPrice: number | null = null;
+    let targetRejectedReason: string | null = null;
+
+    function isActiveTrade(
+      trade: Record<string, unknown>
+    ) {
+      return (
+        !trade.deleted_at &&
+        !["closed", "stopped"].includes(
+          String(trade.status || "")
+        )
+      );
+    }
+
+    if (hitColumn) {
+      const payloadTradeId =
+        body.trade_id === null ||
+        body.trade_id === undefined ||
+        body.trade_id === ""
+          ? null
+          : String(body.trade_id);
+
+      if (payloadTradeId) {
+        const {
+          data: exactTrade,
+          error: exactTradeError,
+        } = await supabase
+          .from("trades")
+          .select("*")
+          .eq("id", payloadTradeId)
+          .maybeSingle();
+
+        if (exactTradeError) {
+          console.error(
+            "TRADINGVIEW TARGET TRADE READ ERROR:",
+            exactTradeError
+          );
+        } else if (exactTrade) {
+          tradeToUpdate = exactTrade;
+        }
+      }
+
+      if (!tradeToUpdate) {
+        // بدون trade_id: نبحث بالرمز، ونستخدم بيانات العقد
+        // (الانتهاء والنوع والسترايك) إن كانت في رمز التنبيه.
+        const option =
+          parseOptionSymbol(symbol);
+
+        const underlying =
+          option?.underlying || symbol;
+
+        const {
+          data: candidates,
+          error: candidatesError,
+        } = await supabase
+          .from("trades")
+          .select("*")
+          .eq("send_to_site", true)
+          .ilike("symbol", underlying)
+          .order("created_at", {
+            ascending: false,
+          })
+          .limit(20);
+
+        if (candidatesError) {
+          console.error(
+            "TRADINGVIEW TARGET TRADE MATCH ERROR:",
+            candidatesError
+          );
+        }
+
+        let matches = (
+          (candidates || []) as {
+            id: string | number;
+            [key: string]: unknown;
+          }[]
+        ).filter(isActiveTrade);
+
+        if (isContractTarget) {
+          matches = matches.filter(
+            (trade) =>
+              trade.asset_type === "option"
+          );
+        }
+
+        if (option) {
+          const expiry = `20${option.expiration.slice(0, 2)}-${option.expiration.slice(2, 4)}-${option.expiration.slice(4, 6)}`;
+
+          matches = matches.filter(
+            (trade) =>
+              String(
+                trade.option_type || ""
+              ).toLowerCase() ===
+                option.optionType.toLowerCase() &&
+              Number(trade.strike_price) ===
+                Number(option.strike) &&
+              String(
+                trade.expiration_date || ""
+              ).slice(0, 10) === expiry
+          );
+        }
+
+        if (matches.length === 1) {
+          tradeToUpdate = matches[0];
+        } else if (matches.length > 1) {
+          targetRejectedReason =
+            "ambiguous_trade";
+        }
+      }
+
+      if (tradeToUpdate) {
+        matchedTradeId =
+          String(tradeToUpdate.id);
+
+        if (targetColumn) {
+          targetPrice =
+            finiteNumber(
+              tradeToUpdate[
+                targetColumn
+              ]
+            );
+        }
+      }
+
+      if (!targetRejectedReason) {
+        if (!tradeToUpdate) {
+          targetRejectedReason =
+            "no_matching_trade";
+        } else if (
+          !isActiveTrade(tradeToUpdate)
+        ) {
+          targetRejectedReason =
+            "trade_closed";
+        } else if (
+          isContractTarget &&
+          tradeToUpdate.asset_type !==
+            "option"
+        ) {
+          targetRejectedReason =
+            "not_an_option";
+        } else if (
+          tradeToUpdate[hitColumn]
+        ) {
+          targetRejectedReason =
+            "already_hit";
+        } else if (targetPrice === null) {
+          targetRejectedReason =
+            "target_missing";
+        } else if (price === null) {
+          targetRejectedReason =
+            "price_missing";
+        } else {
+          // سعر العقد: صاعد دائمًا. سعر السهم: هابط لعقد PUT فقط.
+          const goesDown =
+            !isContractTarget &&
+            tradeToUpdate.asset_type ===
+              "option" &&
+            String(
+              tradeToUpdate.option_type ||
+                ""
+            ).toLowerCase() === "put";
+
+          const reached = goesDown
+            ? price <= targetPrice + 1e-6
+            : price >= targetPrice - 1e-6;
+
+          if (!reached) {
+            targetRejectedReason =
+              "price_not_reached";
+          }
+        }
+      }
+
+      if (targetRejectedReason) {
+        console.warn(
+          "TRADINGVIEW TARGET REJECTED:",
+          {
+            symbol,
+            alertType,
+            price,
+            targetPrice,
+            matchedTradeId,
+            reason: targetRejectedReason,
+          }
+        );
+      }
+    }
+
+    const effectivePublish =
+      shouldPublish &&
+      !targetRejectedReason;
+
+    const status =
+      targetRejectedReason
+        ? "rejected"
+        : shouldPublish
+        ? "published"
+        : "pending";
 
     const {
       data: insertedAlert,
@@ -956,7 +1188,11 @@ export async function POST(
           ),
 
         message:
-          finalMessage,
+          targetRejectedReason
+            ? `${finalMessage} — رُفض: ${rejectionLabel(
+                targetRejectedReason
+              )}`
+            : finalMessage,
 
         price,
 
@@ -968,18 +1204,25 @@ export async function POST(
         publish_to_platform:
           Boolean(
             rule.send_to_platform
-          ),
+          ) && !targetRejectedReason,
 
         publish_to_telegram:
           Boolean(
             rule.send_to_telegram
-          ),
+          ) && !targetRejectedReason,
 
-        tradingview_payload:
-          body,
+        tradingview_payload: {
+          ...body,
+          secret: undefined,
+          target_price: targetPrice,
+          matched_trade_id:
+            matchedTradeId,
+          rejected_reason:
+            targetRejectedReason,
+        },
 
         published_at:
-          shouldPublish
+          effectivePublish
             ? new Date().toISOString()
             : null,
       })
@@ -1004,187 +1247,41 @@ export async function POST(
       );
     }
 
-    // =====================================================
-    // مزامنة تحقق أهداف الشارت/العقد مع بطاقة الصفقة
-    // وقراءة سعر الهدف من الصفقة المحفوظة
-    // =====================================================
-    const hitColumn =
-      targetHitColumn(alertType);
-
-    const targetColumn =
-      targetValueColumn(alertType);
-
     let tradeTargetUpdated = false;
-    let matchedTradeId: string | null = null;
-    let targetPrice: number | null = null;
 
-    let tradeToUpdate: {
-      id: string | number;
-      [key: string]: unknown;
-    } | null = null;
-
-    if (hitColumn) {
-      const payloadTradeId =
-        body.trade_id === null ||
-        body.trade_id === undefined ||
-        body.trade_id === ""
-          ? null
-          : String(body.trade_id);
-
-      if (payloadTradeId) {
-        const {
-          data: exactTrade,
-          error: exactTradeError,
-        } = await supabase
-          .from("trades")
-          .select("*")
-          .eq("id", payloadTradeId)
-          .eq("send_to_site", true)
-          .maybeSingle();
-
-        if (exactTradeError) {
-          console.error(
-            "TRADINGVIEW TARGET TRADE READ ERROR:",
-            exactTradeError
-          );
-        } else if (exactTrade) {
-          tradeToUpdate = exactTrade;
-
-          console.log(
-            "TRADINGVIEW TARGET EXACT TRADE MATCHED BY trade_id:",
-            {
-              payloadTradeId,
-              incomingSymbol: symbol,
-              tradeSymbol:
-                exactTrade.symbol || null,
-            }
-          );
-        } else {
-          console.warn(
-            "TRADINGVIEW TARGET TRADE ID NOT FOUND; falling back to symbol:",
-            {
-              payloadTradeId,
-              symbol,
-            }
-          );
-        }
-      }
-
-      if (!tradeToUpdate) {
-        const option =
-          parseOptionSymbol(symbol);
-
-        const fallbackSymbol =
-          option?.underlying || symbol;
-
-        const {
-          data: matchingTrade,
-          error: matchingTradesError,
-        } = await supabase
-          .from("trades")
-          .select("*")
-          .eq("send_to_site", true)
-          .ilike("symbol", fallbackSymbol)
-          .is(hitColumn, null)
-          .order("created_at", {
-            ascending: false,
-          })
-          .limit(1)
-          .maybeSingle();
-
-        if (matchingTradesError) {
-          console.error(
-            "TRADINGVIEW TARGET TRADE MATCH ERROR:",
-            matchingTradesError
-          );
-        } else if (matchingTrade) {
-          tradeToUpdate =
-            matchingTrade;
-        } else {
-          console.warn(
-            "TRADINGVIEW TARGET TRADE MATCH SKIPPED: No visible trade with an unhit target matched symbol:",
-            fallbackSymbol,
-            hitColumn
-          );
-        }
-      }
-
-      if (tradeToUpdate) {
-        matchedTradeId =
-          String(tradeToUpdate.id);
-
-        if (targetColumn) {
-          targetPrice =
-            finiteNumber(
-              tradeToUpdate[
-                targetColumn
-              ]
-            );
-        }
-
-        if (shouldPublish) {
-          const alreadyHit =
-            Boolean(
-              tradeToUpdate[hitColumn]
-            );
-
-          if (!alreadyHit) {
-            const hitAt =
-              new Date().toISOString();
-
-            const {
-              error: targetUpdateError,
-            } = await supabase
-              .from("trades")
-              .update({
-                [hitColumn]: hitAt,
-                updated_at: hitAt,
-              })
-              .eq(
-                "id",
-                tradeToUpdate.id
-              );
-
-            if (targetUpdateError) {
-              console.error(
-                "TRADINGVIEW TARGET CARD UPDATE ERROR:",
-                targetUpdateError
-              );
-            } else {
-              tradeTargetUpdated = true;
-            }
-          }
-        }
-      }
-    }
-
-    // بعد معرفة الهدف من الصفقة، نحفظه داخل payload
-    // حتى تستطيع المنصة عرضه مع سعر وقت التنبيه.
     if (
-      targetPrice !== null &&
-      insertedAlert?.id
+      hitColumn &&
+      tradeToUpdate &&
+      effectivePublish
     ) {
-      const {
-        error: payloadUpdateError,
-      } = await supabase
-        .from("alerts")
-        .update({
-          tradingview_payload: {
-            ...body,
-            target_price:
-              targetPrice,
-          },
-        })
-        .eq(
-          "id",
-          insertedAlert.id
-        );
+      const hitAt =
+        new Date().toISOString();
 
-      if (payloadUpdateError) {
+      // شرط "لم يتحقق بعد" يمنع التسجيل المزدوج إذا وصل تنبيهان معًا
+      const {
+        data: updatedRows,
+        error: targetUpdateError,
+      } = await supabase
+        .from("trades")
+        .update({
+          [hitColumn]: hitAt,
+          updated_at: hitAt,
+        })
+        .eq("id", tradeToUpdate.id)
+        .is(hitColumn, null)
+        .select("id");
+
+      if (targetUpdateError) {
         console.error(
-          "TRADINGVIEW ALERT TARGET PRICE PAYLOAD UPDATE ERROR:",
-          payloadUpdateError
+          "TRADINGVIEW TARGET CARD UPDATE ERROR:",
+          targetUpdateError
         );
+      } else {
+        tradeTargetUpdated =
+          Boolean(
+            updatedRows &&
+              updatedRows.length > 0
+          );
       }
     }
 
@@ -1192,8 +1289,9 @@ export async function POST(
       false;
 
     if (
-      shouldPublish &&
-      rule.send_to_telegram
+      effectivePublish &&
+      rule.send_to_telegram &&
+      (!hitColumn || tradeTargetUpdated)
     ) {
       telegramSent =
         await sendTelegram({
@@ -1210,7 +1308,7 @@ export async function POST(
     let pushFailed = 0;
 
     const shouldSendPush =
-      shouldPublish &&
+      effectivePublish &&
       (
         (
           hitColumn &&
@@ -1262,6 +1360,9 @@ export async function POST(
     return NextResponse.json(
       {
         ok: true,
+
+        target_rejected_reason:
+          targetRejectedReason,
 
         all_targets_closed:
           allTargetsClosed,
