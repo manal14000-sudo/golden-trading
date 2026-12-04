@@ -95,7 +95,10 @@ export function UiEffects() {
       const detail = (event as CustomEvent<GtAlertEventDetail>)
         .detail;
 
-      const kind = soundForAlertType(detail?.alertType);
+      const kind = soundForAlertType(
+        detail?.alertType,
+        detail?.title
+      );
 
       playSound(kind);
 
