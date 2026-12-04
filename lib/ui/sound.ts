@@ -248,12 +248,15 @@ export function playSound(name: SoundName) {
 
 /* تحديد نوع الصوت من نوع التنبيه */
 export function soundForAlertType(
-  alertType: string | null | undefined
+  alertType: string | null | undefined,
+  title?: string | null
 ): SoundName {
   const type = String(alertType || "");
 
-  // يُستخدم عند إضافة تنبيه "تم تحقيق جميع الأهداف" في المرحلة القادمة
-  if (type === "all_targets_hit") {
+  if (
+    type === "all_targets_hit" ||
+    String(title || "").includes("جميع أهداف")
+  ) {
     return "allTargets";
   }
 
