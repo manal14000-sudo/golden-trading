@@ -1,8 +1,10 @@
 import "./globals.css";
+import "./effects.css";
 
 import { RegisterServiceWorker } from "@/components/register-service-worker";
 import { EnableNotifications } from "@/components/enable-notifications";
 import { AppMode } from "@/components/app-mode";
+import { UiEffects } from "@/components/ui-effects";
 
 export const metadata = {
   title: "التداول الذهبي",
@@ -68,6 +70,7 @@ export default function RootLayout({
     <html lang="ar" dir="rtl">
       <body>
         <AppMode />
+        <UiEffects />
         <RegisterServiceWorker />
         <EnableNotifications />
 
