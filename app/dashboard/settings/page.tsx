@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { SettingsActionButton } from "@/components/settings-action-button";
+import { SoundSettings } from "@/components/sound-settings";
 
 type PageProps = {
   searchParams?: Promise<{
@@ -984,6 +985,8 @@ export default async function TraineeSettingsPage({
             ✅ تم حفظ اختيار المظهر بنجاح.
           </div>
         ) : null}
+
+        <SoundSettings />
 
         <div className="trainee-settings-grid">
           <form
