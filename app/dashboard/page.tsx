@@ -2084,6 +2084,18 @@ export default async function DashboardPage() {
           color: #69538f !important;
         }
 
+        .home-target-hit {
+          color: #69e58c;
+          font-weight: 1000;
+        }
+
+        .gt-theme-light .home-target-hit {
+          color: #0f7a3d !important;
+          background: #dcf5e5;
+          border-radius: 6px;
+          padding: 1px 6px;
+        }
+
         .gt-theme-light .open-trades-table td {
           color: #173033 !important;
           border-bottom-color: #d6e3e2 !important;
@@ -2819,14 +2831,11 @@ export default async function DashboardPage() {
                           .map((target, index, targets) => (
                             <span key={index}>
                               <span
-                                style={{
-                                  color: target.hit
-                                    ? "#69e58c"
-                                    : "inherit",
-                                  fontWeight: target.hit
-                                    ? 1000
-                                    : "inherit",
-                                }}
+                                className={
+                                  target.hit
+                                    ? "home-target-hit"
+                                    : undefined
+                                }
                               >
                                 {target.value}
                               </span>
@@ -2854,14 +2863,11 @@ export default async function DashboardPage() {
                           .map((target, index, targets) => (
                             <span key={index}>
                               <span
-                                style={{
-                                  color: target.hit
-                                    ? "#69e58c"
-                                    : "inherit",
-                                  fontWeight: target.hit
-                                    ? 1000
-                                    : "inherit",
-                                }}
+                                className={
+                                  target.hit
+                                    ? "home-target-hit"
+                                    : undefined
+                                }
                               >
                                 ${target.value}
                               </span>
