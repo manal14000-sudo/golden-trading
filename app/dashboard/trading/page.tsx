@@ -2,6 +2,10 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import {
+  resolveClosedPeriod,
+  type ClosedIndexRow,
+} from "@/lib/trading/closed-periods";
 
 type Trade = {
   id: string;
@@ -578,11 +582,68 @@ function targetAchievementLabel(
 }
 
 
+const TRADE_SELECT_FIELDS = `
+        id,
+        symbol,
+        company_name,
+        asset_type,
+        trading_style,
+        option_type,
+        strike_price,
+        expiration_date,
+        risk_level,
+        entry_price,
+        entry_zone,
+        chart_target_1,
+        chart_target_2,
+        chart_target_3,
+        chart_target_4,
+        chart_target_5,
+        chart_target_6,
+        contract_target_1,
+        contract_target_2,
+        contract_target_3,
+        contract_target_4,
+        contract_target_5,
+        contract_target_6,
+        chart_target_1_hit_at,
+        chart_target_2_hit_at,
+        chart_target_3_hit_at,
+        chart_target_4_hit_at,
+        chart_target_5_hit_at,
+        chart_target_6_hit_at,
+        contract_target_1_hit_at,
+        contract_target_2_hit_at,
+        contract_target_3_hit_at,
+        contract_target_4_hit_at,
+        contract_target_5_hit_at,
+        contract_target_6_hit_at,
+        stop_loss,
+        status,
+        entry_status,
+        notes,
+        company_logo_path,
+        chart_image_path,
+        contract_image_path,
+        expected_success_rate,
+        expected_profit,
+        option_entry_price,
+        actual_exit_price,
+        realized_return_percent,
+        realized_profit_loss,
+        quantity,
+        close_reason,
+        closed_at,
+        send_to_site,
+        created_at
+      `;
+
 export default async function TraineeTradingPage({
   searchParams,
 }: {
   searchParams?: Promise<{
     filter?: string;
+    period?: string;
   }>;
 }) {
   const resolvedSearchParams =
@@ -654,64 +715,14 @@ export default async function TraineeTradingPage({
       data: favoriteRows,
       error: favoritesError,
     },
+    {
+      data: closedIndexData,
+      error: closedIndexError,
+    },
   ] = await Promise.all([
     supabase
       .from("trades")
-      .select(`
-        id,
-        symbol,
-        company_name,
-        asset_type,
-        trading_style,
-        option_type,
-        strike_price,
-        expiration_date,
-        risk_level,
-        entry_price,
-        entry_zone,
-        chart_target_1,
-        chart_target_2,
-        chart_target_3,
-        chart_target_4,
-        chart_target_5,
-        chart_target_6,
-        contract_target_1,
-        contract_target_2,
-        contract_target_3,
-        contract_target_4,
-        contract_target_5,
-        contract_target_6,
-        chart_target_1_hit_at,
-        chart_target_2_hit_at,
-        chart_target_3_hit_at,
-        chart_target_4_hit_at,
-        chart_target_5_hit_at,
-        chart_target_6_hit_at,
-        contract_target_1_hit_at,
-        contract_target_2_hit_at,
-        contract_target_3_hit_at,
-        contract_target_4_hit_at,
-        contract_target_5_hit_at,
-        contract_target_6_hit_at,
-        stop_loss,
-        status,
-        entry_status,
-        notes,
-        company_logo_path,
-        chart_image_path,
-        contract_image_path,
-        expected_success_rate,
-        expected_profit,
-        option_entry_price,
-        actual_exit_price,
-        realized_return_percent,
-        realized_profit_loss,
-        quantity,
-        close_reason,
-        closed_at,
-        send_to_site,
-        created_at
-      `)
+      .select(TRADE_SELECT_FIELDS)
       .eq("send_to_site", true)
       .is("deleted_at", null)
       .order("created_at", {
@@ -724,6 +735,14 @@ export default async function TraineeTradingPage({
       .select("item_id")
       .eq("user_id", user.id)
       .eq("item_type", "trade"),
+
+    supabase
+      .from("trades")
+      .select("id, closed_at, created_at")
+      .eq("send_to_site", true)
+      .is("deleted_at", null)
+      .in("status", ["stopped", "closed"])
+      .limit(5000),
   ]);
 
   if (tradesError) {
@@ -740,8 +759,81 @@ export default async function TraineeTradingPage({
     );
   }
 
-  const trades =
+  if (closedIndexError) {
+    throw new Error(
+      "تعذر قراءة الصفقات المغلقة: " +
+        closedIndexError.message
+    );
+  }
+
+  const baseTrades =
     (tradesData || []) as Trade[];
+
+  // الصفقات المغلقة تُعرض حسب الفترة المختارة (أسبوع / شهر ...)
+  const closedPeriod =
+    resolveClosedPeriod(
+      (closedIndexData ||
+        []) as ClosedIndexRow[],
+      resolvedSearchParams.period,
+      Date.now()
+    );
+
+  const wantsClosedView =
+    String(
+      resolvedSearchParams.filter || ""
+    ).trim() === "closed";
+
+  let periodClosedTrades: Trade[] = [];
+
+  if (
+    wantsClosedView &&
+    closedPeriod.ids.length > 0
+  ) {
+    const {
+      data: periodData,
+      error: periodError,
+    } = await supabase
+      .from("trades")
+      .select(TRADE_SELECT_FIELDS)
+      .in("id", closedPeriod.ids)
+      .eq("send_to_site", true)
+      .is("deleted_at", null);
+
+    if (periodError) {
+      throw new Error(
+        "تعذر قراءة الصفقات المغلقة: " +
+          periodError.message
+      );
+    }
+
+    const orderById = new Map(
+      closedPeriod.ids.map(
+        (id, index) => [String(id), index]
+      )
+    );
+
+    periodClosedTrades = (
+      (periodData || []) as unknown as Trade[]
+    ).sort(
+      (a, b) =>
+        (orderById.get(String(a.id)) ?? 0) -
+        (orderById.get(String(b.id)) ?? 0)
+    );
+  }
+
+  const baseTradeIds = new Set(
+    baseTrades.map((trade) =>
+      String(trade.id)
+    )
+  );
+
+  const trades = [
+    ...baseTrades,
+    ...periodClosedTrades.filter(
+      (trade) =>
+        !baseTradeIds.has(String(trade.id))
+    ),
+  ];
 
   const tradeToneBySymbol =
     new Map<string, string>();
@@ -1092,30 +1184,26 @@ export default async function TraineeTradingPage({
   ];
 
   const openTrades =
-    trades.filter((trade) =>
+    baseTrades.filter((trade) =>
       openStatuses.includes(
         trade.status || ""
       )
     );
 
   const waitingTrades =
-    trades.filter(
+    baseTrades.filter(
       (trade) =>
         trade.status === "waiting"
     );
 
   const closedTrades =
-    trades.filter((trade) =>
-      ["stopped", "closed"].includes(
-        trade.status || ""
-      )
-    );
+    periodClosedTrades;
 
   const activeCount =
     openTrades.length;
 
   const targetCount =
-    trades.filter((trade) =>
+    baseTrades.filter((trade) =>
       [
         trade.chart_target_1_hit_at,
         trade.chart_target_2_hit_at,
@@ -1133,7 +1221,7 @@ export default async function TraineeTradingPage({
     ).length;
 
   const closedCount =
-    closedTrades.length;
+    closedPeriod.totalClosed;
 
   const requestedFilter =
     String(
@@ -1154,7 +1242,7 @@ export default async function TraineeTradingPage({
         ? waitingTrades
         : tradeFilter === "closed"
           ? closedTrades
-          : trades;
+          : baseTrades;
 
   return (
     <AppShell
@@ -1389,6 +1477,140 @@ export default async function TraineeTradingPage({
               padding: 9px 8px;
               font-size: 12px;
             }
+          }
+
+          .closed-period-panel {
+            margin: -6px 0 18px;
+            padding: 14px;
+            border-radius: 15px;
+            border: 1px solid rgba(244,211,94,.18);
+            background: rgba(18,20,24,.92);
+            display: grid;
+            gap: 12px;
+          }
+
+          .closed-period-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          }
+
+          .closed-period-head strong {
+            color: #f4d35e;
+            font-size: 15px;
+            font-weight: 1000;
+          }
+
+          .closed-period-head span {
+            color: #c9ccd3;
+            font-size: 13px;
+            font-weight: 800;
+          }
+
+          .closed-period-group {
+            display: grid;
+            gap: 7px;
+          }
+
+          .closed-period-group-title {
+            color: #9aa0aa;
+            font-size: 12px;
+            font-weight: 900;
+          }
+
+          .closed-period-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+          }
+
+          .closed-period-option {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 7px 13px;
+            box-sizing: border-box;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,.12);
+            background: rgba(255,255,255,.04);
+            color: #d8dbe1;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 900;
+            transition:
+              border-color .18s ease,
+              color .18s ease,
+              background .18s ease;
+          }
+
+          .closed-period-option span {
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            border-radius: 999px;
+            background: rgba(255,255,255,.09);
+            font-size: 11px;
+          }
+
+          .closed-period-option:hover {
+            border-color: rgba(244,211,94,.4);
+            color: #f4d35e;
+          }
+
+          .closed-period-option.is-current {
+            color: #121316;
+            border-color: #f4d35e;
+            background: linear-gradient(180deg, #f4d35e, #d8aa19);
+          }
+
+          .closed-period-option.is-current span {
+            background: rgba(0,0,0,.12);
+          }
+
+          .gt-shell.gt-theme-light .trading-page .closed-period-panel.closed-period-panel {
+            background: #ffffff;
+            border-color: #c5d9d7;
+          }
+
+          .gt-shell.gt-theme-light .trading-page .closed-period-head.closed-period-head strong {
+            color: #1f5f5b;
+          }
+
+          .gt-shell.gt-theme-light .trading-page .closed-period-head.closed-period-head span,
+          .gt-shell.gt-theme-light .trading-page .closed-period-group .closed-period-group-title {
+            color: #3d5557;
+          }
+
+          .gt-shell.gt-theme-light .trading-page .closed-period-list .closed-period-option {
+            color: #2f5154;
+            border-color: #c5d9d7;
+            background: #f3f8f7;
+          }
+
+          .gt-shell.gt-theme-light .trading-page .closed-period-list .closed-period-option span {
+            color: #2f5154;
+            background: #e1eeec;
+          }
+
+          .gt-shell.gt-theme-light .trading-page .closed-period-list .closed-period-option.is-current,
+          .gt-shell.gt-theme-light .trading-page .closed-period-list .closed-period-option.is-current span {
+            color: #ffffff;
+          }
+
+          .gt-shell.gt-theme-light .trading-page .closed-period-list .closed-period-option.is-current {
+            border-color: #1f6f6b;
+            background: linear-gradient(180deg, #2d8580, #1f6f6b);
+          }
+
+          .gt-shell.gt-theme-light .trading-page .closed-period-list .closed-period-option.is-current span {
+            background: rgba(0,0,0,.15);
           }
 
           .trades-container {
@@ -6479,7 +6701,7 @@ export default async function TraineeTradingPage({
         <div className="trade-kpis">
           <div className="trade-kpi total">
             <span>إجمالي الصفقات</span>
-            <strong>{trades.length}</strong>
+            <strong>{baseTrades.length}</strong>
           </div>
 
           <div className="trade-kpi active">
@@ -6513,7 +6735,7 @@ export default async function TraineeTradingPage({
           >
             📋 الكل
             <span className="trade-filter-count">
-              {trades.length}
+              {baseTrades.length}
             </span>
           </Link>
 
@@ -6558,10 +6780,95 @@ export default async function TraineeTradingPage({
           >
             ⚫ صفقات مغلقة
             <span className="trade-filter-count">
-              {closedTrades.length}
+              {closedPeriod.totalClosed}
             </span>
           </Link>
         </nav>
+
+        {tradeFilter === "closed" ? (
+          <div
+            className="closed-period-panel"
+            aria-label="فترة الصفقات المغلقة"
+          >
+            <div className="closed-period-head">
+              <strong>
+                🗓️ الصفقات المغلقة:{" "}
+                {closedPeriod.selectedLabel}
+              </strong>
+              <span>
+                {closedPeriod.totalInPeriod} صفقة
+                {closedPeriod.totalInPeriod >
+                closedPeriod.ids.length
+                  ? ` (يُعرض أحدث ${closedPeriod.ids.length})`
+                  : ""}
+              </span>
+            </div>
+
+            <div className="closed-period-group">
+              <span className="closed-period-group-title">
+                حسب الأسبوع
+              </span>
+              <div className="closed-period-list">
+                {closedPeriod.relativeOptions.map(
+                  (option) => (
+                    <Link
+                      key={option.key}
+                      href={`/dashboard/trading?filter=closed&period=${option.key}`}
+                      prefetch={false}
+                      className={`closed-period-option ${
+                        closedPeriod.selectedKey ===
+                        option.key
+                          ? "is-current"
+                          : ""
+                      }`}
+                    >
+                      {option.label}
+                      <span>{option.count}</span>
+                    </Link>
+                  )
+                )}
+              </div>
+            </div>
+
+            <div className="closed-period-group">
+              <span className="closed-period-group-title">
+                حسب الشهر
+              </span>
+              <div className="closed-period-list">
+                {closedPeriod.monthOptions.map(
+                  (option) => (
+                    <Link
+                      key={option.key}
+                      href={`/dashboard/trading?filter=closed&period=${option.key}`}
+                      prefetch={false}
+                      className={`closed-period-option ${
+                        closedPeriod.selectedKey ===
+                        option.key
+                          ? "is-current"
+                          : ""
+                      }`}
+                    >
+                      {option.label}
+                      <span>{option.count}</span>
+                    </Link>
+                  )
+                )}
+                <Link
+                  href="/dashboard/trading?filter=closed&period=all"
+                  prefetch={false}
+                  className={`closed-period-option ${
+                    closedPeriod.selectedKey === "all"
+                      ? "is-current"
+                      : ""
+                  }`}
+                >
+                  الكل
+                  <span>{closedPeriod.totalClosed}</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <div className="trades-container">
           <div className="trades-grid">
@@ -6573,12 +6880,14 @@ export default async function TraineeTradingPage({
                   : tradeFilter === "waiting"
                     ? "لا توجد صفقات تحت المراقبة حاليًا"
                     : tradeFilter === "closed"
-                      ? "لا توجد صفقات مغلقة حاليًا"
+                      ? "لا توجد صفقات مغلقة في هذه الفترة"
                       : "لا توجد صفقات منشورة حاليًا"}
               </strong>
               {tradeFilter === "all"
                 ? "عند نشر صفقة إلى الموقع من لوحة المدربة ستظهر هنا مباشرة."
-                : "يمكنك اختيار «الكل» لعرض جميع الصفقات."}
+                : tradeFilter === "closed"
+                  ? "اختاري أسبوعًا أو شهرًا آخر من الأعلى."
+                  : "يمكنك اختيار «الكل» لعرض جميع الصفقات."}
             </div>
           ) : (
             filteredTrades.map((trade) => {
