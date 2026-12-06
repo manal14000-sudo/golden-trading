@@ -54,3 +54,78 @@
 .gt-shell.gt-theme-light .gt-page-content .favorite-trade-update-original-label {
   color: #4a5862 !important;
 }
+
+/* =====================================================================
+   صفحة التداول — أجزاء لم يكن لها ألوان في المظهر الفاتح
+   ===================================================================== */
+
+/* 7) عنوان "إدارة المخاطر والتوقعات" */
+.gt-shell.gt-theme-light .trading-page .risk-section-title {
+  background: #eef2f8 !important;
+  border-color: #c5d1e2 !important;
+  box-shadow: none !important;
+}
+
+.gt-shell.gt-theme-light .trading-page .risk-section-title span {
+  color: #2c4466 !important;
+}
+
+/* 8) عناوين "أهداف الشارت" و"أهداف العقد" */
+.gt-shell.gt-theme-light .trading-page .target-section-title.chart-section-title {
+  background: #fff6d6 !important;
+  border-color: #e6cf7a !important;
+  box-shadow: none !important;
+}
+
+.gt-shell.gt-theme-light .trading-page .target-section-title.contract-section-title {
+  background: #e3f7ee !important;
+  border-color: #9fdcc0 !important;
+  box-shadow: none !important;
+}
+
+.gt-shell.gt-theme-light .trading-page .trade-card .trade-grid .target-section-title.chart-section-title > .target-section-title-text {
+  color: #7a5a00 !important;
+}
+
+.gt-shell.gt-theme-light .trading-page .trade-card .trade-grid .target-section-title.contract-section-title > .target-section-title-text {
+  color: #0e6b47 !important;
+}
+
+/* 9) الهدف المحقق داخل بطاقة الصفقة */
+.gt-shell.gt-theme-light .trading-page .trade-box.target-hit {
+  background: #eef9f2 !important;
+  border-color: #9fd8b5 !important;
+}
+
+.gt-shell.gt-theme-light .trading-page .trade-box.target-hit span {
+  color: #137a43 !important;
+}
+
+/* 10) أنواع التحديثات وعنوان التحديث */
+.gt-shell.gt-theme-light .trading-page .trade-update-kind.positive {
+  color: #157a43 !important;
+  background: #e6f6ec !important;
+  border-color: #a9dcbc !important;
+}
+
+.gt-shell.gt-theme-light .trading-page .trade-update-kind.danger {
+  color: #b3343f !important;
+  background: #fdecee !important;
+  border-color: #f0b8bf !important;
+}
+
+.gt-shell.gt-theme-light .trading-page .trade-update-kind.warning {
+  color: #85650c !important;
+  background: #fff6d6 !important;
+  border-color: #e6cf7a !important;
+}
+
+.gt-shell.gt-theme-light .trading-page .trade-update-kind.neutral {
+  color: #4a5862 !important;
+  background: #f1f3f5 !important;
+  border-color: #d5dbe0 !important;
+}
+
+.gt-shell.gt-theme-light .trading-page .trade-update-alert-title {
+  color: #17343a !important;
+}
