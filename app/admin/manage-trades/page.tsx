@@ -2584,7 +2584,7 @@ export default async function ManageTradesPage({
             <div className="trade-media-grid">
               <TradeChartUpload
                 userId={user.id}
-                label="🏢 شعار الشركة — اختياري"
+                label="🏢 شعار الشركة — يُضاف تلقائياً إذا سبق رفعه"
                 fieldName="company_logo_path"
                 folder="company-logos"
                 itemName="شعار الشركة"

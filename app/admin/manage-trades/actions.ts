@@ -7,6 +7,7 @@ import { createClient as createAdminClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
 import { closeTradeIfAllTargetsHit } from "@/lib/trading/all-targets";
+import { copySavedCompanyLogo } from "@/lib/trading/company-logo";
 
 async function checkAdmin() {
   const supabase = await createClient();
@@ -1650,7 +1651,7 @@ export async function createTrade(
   const companyName =
     getArabicCompanyNameBySymbol(symbol);
 
-  const companyLogoPath =
+  let companyLogoPath =
     String(
       formData.get(
         "company_logo_path"
@@ -1666,6 +1667,15 @@ export async function createTrade(
     throw new Error(
       "مسار شعار الشركة غير صالح."
     );
+  }
+
+  // لا يوجد شعار مرفوع؟ نستخدم الشعار المحفوظ للشركة تلقائياً
+  if (!companyLogoPath) {
+    companyLogoPath =
+      await copySavedCompanyLogo(
+        symbol,
+        user.id
+      );
   }
 
   const chartImagePath =
