@@ -6,6 +6,8 @@ import { SubmitTradeButton } from "@/components/submit-trade-button";
 import { AdminActionButton } from "@/components/admin-action-button";
 import { TradeChartUpload } from "@/components/trade-chart-upload";
 import { DetailsCloseButton } from "@/components/details-close-button";
+import { QuickExit } from "@/components/quick-exit";
+import { ContractTargetsAutofill } from "@/components/contract-targets-autofill";
 import { toggleTradeFavorite } from "./favorite-actions";
 import {
   createTrade,
@@ -2402,6 +2404,7 @@ export default async function ManageTradesPage({
                   <p>
                     أسعار أهداف عقد الأوبشن — من 1 إلى 6. اتركيها فارغة لصفقات الأسهم.
                   </p>
+                  <ContractTargetsAutofill />
 
                   <div className="new-targets-grid">
                   <label>
@@ -2930,6 +2933,21 @@ export default async function ManageTradesPage({
                       🟢 دخول
                     </AdminActionButton>
                   </form>
+
+                  <QuickExit
+                    tradeId={selectedControlTrade.id}
+                    symbol={selectedControlTrade.symbol}
+                    entryPrice={
+                      Number(
+                        selectedControlTrade.option_entry_price ??
+                          selectedControlTrade.entry_price
+                      ) || null
+                    }
+                    isOption={
+                      selectedControlTrade.asset_type === "option"
+                    }
+                    action={closeTradeWithResult}
+                  />
 
                   <details className="close-result-panel">
                     <summary
