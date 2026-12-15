@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { TelegramJoinPopup } from "@/components/telegram-join-popup";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { DashboardAlert } from "@/components/dashboard-alert";
@@ -2626,6 +2627,15 @@ export default async function DashboardPage() {
             </span>
             <span className="telegram-join-button">انضمام ←</span>
           </a>
+        ) : null}
+
+        {profile.telegram_access_enabled &&
+        profile.telegram_invite_link &&
+        !profile.telegram_joined_at ? (
+          <TelegramJoinPopup
+            link={profile.telegram_invite_link}
+            days={profile.telegram_trial_days}
+          />
         ) : null}
 
         <DashboardAlert
