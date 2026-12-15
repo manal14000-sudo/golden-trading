@@ -18,6 +18,7 @@ import {
   AUTO_APPROVE_SETTING_KEY,
   formatAutoApproveUntil,
   isAutoApproveActive,
+  readAutoApproveSetting,
   riyadhToday,
 } from "@/lib/membership/auto-approve";
 
@@ -372,6 +373,10 @@ export default async function MembersPage({
 
   const autoApproveActive =
     isAutoApproveActive(autoApproveUntil);
+
+  // فحص: هل يقرأ الخادم الإعداد بنفس طريقة التسجيل؟
+  const autoApproveServerCheck =
+    await readAutoApproveSetting();
 
   const autoApproveToday = riyadhToday();
 
@@ -1481,6 +1486,14 @@ export default async function MembersPage({
                     )}`
                   : "⚪ متوقف — التسجيلات الجديدة بانتظار موافقتك"}
               </div>
+            </div>
+
+            <div className="auto-approve-hint">
+              {autoApproveServerCheck.error
+                ? `⚠️ فحص الخادم: تعذّر قراءة الإعداد — ${autoApproveServerCheck.error}`
+                : autoApproveServerCheck.active === autoApproveActive
+                  ? "🔎 فحص الخادم: يقرأ الإعداد بشكل صحيح ✅"
+                  : `⚠️ فحص الخادم يرى حالة مختلفة (${autoApproveServerCheck.until || "فارغ"})`}
             </div>
 
             <p className="auto-approve-hint">
