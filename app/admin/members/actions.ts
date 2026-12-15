@@ -3,6 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import {
+  AUTO_APPROVE_SETTING_KEY,
+  endOfRiyadhDay,
+  riyadhToday,
+} from "@/lib/membership/auto-approve";
 
 async function checkAdmin() {
   const supabase = await createClient();
@@ -755,6 +760,61 @@ export async function updateTelegramTrialDays(
   if (error) {
     throw new Error(
       "تعذر تحديث مدة Telegram: " +
+        error.message
+    );
+  }
+
+  revalidateMembershipPages();
+}
+
+/* =========================================================
+   القبول التلقائي للعضويات (فترة التسجيل التجريبي)
+========================================================= */
+
+export async function updateAutoApprove(
+  formData: FormData
+) {
+  const supabase = await checkAdmin();
+
+  const mode = String(
+    formData.get("auto_approve_mode") || ""
+  );
+
+  let value = "";
+
+  if (mode === "on") {
+    const date = String(
+      formData.get("auto_approve_until") || ""
+    ).trim();
+
+    const until = endOfRiyadhDay(date);
+
+    if (!until || date < riyadhToday()) {
+      throw new Error(
+        "اختاري تاريخ انتهاء صحيح (اليوم أو بعده)."
+      );
+    }
+
+    value = until;
+  } else if (mode !== "off") {
+    throw new Error(
+      "إجراء القبول التلقائي غير صالح."
+    );
+  }
+
+  const { error } = await supabase
+    .from("app_settings")
+    .upsert(
+      {
+        setting_key: AUTO_APPROVE_SETTING_KEY,
+        setting_value: value,
+      },
+      { onConflict: "setting_key" }
+    );
+
+  if (error) {
+    throw new Error(
+      "تعذر حفظ القبول التلقائي: " +
         error.message
     );
   }
