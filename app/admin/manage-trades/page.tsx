@@ -7,6 +7,7 @@ import { AdminActionButton } from "@/components/admin-action-button";
 import { TradeChartUpload } from "@/components/trade-chart-upload";
 import { DetailsCloseButton } from "@/components/details-close-button";
 import { QuickExit } from "@/components/quick-exit";
+import { SupportResistanceCard } from "@/components/support-resistance-card";
 import { ContractTargetsAutofill } from "@/components/contract-targets-autofill";
 import { toggleTradeFavorite } from "./favorite-actions";
 import {
@@ -19,6 +20,7 @@ import {
   publishTradeToTelegram,
   deleteTrade,
   addTradeUpdate,
+  addSupportResistance,
 } from "./actions";
 
 export default async function ManageTradesPage({
@@ -2947,6 +2949,34 @@ export default async function ManageTradesPage({
                       selectedControlTrade.asset_type === "option"
                     }
                     action={closeTradeWithResult}
+                  />
+
+                  <SupportResistanceCard
+                    tradeId={selectedControlTrade.id}
+                    symbol={selectedControlTrade.symbol}
+                    optionType={
+                      selectedControlTrade.asset_type === "option"
+                        ? selectedControlTrade.option_type
+                        : null
+                    }
+                    strikePrice={
+                      selectedControlTrade.asset_type === "option"
+                        ? selectedControlTrade.strike_price
+                        : null
+                    }
+                    expirationDate={
+                      selectedControlTrade.asset_type === "option"
+                        ? selectedControlTrade.expiration_date
+                        : null
+                    }
+                    logoUrl={
+                      selectedControlTrade.company_logo_path
+                        ? signedUrlMap.get(
+                            selectedControlTrade.company_logo_path
+                          ) || null
+                        : null
+                    }
+                    action={addSupportResistance}
                   />
 
                   <details className="close-result-panel">
