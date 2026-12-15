@@ -100,3 +100,31 @@ export async function copySavedCompanyLogo(
     return null;
   }
 }
+
+/** يرجع الشعار المحفوظ كـ data URL لرسمه في بطاقة العقد اللحظي، أو null. */
+export async function savedCompanyLogoDataUrl(
+  symbol: string
+): Promise<string | null> {
+  try {
+    const admin = serviceClient();
+    if (!admin) return null;
+
+    const source = await findSavedCompanyLogoSource(symbol);
+    if (!source) return null;
+
+    const { data: file, error } = await admin.storage
+      .from(source.bucket)
+      .download(source.path);
+
+    if (error || !file || file.size > 1_500_000) return null;
+
+    const ext = extensionOf(source.path, file.type);
+    const type =
+      file.type ||
+      (ext === "svg" ? "image/svg+xml" : `image/${ext === "jpg" ? "jpeg" : ext}`);
+    const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
+    return `data:${type};base64,${base64}`;
+  } catch {
+    return null;
+  }
+}
