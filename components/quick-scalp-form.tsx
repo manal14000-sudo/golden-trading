@@ -137,7 +137,7 @@ function drawQuickCard(
     const labelText = "قيمة العقد الواحد: ";
     text(ctx, labelText, 994, 628, 28, "#e6dcc0", "right", "normal");
     const labelWidth = ctx.measureText(labelText).width;
-    text(ctx, `$${Math.round(data.entry * 100)}`, 994 - labelWidth, 628, 28, "#ffffff", "right", "bold", "ltr");
+    text(ctx, `$${Number(data.entry.toFixed(2))}`, 994 - labelWidth, 628, 28, "#ffffff", "right", "bold", "ltr");
     const gold = ctx.createLinearGradient(0, 540, 0, 640);
     gold.addColorStop(0, "#ffe9a3");
     gold.addColorStop(1, "#d8aa19");
@@ -616,12 +616,12 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <label style={label}>
-            سعر الدخول (للسهم)
-            <input value={entry} onChange={(e) => setEntry(e.target.value)} inputMode="decimal" placeholder="2.00" style={field} />
+            سعر الدخول (قيمة العقد الواحد)
+            <input value={entry} onChange={(e) => setEntry(e.target.value)} inputMode="decimal" placeholder="160" style={field} />
             <span style={{ fontSize: 13, color: "#9fd0ff", minHeight: 18 }}>
               {entryNum > 0 ? (
                 <>
-                  = <bdi dir="ltr">${Math.round(entryNum * 100)}</bdi> للعقد الواحد
+                  التكلفة الإجمالية: <bdi dir="ltr">${Number(entryNum.toFixed(2))}</bdi> للعقد الواحد
                 </>
               ) : null}
             </span>
