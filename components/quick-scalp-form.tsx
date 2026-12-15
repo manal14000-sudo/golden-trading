@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ComponentProps } from "react";
+import { SupportResistanceCard } from "@/components/support-resistance-card";
 import {
   CARD_W,
   box,
@@ -27,6 +28,7 @@ type Company = { symbol: string; arabicName: string; logoDataUrl: string | null 
 type Props = {
   lookupAction: (symbol: string) => Promise<Company>;
   publishAction: (formData: FormData) => Promise<PublishResult>;
+  supportResistanceAction?: ComponentProps<typeof SupportResistanceCard>["action"];
 };
 
 type Target = { percent: string; price: string };
@@ -240,7 +242,7 @@ function initialTargets(): Target[] {
   return DEFAULT_PERCENTS.map((p) => ({ percent: String(p), price: "" }));
 }
 
-export function QuickScalpForm({ lookupAction, publishAction }: Props) {
+export function QuickScalpForm({ lookupAction, publishAction, supportResistanceAction }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [symbol, setSymbol] = useState("");
   const [company, setCompany] = useState<Company | null>(null);
@@ -484,9 +486,24 @@ export function QuickScalpForm({ lookupAction, publishAction }: Props) {
           بالمفتاح السري.
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        {supportResistanceAction ? (
+          <SupportResistanceCard
+            key={result.tradeId}
+            tradeId={result.tradeId}
+            symbol={symbol.trim().toUpperCase()}
+            optionType={optionType}
+            strikePrice={strike}
+            expirationDate={expiration}
+            logoUrl={company?.logoDataUrl || null}
+            action={supportResistanceAction}
+            defaultOpen
+          />
+        ) : null}
+
+        <div style={{ display: "grid", gridTemplateColumns: supportResistanceAction ? "1fr" : "1fr 1fr", gap: 12 }}>
+          {supportResistanceAction ? null : (
           <a
-            href={`/admin/manage-trades?control_trade_id=${encodeURIComponent(result.tradeId)}`}
+            href={`/admin/manage-trades?control_trade_id=${encodeURIComponent(result.tradeId)}#trade-control`}
             style={{
               textAlign: "center",
               padding: "12px 10px",
@@ -498,6 +515,7 @@ export function QuickScalpForm({ lookupAction, publishAction }: Props) {
           >
             📍 الدعم والمقاومة لهذا العقد
           </a>
+          )}
           <button
             type="button"
             onClick={reset}

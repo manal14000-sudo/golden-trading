@@ -36,6 +36,7 @@ type Props = {
   expirationDate?: string | null;
   logoUrl?: string | null;
   action: (formData: FormData) => Promise<Result>;
+  defaultOpen?: boolean;
 };
 
 const W = CARD_W;
@@ -130,7 +131,7 @@ export function SupportResistanceCard(props: Props) {
     logo: null,
     tiger: null,
   });
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(props.defaultOpen));
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<Result | null>(null);
 
@@ -188,6 +189,7 @@ export function SupportResistanceCard(props: Props) {
 
   return (
     <details
+      open={props.defaultOpen || undefined}
       onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
       style={{
         border: "1px solid rgba(124,196,255,.45)",

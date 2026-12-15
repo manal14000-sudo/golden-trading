@@ -2102,6 +2102,7 @@ export default async function ManageTradesPage({
           <QuickScalpForm
             lookupAction={getQuickScalpCompany}
             publishAction={createQuickScalp}
+            supportResistanceAction={addSupportResistance}
           />
         </div>
 
