@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import webpush from "web-push";
@@ -222,7 +223,10 @@ async function sendPushToAllDevices(
     }
   }
 
-  for (const subscription of subscriptions) {
+  // الإرسال لكل الأجهزة على دفعات متوازية بدل جهاز بعد جهاز
+  const sendToDevice = async (
+    subscription: (typeof subscriptions)[number]
+  ) => {
     const userId = String(
       subscription.user_id || ""
     );
@@ -292,6 +296,20 @@ async function sendPushToAllDevices(
         }
       );
     }
+  };
+
+  const PUSH_BATCH_SIZE = 10;
+
+  for (
+    let index = 0;
+    index < subscriptions.length;
+    index += PUSH_BATCH_SIZE
+  ) {
+    await Promise.all(
+      subscriptions
+        .slice(index, index + PUSH_BATCH_SIZE)
+        .map(sendToDevice)
+    );
   }
 
   if (expiredSubscriptionIds.length > 0) {
@@ -2055,38 +2073,50 @@ async function createTradeInternal(
   }
 
   if (sendToSite && createdTrade?.id) {
-    const pushResult =
-      await sendNewTradePush(
-        tradePayload
-      );
+    const pushTradeId = createdTrade.id;
 
-    console.log(
-      "NEW TRADE PUSH RESULT",
-      {
-        symbol: tradePayload.symbol,
-        total: pushResult.total ?? null,
-        sent: pushResult.sent,
-        failed: pushResult.failed,
-      }
-    );
+    // إشعارات الأجهزة تُرسل بعد الرد، فلا تنتظر المدربة انتهاءها
+    after(async () => {
+      try {
+        const pushResult =
+          await sendNewTradePush(
+            tradePayload
+          );
 
-    if (pushResult.sent > 0) {
-      const { error: pushMarkError } =
-        await supabase
-          .from("trades")
-          .update({
-            push_sent_at:
-              new Date().toISOString(),
-          })
-          .eq("id", createdTrade.id);
+        console.log(
+          "NEW TRADE PUSH RESULT",
+          {
+            symbol: tradePayload.symbol,
+            total: pushResult.total ?? null,
+            sent: pushResult.sent,
+            failed: pushResult.failed,
+          }
+        );
 
-      if (pushMarkError) {
+        if (pushResult.sent > 0) {
+          const { error: pushMarkError } =
+            await supabase
+              .from("trades")
+              .update({
+                push_sent_at:
+                  new Date().toISOString(),
+              })
+              .eq("id", pushTradeId);
+
+          if (pushMarkError) {
+            console.error(
+              "NEW TRADE PUSH MARK ERROR:",
+              pushMarkError
+            );
+          }
+        }
+      } catch (pushError) {
         console.error(
-          "NEW TRADE PUSH MARK ERROR:",
-          pushMarkError
+          "NEW TRADE PUSH AFTER ERROR:",
+          pushError
         );
       }
-    }
+    });
   }
 
   revalidatePath(
