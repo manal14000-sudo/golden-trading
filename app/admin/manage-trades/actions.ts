@@ -768,10 +768,11 @@ type TelegramTrade = {
   close_reason?: string | null;
 };
 
-async function telegramRequest(
+// يرسل للتليجرام ويرجع رقم الرسالة (أو null عند الفشل).
+async function telegramSendGetId(
   method: "sendMessage" | "sendPhoto",
   body: Record<string, unknown>
-) {
+): Promise<number | null> {
   const token =
     process.env.TELEGRAM_BOT_TOKEN;
 
@@ -782,7 +783,7 @@ async function telegramRequest(
     console.error(
       "TELEGRAM ENV ERROR: Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID"
     );
-    return false;
+    return null;
   }
 
   const response = await fetch(
@@ -808,10 +809,57 @@ async function telegramRequest(
       "TELEGRAM SEND ERROR:",
       result
     );
-    return false;
+    return null;
   }
 
-  return true;
+  const messageId = Number(
+    result?.result?.message_id
+  );
+
+  return Number.isFinite(messageId) &&
+    messageId > 0
+    ? messageId
+    : 0;
+}
+
+async function telegramRequest(
+  method: "sendMessage" | "sendPhoto",
+  body: Record<string, unknown>
+) {
+  const messageId =
+    await telegramSendGetId(
+      method,
+      body
+    );
+
+  return messageId !== null;
+}
+
+// يحفظ رقم رسالة الصفقة الأولى حتى تصل التحديثات كرد عليها.
+async function saveTradeTelegramMessageId(
+  supabase: Awaited<
+    ReturnType<typeof createClient>
+  >,
+  tradeId: string | number | null | undefined,
+  messageId: number | null
+) {
+  if (!tradeId || !messageId) {
+    return;
+  }
+
+  const { error } = await supabase
+    .from("trades")
+    .update({
+      telegram_message_id: messageId,
+    })
+    .eq("id", tradeId);
+
+  if (error) {
+    console.error(
+      "SAVE TELEGRAM MESSAGE ID ERROR:",
+      error.message
+    );
+  }
 }
 
 async function sendNewTradeTelegram(
@@ -819,7 +867,8 @@ async function sendNewTradeTelegram(
     ReturnType<typeof createClient>
   >,
   trade: TelegramTrade,
-  mode: "new" | "update" = "new"
+  mode: "new" | "update" = "new",
+  tradeId: string | number | null = null
 ) {
   const lines = [
     mode === "update"
@@ -1092,7 +1141,7 @@ async function sendNewTradeTelegram(
 
   const caption = lines.join("\n");
 
-  let mainMessageSent = false;
+  let mainMessageId: number | null = null;
 
   if (trade.chart_image_path) {
     const {
@@ -1109,8 +1158,8 @@ async function sendNewTradeTelegram(
       !error &&
       data?.signedUrl
     ) {
-      mainMessageSent =
-        await telegramRequest(
+      mainMessageId =
+        await telegramSendGetId(
           "sendPhoto",
           {
             photo: data.signedUrl,
@@ -1121,15 +1170,26 @@ async function sendNewTradeTelegram(
     }
   }
 
-  if (!mainMessageSent) {
-    mainMessageSent =
-      await telegramRequest(
+  if (mainMessageId === null) {
+    mainMessageId =
+      await telegramSendGetId(
         "sendMessage",
         {
           text: caption,
           parse_mode: "HTML",
         }
       );
+  }
+
+  const mainMessageSent =
+    mainMessageId !== null;
+
+  if (mode === "new") {
+    await saveTradeTelegramMessageId(
+      supabase,
+      tradeId,
+      mainMessageId
+    );
   }
 
   if (
@@ -1985,7 +2045,9 @@ export async function createTrade(
   if (sendToTelegram) {
     await sendNewTradeTelegram(
       supabase,
-      tradePayload
+      tradePayload,
+      "new",
+      createdTrade?.id ?? null
     );
   }
 
@@ -3798,7 +3860,9 @@ export async function publishTradeToTelegram(
   const sent =
     await sendNewTradeTelegram(
       supabase,
-      trade
+      trade,
+      "new",
+      trade.id
     );
 
   if (!sent) {
@@ -3892,7 +3956,9 @@ export async function toggleTradeVisibility(
     telegramSentNow =
       await sendNewTradeTelegram(
         supabase,
-        trade
+        trade,
+        "new",
+        trade.id
       );
 
     if (!telegramSentNow) {
@@ -4083,4 +4149,365 @@ export async function restoreTrade(
   revalidatePath(
     "/dashboard/trading"
   );
+}
+
+// ───────────── بطاقة الدعم والمقاومة اللحظية (مرحلة ثانية للعقد اللحظي) ─────────────
+
+function levelOrNull(
+  value: FormDataEntryValue | null
+) {
+  const text = String(value ?? "")
+    .replace(/,/g, "")
+    .trim();
+
+  if (!text) {
+    return null;
+  }
+
+  const number = Number(text);
+
+  return Number.isFinite(number) &&
+    number > 0
+    ? number
+    : null;
+}
+
+function formatLevel(value: number) {
+  return Number.isInteger(value)
+    ? value.toFixed(2)
+    : String(roundToTwo(value));
+}
+
+async function sendSupportResistanceTelegram(
+  caption: string,
+  image: File | null,
+  replyToMessageId: number | null
+) {
+  const token =
+    process.env.TELEGRAM_BOT_TOKEN;
+
+  const chatId =
+    process.env.TELEGRAM_CHAT_ID;
+
+  if (!token || !chatId) {
+    console.error(
+      "TELEGRAM ENV ERROR: Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID"
+    );
+    return false;
+  }
+
+  const replyParameters =
+    replyToMessageId
+      ? JSON.stringify({
+          message_id: replyToMessageId,
+          allow_sending_without_reply: true,
+        })
+      : null;
+
+  if (image && image.size > 0) {
+    const form = new FormData();
+    form.append("chat_id", chatId);
+    form.append(
+      "photo",
+      image,
+      "support-resistance.jpg"
+    );
+    form.append("caption", caption);
+    form.append("parse_mode", "HTML");
+
+    if (replyParameters) {
+      form.append(
+        "reply_parameters",
+        replyParameters
+      );
+    }
+
+    const response = await fetch(
+      `https://api.telegram.org/bot${token}/sendPhoto`,
+      {
+        method: "POST",
+        body: form,
+        cache: "no-store",
+      }
+    );
+
+    const result = await response
+      .json()
+      .catch(() => null);
+
+    if (response.ok && result?.ok) {
+      return true;
+    }
+
+    console.error(
+      "SUPPORT RESISTANCE PHOTO ERROR:",
+      result
+    );
+  }
+
+  return telegramRequest(
+    "sendMessage",
+    {
+      text: caption,
+      parse_mode: "HTML",
+      ...(replyParameters
+        ? {
+            reply_parameters:
+              JSON.parse(replyParameters),
+          }
+        : {}),
+    }
+  );
+}
+
+export async function addSupportResistance(
+  formData: FormData
+): Promise<{
+  ok: boolean;
+  telegram: boolean;
+  replied: boolean;
+  message: string;
+}> {
+  const {
+    supabase,
+    user,
+  } = await checkAdmin();
+
+  const tradeId = String(
+    formData.get("trade_id") || ""
+  ).trim();
+
+  if (!tradeId) {
+    return {
+      ok: false,
+      telegram: false,
+      replied: false,
+      message: "معرّف الصفقة غير موجود.",
+    };
+  }
+
+  const resistances = [
+    levelOrNull(formData.get("resistance_1")),
+    levelOrNull(formData.get("resistance_2")),
+  ].filter(
+    (value): value is number =>
+      value !== null
+  );
+
+  const supports = [
+    levelOrNull(formData.get("support_1")),
+    levelOrNull(formData.get("support_2")),
+  ].filter(
+    (value): value is number =>
+      value !== null
+  );
+
+  if (
+    resistances.length === 0 &&
+    supports.length === 0
+  ) {
+    return {
+      ok: false,
+      telegram: false,
+      replied: false,
+      message:
+        "اكتبي مستوى دعم أو مقاومة واحد على الأقل.",
+    };
+  }
+
+  const note = String(
+    formData.get("sr_note") || ""
+  )
+    .trim()
+    .slice(0, 400);
+
+  const imageEntry =
+    formData.get("card_image");
+
+  const image =
+    imageEntry instanceof File &&
+    imageEntry.size > 0
+      ? imageEntry
+      : null;
+
+  // رقم رسالة الصفقة الأولى (إن وُجد) حتى تصل البطاقة كرد عليها.
+  let trade: {
+    id: number | string;
+    symbol: string | null;
+    company_name: string | null;
+    telegram_message_id?: number | null;
+  } | null = null;
+
+  const withMessageId = await supabase
+    .from("trades")
+    .select(
+      "id, symbol, company_name, telegram_message_id"
+    )
+    .eq("id", tradeId)
+    .maybeSingle();
+
+  if (!withMessageId.error) {
+    trade = withMessageId.data;
+  } else {
+    const fallback = await supabase
+      .from("trades")
+      .select(
+        "id, symbol, company_name"
+      )
+      .eq("id", tradeId)
+      .maybeSingle();
+
+    trade = fallback.data;
+  }
+
+  if (!trade) {
+    return {
+      ok: false,
+      telegram: false,
+      replied: false,
+      message:
+        "تعذر العثور على الصفقة.",
+    };
+  }
+
+  const symbol = String(
+    trade.symbol || ""
+  )
+    .trim()
+    .toUpperCase();
+
+  const resistanceText =
+    resistances
+      .map(formatLevel)
+      .join(" / ");
+
+  const supportText = supports
+    .map(formatLevel)
+    .join(" / ");
+
+  const noteLines = [
+    "📍 الدعم والمقاومة اللحظية",
+    resistanceText
+      ? `🔴 المقاومة: ${resistanceText}`
+      : "",
+    supportText
+      ? `🟢 الدعم: ${supportText}`
+      : "",
+    note ? `📝 ${note}` : "",
+  ].filter(Boolean);
+
+  const platformNote =
+    noteLines.join("\n");
+
+  const updateTime =
+    new Date().toISOString();
+
+  const { error: insertError } =
+    await supabase
+      .from("trade_notes")
+      .insert({
+        trade_id: tradeId,
+        note: platformNote,
+        created_by: user.id,
+        created_at: updateTime,
+      });
+
+  if (insertError) {
+    return {
+      ok: false,
+      telegram: false,
+      replied: false,
+      message:
+        "تعذر حفظ الدعم والمقاومة: " +
+        insertError.message,
+    };
+  }
+
+  await supabase
+    .from("trades")
+    .update({
+      updated_at: updateTime,
+    })
+    .eq("id", tradeId);
+
+  try {
+    await publishTradeUpdateToPlatform(
+      supabase,
+      user.id,
+      trade,
+      platformNote
+    );
+  } catch (error) {
+    console.error(
+      "SUPPORT RESISTANCE PLATFORM ERROR:",
+      error
+    );
+  }
+
+  const captionLines = [
+    `📍 <b>${escapeHtml(
+      symbol
+    )} — مضاربة سريعة: الدعم والمقاومة</b>`,
+    `تحديث العقد اللحظي #${escapeHtml(
+      String(trade.id)
+    )}`,
+    "",
+    resistanceText
+      ? `🔴 المقاومة: <b>${resistanceText}</b>`
+      : "",
+    supportText
+      ? `🟢 الدعم: <b>${supportText}</b>`
+      : "",
+    note
+      ? `\n📝 ${escapeHtml(note)}`
+      : "",
+    "",
+    `🗓️ ${riyadhTelegramDate()}`,
+    `🕒 ${riyadhTime()}`,
+    "",
+    "📚 لأغراض تعليمية وتدريبية وليست توصية شراء أو بيع.",
+  ].filter(
+    (line, index, all) =>
+      line !== "" ||
+      (index > 0 && all[index - 1] !== "")
+  );
+
+  const replyTo = Number(
+    trade.telegram_message_id || 0
+  );
+
+  const telegram =
+    await sendSupportResistanceTelegram(
+      captionLines.join("\n"),
+      image,
+      replyTo > 0 ? replyTo : null
+    );
+
+  revalidatePath(
+    "/admin/manage-trades"
+  );
+  revalidatePath(
+    "/admin/trading"
+  );
+  revalidatePath(
+    "/admin/manage-alerts"
+  );
+  revalidatePath("/dashboard");
+  revalidatePath(
+    "/dashboard/trading"
+  );
+  revalidatePath(
+    "/dashboard/alerts"
+  );
+
+  return {
+    ok: true,
+    telegram,
+    replied: telegram && replyTo > 0,
+    message: telegram
+      ? replyTo > 0
+        ? "تم الإرسال للتليجرام كرد على رسالة العقد، وأُضيف في المنصة."
+        : "تم الإرسال للتليجرام وأُضيف في المنصة."
+      : "أُضيف في المنصة، لكن تعذر الإرسال للتليجرام.",
+  };
 }
