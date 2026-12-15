@@ -7,7 +7,10 @@ import { createClient as createAdminClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
 import { closeTradeIfAllTargetsHit } from "@/lib/trading/all-targets";
-import { copySavedCompanyLogo } from "@/lib/trading/company-logo";
+import {
+  copySavedCompanyLogo,
+  savedCompanyLogoDataUrl,
+} from "@/lib/trading/company-logo";
 
 async function checkAdmin() {
   const supabase = await createClient();
@@ -1675,9 +1678,9 @@ async function publishTradeUpdateToPlatform(
 }
 
 
-export async function createTrade(
+async function createTradeInternal(
   formData: FormData
-) {
+): Promise<string | number | null> {
   const {
     supabase,
     user,
@@ -2096,6 +2099,14 @@ export async function createTrade(
   revalidatePath(
     "/dashboard/trading"
   );
+
+  return createdTrade?.id ?? null;
+}
+
+export async function createTrade(
+  formData: FormData
+) {
+  await createTradeInternal(formData);
 }
 
 export async function updateTrade(
@@ -4509,5 +4520,295 @@ export async function addSupportResistance(
         ? "تم الإرسال للتليجرام كرد على رسالة العقد، وأُضيف في المنصة."
         : "تم الإرسال للتليجرام وأُضيف في المنصة."
       : "أُضيف في المنصة، لكن تعذر الإرسال للتليجرام.",
+  };
+}
+
+// ───────────── ⚡ عقد لحظي سريع ─────────────
+
+export async function getQuickScalpCompany(
+  symbol: string
+): Promise<{
+  symbol: string;
+  arabicName: string;
+  logoDataUrl: string | null;
+}> {
+  await checkAdmin();
+
+  const clean = String(symbol || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9.-]/g, "")
+    .slice(0, 12);
+
+  if (!clean) {
+    return {
+      symbol: "",
+      arabicName: "",
+      logoDataUrl: null,
+    };
+  }
+
+  const arabicName =
+    getArabicCompanyNameBySymbol(clean);
+
+  return {
+    symbol: clean,
+    arabicName:
+      arabicName && arabicName !== clean
+        ? arabicName
+        : "",
+    logoDataUrl:
+      await savedCompanyLogoDataUrl(clean),
+  };
+}
+
+type QuickScalpAlert = {
+  label: string;
+  price: string;
+  kind: "target" | "stop";
+  payload: string;
+};
+
+export async function createQuickScalp(
+  formData: FormData
+): Promise<{
+  ok: boolean;
+  tradeId: string | null;
+  message: string;
+  alerts: QuickScalpAlert[];
+}> {
+  const { supabase, user } =
+    await checkAdmin();
+
+  const fail = (message: string) => ({
+    ok: false,
+    tradeId: null,
+    message,
+    alerts: [] as QuickScalpAlert[],
+  });
+
+  const symbol = String(
+    formData.get("symbol") || ""
+  )
+    .trim()
+    .toUpperCase();
+
+  const optionType = String(
+    formData.get("option_type") || ""
+  ).toLowerCase();
+
+  const strike = numberOrNull(
+    formData.get("strike_price")
+  );
+
+  const expiration = String(
+    formData.get("expiration_date") || ""
+  ).trim();
+
+  const entry = numberOrNull(
+    formData.get("entry_price")
+  );
+
+  if (!symbol) {
+    return fail("اكتبي رمز الشركة.");
+  }
+
+  if (!["call", "put"].includes(optionType)) {
+    return fail("اختاري نوع العقد CALL أو PUT.");
+  }
+
+  if (strike === null || strike <= 0) {
+    return fail("اكتبي سعر الاسترايك.");
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(expiration)) {
+    return fail("اختاري تاريخ انتهاء العقد.");
+  }
+
+  if (entry === null || entry <= 0) {
+    return fail("اكتبي سعر الدخول للعقد.");
+  }
+
+  // رفع صورة البطاقة لتكون صورة الصفقة في المنصة والتليجرام
+  const cardEntry =
+    formData.get("card_image");
+
+  let chartImagePath: string | null =
+    null;
+
+  if (
+    cardEntry instanceof File &&
+    cardEntry.size > 0
+  ) {
+    const path = `${user.id}/quick-scalp/${Date.now()}-${symbol.replace(
+      /[^A-Z0-9.-]/g,
+      ""
+    )}.jpg`;
+
+    const { error: uploadError } =
+      await supabase.storage
+        .from("trade-charts")
+        .upload(path, cardEntry, {
+          contentType: "image/jpeg",
+          cacheControl: "3600",
+          upsert: false,
+        });
+
+    if (uploadError) {
+      console.error(
+        "QUICK SCALP CARD UPLOAD ERROR:",
+        uploadError
+      );
+    } else {
+      chartImagePath = path;
+    }
+  }
+
+  const tradeForm = new FormData();
+  tradeForm.set("asset_type", "option");
+  tradeForm.set("option_type", optionType);
+  tradeForm.set("symbol", symbol);
+  tradeForm.set("trading_style", "scalp");
+  tradeForm.set("strike_price", String(strike));
+  tradeForm.set("expiration_date", expiration);
+  tradeForm.set(
+    "risk_level",
+    String(formData.get("risk_level") || "high")
+  );
+  tradeForm.set("entry_price", String(entry));
+  tradeForm.set(
+    "stop_loss",
+    String(formData.get("stop_loss") || "")
+  );
+  tradeForm.set("status", "entered");
+  tradeForm.set(
+    "notes",
+    String(formData.get("notes") || "").slice(0, 1000)
+  );
+
+  const targets: number[] = [];
+
+  for (let index = 1; index <= 6; index++) {
+    const value = numberOrNull(
+      formData.get(`contract_target_${index}`)
+    );
+
+    if (value !== null && value > 0) {
+      targets.push(value);
+    }
+  }
+
+  targets
+    .sort((a, b) => a - b)
+    .forEach((value, index) => {
+      tradeForm.set(
+        `contract_target_${index + 1}`,
+        String(value)
+      );
+    });
+
+  if (chartImagePath) {
+    tradeForm.set(
+      "chart_image_path",
+      chartImagePath
+    );
+  }
+
+  if (formData.get("send_to_site")) {
+    tradeForm.set("send_to_site", "on");
+  }
+
+  if (formData.get("send_to_telegram")) {
+    tradeForm.set("send_to_telegram", "on");
+  }
+
+  let tradeId: string | number | null =
+    null;
+
+  try {
+    tradeId =
+      await createTradeInternal(tradeForm);
+  } catch (error) {
+    if (chartImagePath) {
+      await supabase.storage
+        .from("trade-charts")
+        .remove([chartImagePath]);
+    }
+
+    return fail(
+      error instanceof Error
+        ? error.message
+        : "تعذر نشر العقد."
+    );
+  }
+
+  if (!tradeId) {
+    return fail("تعذر نشر العقد.");
+  }
+
+  const secret =
+    process.env.TRADINGVIEW_WEBHOOK_SECRET ||
+    "";
+
+  const ordinal = [
+    "الأول",
+    "الثاني",
+    "الثالث",
+    "الرابع",
+    "الخامس",
+    "السادس",
+  ];
+
+  const payload = (
+    alertType: string,
+    message: string
+  ) =>
+    JSON.stringify(
+      {
+        secret,
+        trade_id: String(tradeId),
+        symbol: "{{ticker}}",
+        alert_type: alertType,
+        price: "{{close}}",
+        message,
+      },
+      null,
+      2
+    );
+
+  const alerts: QuickScalpAlert[] =
+    targets.map((value, index) => ({
+      label: `🎯 الهدف ${ordinal[index]}`,
+      price: value.toFixed(2),
+      kind: "target",
+      payload: payload(
+        `contract_target${index + 1}`,
+        `💰 تحقق هدف العقد ${ordinal[index]}`
+      ),
+    }));
+
+  const stop = numberOrNull(
+    formData.get("stop_loss")
+  );
+
+  if (stop !== null && stop > 0) {
+    alerts.push({
+      label: "🛑 وقف الخسارة",
+      price: stop.toFixed(2),
+      kind: "stop",
+      payload: payload(
+        "stop_loss",
+        "تم الوصول إلى وقف الخسارة"
+      ),
+    });
+  }
+
+  return {
+    ok: true,
+    tradeId: String(tradeId),
+    message: secret
+      ? "تم نشر العقد."
+      : "تم نشر العقد، لكن مفتاح TradingView غير مضبوط في الإعدادات.",
+    alerts,
   };
 }

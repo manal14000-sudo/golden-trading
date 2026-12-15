@@ -8,6 +8,7 @@ import { TradeChartUpload } from "@/components/trade-chart-upload";
 import { DetailsCloseButton } from "@/components/details-close-button";
 import { QuickExit } from "@/components/quick-exit";
 import { SupportResistanceCard } from "@/components/support-resistance-card";
+import { QuickScalpForm } from "@/components/quick-scalp-form";
 import { ContractTargetsAutofill } from "@/components/contract-targets-autofill";
 import { toggleTradeFavorite } from "./favorite-actions";
 import {
@@ -21,6 +22,8 @@ import {
   deleteTrade,
   addTradeUpdate,
   addSupportResistance,
+  getQuickScalpCompany,
+  createQuickScalp,
 } from "./actions";
 
 export default async function ManageTradesPage({
@@ -2094,6 +2097,13 @@ export default async function ManageTradesPage({
             ❌ تعذر حفظ تحديث الصفقة. لم تتعطل الصفحة؛ راجعي سجل Vercel إذا استمرت المشكلة.
           </div>
         ) : null}
+
+        <div style={{ marginBottom: 18 }}>
+          <QuickScalpForm
+            lookupAction={getQuickScalpCompany}
+            publishAction={createQuickScalp}
+          />
+        </div>
 
         <div className="trade-card">
           <h3>
