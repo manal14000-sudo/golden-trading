@@ -821,3 +821,100 @@ export async function updateAutoApprove(
 
   revalidateMembershipPages();
 }
+
+/* =========================================================
+   فتح Telegram لكل الأعضاء النشطين الذين لم يُفتح لهم بعد
+========================================================= */
+
+export async function openTelegramForAllActive(
+  formData: FormData
+) {
+  const supabase = await checkAdmin();
+
+  const days = Number(
+    formData.get("telegram_trial_days") || 14
+  );
+
+  if (
+    !Number.isInteger(days) ||
+    days < 1 ||
+    days > 365
+  ) {
+    throw new Error(
+      "مدة Telegram يجب أن تكون بين يوم واحد و365 يومًا."
+    );
+  }
+
+  const { data: members, error } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("role", "trainee")
+    .eq("membership_status", "approved")
+    .eq("subscription_status", "active")
+    .eq("telegram_access_enabled", false)
+    .is("telegram_invite_link", null)
+    .limit(200);
+
+  if (error) {
+    throw new Error(
+      "تعذر قراءة الأعضاء: " + error.message
+    );
+  }
+
+  let opened = 0;
+  let failed = 0;
+
+  for (const member of members || []) {
+    try {
+      const inviteLink =
+        await createTelegramInviteLink(member.id);
+
+      const { error: saveError } = await supabase
+        .from("profiles")
+        .update({
+          telegram_access_enabled: true,
+          telegram_trial_days: days,
+          telegram_access_status: "waiting",
+          telegram_invite_link: inviteLink,
+          telegram_user_id: null,
+          telegram_joined_at: null,
+          telegram_expires_at: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", member.id)
+        .eq("role", "trainee")
+        .eq("telegram_access_enabled", false);
+
+      if (saveError) {
+        failed++;
+        console.error(
+          "BULK TELEGRAM SAVE ERROR:",
+          saveError.message
+        );
+        await revokeTelegramInviteLink(inviteLink).catch(
+          () => null
+        );
+      } else {
+        opened++;
+      }
+    } catch (memberError) {
+      failed++;
+      console.error(
+        "BULK TELEGRAM OPEN ERROR:",
+        memberError
+      );
+    }
+
+    // لا نضغط على Telegram بطلبات متتالية سريعة
+    await new Promise((resolve) =>
+      setTimeout(resolve, 150)
+    );
+  }
+
+  console.log(
+    "BULK TELEGRAM OPEN:",
+    JSON.stringify({ opened, failed })
+  );
+
+  revalidateMembershipPages();
+}
