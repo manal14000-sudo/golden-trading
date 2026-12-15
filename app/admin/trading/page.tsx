@@ -3837,12 +3837,83 @@ export default async function AdminTradingPage({
                   String(trade.id)
                 ) || [];
 
-              const symbolAlerts =
+              const allSymbolAlerts =
                 alertsBySymbol.get(
                   normalizeTradeSymbol(
                     trade.symbol
                   )
                 ) || [];
+
+
+              // تنبيهات الرمز تخص هذه الصفقة فقط: من وقت فتحها حتى إغلاقها،
+
+              // حتى لا تظهر تنبيهات صفقات سابقة لنفس الشركة.
+
+              const tradeStartTime =
+
+                updateTimeValue(
+
+                  trade.created_at || ""
+
+                );
+
+
+              const tradeEndTime =
+
+                trade.closed_at
+
+                  ? updateTimeValue(
+
+                      trade.closed_at
+
+                    ) +
+
+                    10 * 60 * 1000
+
+                  : Number.POSITIVE_INFINITY;
+
+
+              const symbolAlerts =
+
+                allSymbolAlerts.filter(
+
+                  (alert) => {
+
+                    if (!tradeStartTime) {
+
+                      return true;
+
+                    }
+
+
+                    const alertTime =
+
+                      updateTimeValue(
+
+                        alert.published_at ||
+
+                          alert.created_at ||
+
+                          ""
+
+                      );
+
+
+                    return (
+
+                      alertTime >=
+
+                        tradeStartTime &&
+
+                      alertTime <=
+
+                        tradeEndTime
+
+                    );
+
+                  }
+
+                );
 
               const noteTimeline:
                 TradeTimelineUpdate[] =
