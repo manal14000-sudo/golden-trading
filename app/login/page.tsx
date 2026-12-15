@@ -1,13 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { login } from "./actions";
+import { login, resendConfirmation } from "./actions";
 import LoginSubmitButton from "./submit-button";
 
 type SearchParams = {
   error?: string;
   membership?: string;
   signup?: string;
+  unconfirmed?: string;
+  resent?: string;
 };
 
 export default async function LoginPage({
@@ -193,6 +195,48 @@ export default async function LoginPage({
           color: #d4af37;
         }
 
+        .resend-confirmation {
+          margin-top: 14px;
+          border: 1px solid rgba(212, 175, 55, 0.28);
+          border-radius: 14px;
+          padding: 4px 14px;
+          background: rgba(212, 175, 55, 0.04);
+        }
+
+        .resend-confirmation summary {
+          cursor: pointer;
+          padding: 10px 0;
+          color: #d4af37;
+          font-weight: 800;
+          font-size: 14px;
+        }
+
+        .resend-confirmation form {
+          display: grid;
+          gap: 10px;
+          padding-bottom: 14px;
+        }
+
+        .resend-confirmation .field {
+          display: grid;
+          gap: 6px;
+        }
+
+        .resend-button {
+          width: 100%;
+          padding: 12px;
+          border-radius: 12px;
+          border: 1px solid #d4af37;
+          background: transparent;
+          color: #d4af37;
+          font-weight: 900;
+          cursor: pointer;
+        }
+
+        .resend-button:hover {
+          background: rgba(212, 175, 55, 0.12);
+        }
+
         .forgot-link:active {
           transform: scale(0.98);
         }
@@ -309,6 +353,21 @@ export default async function LoginPage({
           </div>
         ) : null}
 
+        {p.unconfirmed ? (
+          <div className="membership-message membership-pending">
+            📩 بريدك الإلكتروني لم يُفعَّل بعد. افتح رسالة التفعيل من «التداول الذهبي»
+            وتحقق من البريد المهمل (Spam)، أو اطلب رسالة جديدة من الأسفل.
+          </div>
+        ) : null}
+
+        {p.resent ? (
+          <div className="signup-confirmed">
+            ✅ إذا كان البريد مسجّلًا لدينا، فستصلك رسالة تفعيل جديدة خلال دقائق.
+            <br />
+            تحقق من البريد الوارد والمهمل (Spam).
+          </div>
+        ) : null}
+
         <form
           className="login-form"
           action={login}
@@ -362,6 +421,38 @@ export default async function LoginPage({
         >
           نسيت كلمة المرور؟
         </Link>
+
+        <details
+          className="resend-confirmation"
+          open={Boolean(p.unconfirmed)}
+        >
+          <summary>
+            📩 لم تصلك رسالة تفعيل الحساب؟
+          </summary>
+
+          <form action={resendConfirmation}>
+            <div className="field">
+              <label htmlFor="resend-email">
+                البريد الإلكتروني المسجّل
+              </label>
+
+              <input
+                id="resend-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="resend-button"
+            >
+              📩 إعادة إرسال رسالة التفعيل
+            </button>
+          </form>
+        </details>
 
         <div className="divider">
           أو
