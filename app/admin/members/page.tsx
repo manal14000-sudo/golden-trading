@@ -13,6 +13,7 @@ import {
   updateTelegramAccess,
   updateTelegramTrialDays,
   updateAutoApprove,
+  openTelegramForAllActive,
 } from "./actions";
 import {
   AUTO_APPROVE_SETTING_KEY,
@@ -521,6 +522,17 @@ export default async function MembersPage({
     String(params.q || "")
       .trim()
       .toLowerCase();
+
+  const telegramNotOpenedCount =
+    members.filter(
+      (member) =>
+        member.membership_status ===
+          "approved" &&
+        member.subscription_status ===
+          "active" &&
+        !member.telegram_access_enabled &&
+        !member.telegram_invite_link
+    ).length;
 
   const statusFilter =
     String(
@@ -1561,6 +1573,62 @@ export default async function MembersPage({
             <div className="members-bulk-title">
               ⚙️ إجراءات جماعية
             </div>
+
+            {telegramNotOpenedCount > 0 ? (
+              <details className="bulk-confirm success">
+                <summary>
+                  🔓 فتح التليجرام لكل الأعضاء النشطين ({telegramNotOpenedCount})
+                </summary>
+
+                <div className="bulk-confirm-panel">
+                  <p>
+                    سيُنشأ رابط تليجرام خاص لكل عضو نشط
+                    لم يُفتح له التليجرام بعد، ويظهر له في
+                    المنصة. المدة تبدأ من دخوله القناة،
+                    ثم يُقفل تلقائيًا.
+                  </p>
+
+                  <form action={openTelegramForAllActive}>
+                    <label
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        marginBottom: 10,
+                        fontWeight: 800,
+                      }}
+                    >
+                      المدة
+                      <input
+                        type="number"
+                        name="telegram_trial_days"
+                        min={1}
+                        max={365}
+                        defaultValue={14}
+                        style={{
+                          width: 80,
+                          height: 38,
+                          borderRadius: 8,
+                          border: "1px solid #4a3b20",
+                          background: "#0d0f13",
+                          color: "#fff",
+                          textAlign: "center",
+                          font: "inherit",
+                        }}
+                      />
+                      يوم
+                    </label>
+
+                    <AdminActionButton
+                      variant="success"
+                      pendingText="جاري فتح التليجرام..."
+                    >
+                      نعم، افتح التليجرام لهم
+                    </AdminActionButton>
+                  </form>
+                </div>
+              </details>
+            ) : null}
 
             <details className="bulk-confirm danger">
               <summary>
