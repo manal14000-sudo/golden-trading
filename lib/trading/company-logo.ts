@@ -28,6 +28,9 @@ function extensionOf(path: string, contentType?: string | null) {
   return "jpg";
 }
 
+// مجلد مكتبة الشعارات داخل حاوية شعارات النخبة: logo-library/QQQ.png
+export const LOGO_LIBRARY_FOLDER = "logo-library";
+
 export async function findSavedCompanyLogoSource(
   symbol: string
 ): Promise<{ bucket: string; path: string } | null> {
@@ -59,6 +62,23 @@ export async function findSavedCompanyLogoSource(
 
   if (elite?.logo_path) {
     return { bucket: ELITE_BUCKET, path: elite.logo_path };
+  }
+
+  // مكتبة الشعارات: شعارات محفوظة لرموز لا تظهر في قائمة النخبة (مثل QQQ)
+  const { data: library } = await admin.storage
+    .from(ELITE_BUCKET)
+    .list(LOGO_LIBRARY_FOLDER, { search: clean, limit: 20 });
+
+  const libraryFile = (library || []).find(
+    (file) =>
+      file.name.replace(/\.[^.]+$/, "").toUpperCase() === clean
+  );
+
+  if (libraryFile) {
+    return {
+      bucket: ELITE_BUCKET,
+      path: `${LOGO_LIBRARY_FOLDER}/${libraryFile.name}`,
+    };
   }
 
   return null;
