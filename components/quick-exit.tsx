@@ -128,16 +128,16 @@ export function QuickExit({
             }}
           >
             {positive ? "ربح" : "خسارة"}:{" "}
-            <span dir="ltr">
+            <bdi dir="ltr">
               {positive ? "+" : ""}
               {result.pct}%
-            </span>
+            </bdi>
             {isOption ? (
               <>
                 {" "}•{" "}
-                <span dir="ltr">
+                <bdi dir="ltr">
                   {positive ? "+" : "−"}${Math.abs(result.perContract)}
-                </span>{" "}
+                </bdi>{" "}
                 للعقد الواحد
               </>
             ) : null}
