@@ -2,10 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// تعبئة أهداف العقد تلقائياً من سعر الدخول: +50% و+100% و+150% و+200%.
-// لا تكتب فوق هدف عدّلته المدربة بنفسها.
+// تعبئة أهداف العقد تلقائياً من سعر الدخول: +50% و+100% و+150% و+200%،
+// ووقف الخسارة عند خسارة 65% من سعر الدخول.
+// لا تكتب فوق هدف أو وقف عدّلته المدربة بنفسها.
 
 export const DEFAULT_TARGET_PERCENTS = [50, 100, 150, 200];
+export const DEFAULT_STOP_LOSS_PERCENT = 65;
+
+export function stopFromPercent(entry: number, lossPercent = DEFAULT_STOP_LOSS_PERCENT) {
+  return (Math.round(entry * (1 - lossPercent / 100) * 100) / 100).toFixed(2);
+}
 
 export function targetFromPercent(entry: number, percent: number) {
   return (Math.round(entry * (1 + percent / 100) * 100) / 100).toFixed(2);
@@ -31,7 +37,9 @@ export function ContractTargetsAutofill() {
       const t = e.target as HTMLInputElement;
       if (e.isTrusted) t.dataset.manual = "1";
     };
+    const stopInput = field("stop_loss");
     targets.forEach((t) => t?.addEventListener("input", markManual));
+    stopInput?.addEventListener("input", markManual);
 
     const fill = () => {
       const optionEntry = Number(field("option_entry_price")?.value);
@@ -52,6 +60,10 @@ export function ContractTargetsAutofill() {
         input.value = targetFromPercent(base, pct);
         input.dataset.auto = "1";
       });
+      if (stopInput && stopInput.dataset.manual !== "1") {
+        stopInput.value = stopFromPercent(base);
+        stopInput.dataset.auto = "1";
+      }
       setLastEntry(String(base));
     };
 
@@ -69,6 +81,7 @@ export function ContractTargetsAutofill() {
         s.removeEventListener("change", fill);
       });
       targets.forEach((t) => t?.removeEventListener("input", markManual));
+      stopInput?.removeEventListener("input", markManual);
     };
   }, []);
 
@@ -78,8 +91,8 @@ export function ContractTargetsAutofill() {
       style={{ display: "block", fontSize: 14, color: "#7ff0b5", fontWeight: 800 }}
     >
       {lastEntry
-        ? `✨ تمت تعبئة الأهداف تلقائياً من سعر الدخول ${lastEntry} بنسب ربح 50٪ و100٪ و150٪ و200٪ — عدّلي أي هدف إذا رغبتِ.`
-        : "✨ تُعبّأ الأهداف تلقائياً بنسب ربح 50٪ و100٪ و150٪ و200٪ أول ما تكتبين سعر الدخول."}
+        ? `✨ تمت تعبئة الأهداف تلقائياً من سعر الدخول ${lastEntry} بنسب ربح 50٪ و100٪ و150٪ و200٪، ووقف الخسارة عند خسارة 65٪ — عدّلي أي قيمة إذا رغبتِ.`
+        : "✨ تُعبّأ الأهداف تلقائياً بنسب ربح 50٪ و100٪ و150٪ و200٪، ووقف الخسارة عند خسارة 65٪، أول ما تكتبين سعر الدخول."}
     </span>
   );
 }

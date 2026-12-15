@@ -32,6 +32,7 @@ type Props = {
 type Target = { percent: string; price: string };
 
 const DEFAULT_PERCENTS = [50, 100, 150, 200];
+const DEFAULT_STOP_LOSS_PERCENT = 65;
 const ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
 
 function num(value: string) {
@@ -248,7 +249,8 @@ export function QuickScalpForm({ lookupAction, publishAction }: Props) {
   const [strike, setStrike] = useState("");
   const [expiration, setExpiration] = useState("");
   const [entry, setEntry] = useState("");
-  const [stop, setStop] = useState("");
+  const [stopInput, setStopInput] = useState("");
+  const [stopTouched, setStopTouched] = useState(false);
   const [targets, setTargets] = useState<Target[]>(initialTargets);
   const [note, setNote] = useState("");
   const [risk, setRisk] = useState("high");
@@ -264,6 +266,12 @@ export function QuickScalpForm({ lookupAction, publishAction }: Props) {
   const [contractAtPublish, setContractAtPublish] = useState("");
 
   const entryNum = num(entry);
+  // وقف الخسارة تلقائياً عند خسارة 65% من سعر الدخول، ما لم تعدّله المدربة
+  const stop = stopTouched
+    ? stopInput
+    : entryNum > 0
+      ? (Math.round(entryNum * (1 - DEFAULT_STOP_LOSS_PERCENT / 100) * 100) / 100).toFixed(2)
+      : "";
   const stopNum = num(stop);
 
   // أسعار الأهداف: من السعر إن كُتب يدوياً، وإلا من النسبة
@@ -389,7 +397,8 @@ export function QuickScalpForm({ lookupAction, publishAction }: Props) {
     setStrike("");
     setExpiration("");
     setEntry("");
-    setStop("");
+    setStopInput("");
+    setStopTouched(false);
     setTargets(initialTargets());
     setNote("");
     setError("");
@@ -600,8 +609,17 @@ export function QuickScalpForm({ lookupAction, publishAction }: Props) {
             </span>
           </label>
           <label style={label}>
-            وقف الخسارة (اختياري)
-            <input value={stop} onChange={(e) => setStop(e.target.value)} inputMode="decimal" placeholder="0.70" style={field} />
+            وقف الخسارة (تلقائي: خسارة 65٪)
+            <input
+              value={stop}
+              onChange={(e) => {
+                setStopInput(e.target.value);
+                setStopTouched(true);
+              }}
+              inputMode="decimal"
+              placeholder="0.70"
+              style={field}
+            />
             <span style={{ fontSize: 13, color: "#ff9a9e", minHeight: 18 }}>
               {entryNum > 0 && stopNum > 0 ? (
                 <>
