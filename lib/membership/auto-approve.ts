@@ -112,7 +112,50 @@ function adminDb() {
   if (!url || !key) return null;
   return createAdminClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    // قراءة حيّة دائمًا: بدون أي تخزين مؤقت من Next.js
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    },
   });
+}
+
+/** قراءة إعداد القبول التلقائي بنفس اتصال الخادم المستخدم عند التسجيل. */
+export async function readAutoApproveSetting(): Promise<{
+  until: string | null;
+  active: boolean;
+  error: string | null;
+}> {
+  const db = adminDb();
+
+  if (!db) {
+    return {
+      until: null,
+      active: false,
+      error: "SUPABASE_SERVICE_ROLE_KEY أو NEXT_PUBLIC_SUPABASE_URL غير متاح للخادم",
+    };
+  }
+
+  try {
+    const { data, error } = await db
+      .from("app_settings")
+      .select("setting_value")
+      .eq("setting_key", AUTO_APPROVE_SETTING_KEY)
+      .maybeSingle();
+
+    const until = data?.setting_value ? String(data.setting_value) : null;
+
+    return {
+      until,
+      active: isAutoApproveActive(until),
+      error: error ? `${error.code || ""} ${error.message}`.trim() : null,
+    };
+  } catch (error) {
+    return {
+      until: null,
+      active: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
 }
 
 /**
@@ -122,17 +165,17 @@ function adminDb() {
 export async function autoApproveNewMember(userId: string): Promise<boolean> {
   try {
     const db = adminDb();
-    if (!db || !userId) return false;
+    const setting = await readAutoApproveSetting();
 
-    const { data: setting } = await db
-      .from("app_settings")
-      .select("setting_value")
-      .eq("setting_key", AUTO_APPROVE_SETTING_KEY)
-      .maybeSingle();
+    console.log("AUTO APPROVE CHECK:", JSON.stringify({
+      userId,
+      hasDb: Boolean(db),
+      until: setting.until,
+      active: setting.active,
+      error: setting.error,
+    }));
 
-    const until = setting?.setting_value ? String(setting.setting_value) : null;
-
-    if (!isAutoApproveActive(until)) return false;
+    if (!db || !userId || !setting.active) return false;
 
     // الملف الشخصي يُنشأ تلقائيًا عند التسجيل؛ نعطيه لحظات إن تأخر
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -148,6 +191,13 @@ export async function autoApproveNewMember(userId: string): Promise<boolean> {
         .eq("role", "trainee")
         .eq("membership_status", "pending")
         .select("id");
+
+      console.log("AUTO APPROVE UPDATE:", JSON.stringify({
+        userId,
+        attempt,
+        rows: data?.length ?? null,
+        error: error ? error.message : null,
+      }));
 
       if (error) {
         console.error("AUTO APPROVE ERROR:", error.message);
