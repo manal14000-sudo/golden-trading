@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { autoApproveNewMember } from "@/lib/membership/auto-approve";
 
 const ALLOWED_COUNTRY_CODES = [
   "+966", // السعودية
@@ -287,5 +288,15 @@ export async function signup(
     );
   }
 
-  redirect("/signup?success=1");
+  // فترة القبول التلقائي (التسجيل التجريبي): تُقبل العضوية فورًا
+  const autoApproved =
+    await autoApproveNewMember(
+      data.user.id
+    );
+
+  redirect(
+    autoApproved
+      ? "/signup?success=1&approved=1"
+      : "/signup?success=1"
+  );
 }
