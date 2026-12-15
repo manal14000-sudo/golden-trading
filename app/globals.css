@@ -5,3 +5,21 @@
 .shell{min-height:100vh;display:grid;grid-template-columns:1fr 290px}.sidebar{grid-column:2;position:fixed;right:0;top:0;width:290px;height:100vh;padding:16px 14px;background:#090a0c;border-left:1px solid #2b2415}.sidebar-brand{display:flex;gap:11px;align-items:center;padding-bottom:15px;border-bottom:1px solid #292216}.sidebar-brand h1{font-size:20px;margin:0;color:var(--gold2)}.sidebar-brand small{color:#c6ad5d}.nav{display:grid;gap:7px;margin-top:16px}.nav a{padding:11px 12px;border-radius:10px;border:1px solid transparent}.nav a:hover{border-color:#5b4819;background:#201b0e;color:var(--gold2)}.side-card{margin-top:18px;padding:14px;border:1px solid #403518;border-radius:12px;background:#11110e}
 .main{grid-column:1;margin-right:290px;padding:0 20px 40px}.topbar{height:76px;display:flex;align-items:center;border-bottom:1px solid #292216}.page{padding-top:22px}.banner{border:1px solid #723f23;background:linear-gradient(90deg,#2b1513,#17120b);border-radius:12px;padding:13px 15px;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.card,.kpi{border:1px solid var(--line);border-radius:13px;background:linear-gradient(180deg,#121419,#0e1014);padding:15px}.kpi span{color:var(--muted)}.kpi strong{display:block;font-size:24px;margin-top:8px}.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #292317}.logout{border:1px solid #5b4819;color:var(--gold2);background:#17191f;padding:8px 12px;border-radius:9px}
 @media(max-width:900px){.shell{display:block}.sidebar{position:static;width:100%;height:auto;border-left:0;border-bottom:1px solid #2b2415}.main{margin-right:0}.grid,.grid4{grid-template-columns:1fr 1fr}}@media(max-width:620px){.grid,.grid4{grid-template-columns:1fr}}
+
+/* أيقونة التقويم والساعة واضحة (بيضاء) في كل حقول التاريخ والوقت على الخلفية الداكنة.
+   :where يبقي الأولوية منخفضة حتى لا تتأثر الحقول التي لها أيقونة مخصصة. */
+:where(input[type="date"], input[type="datetime-local"], input[type="time"], input[type="month"], input[type="week"]) {
+  color-scheme: dark;
+}
+:where(input[type="date"], input[type="datetime-local"], input[type="time"], input[type="month"], input[type="week"])::-webkit-calendar-picker-indicator {
+  opacity: 1;
+  cursor: pointer;
+  filter: brightness(1.6);
+}
+/* المظهر الفاتح: أيقونة داكنة على الخلفية الفاتحة */
+.gt-theme-light :where(input[type="date"], input[type="datetime-local"], input[type="time"], input[type="month"], input[type="week"]) {
+  color-scheme: light;
+}
+.gt-theme-light :where(input[type="date"], input[type="datetime-local"], input[type="time"], input[type="month"], input[type="week"])::-webkit-calendar-picker-indicator {
+  filter: none;
+}
