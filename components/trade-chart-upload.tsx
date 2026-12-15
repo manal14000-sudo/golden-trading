@@ -371,14 +371,14 @@ export function TradeChartUpload({
 
   /*
     المطلوب:
-    - العقد: الشعار مفعّل افتراضيًا.
-    - الشارت: الشعار غير مفعّل افتراضيًا.
+    - العقد والشارت: الشعار مفعّل افتراضيًا،
+      ويمكن إلغاؤه قبل الرفع.
   */
   const [
     addSiteLogo,
     setAddSiteLogo,
   ] = useState(
-    isContractImage
+    supportsLogoOverlay
   );
 
   const [
