@@ -21,7 +21,7 @@ export default async function DashboardPage() {
     error: profileError,
   } = await supabase
     .from("profiles")
-    .select("full_name, role, subscription_status, membership_status")
+    .select("full_name, role, subscription_status, membership_status, telegram_access_enabled, telegram_invite_link, telegram_joined_at, telegram_trial_days")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -2539,6 +2539,56 @@ export default async function DashboardPage() {
             align-self: stretch !important;
           }
         }
+
+        .telegram-join-card {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          margin: 14px 0;
+          padding: 16px 18px;
+          border-radius: 18px;
+          border: 1px solid rgba(64, 170, 230, 0.55);
+          background: linear-gradient(135deg, rgba(42, 171, 238, 0.16), rgba(42, 171, 238, 0.05));
+          color: inherit;
+          text-decoration: none;
+          box-shadow: 0 0 24px rgba(42, 171, 238, 0.12);
+          transition: transform 0.12s ease, filter 0.18s ease;
+        }
+
+        .telegram-join-card:hover {
+          filter: brightness(1.1);
+          transform: translateY(-1px);
+        }
+
+        .telegram-join-icon {
+          font-size: 30px;
+        }
+
+        .telegram-join-text {
+          display: grid;
+          gap: 4px;
+          flex: 1;
+        }
+
+        .telegram-join-text strong {
+          font-size: 17px;
+          color: #9fdcff;
+        }
+
+        .telegram-join-text small {
+          font-size: 13px;
+          opacity: 0.85;
+          line-height: 1.7;
+        }
+
+        .telegram-join-button {
+          flex-shrink: 0;
+          padding: 10px 16px;
+          border-radius: 12px;
+          background: #2aabee;
+          color: #fff;
+          font-weight: 900;
+        }
       `}</style>
 
       <section className="page home-dashboard">
@@ -2553,6 +2603,30 @@ export default async function DashboardPage() {
             مرحبًا {firstName} • عضو نشط
           </span>
         </div>
+
+        {profile.telegram_access_enabled &&
+        profile.telegram_invite_link &&
+        !profile.telegram_joined_at ? (
+          <a
+            href={profile.telegram_invite_link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="telegram-join-card"
+          >
+            <span className="telegram-join-icon">📲</span>
+            <span className="telegram-join-text">
+              <strong>الانضمام لقناة التنبيهات على تليجرام</strong>
+              <small>
+                رابطك الخاص لمرة واحدة — تصلك فيه العقود والتنبيهات أولًا بأول
+                {profile.telegram_trial_days
+                  ? ` (مدة الوصول ${profile.telegram_trial_days} يومًا تبدأ من دخولك القناة)`
+                  : ""}
+                .
+              </small>
+            </span>
+            <span className="telegram-join-button">انضمام ←</span>
+          </a>
+        ) : null}
 
         <DashboardAlert
           initialAlerts={
