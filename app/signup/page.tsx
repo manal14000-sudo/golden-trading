@@ -7,6 +7,7 @@ import SignupSubmitButton from "./submit-button";
 type SearchParams = {
   error?: string;
   success?: string;
+  approved?: string;
 };
 
 export default async function SignupPage({
@@ -224,10 +225,21 @@ export default async function SignupPage({
 
         {isSuccess ? (
           <div className="success-message">
-            ✅ تم استلام طلب العضوية بنجاح.
-            <br />
-            يرجى مراجعة بريدك الإلكتروني لتأكيد الحساب،
-            وبعد ذلك تبقى العضوية بانتظار موافقة الإدارة.
+            {p.approved === "1" ? (
+              <>
+                ✅ تم قبول عضويتك في التداول الذهبي.
+                <br />
+                افتح رسالة التفعيل التي وصلتك على بريدك الإلكتروني
+                (وتحقق من البريد المهمل)، ثم سجّل دخولك مباشرة.
+              </>
+            ) : (
+              <>
+                ✅ تم استلام طلب العضوية بنجاح.
+                <br />
+                يرجى مراجعة بريدك الإلكتروني لتأكيد الحساب،
+                وبعد ذلك تبقى العضوية بانتظار موافقة الإدارة.
+              </>
+            )}
           </div>
         ) : null}
 

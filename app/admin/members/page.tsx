@@ -12,7 +12,14 @@ import {
   updateMembershipType,
   updateTelegramAccess,
   updateTelegramTrialDays,
+  updateAutoApprove,
 } from "./actions";
+import {
+  AUTO_APPROVE_SETTING_KEY,
+  formatAutoApproveUntil,
+  isAutoApproveActive,
+  riyadhToday,
+} from "@/lib/membership/auto-approve";
 
 type Member = {
   id: string;
@@ -341,6 +348,40 @@ export default async function MembersPage({
   ) {
     redirect("/dashboard");
   }
+
+  /* =========================
+     القبول التلقائي (فترة التسجيل التجريبي)
+  ========================= */
+
+  const { data: autoApproveSetting } =
+    await supabase
+      .from("app_settings")
+      .select("setting_value")
+      .eq(
+        "setting_key",
+        AUTO_APPROVE_SETTING_KEY
+      )
+      .maybeSingle();
+
+  const autoApproveUntil =
+    autoApproveSetting?.setting_value
+      ? String(
+          autoApproveSetting.setting_value
+        )
+      : "";
+
+  const autoApproveActive =
+    isAutoApproveActive(autoApproveUntil);
+
+  const autoApproveToday = riyadhToday();
+
+  const autoApproveDefaultDate = (() => {
+    const d = new Date(
+      `${autoApproveToday}T12:00:00+03:00`
+    );
+    d.setUTCDate(d.getUTCDate() + 3);
+    return d.toISOString().slice(0, 10);
+  })();
 
   /* =========================
      الأعضاء الأساسيون
@@ -1108,6 +1149,81 @@ export default async function MembersPage({
 
           /* ========================= */
 
+          .auto-approve-card {
+            margin: 14px 0;
+            padding: 16px 18px;
+            border-radius: 16px;
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            background: rgba(212, 175, 55, 0.05);
+          }
+
+          .auto-approve-card.is-on {
+            border-color: rgba(62, 224, 143, 0.55);
+            background: rgba(62, 224, 143, 0.06);
+          }
+
+          .auto-approve-head {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+          }
+
+          .auto-approve-title {
+            font-weight: 900;
+            font-size: 17px;
+            color: #f4d35e;
+          }
+
+          .auto-approve-status {
+            font-weight: 800;
+            font-size: 14px;
+          }
+
+          .auto-approve-card.is-on .auto-approve-status {
+            color: #7ff0b5;
+          }
+
+          .auto-approve-hint {
+            margin: 8px 0 12px;
+            font-size: 13px;
+            opacity: 0.8;
+            line-height: 1.8;
+          }
+
+          .auto-approve-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 12px;
+          }
+
+          .auto-approve-form {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 10px;
+          }
+
+          .auto-approve-form label {
+            display: grid;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 800;
+          }
+
+          .auto-approve-form input[type="date"] {
+            height: 42px;
+            min-width: 170px;
+            border-radius: 10px;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            background: #0d0f13;
+            color: #fff;
+            padding: 0 10px;
+            font: inherit;
+          }
+
           .members-bulk-actions {
             display: flex;
             flex-wrap: wrap;
@@ -1345,6 +1461,88 @@ export default async function MembersPage({
               🔎 بحث / فلترة
             </button>
           </form>
+
+          <div
+            className={`auto-approve-card ${
+              autoApproveActive
+                ? "is-on"
+                : "is-off"
+            }`}
+          >
+            <div className="auto-approve-head">
+              <div className="auto-approve-title">
+                ⚡ القبول التلقائي للعضويات
+              </div>
+
+              <div className="auto-approve-status">
+                {autoApproveActive
+                  ? `🟢 مفعّل حتى ${formatAutoApproveUntil(
+                      autoApproveUntil
+                    )}`
+                  : "⚪ متوقف — التسجيلات الجديدة بانتظار موافقتك"}
+              </div>
+            </div>
+
+            <p className="auto-approve-hint">
+              أثناء التشغيل تُقبل عضوية كل من يسجّل فورًا
+              (مع بقاء تأكيد البريد مطلوبًا)، ويتوقف تلقائيًا
+              بنهاية اليوم الذي تختارينه.
+            </p>
+
+            <div className="auto-approve-actions">
+              <form
+                action={updateAutoApprove}
+                className="auto-approve-form"
+              >
+                <input
+                  type="hidden"
+                  name="auto_approve_mode"
+                  value="on"
+                />
+
+                <label>
+                  حتى نهاية يوم
+                  <input
+                    type="date"
+                    name="auto_approve_until"
+                    min={autoApproveToday}
+                    defaultValue={
+                      autoApproveActive
+                        ? autoApproveUntil.slice(0, 10)
+                        : autoApproveDefaultDate
+                    }
+                    required
+                  />
+                </label>
+
+                <AdminActionButton
+                  variant="success"
+                  pendingText="جاري الحفظ..."
+                >
+                  {autoApproveActive
+                    ? "💾 تحديث التاريخ"
+                    : "▶️ تشغيل القبول التلقائي"}
+                </AdminActionButton>
+              </form>
+
+              {autoApproveActive ? (
+                <form action={updateAutoApprove}>
+                  <input
+                    type="hidden"
+                    name="auto_approve_mode"
+                    value="off"
+                  />
+
+                  <AdminActionButton
+                    variant="danger"
+                    pendingText="جاري الإيقاف..."
+                  >
+                    ⏹ إيقاف الآن
+                  </AdminActionButton>
+                </form>
+              ) : null}
+            </div>
+          </div>
 
           <div className="members-bulk-actions">
             <div className="members-bulk-title">
