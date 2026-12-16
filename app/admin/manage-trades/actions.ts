@@ -3335,6 +3335,7 @@ export async function closeTradeWithResult(
       expected_success_rate,
       expected_profit,
       quantity,
+      telegram_message_id,
       send_to_site,
       send_to_telegram
     `)
@@ -3354,11 +3355,20 @@ export async function closeTradeWithResult(
     );
   }
 
+  // العقد اللحظي يُسجَّل بقيمة العقد الكاملة في سعر الدخول (مثل 160)،
+  // فلا يُضرب الربح في 100.
+  const isQuickContract =
+    trade.asset_type === "option" &&
+    trade.trading_style === "scalp";
+
   const optionEntryPrice =
     trade.asset_type === "option"
       ? (
           submittedOptionEntryPrice ??
-          trade.option_entry_price
+          trade.option_entry_price ??
+          (isQuickContract
+            ? trade.entry_price
+            : null)
         )
       : null;
 
@@ -3409,7 +3419,8 @@ export async function closeTradeWithResult(
             Number(quantity) *
             (
               trade.asset_type ===
-              "option"
+                "option" &&
+              !isQuickContract
                 ? 100
                 : 1
             )
@@ -3458,6 +3469,45 @@ export async function closeTradeWithResult(
       updatedTrade,
       status
     );
+
+    // بطاقة الربح: للعقد اللحظي الرابح فقط، والخسارة تُرسل بدون بطاقة
+    const resultCard =
+      formData.get("result_card");
+
+    if (
+      isQuickContract &&
+      status === "closed" &&
+      realizedProfitLoss !== null &&
+      realizedProfitLoss > 0 &&
+      resultCard instanceof File &&
+      resultCard.size > 0
+    ) {
+      const contractsText =
+        quantity !== null
+          ? `\n📦 عدد العقود: <b>${Number(quantity)}</b>`
+          : "";
+
+      const riyal = Math.round(
+        realizedProfitLoss * 3.75
+      ).toLocaleString("en-US");
+
+      await sendSupportResistanceTelegram(
+        `💰 <b>نتيجة العقد — ${escapeHtml(
+          String(trade.symbol || "")
+        )}</b>${contractsText}\n✅ الربح: <b>+$${realizedProfitLoss.toLocaleString(
+          "en-US"
+        )}</b> ≈ <b>${riyal} ريال</b> (+${realizedReturnPercent}%)\n\n<i>لأغراض تعليمية وتدريبية وليست توصية شراء أو بيع.</i>`,
+        resultCard,
+        Number(
+          trade.telegram_message_id || 0
+        ) || null
+      ).catch((cardError) => {
+        console.error(
+          "RESULT CARD TELEGRAM ERROR:",
+          cardError
+        );
+      });
+    }
   }
 
   if (trade.send_to_site) {
@@ -4709,6 +4759,19 @@ export async function createQuickScalp(
     String(formData.get("risk_level") || "high")
   );
   tradeForm.set("entry_price", String(entry));
+
+  const quickContracts = Math.floor(
+    Number(formData.get("quantity") || 1)
+  );
+  tradeForm.set(
+    "quantity",
+    String(
+      Number.isFinite(quickContracts) &&
+        quickContracts > 0
+        ? Math.min(quickContracts, 1000)
+        : 1
+    )
+  );
   tradeForm.set(
     "stop_loss",
     String(formData.get("stop_loss") || "")
