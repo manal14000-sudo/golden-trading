@@ -453,7 +453,7 @@ async function sendTargetPush(
   );
 
   const {
-    data: subscriptions,
+    data: allSubscriptions,
     error: subscriptionsError,
   } = await supabase
     .from("push_subscriptions")
@@ -472,6 +472,35 @@ async function sendTargetPush(
       failed: 0,
     };
   }
+
+  // أعضاء «دورات فقط» لا تصلهم إشعارات الصفقات والتنبيهات
+  const { data: coursesOnlyMembers, error: coursesOnlyError } =
+    await supabase
+      .from("profiles")
+      .select("id")
+      .eq("membership_type", "courses");
+
+  if (coursesOnlyError) {
+    console.error(
+      "TARGET PUSH COURSES MEMBERS READ ERROR:",
+      coursesOnlyError.message
+    );
+  }
+
+  const coursesOnlyIds = new Set(
+    (coursesOnlyMembers || []).map((member: { id: unknown }) =>
+      String(member.id)
+    )
+  );
+
+  const subscriptions = (
+    allSubscriptions || []
+  ).filter(
+    (subscription: { user_id?: unknown }) =>
+      !coursesOnlyIds.has(
+        String(subscription.user_id || "")
+      )
+  );
 
   if (
     !subscriptions ||
