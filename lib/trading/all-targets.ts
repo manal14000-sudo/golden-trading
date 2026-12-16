@@ -1,4 +1,7 @@
 import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
+import { savedCompanyLogoDataUrl } from "@/lib/trading/company-logo";
+import { renderCloseCardJpeg } from "@/lib/trading/close-card-server";
 
 /*
  * عند تحقق جميع الأهداف:
@@ -206,6 +209,84 @@ async function sendTelegram(trade: TradeRow, targets: number[]) {
   }
 }
 
+// بطاقة الربح للعقد اللحظي (مثل بطاقة الخروج السريع)، تُرسل كرد على رسالة العقد الأصلية
+async function sendQuickContractProfitCard(trade: TradeRow, targets: number[]) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+
+  if (!token || !chatId) return false;
+
+  const entry = Number(trade.entry_price);
+  const exit = targets[targets.length - 1];
+  const contracts = Math.max(1, Math.floor(Number(trade.quantity) || 1));
+
+  if (!(entry > 0) || !(exit > entry)) return false;
+
+  const symbol = String(trade.symbol || "").toUpperCase();
+  const arabicName = getArabicCompanyNameBySymbol(symbol);
+
+  const image = await renderCloseCardJpeg(
+    {
+      symbol,
+      arabicName: arabicName && arabicName !== symbol ? arabicName : "",
+      optionType: String(trade.option_type || "").toLowerCase() === "put" ? "put" : "call",
+      strike: String(trade.strike_price ?? ""),
+      expiration: String(trade.expiration_date || ""),
+      entry,
+      exit,
+      contracts,
+    },
+    await savedCompanyLogoDataUrl(symbol)
+  );
+
+  if (!image) return false;
+
+  const profit = Math.round((exit - entry) * contracts * 100) / 100;
+  const pct = Math.round(((exit - entry) / entry) * 1000) / 10;
+  const riyal = Math.round(profit * 3.75).toLocaleString("en-US");
+
+  const caption = [
+    `🏆 <b>أغلق العقد بتحقيق جميع أهدافه — ${escapeHtml(symbol)}</b>`,
+    `📦 عدد العقود: <b>${contracts}</b>`,
+    `✅ الربح: <b>+$${profit.toLocaleString("en-US")}</b> ≈ <b>${riyal} ريال</b> (+${pct}%)`,
+    "",
+    "<i>لأغراض تعليمية وتدريبية وليست توصية شراء أو بيع.</i>",
+  ].join("\n");
+
+  const form = new FormData();
+  form.append("chat_id", chatId);
+  form.append("photo", new Blob([new Uint8Array(image)], { type: "image/jpeg" }), "quick-result.jpg");
+  form.append("caption", caption);
+  form.append("parse_mode", "HTML");
+
+  const replyTo = Number(trade.telegram_message_id) || 0;
+  if (replyTo) {
+    form.append(
+      "reply_parameters",
+      JSON.stringify({ message_id: replyTo, allow_sending_without_reply: true })
+    );
+  }
+
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+      method: "POST",
+      body: form,
+      cache: "no-store",
+    });
+    const result = await response.json().catch(() => null);
+
+    if (!response.ok || !result?.ok) {
+      console.error("ALL TARGETS PROFIT CARD ERROR:", result?.description);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("ALL TARGETS PROFIT CARD UNEXPECTED:", error);
+    return false;
+  }
+}
+
 async function publishPlatformAlert(
   db: NonNullable<ReturnType<typeof adminDb>>,
   trade: TradeRow,
@@ -337,6 +418,14 @@ export async function closeTradeIfAllTargetsHit(
     ? await sendTelegram(trade, values)
     : false;
 
+  const isQuickContract =
+    trade.asset_type === "option" && trade.trading_style === "scalp";
+
+  const profitCard =
+    trade.send_to_telegram && isQuickContract
+      ? await sendQuickContractProfitCard(trade, values)
+      : false;
+
   const platform =
     trade.send_to_site !== false
       ? await publishPlatformAlert(db, trade, values, actorId)
@@ -345,6 +434,7 @@ export async function closeTradeIfAllTargetsHit(
   console.log("ALL TARGETS CLOSED", {
     tradeId: trade.id,
     telegram,
+    profitCard,
     platform,
   });
 
