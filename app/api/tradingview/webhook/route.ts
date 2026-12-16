@@ -1145,9 +1145,23 @@ export async function POST(
                 ""
             ).toLowerCase() === "put";
 
+          // تنبيهات قديمة لعقد لحظي (قبل إضافة price_multiplier): الشارت يرسل
+          // سعر السهم الواحد والصفقة مسجّلة بقيمة العقد، فنضرب في 100.
+          const comparablePrice =
+            isContractTarget &&
+            priceMultiplier === 1 &&
+            tradeToUpdate.asset_type ===
+              "option" &&
+            tradeToUpdate.trading_style ===
+              "scalp" &&
+            price * 20 < targetPrice
+              ? Math.round(price * 100 * 10000) /
+                10000
+              : price;
+
           const reached = goesDown
-            ? price <= targetPrice + 1e-6
-            : price >= targetPrice - 1e-6;
+            ? comparablePrice <= targetPrice + 1e-6
+            : comparablePrice >= targetPrice - 1e-6;
 
           if (!reached) {
             targetRejectedReason =

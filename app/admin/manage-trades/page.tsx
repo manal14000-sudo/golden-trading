@@ -2960,6 +2960,15 @@ export default async function ManageTradesPage({
                       selectedControlTrade.asset_type === "option"
                     }
                     action={closeTradeWithResult}
+                    isQuickContract={
+                      selectedControlTrade.asset_type === "option" &&
+                      selectedControlTrade.trading_style === "scalp"
+                    }
+                    optionType={selectedControlTrade.option_type}
+                    strikePrice={selectedControlTrade.strike_price}
+                    expirationDate={selectedControlTrade.expiration_date}
+                    quantity={selectedControlTrade.quantity}
+                    lookupAction={getQuickScalpCompany}
                   />
 
                   <SupportResistanceCard

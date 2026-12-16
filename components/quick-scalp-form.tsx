@@ -10,6 +10,8 @@ import {
   drawBackground,
   drawFooter,
   drawLogoTile,
+  formatSar,
+  formatUsd,
   loadImage,
   riyadhNow,
   text,
@@ -71,15 +73,18 @@ type CardData = {
   stop: number;
   targets: number[];
   note: string;
+  contracts: number;
 };
 
 // زيادة ارتفاع مربع اسم العقد بعد جعله سطرين
 const CONTRACT_BOX_EXTRA = 50;
+// زيادة ارتفاع مربع سعر الدخول لسطر الريال وعدد العقود
+const ENTRY_BOX_EXTRA = 30;
 
 function cardHeight(ctx: CanvasRenderingContext2D, data: CardData) {
   const cols = data.targets.length <= 4 ? Math.max(data.targets.length, 1) : 3;
   const rows = Math.max(1, Math.ceil(data.targets.length / cols));
-  let h = 790 + CONTRACT_BOX_EXTRA + rows * 192 + (rows - 1) * 18 + 24;
+  let h = 790 + CONTRACT_BOX_EXTRA + ENTRY_BOX_EXTRA + rows * 192 + (rows - 1) * 18 + 24;
   if (data.note.trim()) h += 80 + wrapLines(ctx, data.note.trim(), 900, 31).length * 50 + 24;
   return h + 60 + 150;
 }
@@ -135,26 +140,39 @@ function drawQuickCard(
   text(ctx, contract || symbol, 994, 510, 48, "#ffffff", "right", "bold", "ltr");
   const D = CONTRACT_BOX_EXTRA;
 
-  // سعر الدخول
-  box(ctx, 56, 516 + D, 968, 170, 24, "rgba(244,211,94,.07)", "rgba(244,211,94,.45)");
-  text(ctx, "سعر الدخول", 994, 586 + D, 32, "#e6dcc0");
+  // سعر الدخول + قيمته بالريال وعدد العقود
+  const E = D + ENTRY_BOX_EXTRA;
+  box(ctx, 56, 516 + D, 968, 170 + ENTRY_BOX_EXTRA, 24, "rgba(244,211,94,.07)", "rgba(244,211,94,.45)");
+  text(ctx, "سعر الدخول", 994, 578 + D, 32, "#e6dcc0");
   if (data.entry > 0) {
     const labelText = "قيمة العقد الواحد: ";
-    text(ctx, labelText, 994, 628 + D, 28, "#e6dcc0", "right", "normal");
+    text(ctx, labelText, 994, 622 + D, 28, "#e6dcc0", "right", "normal");
     const labelWidth = ctx.measureText(labelText).width;
-    text(ctx, `$${Number(data.entry.toFixed(2))}`, 994 - labelWidth, 628 + D, 28, "#ffffff", "right", "bold", "ltr");
-    const gold = ctx.createLinearGradient(0, 540 + D, 0, 640 + D);
+    text(ctx, formatUsd(data.entry), 994 - labelWidth, 622 + D, 28, "#ffffff", "right", "bold", "ltr");
+    if (data.contracts > 1) {
+      // تُرسم الأجزاء منفصلة حتى لا يختلط اتجاه العربي مع الأرقام
+      const total = data.entry * data.contracts;
+      const part1 = `الإجمالي لـ ${data.contracts} عقود: `;
+      text(ctx, part1, 994, 668 + D, 28, "#f4d35e", "right", "bold");
+      let x = 994 - ctx.measureText(part1).width;
+      text(ctx, formatUsd(total), x, 668 + D, 28, "#ffffff", "right", "bold", "ltr");
+      x -= ctx.measureText(formatUsd(total)).width;
+      text(ctx, ` ≈ ${formatSar(total)}`, x, 668 + D, 28, "#f4d35e", "right", "bold");
+    } else {
+      text(ctx, `≈ ${formatSar(data.entry)}`, 994, 668 + D, 28, "#f4d35e", "right", "bold");
+    }
+    const gold = ctx.createLinearGradient(0, 552 + D, 0, 652 + D);
     gold.addColorStop(0, "#ffe9a3");
     gold.addColorStop(1, "#d8aa19");
     ctx.font = `900 104px Tahoma, Arial, sans-serif`;
     ctx.fillStyle = gold;
     ctx.textAlign = "left";
     ctx.direction = "ltr";
-    ctx.fillText(money(data.entry), 90, 640 + D);
+    ctx.fillText(money(data.entry), 90, 655 + D);
   }
 
   // الأهداف
-  text(ctx, "🎯 أهداف العقد", 1024, 748 + D, 38, "#ffffff", "right", "900");
+  text(ctx, "🎯 أهداف العقد", 1024, 748 + E, 38, "#ffffff", "right", "900");
   const n = data.targets.length;
   const cols = n <= 4 ? Math.max(n, 1) : 3;
   const tw = (968 - (cols - 1) * 18) / cols;
@@ -163,14 +181,14 @@ function drawQuickCard(
     const row = Math.floor(i / cols);
     const col = i % cols;
     const x = 1024 - tw - col * (tw + 18);
-    const y = 790 + D + row * 210;
+    const y = 790 + E + row * 210;
     box(ctx, x, y, tw, 192, 22, "rgba(62,224,143,.05)", "rgba(62,224,143,.4)");
     text(ctx, `الهدف ${ORDINALS[i]}`, x + tw / 2, y + 46, 26, "#d8cfb4", "center");
     text(ctx, money(value), x + tw / 2, y + 112, big, "#7ff0b5", "center", "900", "ltr");
     text(ctx, percentLabel(data.entry, value), x + tw / 2, y + 160, 26, "#3ee08f", "center", "bold", "ltr");
   });
   const rows = Math.max(1, Math.ceil(n / cols));
-  let y = 790 + D + rows * 192 + (rows - 1) * 18 + 24;
+  let y = 790 + E + rows * 192 + (rows - 1) * 18 + 24;
 
   // ملاحظة المدربة
   const note = data.note.trim();
@@ -256,6 +274,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
   const [strike, setStrike] = useState("");
   const [expiration, setExpiration] = useState("");
   const [entry, setEntry] = useState("");
+  const [contracts, setContracts] = useState("1");
   const [stopInput, setStopInput] = useState("");
   const [stopTouched, setStopTouched] = useState(false);
   const [targets, setTargets] = useState<Target[]>(initialTargets);
@@ -312,6 +331,8 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
     };
   }, [company]);
 
+  const contractsNum = Math.max(1, Math.min(1000, Math.floor(num(contracts)) || 1));
+
   const cardData: CardData = {
     symbol: symbol.trim().toUpperCase(),
     arabicName: company?.symbol === symbol.trim().toUpperCase() ? company.arabicName : "",
@@ -322,6 +343,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
     stop: stopNum > 0 ? stopNum : 0,
     targets: validTargets,
     note,
+    contracts: contractsNum,
   };
 
   useEffect(() => {
@@ -367,6 +389,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
     form.set("strike_price", String(num(strike)));
     form.set("expiration_date", expiration);
     form.set("entry_price", String(entryNum));
+    form.set("quantity", String(contractsNum));
     if (stopNum > 0) form.set("stop_loss", String(stopNum));
     validTargets.forEach((v, i) => form.set(`contract_target_${i + 1}`, v.toFixed(2)));
     form.set("notes", note.trim());
@@ -404,6 +427,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
     setStrike("");
     setExpiration("");
     setEntry("");
+    setContracts("1");
     setStopInput("");
     setStopTouched(false);
     setTargets(initialTargets());
@@ -613,7 +637,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
           <label style={label}>
             الاسترايك
             <input value={strike} onChange={(e) => setStrike(e.target.value)} inputMode="decimal" placeholder="575" style={field} />
@@ -621,6 +645,24 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
           <label style={label}>
             تاريخ الانتهاء
             <input type="date" value={expiration} onChange={(e) => setExpiration(e.target.value)} style={field} />
+          </label>
+          <label style={label}>
+            عدد العقود
+            <input
+              value={contracts}
+              onChange={(e) => setContracts(e.target.value.replace(/[^0-9]/g, ""))}
+              inputMode="numeric"
+              placeholder="1"
+              aria-label="عدد العقود"
+              style={field}
+            />
+            <span style={{ fontSize: 13, color: "#f4d35e", minHeight: 18 }}>
+              {entryNum > 0 && contractsNum > 1 ? (
+                <>
+                  الإجمالي <bdi dir="ltr">{formatUsd(entryNum * contractsNum)}</bdi> ≈ {formatSar(entryNum * contractsNum)}
+                </>
+              ) : null}
+            </span>
           </label>
         </div>
 
@@ -631,7 +673,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
             <span style={{ fontSize: 13, color: "#9fd0ff", minHeight: 18 }}>
               {entryNum > 0 ? (
                 <>
-                  التكلفة الإجمالية: <bdi dir="ltr">${Number(entryNum.toFixed(2))}</bdi> للعقد الواحد
+                  <bdi dir="ltr">{formatUsd(entryNum)}</bdi> للعقد الواحد ≈ {formatSar(entryNum)}
                 </>
               ) : null}
             </span>
