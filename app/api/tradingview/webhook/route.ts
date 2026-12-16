@@ -794,10 +794,21 @@ export async function POST(
         ? null
         : Number(rawPrice);
 
+    // تنبيهات العقد اللحظي تُرسل سعر السهم الواحد من شارت العقد،
+    // والصفقة مسجّلة بقيمة العقد الكاملة، فنضرب في 100 قبل المقارنة.
+    const priceMultiplier =
+      Number(body.price_multiplier) === 100
+        ? 100
+        : 1;
+
     const price =
       parsedPrice !== null &&
       Number.isFinite(parsedPrice)
-        ? parsedPrice
+        ? Math.round(
+            parsedPrice *
+              priceMultiplier *
+              10000
+          ) / 10000
         : null;
 
     if (!symbol) {

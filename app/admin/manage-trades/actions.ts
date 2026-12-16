@@ -4592,9 +4592,12 @@ export async function getQuickScalpCompany(
   };
 }
 
+const OPTION_CONTRACT_MULTIPLIER = 100;
+
 type QuickScalpAlert = {
   label: string;
   price: string;
+  contractValue?: string;
   kind: "target" | "stop";
   payload: string;
 };
@@ -4789,6 +4792,19 @@ export async function createQuickScalp(
     "السادس",
   ];
 
+  // السعر الذي تُضبط عليه التنبيهات في شارت العقد = قيمة العقد ÷ 100
+  const chartPrice = (value: number) => {
+    const perShare =
+      value / OPTION_CONTRACT_MULTIPLIER;
+    const twoDecimals = perShare.toFixed(2);
+
+    return Math.abs(
+      Number(twoDecimals) - perShare
+    ) < 1e-9
+      ? twoDecimals
+      : String(Number(perShare.toFixed(4)));
+  };
+
   const payload = (
     alertType: string,
     message: string
@@ -4800,6 +4816,8 @@ export async function createQuickScalp(
         symbol: "{{ticker}}",
         alert_type: alertType,
         price: "{{close}}",
+        // شارت العقد يعرض سعر السهم الواحد، والصفقة مسجّلة بقيمة العقد الكاملة
+        price_multiplier: OPTION_CONTRACT_MULTIPLIER,
         message,
       },
       null,
@@ -4809,7 +4827,8 @@ export async function createQuickScalp(
   const alerts: QuickScalpAlert[] =
     targets.map((value, index) => ({
       label: `🎯 الهدف ${ordinal[index]}`,
-      price: value.toFixed(2),
+      price: chartPrice(value),
+      contractValue: value.toFixed(2),
       kind: "target",
       payload: payload(
         `contract_target${index + 1}`,
@@ -4824,7 +4843,8 @@ export async function createQuickScalp(
   if (stop !== null && stop > 0) {
     alerts.push({
       label: "🛑 وقف الخسارة",
-      price: stop.toFixed(2),
+      price: chartPrice(stop),
+      contractValue: stop.toFixed(2),
       kind: "stop",
       payload: payload(
         "stop_loss",
