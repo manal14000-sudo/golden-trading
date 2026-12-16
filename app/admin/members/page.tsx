@@ -41,6 +41,7 @@ type Member = {
     | "silver"
     | "gold"
     | "diamond"
+    | "courses"
     | null;
 
   /* =========================
@@ -280,6 +281,9 @@ function membershipTypeLabel(
     case "diamond":
       return "💎 ماسية";
 
+    case "courses":
+      return "📚 دورات فقط";
+
     default:
       return "— غير محددة";
   }
@@ -297,6 +301,9 @@ function membershipTypeClass(
 
     case "diamond":
       return "membership-type diamond";
+
+    case "courses":
+      return "membership-type courses";
 
     default:
       return "membership-type unset";
@@ -531,7 +538,8 @@ export default async function MembersPage({
         member.subscription_status ===
           "active" &&
         !member.telegram_access_enabled &&
-        !member.telegram_invite_link
+        !member.telegram_invite_link &&
+        member.membership_type !== "courses"
     ).length;
 
   const statusFilter =
@@ -911,6 +919,14 @@ export default async function MembersPage({
               rgba(80,180,235,.08);
             border:
               1px solid rgba(120,205,255,.28);
+          }
+
+          .membership-type.courses {
+            color: #d7b8ff;
+            background:
+              rgba(150,100,235,.08);
+            border:
+              1px solid rgba(190,150,255,.30);
           }
 
           .membership-type.unset {
@@ -2075,6 +2091,10 @@ export default async function MembersPage({
 
                                 <option value="diamond">
                                   💎 ماسية
+                                </option>
+
+                                <option value="courses">
+                                  📚 دورات فقط
                                 </option>
                               </select>
 
