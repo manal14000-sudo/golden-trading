@@ -16,6 +16,7 @@ type MembershipType =
   | "silver"
   | "gold"
   | "diamond"
+  | "courses"
   | null;
 
 function membershipTypeLabel(
@@ -28,6 +29,8 @@ function membershipTypeLabel(
       return "🥇 العضوية الذهبية";
     case "diamond":
       return "💎 العضوية الماسية";
+    case "courses":
+      return "📚 عضوية الدورات";
     default:
       return "غير محددة";
   }
@@ -43,6 +46,8 @@ function membershipTypeClass(
       return "gold";
     case "diamond":
       return "diamond";
+    case "courses":
+      return "courses";
     default:
       return "unset";
   }
@@ -832,6 +837,21 @@ export default async function TraineeSettingsPage({
             color: #5f4d12 !important;
             border-color: #c7af4f !important;
             background: #eadf96 !important;
+          }
+
+          .membership-badge.courses {
+            color: #d7b8ff;
+            border:
+              1px solid
+              rgba(190,150,255,.32);
+            background:
+              rgba(150,100,235,.07);
+          }
+
+          .gt-theme-light .membership-badge.courses {
+            color: #5b3593 !important;
+            border-color: #b9a0dd !important;
+            background: #e7dcf6 !important;
           }
 
           .gt-theme-light .membership-badge.diamond {
