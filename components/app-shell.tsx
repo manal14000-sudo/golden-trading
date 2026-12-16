@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { LogoutButton } from "./logout-button";
+import { ImageLightbox } from "./image-lightbox";
 import { emitPlatformAlert } from "./ui-effects";
 import { RealtimeAutoRefresh } from "./realtime-auto-refresh";
 
@@ -1509,6 +1510,8 @@ export function AppShell({
       }`}
       data-theme={uiTheme}
     >
+      <ImageLightbox />
+
       <RealtimeAutoRefresh />
       <style>{`
 .gt-shell {
