@@ -452,6 +452,7 @@ export async function updateMembershipType(
       "silver",
       "gold",
       "diamond",
+      "courses",
     ].includes(membershipType)
   ) {
     throw new Error(
@@ -853,6 +854,8 @@ export async function openTelegramForAllActive(
     .eq("subscription_status", "active")
     .eq("telegram_access_enabled", false)
     .is("telegram_invite_link", null)
+    // عضوية الدورات فقط لا يُفتح لها التليجرام
+    .or("membership_type.is.null,membership_type.neq.courses")
     .limit(200);
 
   if (error) {

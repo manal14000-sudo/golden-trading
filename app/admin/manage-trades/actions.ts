@@ -110,7 +110,7 @@ async function sendPushToAllDevices(
     );
 
   const {
-    data: subscriptions,
+    data: allSubscriptions,
     error: subscriptionsError,
   } = await adminSupabase
     .from("push_subscriptions")
@@ -129,6 +129,35 @@ async function sendPushToAllDevices(
       failed: 0,
     };
   }
+
+  // أعضاء «دورات فقط» لا تصلهم إشعارات الصفقات والتنبيهات
+  const { data: coursesOnlyMembers, error: coursesOnlyError } =
+    await adminSupabase
+      .from("profiles")
+      .select("id")
+      .eq("membership_type", "courses");
+
+  if (coursesOnlyError) {
+    console.error(
+      "PUSH COURSES MEMBERS READ ERROR:",
+      coursesOnlyError.message
+    );
+  }
+
+  const coursesOnlyIds = new Set(
+    (coursesOnlyMembers || []).map((member) =>
+      String(member.id)
+    )
+  );
+
+  const subscriptions = (
+    allSubscriptions || []
+  ).filter(
+    (subscription) =>
+      !coursesOnlyIds.has(
+        String(subscription.user_id || "")
+      )
+  );
 
   if (
     !subscriptions ||

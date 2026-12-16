@@ -3,7 +3,14 @@ import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { AcademyTraineeClient } from "@/components/academy-trainee-client";
 
-export default async function AcademyPage() {
+export default async function AcademyPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ locked?: string }>;
+}) {
+  const lockedNotice =
+    (await searchParams)?.locked === "1";
+
   const supabase = await createClient();
 
   const {
@@ -192,6 +199,28 @@ export default async function AcademyPage() {
       name={profile.full_name || user.email || "عضو"}
       role="trainee"
     >
+      {lockedNotice ? (
+        <div
+          role="status"
+          style={{
+            margin: "0 0 16px",
+            padding: "14px 18px",
+            borderRadius: 14,
+            border: "1px solid rgba(190,150,255,.35)",
+            background: "rgba(150,100,235,.08)",
+            color: "#e6d6ff",
+            fontWeight: 800,
+            lineHeight: 1.8,
+          }}
+        >
+          🔒 هذا القسم غير متاح في عضوية الدورات.
+          <br />
+          <span style={{ fontWeight: 600, opacity: 0.85 }}>
+            للترقية إلى عضوية المنصة الكاملة تواصلوا مع الإدارة.
+          </span>
+        </div>
+      ) : null}
+
       <AcademyTraineeClient
         userId={user.id}
         courses={courses.map((course) => ({
