@@ -19,7 +19,7 @@ import {
 // ⚡ عقد لحظي سريع: نموذج مختصر يولّد بطاقة العقد ويرسلها للمنصة والتليجرام،
 // ثم يعرض رقم الصفقة ورسائل تنبيهات TradingView الجاهزة للنسخ.
 
-type Alert = { label: string; price: string; kind: "target" | "stop"; payload: string };
+type Alert = { label: string; price: string; contractValue?: string; kind: "target" | "stop"; payload: string };
 
 type PublishResult = { ok: boolean; tradeId: string | null; message: string; alerts: Alert[] };
 
@@ -73,10 +73,13 @@ type CardData = {
   note: string;
 };
 
+// زيادة ارتفاع مربع اسم العقد بعد جعله سطرين
+const CONTRACT_BOX_EXTRA = 50;
+
 function cardHeight(ctx: CanvasRenderingContext2D, data: CardData) {
   const cols = data.targets.length <= 4 ? Math.max(data.targets.length, 1) : 3;
   const rows = Math.max(1, Math.ceil(data.targets.length / cols));
-  let h = 790 + rows * 192 + (rows - 1) * 18 + 24;
+  let h = 790 + CONTRACT_BOX_EXTRA + rows * 192 + (rows - 1) * 18 + 24;
   if (data.note.trim()) h += 80 + wrapLines(ctx, data.note.trim(), 900, 31).length * 50 + 24;
   return h + 60 + 150;
 }
@@ -126,30 +129,32 @@ function drawQuickCard(
 
   // اسم العقد كما يظهر في منصة الوسيط
   const contract = contractDisplayName(symbol, data.expiration, data.strike, data.optionType);
-  box(ctx, 56, 400, 968, 92, 22, "rgba(124,196,255,.06)", "rgba(124,196,255,.45)");
-  text(ctx, "🔎 ابحث عن العقد بهذا الاسم", 994, 452, 26, "#bcdcff");
-  text(ctx, contract || symbol, 86, 462, 44, "#ffffff", "left", "bold", "ltr");
+  // سطر للعبارة وتحته اسم العقد، حتى لا يتداخلا مع الأسماء الطويلة
+  box(ctx, 56, 400, 968, 92 + CONTRACT_BOX_EXTRA, 22, "rgba(124,196,255,.06)", "rgba(124,196,255,.45)");
+  text(ctx, "🔎 ابحث عن العقد بهذا الاسم", 994, 444, 26, "#bcdcff");
+  text(ctx, contract || symbol, 994, 510, 48, "#ffffff", "right", "bold", "ltr");
+  const D = CONTRACT_BOX_EXTRA;
 
   // سعر الدخول
-  box(ctx, 56, 516, 968, 170, 24, "rgba(244,211,94,.07)", "rgba(244,211,94,.45)");
-  text(ctx, "سعر الدخول", 994, 586, 32, "#e6dcc0");
+  box(ctx, 56, 516 + D, 968, 170, 24, "rgba(244,211,94,.07)", "rgba(244,211,94,.45)");
+  text(ctx, "سعر الدخول", 994, 586 + D, 32, "#e6dcc0");
   if (data.entry > 0) {
     const labelText = "قيمة العقد الواحد: ";
-    text(ctx, labelText, 994, 628, 28, "#e6dcc0", "right", "normal");
+    text(ctx, labelText, 994, 628 + D, 28, "#e6dcc0", "right", "normal");
     const labelWidth = ctx.measureText(labelText).width;
-    text(ctx, `$${Number(data.entry.toFixed(2))}`, 994 - labelWidth, 628, 28, "#ffffff", "right", "bold", "ltr");
-    const gold = ctx.createLinearGradient(0, 540, 0, 640);
+    text(ctx, `$${Number(data.entry.toFixed(2))}`, 994 - labelWidth, 628 + D, 28, "#ffffff", "right", "bold", "ltr");
+    const gold = ctx.createLinearGradient(0, 540 + D, 0, 640 + D);
     gold.addColorStop(0, "#ffe9a3");
     gold.addColorStop(1, "#d8aa19");
     ctx.font = `900 104px Tahoma, Arial, sans-serif`;
     ctx.fillStyle = gold;
     ctx.textAlign = "left";
     ctx.direction = "ltr";
-    ctx.fillText(money(data.entry), 90, 640);
+    ctx.fillText(money(data.entry), 90, 640 + D);
   }
 
   // الأهداف
-  text(ctx, "🎯 أهداف العقد", 1024, 748, 38, "#ffffff", "right", "900");
+  text(ctx, "🎯 أهداف العقد", 1024, 748 + D, 38, "#ffffff", "right", "900");
   const n = data.targets.length;
   const cols = n <= 4 ? Math.max(n, 1) : 3;
   const tw = (968 - (cols - 1) * 18) / cols;
@@ -158,14 +163,14 @@ function drawQuickCard(
     const row = Math.floor(i / cols);
     const col = i % cols;
     const x = 1024 - tw - col * (tw + 18);
-    const y = 790 + row * 210;
+    const y = 790 + D + row * 210;
     box(ctx, x, y, tw, 192, 22, "rgba(62,224,143,.05)", "rgba(62,224,143,.4)");
     text(ctx, `الهدف ${ORDINALS[i]}`, x + tw / 2, y + 46, 26, "#d8cfb4", "center");
     text(ctx, money(value), x + tw / 2, y + 112, big, "#7ff0b5", "center", "900", "ltr");
     text(ctx, percentLabel(data.entry, value), x + tw / 2, y + 160, 26, "#3ee08f", "center", "bold", "ltr");
   });
   const rows = Math.max(1, Math.ceil(n / cols));
-  let y = 790 + rows * 192 + (rows - 1) * 18 + 24;
+  let y = 790 + D + rows * 192 + (rows - 1) * 18 + 24;
 
   // ملاحظة المدربة
   const note = data.note.trim();
@@ -462,6 +467,11 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
             >
               <span>
                 {alert.label} — عند <bdi dir="ltr">{alert.price}</bdi>
+                {alert.contractValue ? (
+                  <span style={{ fontWeight: 600, fontSize: 13, opacity: 0.75 }}>
+                    {" "}(قيمة العقد <bdi dir="ltr">${Number(alert.contractValue)}</bdi>)
+                  </span>
+                ) : null}
               </span>
               <CopyButton value={alert.payload} />
             </summary>
