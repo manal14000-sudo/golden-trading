@@ -380,6 +380,49 @@ function isTodayInRiyadh(
   );
 }
 
+// دالة مساعدة على مستوى الملف: لو بقيت داخل الصفحة يلتقطها إجراء الخادم
+// المضمّن، وNext.js لا يستطيع تمرير دالة عادية فتتعطل الصفحة.
+async function markTradeTargetHit(
+  actionSupabase: Awaited<
+    ReturnType<typeof createClient>
+  >,
+  tradeId: string,
+  alertType: string
+) {
+  const hitColumn =
+    targetHitColumnByAlertType[
+      alertType
+    ];
+
+  if (!hitColumn) {
+    return;
+  }
+
+  const { error } =
+    await actionSupabase
+      .from("trades")
+      .update({
+        [hitColumn]:
+          new Date().toISOString(),
+      })
+      .eq("id", tradeId);
+
+  if (error) {
+    throw new Error(
+      "تم إنشاء التنبيه لكن تعذر تحديث حالة الهدف داخل بطاقة الصفقة: " +
+        error.message
+    );
+  }
+
+  revalidatePath(
+    "/admin/trading"
+  );
+
+  revalidatePath(
+    "/dashboard/trading"
+  );
+}
+
 export default async function ManageAlertsPage() {
   const supabase = await createClient();
 
@@ -445,47 +488,6 @@ export default async function ManageAlertsPage() {
       supabase: actionSupabase,
       user: actionUser,
     };
-  }
-
-  async function markTradeTargetHit(
-    actionSupabase: Awaited<
-      ReturnType<typeof createClient>
-    >,
-    tradeId: string,
-    alertType: string
-  ) {
-    const hitColumn =
-      targetHitColumnByAlertType[
-        alertType
-      ];
-
-    if (!hitColumn) {
-      return;
-    }
-
-    const { error } =
-      await actionSupabase
-        .from("trades")
-        .update({
-          [hitColumn]:
-            new Date().toISOString(),
-        })
-        .eq("id", tradeId);
-
-    if (error) {
-      throw new Error(
-        "تم إنشاء التنبيه لكن تعذر تحديث حالة الهدف داخل بطاقة الصفقة: " +
-          error.message
-      );
-    }
-
-    revalidatePath(
-      "/admin/trading"
-    );
-
-    revalidatePath(
-      "/dashboard/trading"
-    );
   }
 
   async function createManualAlert(
