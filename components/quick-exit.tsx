@@ -56,7 +56,7 @@ export function QuickExit({
     if (!valid || !entryPrice || entryPrice <= 0) return null;
     const pct = ((exitPrice - entryPrice) / entryPrice) * 100;
     const perContract = isOption
-      ? (exitPrice - entryPrice) * 100
+      ? exitPrice - entryPrice
       : exitPrice - entryPrice;
     return {
       pct: Math.round(pct * 10) / 10,
