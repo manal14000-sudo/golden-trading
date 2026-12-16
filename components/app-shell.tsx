@@ -631,7 +631,7 @@ export function AppShell({
 
   const [membershipType, setMembershipType] =
     useState<
-      "silver" | "gold" | "diamond" | null
+      "silver" | "gold" | "diamond" | "courses" | null
     >(null);
 
   const [telegramUrl, setTelegramUrl] =
@@ -779,7 +779,8 @@ export function AppShell({
             setMembershipType(
               value === "silver" ||
               value === "gold" ||
-              value === "diamond"
+              value === "diamond" ||
+              value === "courses"
                 ? value
                 : null
             );
@@ -1446,6 +1447,8 @@ export function AppShell({
         return "🥇 العضوية الذهبية";
       case "diamond":
         return "💎 العضوية الماسية";
+      case "courses":
+        return "📚 عضوية الدورات";
       default:
         return "⭐ العضوية";
     }
@@ -1459,6 +1462,8 @@ export function AppShell({
         return "حساب نشط — عضوية ذهبية.";
       case "diamond":
         return "حساب نشط — عضوية ماسية.";
+      case "courses":
+        return "حساب نشط — الدورات فقط.";
       default:
         return "حساب نشط في التداول الذهبي.";
     }
@@ -1472,9 +1477,23 @@ export function AppShell({
         return "gold";
       case "diamond":
         return "diamond";
+      case "courses":
+        return "courses";
       default:
         return "unset";
     }
+  }
+
+  // عضوية الدورات فقط: الأكاديمية والإعدادات مفتوحة، وباقي الأقسام مقفلة
+  const coursesOnly =
+    !isAdmin && membershipType === "courses";
+
+  function isLockedItem(item: NavItem) {
+    return (
+      coursesOnly &&
+      item.key !== "trainee-academy" &&
+      item.key !== "trainee-settings"
+    );
   }
 
   return (
@@ -2604,6 +2623,24 @@ export function AppShell({
           color: #f4d35e;
         }
 
+        .gt-nav-link.gt-nav-locked {
+          opacity: 0.5;
+        }
+
+        .gt-nav-lock {
+          margin-inline-start: auto;
+          font-size: 13px;
+        }
+
+        .gt-side-card.gt-membership.courses {
+          border-color: rgba(190,150,255,.30);
+          background: rgba(150,100,235,.05);
+        }
+
+        .gt-side-card.gt-membership.courses strong {
+          color: #d7b8ff;
+        }
+
         .gt-side-card.gt-membership.diamond {
           border-color: rgba(120,205,255,.30);
           background: rgba(80,180,235,.045);
@@ -3289,18 +3326,33 @@ export function AppShell({
             const active =
               activeItem === item.key;
 
-            const badgeCount =
-              getNavBadgeCount(
-                item
-              );
+            const locked =
+              isLockedItem(item);
+
+            const badgeCount = locked
+              ? 0
+              : getNavBadgeCount(
+                  item
+                );
 
             return (
               <Link
                 key={item.key}
-                href={getItemHref(item)}
-                prefetch={true}
+                href={
+                  locked
+                    ? "/dashboard/academy?locked=1"
+                    : getItemHref(item)
+                }
+                prefetch={!locked}
+                title={
+                  locked
+                    ? "🔒 غير متاح في عضوية الدورات"
+                    : undefined
+                }
                 className={
-                  active
+                  locked
+                    ? "gt-nav-link gt-nav-locked"
+                    : active
                     ? "gt-nav-link gt-active"
                     : "gt-nav-link"
                 }
@@ -3329,6 +3381,15 @@ export function AppShell({
                 <span className="gt-nav-text">
                   {item.label}
                 </span>
+
+                {locked ? (
+                  <span
+                    className="gt-nav-lock"
+                    aria-label="مقفل"
+                  >
+                    🔒
+                  </span>
+                ) : null}
 
                 {badgeCount > 0 ? (
                   <span
