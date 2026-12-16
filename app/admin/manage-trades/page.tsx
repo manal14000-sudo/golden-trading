@@ -17,6 +17,7 @@ import {
   updateTradeStatus,
   updateTradeTargetAchievement,
   closeTradeWithResult,
+  sendClosedTradeProfitCard,
   toggleTradeVisibility,
   publishTradeToTelegram,
   deleteTrade,
@@ -2946,6 +2947,23 @@ export default async function ManageTradesPage({
                       🟢 دخول
                     </AdminActionButton>
                   </form>
+
+                  {selectedControlTrade.asset_type === "option" &&
+                  selectedControlTrade.status === "closed" ? (
+                    <form action={sendClosedTradeProfitCard}>
+                      <input
+                        type="hidden"
+                        name="trade_id"
+                        value={selectedControlTrade.id}
+                      />
+                      <AdminActionButton
+                        variant="success"
+                        pendingText="جاري إرسال البطاقة..."
+                      >
+                        💰 إرسال بطاقة الربح للتليجرام
+                      </AdminActionButton>
+                    </form>
+                  ) : null}
 
                   <QuickExit
                     tradeId={selectedControlTrade.id}

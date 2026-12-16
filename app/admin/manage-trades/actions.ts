@@ -7,7 +7,11 @@ import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
-import { closeTradeIfAllTargetsHit } from "@/lib/trading/all-targets";
+import {
+  closeTradeIfAllTargetsHit,
+  requiredTargets,
+  sendOptionProfitCard,
+} from "@/lib/trading/all-targets";
 import {
   copySavedCompanyLogo,
   savedCompanyLogoDataUrl,
@@ -4953,4 +4957,54 @@ export async function createQuickScalp(
       : "تم نشر العقد، لكن مفتاح TradingView غير مضبوط في الإعدادات.",
     alerts,
   };
+}
+
+
+// إرسال بطاقة الربح يدوياً لصفقة عقد مغلقة (مثلاً صفقة أُغلقت قبل تفعيل البطاقات)
+export async function sendClosedTradeProfitCard(formData: FormData) {
+  const { supabase } = await checkAdmin();
+
+  const tradeId = String(formData.get("trade_id") || "");
+
+  if (!tradeId) {
+    throw new Error("معرّف الصفقة غير موجود.");
+  }
+
+  const { data: trade, error } = await supabase
+    .from("trades")
+    .select("*")
+    .eq("id", tradeId)
+    .maybeSingle();
+
+  if (error || !trade) {
+    throw new Error("تعذر قراءة الصفقة.");
+  }
+
+  if (trade.asset_type !== "option" || trade.status !== "closed") {
+    throw new Error("بطاقة الربح متاحة لصفقات العقود المغلقة فقط.");
+  }
+
+  const targets = requiredTargets(trade);
+  const allHit = targets.length > 0 && targets.every((target) => target.hit);
+  const exitValue = Number(
+    trade.actual_exit_price ?? targets[targets.length - 1]?.value
+  );
+
+  const sent = await sendOptionProfitCard(
+    trade,
+    exitValue,
+    allHit ? "أغلق العقد بتحقيق جميع أهدافه" : "نتيجة العقد"
+  );
+
+  console.log("MANUAL PROFIT CARD", { tradeId, sent, exitValue });
+
+  if (!sent) {
+    throw new Error(
+      "لم تُرسل البطاقة: تأكدي أن الصفقة مغلقة بربح وأن سعر الدخول وسعر الإغلاق مسجّلان."
+    );
+  }
+
+  redirect(
+    `/admin/manage-trades?control_trade_id=${encodeURIComponent(tradeId)}`
+  );
 }
