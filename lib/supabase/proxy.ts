@@ -74,6 +74,32 @@ export async function updateSession(
     return NextResponse.redirect(url);
   }
 
+  // عضوية الدورات فقط: يُسمح لها بالأكاديمية والإعدادات فقط داخل لوحة المتدرب
+  if (
+    user &&
+    p.startsWith("/dashboard") &&
+    !p.startsWith("/dashboard/academy") &&
+    !p.startsWith("/dashboard/settings")
+  ) {
+    const { data: memberProfile } = await supabase
+      .from("profiles")
+      .select("membership_type, role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (
+      memberProfile?.membership_type === "courses" &&
+      memberProfile.role !== "admin"
+    ) {
+      const url = request.nextUrl.clone();
+
+      url.pathname = "/dashboard/academy";
+      url.search = p === "/dashboard" ? "" : "?locked=1";
+
+      return NextResponse.redirect(url);
+    }
+  }
+
   // المستخدم المسجل الذي يفتح صفحة الدخول
   if (user && p === "/login") {
     const url = request.nextUrl.clone();
