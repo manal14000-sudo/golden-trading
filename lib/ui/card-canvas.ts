@@ -193,3 +193,16 @@ export function canvasToJpeg(canvas: HTMLCanvasElement) {
     }
   });
 }
+
+// الريال السعودي مربوط بالدولار: 1 دولار = 3.75 ريال
+export const SAR_PER_USD = 3.75;
+
+export function formatUsd(value: number) {
+  const rounded = Math.round(Math.abs(value) * 100) / 100;
+  return `$${rounded.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+}
+
+export function formatSar(usd: number) {
+  const sar = Math.round(Math.abs(usd) * SAR_PER_USD);
+  return `${sar.toLocaleString("en-US")} ريال`;
+}
