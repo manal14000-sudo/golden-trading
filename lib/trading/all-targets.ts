@@ -209,18 +209,29 @@ async function sendTelegram(trade: TradeRow, targets: number[]) {
   }
 }
 
-// بطاقة الربح للعقد اللحظي (مثل بطاقة الخروج السريع)، تُرسل كرد على رسالة العقد الأصلية
-async function sendQuickContractProfitCard(trade: TradeRow, targets: number[]) {
+// بطاقة الربح لصفقات العقود (مثل بطاقة الخروج السريع)، تُرسل كرد على رسالة العقد الأصلية.
+// العقد اللحظي مسجّل بقيمة العقد كاملة، وباقي صفقات العقود بسعر السهم (× 100).
+export async function sendOptionProfitCard(
+  trade: TradeRow,
+  exitValue: number,
+  heading = "أغلق العقد بتحقيق جميع أهدافه"
+) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
 
-  if (!token || !chatId) return false;
+  if (!token || !chatId || trade.asset_type !== "option") return false;
 
-  const entry = Number(trade.entry_price);
-  const exit = targets[targets.length - 1];
+  const isQuickContract = trade.trading_style === "scalp";
+  const multiplier = isQuickContract ? 1 : 100;
+
+  const entry = Number(
+    (!isQuickContract && trade.option_entry_price) || trade.entry_price
+  );
+  const exit = Number(exitValue);
   const contracts = Math.max(1, Math.floor(Number(trade.quantity) || 1));
 
-  if (!(entry > 0) || !(exit > entry)) return false;
+  // حماية: إذا كان سعر الدخول المسجّل سعر السهم الأساسي وليس العقد، لا تُرسل بطاقة
+  if (!(entry > 0) || !(exit > entry) || exit / entry > 50) return false;
 
   const symbol = String(trade.symbol || "").toUpperCase();
   const arabicName = getArabicCompanyNameBySymbol(symbol);
@@ -235,18 +246,20 @@ async function sendQuickContractProfitCard(trade: TradeRow, targets: number[]) {
       entry,
       exit,
       contracts,
+      multiplier,
+      tradingStyle: String(trade.trading_style || ""),
     },
     await savedCompanyLogoDataUrl(symbol)
   );
 
   if (!image) return false;
 
-  const profit = Math.round((exit - entry) * contracts * 100) / 100;
+  const profit = Math.round((exit - entry) * multiplier * contracts * 100) / 100;
   const pct = Math.round(((exit - entry) / entry) * 1000) / 10;
   const riyal = Math.round(profit * 3.75).toLocaleString("en-US");
 
   const caption = [
-    `🏆 <b>أغلق العقد بتحقيق جميع أهدافه — ${escapeHtml(symbol)}</b>`,
+    `🏆 <b>${escapeHtml(heading)} — ${escapeHtml(symbol)}</b>`,
     `📦 عدد العقود: <b>${contracts}</b>`,
     `✅ الربح: <b>+$${profit.toLocaleString("en-US")}</b> ≈ <b>${riyal} ريال</b> (+${pct}%)`,
     "",
@@ -418,12 +431,9 @@ export async function closeTradeIfAllTargetsHit(
     ? await sendTelegram(trade, values)
     : false;
 
-  const isQuickContract =
-    trade.asset_type === "option" && trade.trading_style === "scalp";
-
   const profitCard =
-    trade.send_to_telegram && isQuickContract
-      ? await sendQuickContractProfitCard(trade, values)
+    trade.send_to_telegram && trade.asset_type === "option"
+      ? await sendOptionProfitCard(trade, values[values.length - 1])
       : false;
 
   const platform =
