@@ -13,9 +13,11 @@ import { AdminActionButton } from "@/components/admin-action-button";
 import { TradeIdCopyButton } from "@/components/trade-id-copy-button";
 import {
   addTradeUpdate,
+  closeTradeWithResult,
   editTradeUpdate,
   deleteTradeUpdate,
 } from "@/app/admin/manage-trades/actions";
+import { QuickCloseDialog } from "@/components/quick-close-dialog";
 
 type Trade = {
   id: string;
@@ -639,6 +641,7 @@ export async function AdminTradingView({
     update_edited?: string;
     update_deleted?: string;
     card_saved?: string;
+    trade_closed?: string;
     filter?: string;
   }>;
 }) {
@@ -2478,6 +2481,17 @@ export async function AdminTradingView({
             margin-top: 0;
           }
 
+          .trade-quick-edit-row {
+            position: relative;
+          }
+
+          .trade-quick-close-slot {
+            position: absolute;
+            left: 28px;
+            top: 16px;
+            z-index: 2;
+          }
+
           .trade-quick-edit {
             margin: 8px 16px 0;
             border-radius: 12px;
@@ -3685,6 +3699,22 @@ export async function AdminTradingView({
 
         `}</style>
 
+        {resolvedSearchParams.trade_closed === "1" ? (
+          <div
+            style={{
+              marginBottom: 14,
+              padding: "12px 16px",
+              borderRadius: 14,
+              border: "1px solid rgba(62,224,143,.4)",
+              background: "rgba(62,224,143,.08)",
+              color: "#7ef0b0",
+              fontWeight: 900,
+            }}
+          >
+            ✅ تم إغلاق الصفقة وإرسال رسالة الإغلاق.
+          </div>
+        ) : null}
+
         {resolvedSearchParams.card_saved === "1" ? (
           <div className="trade-update-success">
             ✅ تم حفظ تعديل بيانات الصفقة بنجاح.
@@ -4221,6 +4251,31 @@ export async function AdminTradingView({
                     />
                   </div>
 
+                  <div className="trade-quick-edit-row">
+                  {trade.status !== "closed" &&
+                  trade.status !== "stopped" ? (
+                    <div className="trade-quick-close-slot">
+                      <QuickCloseDialog
+                        tradeId={trade.id}
+                        symbol={String(trade.symbol || "")}
+                        isOption={trade.asset_type === "option"}
+                        isQuickContract={
+                          trade.asset_type === "option" &&
+                          trade.trading_style === "scalp"
+                        }
+                        entryPrice={
+                          trade.asset_type !== "option"
+                            ? Number(trade.entry_price) || null
+                            : trade.trading_style === "scalp"
+                              ? Number(trade.entry_price) || null
+                              : Number(trade.option_entry_price) || null
+                        }
+                        quantity={trade.quantity}
+                        returnTo={basePath}
+                        action={closeTradeWithResult}
+                      />
+                    </div>
+                  ) : null}
                   <details className="trade-quick-edit">
                     <summary>
                       ✏️ تعديل كامل بيانات الصفقة
@@ -4772,6 +4827,7 @@ export async function AdminTradingView({
                       </div>
                     </form>
                   </details>
+                  </div>
 
                   <div className="trade-body">
                     <div className="trade-grid">
