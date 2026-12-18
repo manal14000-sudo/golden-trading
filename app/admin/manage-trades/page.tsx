@@ -17,6 +17,7 @@ import {
   updateTradeStatus,
   updateTradeTargetAchievement,
   closeTradeWithResult,
+  sendClosedTradeProfitCard,
   toggleTradeVisibility,
   publishTradeToTelegram,
   deleteTrade,
@@ -2550,6 +2551,26 @@ export default async function ManageTradesPage({
               </label>
 
               <label>
+                صلاحية الدخول
+                <select
+                  name="entry_valid_minutes"
+                  defaultValue="60"
+                  style={
+                    inputStyle
+                  }
+                >
+                  <option value="30">نصف ساعة</option>
+                  <option value="60">ساعة</option>
+                  <option value="90">ساعة ونصف</option>
+                  <option value="120">ساعتين</option>
+                  <option value="manual">يدوي (بدون انتهاء تلقائي)</option>
+                </select>
+                <small style={{ opacity: 0.75 }}>
+                  تصبح «غير صالحة للدخول» بعد المدة أو عند تحقق الهدف الأول، أيهما أسبق.
+                </small>
+              </label>
+
+              <label>
                 حالة الصفقة
                 <select
                   name="status"
@@ -2946,6 +2967,23 @@ export default async function ManageTradesPage({
                       🟢 دخول
                     </AdminActionButton>
                   </form>
+
+                  {selectedControlTrade.asset_type === "option" &&
+                  selectedControlTrade.status === "closed" ? (
+                    <form action={sendClosedTradeProfitCard}>
+                      <input
+                        type="hidden"
+                        name="trade_id"
+                        value={selectedControlTrade.id}
+                      />
+                      <AdminActionButton
+                        variant="success"
+                        pendingText="جاري إرسال البطاقة..."
+                      >
+                        💰 إرسال بطاقة الربح للتليجرام
+                      </AdminActionButton>
+                    </form>
+                  ) : null}
 
                   <QuickExit
                     tradeId={selectedControlTrade.id}

@@ -7,7 +7,12 @@ import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
-import { closeTradeIfAllTargetsHit } from "@/lib/trading/all-targets";
+import {
+  closeTradeIfAllTargetsHit,
+  requiredTargets,
+  sendManualCloseProfitCard,
+  sendOptionProfitCard,
+} from "@/lib/trading/all-targets";
 import {
   copySavedCompanyLogo,
   savedCompanyLogoDataUrl,
@@ -818,6 +823,63 @@ type TelegramTrade = {
   close_reason?: string | null;
 };
 
+// وقت انتهاء صلاحية الدخول. "manual" = بدون انتهاء تلقائي (التغيير يدوي فقط)
+function entryValidUntil(value: FormDataEntryValue | null) {
+  const raw = String(value ?? "60").trim();
+  if (raw === "manual") return null;
+
+  const minutes = Number(raw);
+  const safeMinutes =
+    Number.isFinite(minutes) && minutes >= 5 && minutes <= 24 * 60
+      ? minutes
+      : 60;
+
+  return new Date(Date.now() + safeMinutes * 60 * 1000).toISOString();
+}
+
+// سبب آخر فشل في إرسال التليجرام، يُحفظ مع التنبيه في لوحة الإدارة
+let lastTelegramSendError: string | null = null;
+
+// يحفظ نتيجة إرسال التليجرام على تنبيه المنصة (أُرسل / فشل وسببه)
+async function saveAlertTelegramStatus(
+  alertId: string | null,
+  sent: boolean
+) {
+  if (!alertId) return;
+
+  const admin = createTelegramStatusClient();
+  if (!admin) return;
+
+  const { error } = await admin
+    .from("alerts")
+    .update({
+      telegram_status: sent ? "sent" : "failed",
+      telegram_error: sent ? null : lastTelegramSendError,
+    })
+    .eq("id", alertId);
+
+  if (error) {
+    console.error(
+      "TELEGRAM STATUS SAVE ERROR:",
+      error.message
+    );
+  }
+}
+
+function createTelegramStatusClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!url || !key) return null;
+
+  return createAdminClient(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+}
+
 // يرسل للتليجرام ويرجع رقم الرسالة (أو null عند الفشل).
 async function telegramSendGetId(
   method: "sendMessage" | "sendPhoto",
@@ -833,34 +895,54 @@ async function telegramSendGetId(
     console.error(
       "TELEGRAM ENV ERROR: Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID"
     );
+    lastTelegramSendError = "إعدادات التليجرام غير موجودة في الخادم";
     return null;
   }
 
-  const response = await fetch(
-    `https://api.telegram.org/bot${token}/${method}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type":
-          "application/json",
-      },
-      body: JSON.stringify({
-        chat_id: chatId,
-        ...body,
-      }),
-      cache: "no-store",
-    }
-  );
+  let response: Response;
 
-  const result = await response.json();
+  try {
+    response = await fetch(
+      `https://api.telegram.org/bot${token}/${method}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type":
+            "application/json",
+        },
+        body: JSON.stringify({
+          chat_id: chatId,
+          ...body,
+        }),
+        cache: "no-store",
+      }
+    );
+  } catch (networkError) {
+    console.error(
+      "TELEGRAM NETWORK ERROR:",
+      networkError
+    );
+    lastTelegramSendError = "تعذر الاتصال بالتليجرام";
+    return null;
+  }
+
+  const result = await response
+    .json()
+    .catch(() => null);
 
   if (!response.ok || !result?.ok) {
     console.error(
       "TELEGRAM SEND ERROR:",
       result
     );
+    lastTelegramSendError = String(
+      result?.description ||
+        `HTTP ${response.status}`
+    ).slice(0, 300);
     return null;
   }
+
+  lastTelegramSendError = null;
 
   const messageId = Number(
     result?.result?.message_id
@@ -1441,6 +1523,7 @@ async function sendStatusTelegram(
 }
 
 type PlatformTradeAlert = {
+  id?: string | number | null;
   symbol: string;
   status?: string | null;
   entry_price?: number | null;
@@ -1580,6 +1663,16 @@ function platformAlertPayload(
   }
 }
 
+// رقم الصفقة في جدول التنبيهات (bigint): يربط كل تنبيه بصفقته حتى لا تختلط
+// تنبيهات صفقتين مفتوحتين على نفس الشركة.
+function alertTradeId(value: unknown) {
+  const id = Number(value);
+
+  return Number.isFinite(id) && id > 0
+    ? id
+    : null;
+}
+
 async function publishTradeStatusToPlatform(
   supabase: Awaited<
     ReturnType<typeof createClient>
@@ -1595,15 +1688,17 @@ async function publishTradeStatusToPlatform(
     );
 
   if (!payload) {
-    return;
+    return null;
   }
 
   const {
+    data: insertedStatusAlert,
     error,
   } = await supabase
     .from("alerts")
     .insert({
       symbol: trade.symbol,
+      trade_id: alertTradeId(trade.id),
       alert_type:
         payload.alert_type,
       title:
@@ -1624,7 +1719,9 @@ async function publishTradeStatusToPlatform(
         createdBy,
       published_at:
         new Date().toISOString(),
-    });
+    })
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     throw new Error(
@@ -1632,6 +1729,10 @@ async function publishTradeStatusToPlatform(
         error.message
     );
   }
+
+  return insertedStatusAlert?.id
+    ? String(insertedStatusAlert.id)
+    : null;
 }
 
 
@@ -1685,6 +1786,7 @@ async function publishTradeUpdateToPlatform(
   >,
   createdBy: string,
   trade: {
+    id?: string | number | null;
     symbol?: string | null;
     company_name?: string | null;
   },
@@ -1699,10 +1801,11 @@ async function publishTradeUpdateToPlatform(
     ? `تحديث الصفقة — ${symbol}`
     : "تحديث الصفقة";
 
-  const { error } = await supabase
+  const { data: insertedStatusAlert, error } = await supabase
     .from("alerts")
     .insert({
       symbol: symbol || null,
+      trade_id: alertTradeId(trade.id),
       alert_type: "custom",
       title,
       message: note,
@@ -1714,7 +1817,9 @@ async function publishTradeUpdateToPlatform(
       created_by: createdBy,
       published_at:
         new Date().toISOString(),
-    });
+    })
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     throw new Error(
@@ -1722,6 +1827,10 @@ async function publishTradeUpdateToPlatform(
         error.message
     );
   }
+
+  return insertedStatusAlert?.id
+    ? String(insertedStatusAlert.id)
+    : null;
 }
 
 
@@ -2020,6 +2129,12 @@ async function createTradeInternal(
       formData.get(
         "stop_loss"
       )
+    ),
+
+    // صلاحية الدخول التلقائية: تصبح غير صالحة بعد المدة المختارة أو عند تحقق أول هدف
+    entry_status: "valid",
+    entry_valid_until: entryValidUntil(
+      formData.get("entry_valid_minutes")
     ),
 
     status: String(
@@ -2652,6 +2767,7 @@ export async function updateTrade(
       {
         ...existingTrade,
         ...updatePayload,
+        id: tradeId,
       },
       newStatus
     );
@@ -2845,10 +2961,11 @@ async function publishTargetAchievementToPlatform(
       ? `${config.shortLabel} لـ ${symbol} تحقق عند $${targetPrice}`
       : `${config.shortLabel} لـ ${symbol} تحقق`;
 
-  const { error } = await supabase
+  const { data: insertedTargetAlert, error } = await supabase
     .from("alerts")
     .insert({
       symbol: symbol || null,
+      trade_id: alertTradeId(tradeId),
       alert_type: config.alertType,
       title: config.title,
       message,
@@ -2865,7 +2982,9 @@ async function publishTargetAchievementToPlatform(
       created_by: createdBy,
       published_at:
         new Date().toISOString(),
-    });
+    })
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     throw new Error(
@@ -2873,6 +2992,10 @@ async function publishTargetAchievementToPlatform(
         error.message
     );
   }
+
+  return insertedTargetAlert?.id
+    ? String(insertedTargetAlert.id)
+    : null;
 }
 
 export async function updateTradeTargetAchievement(
@@ -3015,6 +3138,8 @@ export async function updateTradeTargetAchievement(
       .update({
         [config.hitColumn]: now,
         updated_at: now,
+        // أي هدف تحقق: الصفقة لم تعد صالحة للدخول
+        entry_status: "invalid",
       })
       .eq("id", tradeId);
 
@@ -3026,8 +3151,10 @@ export async function updateTradeTargetAchievement(
   }
 
   // التنبيهات ترسل عند تسجيل التحقق فقط، وليس عند إلغائه.
+  let targetAlertId: string | null = null;
+
   if (trade.send_to_site) {
-    await publishTargetAchievementToPlatform(
+    targetAlertId = await publishTargetAchievementToPlatform(
       supabase,
       user.id,
       tradeId,
@@ -3040,10 +3167,16 @@ export async function updateTradeTargetAchievement(
   }
 
   if (trade.send_to_telegram) {
-    await sendTargetAchievementTelegram(
-      trade,
-      config,
-      targetPrice
+    const targetTelegramSent =
+      await sendTargetAchievementTelegram(
+        trade,
+        config,
+        targetPrice
+      );
+
+    await saveAlertTelegramStatus(
+      targetAlertId,
+      Boolean(targetTelegramSent)
     );
   }
 
@@ -3198,6 +3331,18 @@ export async function updateTradeStatus(
       },
       status
     );
+
+    // إغلاق يدوي لصفقة أوبشن رابحة: تُرسل بطاقة الربح مع الرسالة
+    if (status === "closed") {
+      await sendManualCloseProfitCard(tradeId).catch(
+        (cardError) => {
+          console.error(
+            "MANUAL CLOSE PROFIT CARD ERROR:",
+            cardError
+          );
+        }
+      );
+    }
   }
 
   if (trade.send_to_site) {
@@ -3207,6 +3352,7 @@ export async function updateTradeStatus(
       {
         ...trade,
         status,
+        id: tradeId,
       },
       status
     );
@@ -3503,6 +3649,35 @@ export async function closeTradeWithResult(
     const resultCard =
       formData.get("result_card");
 
+    const hasClientCard =
+      isQuickContract &&
+      resultCard instanceof File &&
+      resultCard.size > 0;
+
+    // أي صفقة أوبشن تُغلق يدويًا بربح بدون بطاقة جاهزة: تُرسم البطاقة في الخادم
+    if (
+      !hasClientCard &&
+      trade.asset_type === "option" &&
+      status === "closed" &&
+      actualExitPrice > numericBasis
+    ) {
+      await sendOptionProfitCard(
+        {
+          ...updatedTrade,
+          id: tradeId,
+          option_entry_price: numericBasis,
+          quantity: quantity ?? trade.quantity,
+        } as unknown as Parameters<typeof sendOptionProfitCard>[0],
+        actualExitPrice,
+        "أغلق العقد بتحقيق ربح"
+      ).catch((cardError) => {
+        console.error(
+          "MANUAL CLOSE PROFIT CARD ERROR:",
+          cardError
+        );
+      });
+    }
+
     if (
       isQuickContract &&
       status === "closed" &&
@@ -3543,7 +3718,10 @@ export async function closeTradeWithResult(
     await publishTradeStatusToPlatform(
       supabase,
       user.id,
-      updatedTrade,
+      {
+        ...updatedTrade,
+        id: tradeId,
+      },
       status
     );
   }
@@ -4807,6 +4985,10 @@ export async function createQuickScalp(
   );
   tradeForm.set("status", "entered");
   tradeForm.set(
+    "entry_valid_minutes",
+    String(formData.get("entry_valid_minutes") || "60")
+  );
+  tradeForm.set(
     "notes",
     String(formData.get("notes") || "").slice(0, 1000)
   );
@@ -4953,4 +5135,54 @@ export async function createQuickScalp(
       : "تم نشر العقد، لكن مفتاح TradingView غير مضبوط في الإعدادات.",
     alerts,
   };
+}
+
+
+// إرسال بطاقة الربح يدوياً لصفقة عقد مغلقة (مثلاً صفقة أُغلقت قبل تفعيل البطاقات)
+export async function sendClosedTradeProfitCard(formData: FormData) {
+  const { supabase } = await checkAdmin();
+
+  const tradeId = String(formData.get("trade_id") || "");
+
+  if (!tradeId) {
+    throw new Error("معرّف الصفقة غير موجود.");
+  }
+
+  const { data: trade, error } = await supabase
+    .from("trades")
+    .select("*")
+    .eq("id", tradeId)
+    .maybeSingle();
+
+  if (error || !trade) {
+    throw new Error("تعذر قراءة الصفقة.");
+  }
+
+  if (trade.asset_type !== "option" || trade.status !== "closed") {
+    throw new Error("بطاقة الربح متاحة لصفقات العقود المغلقة فقط.");
+  }
+
+  const targets = requiredTargets(trade);
+  const allHit = targets.length > 0 && targets.every((target) => target.hit);
+  const exitValue = Number(
+    trade.actual_exit_price ?? targets[targets.length - 1]?.value
+  );
+
+  const sent = await sendOptionProfitCard(
+    trade,
+    exitValue,
+    allHit ? "أغلق العقد بتحقيق جميع أهدافه" : "نتيجة العقد"
+  );
+
+  console.log("MANUAL PROFIT CARD", { tradeId, sent, exitValue });
+
+  if (!sent) {
+    throw new Error(
+      "لم تُرسل البطاقة: تأكدي أن الصفقة مغلقة بربح وأن سعر الدخول وسعر الإغلاق مسجّلان."
+    );
+  }
+
+  redirect(
+    `/admin/manage-trades?control_trade_id=${encodeURIComponent(tradeId)}`
+  );
 }
