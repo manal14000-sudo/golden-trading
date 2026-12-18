@@ -1,3 +1,8 @@
+import {
+  ENTRY_INVALID_LABEL,
+  ENTRY_VALID_LABEL,
+  isEntryInvalid,
+} from "@/lib/trading/entry-validity";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -48,6 +53,7 @@ type Trade = {
   stop_loss: number | null;
   status: string | null;
   entry_status: string | null;
+  entry_valid_until?: string | null;
   notes: string | null;
   company_logo_path: string | null;
   chart_image_path: string | null;
@@ -74,6 +80,7 @@ type TradeNote = {
 
 type TradeAlert = {
   id: string | number;
+  trade_id?: string | number | null;
   symbol: string | null;
   alert_type: string | null;
   title: string | null;
@@ -621,6 +628,7 @@ const TRADE_SELECT_FIELDS = `
         stop_loss,
         status,
         entry_status,
+        entry_valid_until,
         notes,
         company_logo_path,
         chart_image_path,
@@ -936,6 +944,7 @@ export default async function TraineeTradingPage({
           .select(`
             id,
             symbol,
+            trade_id,
             alert_type,
             title,
             message,
@@ -6972,6 +6981,17 @@ export default async function TraineeTradingPage({
                 allSymbolAlerts.filter(
 
                   (alert) => {
+                    // التنبيه المربوط بصفقة يظهر في صفقته فقط، حتى لا تختلط صفقتان على نفس الرمز
+                    if (
+                      alert.trade_id !== null &&
+                      alert.trade_id !== undefined
+                    ) {
+                      return (
+                        String(alert.trade_id) ===
+                        String(trade.id)
+                      );
+                    }
+
 
                     if (!tradeStartTime) {
 
@@ -7252,14 +7272,14 @@ export default async function TraineeTradingPage({
 
                     <span
                       className={`entry-status-badge ${
-                        trade.entry_status === "invalid"
+                        isEntryInvalid(trade)
                           ? "invalid"
                           : "valid"
                       }`}
                     >
-                      {trade.entry_status === "invalid"
-                        ? "🔴 غير صالح للدخول"
-                        : "🟢 صالح للدخول"}
+                      {isEntryInvalid(trade)
+                        ? ENTRY_INVALID_LABEL
+                        : ENTRY_VALID_LABEL}
                     </span>
 
                     <span
