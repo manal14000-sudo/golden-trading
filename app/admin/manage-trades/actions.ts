@@ -440,6 +440,30 @@ function roundToTwo(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
+// أسباب الإغلاق في نافذة الإغلاق السريع: القيمة المحفوظة + النص الظاهر للمتدربين
+const QUICK_CLOSE_REASONS: Record<
+  string,
+  { stored: string; label: string }
+> = {
+  plan_end: { stored: "plan_end", label: "انتهاء الخطة" },
+  all_targets: { stored: "target", label: "تحقيق جميع الأهداف" },
+  resistance: { stored: "manual_exit", label: "الشركة عند مقاومة" },
+  support: { stored: "manual_exit", label: "الشركة عند دعم" },
+  manual_exit: { stored: "manual_exit", label: "خروج يدوي" },
+};
+
+function closeReasonSuffix(trade: {
+  close_reason_text?: string | null;
+  close_note?: string | null;
+}) {
+  const parts = [
+    trade.close_reason_text,
+    trade.close_note,
+  ].filter(Boolean);
+
+  return parts.length ? ` — ${parts.join(" — ")}` : "";
+}
+
 function closeReasonLabel(
   reason: string | null | undefined
 ) {
@@ -821,6 +845,9 @@ type TelegramTrade = {
   realized_profit_loss?: number | null;
   quantity?: number | null;
   close_reason?: string | null;
+  // نص سبب الإغلاق المختار من نافذة الإغلاق السريع، وملاحظة المدربة
+  close_reason_text?: string | null;
+  close_note?: string | null;
 };
 
 // وقت انتهاء صلاحية الدخول. "manual" = بدون انتهاء تلقائي (التغيير يدوي فقط)
@@ -1487,10 +1514,17 @@ async function sendStatusTelegram(
     }
 
     lines.push(
-      `📌 سبب الإغلاق: ${closeReasonLabel(
-        trade.close_reason
+      `📌 سبب الإغلاق: ${escapeHtml(
+        trade.close_reason_text ||
+          closeReasonLabel(trade.close_reason)
       )}`
     );
+
+    if (trade.close_note) {
+      lines.push(
+        `📝 ${escapeHtml(trade.close_note)}`
+      );
+    }
   }
 
   if (
@@ -1532,6 +1566,9 @@ type PlatformTradeAlert = {
   realized_return_percent?: number | null;
   realized_profit_loss?: number | null;
   close_reason?: string | null;
+  // نص سبب الإغلاق المختار من نافذة الإغلاق السريع، وملاحظة المدربة
+  close_reason_text?: string | null;
+  close_note?: string | null;
 };
 
 function platformAlertPayload(
@@ -1651,8 +1688,8 @@ function platformAlertPayload(
         message:
           trade.actual_exit_price !== null &&
           trade.actual_exit_price !== undefined
-            ? `تم الخروج من صفقة ${symbol} عند $${trade.actual_exit_price}${realizedText}`
-            : `تم إنهاء تحديثات صفقة ${symbol}${realizedText}.`,
+            ? `تم الخروج من صفقة ${symbol} عند $${trade.actual_exit_price}${realizedText}${closeReasonSuffix(trade)}`
+            : `تم إنهاء تحديثات صفقة ${symbol}${realizedText}.${closeReasonSuffix(trade)}`,
         price:
           trade.actual_exit_price ?? null,
       };
@@ -3456,6 +3493,21 @@ export async function closeTradeWithResult(
       )
   );
 
+  // نافذة الإغلاق السريع في صفحة الأوبشن/الأسهم
+  const quickReason =
+    QUICK_CLOSE_REASONS[
+      String(formData.get("quick_reason") || "")
+    ] || null;
+
+  const closeNote =
+    String(formData.get("close_note") || "")
+      .trim()
+      .slice(0, 300) || null;
+
+  const returnTo = String(
+    formData.get("return_to") || ""
+  );
+
   const allowedCloseReasons = [
     "target",
     "manual_exit",
@@ -3463,8 +3515,9 @@ export async function closeTradeWithResult(
     "plan_end",
   ];
 
-  const closeReason =
-    allowedCloseReasons.includes(
+  const closeReason = quickReason
+    ? quickReason.stored
+    : allowedCloseReasons.includes(
       requestedCloseReason
     )
       ? requestedCloseReason
@@ -3637,6 +3690,9 @@ export async function closeTradeWithResult(
   const updatedTrade = {
     ...trade,
     ...updatePayload,
+    close_reason_text:
+      quickReason?.label ?? null,
+    close_note: closeNote,
   };
 
   if (trade.send_to_telegram) {
@@ -3743,6 +3799,18 @@ export async function closeTradeWithResult(
   revalidatePath(
     "/dashboard/archive"
   );
+
+  revalidatePath("/admin/trading");
+  revalidatePath("/admin/stocks");
+  revalidatePath("/dashboard/stocks");
+
+  // الإغلاق من صفحة الأوبشن/الأسهم يرجع لنفس الصفحة
+  if (
+    returnTo === "/admin/trading" ||
+    returnTo === "/admin/stocks"
+  ) {
+    redirect(`${returnTo}?trade_closed=1`);
+  }
 
   redirect("/admin/manage-trades");
 }
