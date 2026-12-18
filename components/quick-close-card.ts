@@ -22,6 +22,17 @@ export type CloseCardData = {
   entry: number;
   exit: number;
   contracts: number;
+  // 1 = الأسعار بقيمة العقد كاملة (العقد اللحظي)، 100 = الأسعار بسعر السهم في العقد
+  multiplier?: number;
+  // نوع الصفقة: scalp / weekly / swing / investment
+  tradingStyle?: string | null;
+};
+
+const STYLE_LABELS: Record<string, string> = {
+  scalp: "⚡ مضاربة لحظية",
+  weekly: "📅 مضاربة أسبوعية",
+  swing: "🗓️ مضاربة شهرية",
+  investment: "💼 استثمار",
 };
 
 export const CLOSE_CARD_HEIGHT = 1250;
@@ -37,9 +48,10 @@ function strikeDisplay(value: string) {
 }
 
 export function closeCardProfit(data: CloseCardData) {
-  const perContract = data.exit - data.entry;
+  const multiplier = data.multiplier && data.multiplier > 0 ? data.multiplier : 1;
+  const perContract = (data.exit - data.entry) * multiplier;
   const total = perContract * data.contracts;
-  const pct = data.entry > 0 ? Math.round((perContract / data.entry) * 1000) / 10 : 0;
+  const pct = data.entry > 0 ? Math.round(((data.exit - data.entry) / data.entry) * 1000) / 10 : 0;
   return { perContract, total, pct };
 }
 
@@ -68,8 +80,9 @@ export function drawCloseCard(
 
   box(ctx, 56, 56, 260, 100, 50, "rgba(62,224,143,.16)", "#3ee08f");
   text(ctx, "✅ تم الإغلاق", 186, 122, 38, "#7ff0b5", "center", "900");
-  text(ctx, "⚡ مضاربة لحظية", 316, 196, 26, "#f4d35e", "right", "900");
-  const styleWidth = ctx.measureText("⚡ مضاربة لحظية").width;
+  const styleLabel = STYLE_LABELS[String(data.tradingStyle || "scalp")] || STYLE_LABELS.scalp;
+  text(ctx, styleLabel, 316, 196, 26, "#f4d35e", "right", "900");
+  const styleWidth = ctx.measureText(styleLabel).width;
   text(ctx, isPut ? "PUT" : "CALL", 316 - styleWidth - 16, 196, 26, isPut ? "#ff8a8e" : "#7ff0b5", "right", "900", "ltr");
 
   // الاسترايك والانتهاء وعدد العقود
@@ -99,12 +112,34 @@ export function drawCloseCard(
     ["سعر الدخول", data.entry, "#ffffff"],
     ["سعر الإغلاق", data.exit, "#7ff0b5"],
   ];
+  const perShare = (data.multiplier || 1) > 1;
   prices.forEach(([label, value, color], i) => {
     const x = 1024 - halfW - i * (halfW + 19);
+    const contractValue = value * (data.multiplier || 1);
     box(ctx, x, 566, halfW, 170, 22, "rgba(255,255,255,.03)", "rgba(244,211,94,.22)");
     text(ctx, label, x + halfW - 30, 616, 28, "#d8cfb4");
-    text(ctx, formatUsd(value), x + halfW - 30, 680, 52, color, "right", "900", "ltr");
-    text(ctx, `≈ ${formatSar(value)} للعقد`, x + halfW - 30, 718, 24, "#bfb69c", "right", "normal");
+    text(
+      ctx,
+      perShare ? `$${value.toFixed(2)}` : formatUsd(value),
+      x + halfW - 30,
+      680,
+      52,
+      color,
+      "right",
+      "900",
+      "ltr"
+    );
+    // للأسعار بسعر السهم: قيمة العقد (×100) وما يعادلها بالريال، تُرسم أجزاءً حتى لا يختلط الاتجاه
+    if (perShare) {
+      let cx = x + halfW - 30;
+      text(ctx, "العقد ", cx, 718, 24, "#bfb69c", "right", "normal");
+      cx -= ctx.measureText("العقد ").width;
+      text(ctx, formatUsd(contractValue), cx, 718, 24, "#ece6d4", "right", "bold", "ltr");
+      cx -= ctx.measureText(formatUsd(contractValue)).width;
+      text(ctx, ` ≈ ${formatSar(contractValue)}`, cx, 718, 24, "#bfb69c", "right", "normal");
+    } else {
+      text(ctx, `≈ ${formatSar(contractValue)} للعقد`, x + halfW - 30, 718, 24, "#bfb69c", "right", "normal");
+    }
   });
 
   // الربح الإجمالي

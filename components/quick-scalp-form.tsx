@@ -265,6 +265,18 @@ function initialTargets(): Target[] {
   return DEFAULT_PERCENTS.map((p) => ({ percent: String(p), price: "" }));
 }
 
+
+// تاريخ اليوم في نيويورك بصيغة YYYY-MM-DD
+function todayInNewYork() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  return parts;
+}
+
 export function QuickScalpForm({ lookupAction, publishAction, supportResistanceAction }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [symbol, setSymbol] = useState("");
@@ -280,6 +292,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
   const [targets, setTargets] = useState<Target[]>(initialTargets);
   const [note, setNote] = useState("");
   const [risk, setRisk] = useState("high");
+  const [validMinutes, setValidMinutes] = useState("60");
   const [toSite, setToSite] = useState(true);
   const [toTelegram, setToTelegram] = useState(true);
   const [images, setImages] = useState<{ logo: HTMLImageElement | null; tiger: HTMLImageElement | null }>({
@@ -314,6 +327,11 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
   );
 
   const validTargets = targetPrices.filter((v) => v > 0).sort((a, b) => a - b);
+
+  // تاريخ انتهاء العقد اللحظي: اليوم تلقائيًا (بتوقيت السوق الأمريكي)، ويمكن تغييره
+  useEffect(() => {
+    setExpiration((current) => current || todayInNewYork());
+  }, []);
 
   useEffect(() => {
     loadImage("/tiger-logo.png", false).then((tiger) => setImages((prev) => ({ ...prev, tiger })));
@@ -394,6 +412,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
     validTargets.forEach((v, i) => form.set(`contract_target_${i + 1}`, v.toFixed(2)));
     form.set("notes", note.trim());
     form.set("risk_level", risk);
+    form.set("entry_valid_minutes", validMinutes);
     if (toSite) form.set("send_to_site", "on");
     if (toTelegram) form.set("send_to_telegram", "on");
 
@@ -425,7 +444,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
     setSymbol("");
     setCompany(null);
     setStrike("");
-    setExpiration("");
+    setExpiration(todayInNewYork());
     setEntry("");
     setContracts("1");
     setStopInput("");
@@ -767,6 +786,16 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
               <option value="high">عالية</option>
               <option value="medium">متوسطة</option>
               <option value="low">منخفضة</option>
+            </select>
+          </label>
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 800 }}>
+            صلاحية الدخول
+            <select value={validMinutes} onChange={(e) => setValidMinutes(e.target.value)} style={{ ...field, width: 150, height: 42, direction: "rtl" }}>
+              <option value="30">نصف ساعة</option>
+              <option value="60">ساعة</option>
+              <option value="90">ساعة ونصف</option>
+              <option value="120">ساعتين</option>
+              <option value="manual">يدوي</option>
             </select>
           </label>
           <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 800 }}>

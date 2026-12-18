@@ -1,3 +1,8 @@
+import {
+  ENTRY_INVALID_LABEL,
+  ENTRY_VALID_LABEL,
+  isEntryInvalid,
+} from "@/lib/trading/entry-validity";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -73,6 +78,7 @@ type Trade = {
   closed_at: string | null;
   send_to_site: boolean | null;
   entry_status: string | null;
+  entry_valid_until?: string | null;
   created_at: string | null;
 };
 
@@ -85,6 +91,7 @@ type TradeNote = {
 
 type TradeAlert = {
   id: string | number;
+  trade_id?: string | number | null;
   symbol: string | null;
   alert_type: string | null;
   title: string | null;
@@ -738,6 +745,7 @@ export default async function AdminTradingPage({
         closed_at,
         send_to_site,
         entry_status,
+        entry_valid_until,
         created_at
       `)
       .eq("send_to_site", true)
@@ -870,6 +878,7 @@ export default async function AdminTradingPage({
           .select(`
             id,
             symbol,
+            trade_id,
             alert_type,
             title,
             message,
@@ -1018,7 +1027,12 @@ export default async function AdminTradingPage({
 
     const { error } = await actionSupabase
       .from("trades")
-      .update({ entry_status: nextStatus })
+      .update(
+        nextStatus === "valid"
+          ? // إعادة الصلاحية يدويًا: تلغي الانتهاء التلقائي
+            { entry_status: "valid", entry_valid_until: null }
+          : { entry_status: "invalid" }
+      )
       .eq("id", tradeId)
       .is("deleted_at", null);
 
@@ -3878,6 +3892,17 @@ export default async function AdminTradingPage({
                 allSymbolAlerts.filter(
 
                   (alert) => {
+                    // التنبيه المربوط بصفقة يظهر في صفقته فقط، حتى لا تختلط صفقتان على نفس الرمز
+                    if (
+                      alert.trade_id !== null &&
+                      alert.trade_id !== undefined
+                    ) {
+                      return (
+                        String(alert.trade_id) ===
+                        String(trade.id)
+                      );
+                    }
+
 
                     if (!tradeStartTime) {
 
@@ -4152,20 +4177,20 @@ export default async function AdminTradingPage({
                       <input
                         type="hidden"
                         name="current_entry_status"
-                        value={trade.entry_status || "valid"}
+                        value={isEntryInvalid(trade) ? "invalid" : "valid"}
                       />
                       <button
                         type="submit"
                         className={`entry-status-button ${
-                          trade.entry_status === "invalid"
+                          isEntryInvalid(trade)
                             ? "invalid"
                             : "valid"
                         }`}
                         title="اضغطي لتغيير صلاحية الدخول"
                       >
-                        {trade.entry_status === "invalid"
-                          ? "🔴 غير صالح للدخول"
-                          : "🟢 صالح للدخول"}
+                        {isEntryInvalid(trade)
+                          ? ENTRY_INVALID_LABEL
+                          : ENTRY_VALID_LABEL}
                       </button>
                     </form>
 

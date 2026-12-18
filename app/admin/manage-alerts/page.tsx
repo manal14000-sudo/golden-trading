@@ -404,6 +404,8 @@ async function markTradeTargetHit(
       .update({
         [hitColumn]:
           new Date().toISOString(),
+        // أي هدف تحقق: الصفقة لم تعد صالحة للدخول
+        entry_status: "invalid",
       })
       .eq("id", tradeId);
 
@@ -648,7 +650,7 @@ export default async function ManageAlertsPage() {
       ? "published"
       : "pending";
 
-    const { error } =
+    const { data: insertedManualAlert, error } =
       await actionSupabase
         .from("alerts")
         .insert({
@@ -658,6 +660,10 @@ export default async function ManageAlertsPage() {
           message,
           price,
           source: "manual",
+          trade_id:
+            tradeId && /^[0-9]+$/.test(tradeId)
+              ? Number(tradeId)
+              : null,
           status,
           publish_to_platform:
             publishToPlatform,
@@ -676,7 +682,9 @@ export default async function ManageAlertsPage() {
           published_at: publishNow
             ? new Date().toISOString()
             : null,
-        });
+        })
+        .select("id")
+        .maybeSingle();
 
     if (error) {
       throw new Error(
@@ -701,12 +709,24 @@ export default async function ManageAlertsPage() {
       publishNow &&
       publishToTelegram
     ) {
-      await sendTelegram({
+      const manualSent = await sendTelegram({
         symbol,
         alertType,
         price,
         message,
       });
+
+      if (insertedManualAlert?.id) {
+        await actionSupabase
+          .from("alerts")
+          .update({
+            telegram_status: manualSent ? "sent" : "failed",
+            telegram_error: manualSent
+              ? null
+              : "تعذر إرسال الرسالة للتليجرام",
+          })
+          .eq("id", insertedManualAlert.id);
+      }
     }
 
     revalidatePath(
@@ -920,7 +940,7 @@ export default async function ManageAlertsPage() {
       alertToPublish
         ?.publish_to_telegram
     ) {
-      await sendTelegram({
+      const reviewSent = await sendTelegram({
         symbol:
           alertToPublish.symbol || "",
         alertType:
@@ -930,6 +950,16 @@ export default async function ManageAlertsPage() {
         message:
           alertToPublish.message,
       });
+
+      await actionSupabase
+        .from("alerts")
+        .update({
+          telegram_status: reviewSent ? "sent" : "failed",
+          telegram_error: reviewSent
+            ? null
+            : "تعذر إرسال الرسالة للتليجرام",
+        })
+        .eq("id", alertId);
     }
 
     revalidatePath(
@@ -992,6 +1022,57 @@ export default async function ManageAlertsPage() {
     revalidatePath(
       "/dashboard/alerts/archive"
     );
+  }
+
+  // إعادة إرسال تنبيه فشل وصوله للتليجرام
+  async function resendAlertTelegram(
+    formData: FormData
+  ) {
+    "use server";
+
+    const {
+      supabase: actionSupabase,
+    } = await checkAdmin();
+
+    const alertId = String(
+      formData.get("alert_id") || ""
+    );
+
+    const { data: failedAlert } =
+      await actionSupabase
+        .from("alerts")
+        .select(
+          "id, symbol, alert_type, title, message, price"
+        )
+        .eq("id", alertId)
+        .maybeSingle();
+
+    if (!failedAlert) {
+      throw new Error("التنبيه غير موجود.");
+    }
+
+    const sent = await sendTelegram({
+      symbol: String(failedAlert.symbol || ""),
+      alertType: String(failedAlert.alert_type || "custom"),
+      price:
+        failedAlert.price === null ||
+        failedAlert.price === undefined
+          ? null
+          : Number(failedAlert.price),
+      message: String(failedAlert.message || failedAlert.title || ""),
+    });
+
+    await actionSupabase
+      .from("alerts")
+      .update({
+        telegram_status: sent ? "sent" : "failed",
+        telegram_error: sent
+          ? null
+          : "تعذر الإرسال عند المحاولة مرة أخرى",
+      })
+      .eq("id", alertId);
+
+    revalidatePath("/admin/manage-alerts");
   }
 
   async function clearAllAlerts() {
@@ -1190,6 +1271,32 @@ export default async function ManageAlertsPage() {
         recentAlertsError.message
     );
   }
+
+  // رسائل تليجرام لم تصل خلال آخر 3 أيام
+  const { data: failedTelegramData } =
+    await supabase
+      .from("alerts")
+      .select(
+        "id, symbol, title, telegram_error, created_at"
+      )
+      .eq("telegram_status", "failed")
+      .gte(
+        "created_at",
+        new Date(
+          Date.now() - 3 * 24 * 60 * 60 * 1000
+        ).toISOString()
+      )
+      .order("created_at", { ascending: false })
+      .limit(10);
+
+  const failedTelegramAlerts = (failedTelegramData ||
+    []) as Array<{
+    id: string;
+    symbol: string | null;
+    title: string | null;
+    telegram_error: string | null;
+    created_at: string;
+  }>;
 
   const rules =
     (rulesData || []) as AlertRule[];
@@ -2110,6 +2217,80 @@ export default async function ManageAlertsPage() {
             </div>
           )}
         </div>
+
+        {failedTelegramAlerts.length > 0 ? (
+          <div
+            className="alerts-card"
+            style={{
+              borderColor: "rgba(255,122,126,.55)",
+            }}
+          >
+            <div className="alerts-card-head">
+              <h2>
+                ⚠️ رسائل لم تصل للتليجرام (
+                {failedTelegramAlerts.length})
+              </h2>
+            </div>
+
+            <div style={{ display: "grid", gap: 10 }}>
+              {failedTelegramAlerts.map((failed) => (
+                <div
+                  key={failed.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    flexWrap: "wrap",
+                    padding: "12px 14px",
+                    borderRadius: 14,
+                    border: "1px solid rgba(255,122,126,.35)",
+                    background: "rgba(224,70,75,.06)",
+                  }}
+                >
+                  <div style={{ display: "grid", gap: 4 }}>
+                    <strong>
+                      {failed.title || "تنبيه"}
+                      {failed.symbol
+                        ? ` — ${failed.symbol}`
+                        : ""}
+                    </strong>
+                    <span style={{ fontSize: 13, opacity: 0.8 }}>
+                      {new Intl.DateTimeFormat(
+                        "ar-SA-u-ca-gregory-nu-latn",
+                        {
+                          timeZone: "Asia/Riyadh",
+                          day: "numeric",
+                          month: "long",
+                          hour: "numeric",
+                          minute: "2-digit",
+                          hour12: true,
+                        }
+                      ).format(new Date(failed.created_at))}
+                      {failed.telegram_error
+                        ? ` • السبب: ${failed.telegram_error}`
+                        : ""}
+                    </span>
+                  </div>
+
+                  <form action={resendAlertTelegram}>
+                    <input
+                      type="hidden"
+                      name="alert_id"
+                      value={failed.id}
+                    />
+                    <button
+                      type="submit"
+                      className="primary-button"
+                    >
+                      🔁 إعادة الإرسال للتليجرام
+                    </button>
+                  </form>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         <div className="alerts-card">
           <div className="alerts-card-head">
