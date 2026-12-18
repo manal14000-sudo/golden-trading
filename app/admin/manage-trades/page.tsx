@@ -9,6 +9,7 @@ import { DetailsCloseButton } from "@/components/details-close-button";
 import { QuickExit } from "@/components/quick-exit";
 import { SupportResistanceCard } from "@/components/support-resistance-card";
 import { QuickScalpForm } from "@/components/quick-scalp-form";
+import { ScalpRiskDefault } from "@/components/scalp-risk-default";
 import { ContractTargetsAutofill } from "@/components/contract-targets-autofill";
 import { toggleTradeFavorite } from "./favorite-actions";
 import {
@@ -2113,6 +2114,7 @@ export default async function ManageTradesPage({
           </h3>
 
           <form action={createTrade}>
+            <ScalpRiskDefault />
             <div className="trade-form-grid">
               <label>
                 رمز الشركة *
@@ -2247,7 +2249,7 @@ export default async function ManageTradesPage({
                 مستوى المخاطرة
                 <select
                   name="risk_level"
-                  defaultValue="medium"
+                  defaultValue="high"
                   style={
                     inputStyle
                   }
