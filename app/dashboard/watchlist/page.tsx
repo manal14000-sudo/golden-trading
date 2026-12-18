@@ -14,6 +14,7 @@ type WatchlistItem = {
     | "waiting_confirmation"
     | "ready_entry"
     | "paused";
+  asset_type?: string | null;
   important_level: string | null;
   note: string | null;
   display_order: number;
@@ -167,7 +168,8 @@ export default async function TraineeWatchlistPage() {
         note,
         display_order,
         created_at,
-        status_updated_at
+        status_updated_at,
+        asset_type
       `)
       .eq("is_visible", true)
       .order("display_order", {
@@ -414,6 +416,37 @@ export default async function TraineeWatchlistPage() {
               transform .16s ease,
               border-color .18s ease,
               box-shadow .18s ease;
+          }
+
+          .trainee-watch-kind {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 6px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 900;
+          }
+
+          .trainee-watch-kind.option {
+            border: 1px solid rgba(167,139,250,.55);
+            background: rgba(139,92,246,.14);
+            color: #c4b5fd;
+          }
+
+          .trainee-watch-kind.stock {
+            border: 1px solid rgba(96,165,250,.55);
+            background: rgba(59,130,246,.14);
+            color: #93c5fd;
+          }
+
+          .gt-theme-light .trainee-watch-kind.option {
+            color: #6d28d9;
+          }
+
+          .gt-theme-light .trainee-watch-kind.stock {
+            color: #1d4ed8;
           }
 
           .trainee-watch-card:hover {
@@ -1449,6 +1482,17 @@ export default async function TraineeWatchlistPage() {
                     <div className="trainee-watch-company">
                       {item.company_name || ""}
                     </div>
+                    <span
+                      className={`trainee-watch-kind ${
+                        item.asset_type === "stock"
+                          ? "stock"
+                          : "option"
+                      }`}
+                    >
+                      {item.asset_type === "stock"
+                        ? "📈 أسهم"
+                        : "📜 أوبشن"}
+                    </span>
                   </div>
 
                   <div className="trainee-watch-actions">
