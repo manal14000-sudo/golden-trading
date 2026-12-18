@@ -889,12 +889,9 @@ export async function TraineeTradingView({
       String(trade.id)
     );
 
-  const {
-    data: tradeNotesData,
-    error: tradeNotesError,
-  } =
+  const tradeNotesPromise =
     tradeIds.length > 0
-      ? await supabase
+      ? supabase
           .from("trade_notes")
           .select(
             "id, trade_id, note, created_at"
@@ -907,38 +904,6 @@ export async function TraineeTradingView({
           data: [],
           error: null,
         };
-
-  if (tradeNotesError) {
-    console.error(
-      "TRAINEE TRADE NOTES READ ERROR:",
-      tradeNotesError
-    );
-  }
-
-  const notesByTradeId =
-    new Map<string, TradeNote[]>();
-
-  for (
-    const note of
-      (tradeNotesError
-        ? []
-        : tradeNotesData || [])
-  ) {
-    const key =
-      String(note.trade_id);
-
-    const current =
-      notesByTradeId.get(key) || [];
-
-    current.push(
-      note as TradeNote
-    );
-
-    notesByTradeId.set(
-      key,
-      current
-    );
-  }
 
   const tradeSymbols =
     Array.from(
@@ -953,12 +918,9 @@ export async function TraineeTradingView({
       )
     );
 
-  const {
-    data: tradeAlertsData,
-    error: tradeAlertsError,
-  } =
+  const tradeAlertsPromise =
     tradeSymbols.length > 0
-      ? await supabase
+      ? supabase
           .from("alerts")
           .select(`
             id,
@@ -996,6 +958,74 @@ export async function TraineeTradingView({
           data: [],
           error: null,
         };
+
+  const paths = Array.from(
+    new Set(
+      trades
+        .flatMap((trade) => [
+          trade.company_logo_path,
+          trade.chart_image_path,
+          trade.contract_image_path,
+        ])
+        .filter(
+          (path): path is string =>
+            Boolean(path)
+        )
+    )
+  );
+
+  // الملاحظات والتنبيهات وروابط الصور تُقرأ معًا بالتوازي لتسريع فتح الصفحة
+  const signedUrlsPromise =
+    paths.length > 0
+      ? supabase.storage
+          .from("trade-charts")
+          .createSignedUrls(paths, 60 * 60)
+      : { data: null, error: null };
+
+  const [
+    { data: tradeNotesData, error: tradeNotesError },
+    { data: tradeAlertsData, error: tradeAlertsError },
+    { data: signedData, error: signedError },
+  ] = await Promise.all([
+    tradeNotesPromise,
+    tradeAlertsPromise,
+    signedUrlsPromise,
+  ]);
+
+
+  if (tradeNotesError) {
+    console.error(
+      "TRAINEE TRADE NOTES READ ERROR:",
+      tradeNotesError
+    );
+  }
+
+  const notesByTradeId =
+    new Map<string, TradeNote[]>();
+
+  for (
+    const note of
+      (tradeNotesError
+        ? []
+        : tradeNotesData || [])
+  ) {
+    const key =
+      String(note.trade_id);
+
+    const current =
+      notesByTradeId.get(key) || [];
+
+    current.push(
+      note as TradeNote
+    );
+
+    notesByTradeId.set(
+      key,
+      current
+    );
+  }
+
+
 
   if (tradeAlertsError) {
     console.error(
@@ -1035,31 +1065,12 @@ export async function TraineeTradingView({
     );
   }
 
-  const paths = Array.from(
-    new Set(
-      trades
-        .flatMap((trade) => [
-          trade.company_logo_path,
-          trade.chart_image_path,
-          trade.contract_image_path,
-        ])
-        .filter(
-          (path): path is string =>
-            Boolean(path)
-        )
-    )
-  );
 
   const signedUrlMap =
     new Map<string, string>();
 
   if (paths.length > 0) {
-    const {
-      data: signedData,
-      error: signedError,
-    } = await supabase.storage
-      .from("trade-charts")
-      .createSignedUrls(paths, 60 * 60);
+    // روابط الصور جاهزة من القراءة المتوازية أعلاه
 
     if (!signedError && signedData) {
       signedData.forEach((item, index) => {
