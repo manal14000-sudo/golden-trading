@@ -8,6 +8,11 @@ import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import {
+  CardDetailsToggle,
+  CompactViewToggle,
+} from "@/components/compact-trade-cards";
+import { COMPACT_CARDS_CSS } from "@/lib/ui/compact-cards-css";
 import { toggleTradeFavorite } from "@/app/admin/manage-trades/favorite-actions";
 import { AdminActionButton } from "@/components/admin-action-button";
 import { TradeIdCopyButton } from "@/components/trade-id-copy-button";
@@ -2488,7 +2493,7 @@ export async function AdminTradingView({
           .trade-quick-close-slot {
             position: absolute;
             left: 28px;
-            top: 16px;
+            top: 17px;
             z-index: 2;
           }
 
@@ -3835,7 +3840,12 @@ export async function AdminTradingView({
           </Link>
         </nav>
 
-        <div className="trades-grid">
+        <style>{COMPACT_CARDS_CSS}</style>
+          <CompactViewToggle count={filteredTrades.length} />
+          <div
+            className="trades-grid"
+            data-compact={filteredTrades.length > 3 ? "1" : "0"}
+          >
           {filteredTrades.length === 0 ? (
             <div className="empty-trades">
               <strong>
@@ -5584,6 +5594,7 @@ export async function AdminTradingView({
                         trade.created_at
                       )}
                     </div>
+                    <CardDetailsToggle />
                   </div>
                 </article>
               );
