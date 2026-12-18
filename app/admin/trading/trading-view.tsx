@@ -3214,6 +3214,11 @@ export async function AdminTradingView({
             margin-top: 11px;
           }
 
+          /* صفقة السهم: صورة الشارت فقط بعرض كامل */
+          .trade-media:has(> .trade-media-box:only-child) {
+            grid-template-columns: 1fr;
+          }
+
           .trade-media-box {
             overflow: hidden;
             min-height: 135px;
@@ -4287,11 +4292,15 @@ export async function AdminTradingView({
                       </button>
                     </form>
 
+                    {trade.asset_type === "option" ? (
+
                     <span
                       className={`option-badge ${optionClass}`}
                     >
                       {optionLabel}
                     </span>
+
+                    ) : null}
                   </div>
 
                   <div className="trade-admin-tools">
@@ -4478,7 +4487,7 @@ export async function AdminTradingView({
 
                         <div className="trade-card-edit-grid">
                           <label className="trade-card-edit-field">
-                            سعر دخول الشارت
+                            {trade.asset_type === "option" ? "سعر دخول الشارت" : "سعر الدخول"}
                             <input
                               className="trade-card-edit-input"
                               type="number"
@@ -4501,7 +4510,10 @@ export async function AdminTradingView({
                             />
                           </label>
 
-                          <label className="trade-card-edit-field">
+                          <label
+                            className="trade-card-edit-field"
+                            style={trade.asset_type === "option" ? undefined : { display: "none" }}
+                          >
                             سعر دخول العقد
                             <input
                               className="trade-card-edit-input"
@@ -4515,7 +4527,10 @@ export async function AdminTradingView({
                             />
                           </label>
 
-                          <label className="trade-card-edit-field">
+                          <label
+                            className="trade-card-edit-field"
+                            style={trade.asset_type === "option" ? undefined : { display: "none" }}
+                          >
                             نوع العقد
                             <select
                               className="trade-card-edit-input"
@@ -4536,7 +4551,10 @@ export async function AdminTradingView({
                             </select>
                           </label>
 
-                          <label className="trade-card-edit-field">
+                          <label
+                            className="trade-card-edit-field"
+                            style={trade.asset_type === "option" ? undefined : { display: "none" }}
+                          >
                             Strike
                             <input
                               className="trade-card-edit-input"
@@ -4549,7 +4567,10 @@ export async function AdminTradingView({
                             />
                           </label>
 
-                          <label className="trade-card-edit-field">
+                          <label
+                            className="trade-card-edit-field"
+                            style={trade.asset_type === "option" ? undefined : { display: "none" }}
+                          >
                             تاريخ انتهاء العقد
                             <input
                               className="trade-card-edit-input"
@@ -4567,7 +4588,7 @@ export async function AdminTradingView({
                           </label>
 
                           <label className="trade-card-edit-field">
-                            الكمية
+                            {trade.asset_type === "option" ? "الكمية" : "عدد الأسهم"}
                             <input
                               className="trade-card-edit-input"
                               type="number"
@@ -4634,7 +4655,10 @@ export async function AdminTradingView({
                         </div>
                       </div>
 
-                      <div className="trade-card-edit-section contract">
+                      <div
+                        className="trade-card-edit-section contract"
+                        style={trade.asset_type === "option" ? undefined : { display: "none" }}
+                      >
                         <div className="trade-card-edit-section-title">
                           💰 أهداف العقد
                         </div>
@@ -4839,7 +4863,10 @@ export async function AdminTradingView({
                             />
                           </label>
 
-                          <label className="trade-card-edit-field">
+                          <label
+                            className="trade-card-edit-field"
+                            style={trade.asset_type === "option" ? undefined : { display: "none" }}
+                          >
                             صورة العقد
                             <input
                               className="trade-card-edit-input"
@@ -5607,6 +5634,7 @@ export async function AdminTradingView({
                         )}
                       </div>
 
+                      {trade.asset_type === "option" ? (
                       <div className="trade-media-box">
                         {contractUrl ? (
                           <a
@@ -5627,6 +5655,7 @@ export async function AdminTradingView({
                           </div>
                         )}
                       </div>
+                      ) : null}
                     </div>
 
                     <div className="trade-meta">
