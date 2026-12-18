@@ -826,12 +826,9 @@ export async function AdminTradingView({
       String(trade.id)
     );
 
-  const {
-    data: tradeNotesData,
-    error: tradeNotesError,
-  } =
+  const tradeNotesPromise =
     tradeIds.length > 0
-      ? await supabase
+      ? supabase
           .from("trade_notes")
           .select(
             "id, trade_id, note, created_at"
@@ -844,6 +841,86 @@ export async function AdminTradingView({
           data: [],
           error: null,
         };
+
+  const tradeSymbols =
+    Array.from(
+      new Set(
+        trades
+          .map((trade) =>
+            normalizeTradeSymbol(trade.symbol)
+          )
+          .filter(Boolean)
+      )
+    );
+
+  const tradeAlertsPromise =
+    tradeSymbols.length > 0
+      ? supabase
+          .from("alerts")
+          .select(`
+            id,
+            symbol,
+            trade_id,
+            alert_type,
+            title,
+            message,
+            price,
+            published_at,
+            created_at
+          `)
+          .eq("status", "published")
+          .eq("publish_to_platform", true)
+          .in("symbol", tradeSymbols)
+          .in(
+            "alert_type",
+            [...CARD_ALERT_TYPES]
+          )
+          .order("published_at", {
+            ascending: false,
+            nullsFirst: false,
+          })
+          .order("created_at", {
+            ascending: false,
+          })
+          .limit(500)
+      : {
+          data: [],
+          error: null,
+        };
+
+  const paths = Array.from(
+    new Set(
+      trades
+        .flatMap((trade) => [
+          trade.company_logo_path,
+          trade.chart_image_path,
+          trade.contract_image_path,
+        ])
+        .filter(
+          (path): path is string =>
+            Boolean(path)
+        )
+    )
+  );
+
+  // الملاحظات والتنبيهات وروابط الصور تُقرأ معًا بالتوازي لتسريع فتح الصفحة
+  const signedUrlsPromise =
+    paths.length > 0
+      ? supabase.storage
+          .from("trade-charts")
+          .createSignedUrls(paths, 60 * 60)
+      : { data: null, error: null };
+
+  const [
+    { data: tradeNotesData, error: tradeNotesError },
+    { data: tradeAlertsData, error: tradeAlertsError },
+    { data: signedData, error: signedError },
+  ] = await Promise.all([
+    tradeNotesPromise,
+    tradeAlertsPromise,
+    signedUrlsPromise,
+  ]);
+
 
   if (tradeNotesError) {
     console.error(
@@ -877,54 +954,7 @@ export async function AdminTradingView({
     );
   }
 
-  const tradeSymbols =
-    Array.from(
-      new Set(
-        trades
-          .map((trade) =>
-            normalizeTradeSymbol(trade.symbol)
-          )
-          .filter(Boolean)
-      )
-    );
 
-  const {
-    data: tradeAlertsData,
-    error: tradeAlertsError,
-  } =
-    tradeSymbols.length > 0
-      ? await supabase
-          .from("alerts")
-          .select(`
-            id,
-            symbol,
-            trade_id,
-            alert_type,
-            title,
-            message,
-            price,
-            published_at,
-            created_at
-          `)
-          .eq("status", "published")
-          .eq("publish_to_platform", true)
-          .in("symbol", tradeSymbols)
-          .in(
-            "alert_type",
-            [...CARD_ALERT_TYPES]
-          )
-          .order("published_at", {
-            ascending: false,
-            nullsFirst: false,
-          })
-          .order("created_at", {
-            ascending: false,
-          })
-          .limit(500)
-      : {
-          data: [],
-          error: null,
-        };
 
   if (tradeAlertsError) {
     console.error(
@@ -957,31 +987,12 @@ export async function AdminTradingView({
     alertsBySymbol.set(key, current);
   }
 
-  const paths = Array.from(
-    new Set(
-      trades
-        .flatMap((trade) => [
-          trade.company_logo_path,
-          trade.chart_image_path,
-          trade.contract_image_path,
-        ])
-        .filter(
-          (path): path is string =>
-            Boolean(path)
-        )
-    )
-  );
 
   const signedUrlMap =
     new Map<string, string>();
 
   if (paths.length > 0) {
-    const {
-      data: signedData,
-      error: signedError,
-    } = await supabase.storage
-      .from("trade-charts")
-      .createSignedUrls(paths, 60 * 60);
+    // روابط الصور جاهزة من القراءة المتوازية أعلاه
 
     if (!signedError && signedData) {
       signedData.forEach((item, index) => {
@@ -2490,11 +2501,39 @@ export async function AdminTradingView({
             position: relative;
           }
 
-          .trade-quick-close-slot {
-            position: absolute;
-            left: 28px;
-            top: 17px;
-            z-index: 2;
+          /* سطر التعديل: زر التعديل وزر الإغلاق في صف واحد بنفس المحاذاة */
+          .trade-quick-edit > summary.trade-quick-edit-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: auto;
+            padding: 0;
+            border: none;
+            background: transparent;
+            pointer-events: none;
+          }
+
+          .trade-quick-edit-bar > * {
+            pointer-events: auto;
+          }
+
+          .trade-quick-edit-label {
+            display: inline-flex;
+            align-items: center;
+            padding: 7px 11px;
+            border-radius: 9px;
+            border: 1px solid rgba(244,211,94,.30);
+            background: rgba(216,170,25,.08);
+            color: #f4d35e;
+            font-size: 12px;
+            font-weight: 1000;
+            line-height: 1.4;
+            cursor: pointer;
+          }
+
+          .trade-quick-edit-bar .quick-close-open {
+            line-height: 1.4;
           }
 
           .trade-quick-edit {
@@ -4262,9 +4301,14 @@ export async function AdminTradingView({
                   </div>
 
                   <div className="trade-quick-edit-row">
-                  {trade.status !== "closed" &&
+                  <details className="trade-quick-edit">
+                    <summary className="trade-quick-edit-bar">
+                      <span className="trade-quick-edit-label">
+                        ✏️ تعديل كامل بيانات الصفقة
+                      </span>
+                      {trade.status !== "closed" &&
                   trade.status !== "stopped" ? (
-                    <div className="trade-quick-close-slot">
+                    <>
                       <QuickCloseDialog
                         tradeId={trade.id}
                         symbol={String(trade.symbol || "")}
@@ -4284,11 +4328,8 @@ export async function AdminTradingView({
                         returnTo={basePath}
                         action={closeTradeWithResult}
                       />
-                    </div>
+                    </>
                   ) : null}
-                  <details className="trade-quick-edit">
-                    <summary>
-                      ✏️ تعديل كامل بيانات الصفقة
                     </summary>
 
                     <form
