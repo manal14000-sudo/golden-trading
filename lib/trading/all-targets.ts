@@ -219,19 +219,21 @@ export async function sendOptionProfitCard(
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
 
-  if (!token || !chatId || trade.asset_type !== "option") return false;
+  if (!token || !chatId) return false;
 
-  const isQuickContract = trade.trading_style === "scalp";
-  const multiplier = isQuickContract ? 1 : 100;
+  // صفقة سهم: سعر السهم × عدد الأسهم
+  const isStock = trade.asset_type !== "option";
+  const isQuickContract = !isStock && trade.trading_style === "scalp";
+  const multiplier = isStock || isQuickContract ? 1 : 100;
 
   const entry = Number(
-    (!isQuickContract && trade.option_entry_price) || trade.entry_price
+    (!isStock && !isQuickContract && trade.option_entry_price) || trade.entry_price
   );
   const exit = Number(exitValue);
   const contracts = Math.max(1, Math.floor(Number(trade.quantity) || 1));
 
   // حماية: إذا كان سعر الدخول المسجّل سعر السهم الأساسي وليس العقد، لا تُرسل بطاقة
-  if (!(entry > 0) || !(exit > entry) || exit / entry > 50) return false;
+  if (!(entry > 0) || !(exit > entry) || (!isStock && exit / entry > 50)) return false;
 
   const symbol = String(trade.symbol || "").toUpperCase();
   const arabicName = getArabicCompanyNameBySymbol(symbol);
@@ -248,6 +250,7 @@ export async function sendOptionProfitCard(
       contracts,
       multiplier,
       tradingStyle: String(trade.trading_style || ""),
+      assetType: isStock ? "stock" : "option",
     },
     await savedCompanyLogoDataUrl(symbol)
   );
@@ -260,7 +263,9 @@ export async function sendOptionProfitCard(
 
   const caption = [
     `🏆 <b>${escapeHtml(heading)} — ${escapeHtml(symbol)}</b>`,
-    `📦 عدد العقود: <b>${contracts}</b>`,
+    isStock
+      ? `📊 سهم • عدد الأسهم: <b>${contracts}</b> • الدخول $${entry} ← الخروج $${exit}`
+      : `📦 عدد العقود: <b>${contracts}</b>`,
     `✅ الربح: <b>+$${profit.toLocaleString("en-US")}</b> ≈ <b>${riyal} ريال</b> (+${pct}%)`,
     "",
     "<i>لأغراض تعليمية وتدريبية وليست توصية شراء أو بيع.</i>",
@@ -474,10 +479,15 @@ export async function closeTradeIfAllTargetsHit(
     ? await sendTelegram(trade, values)
     : false;
 
-  const profitCard =
-    trade.send_to_telegram && trade.asset_type === "option"
-      ? await sendOptionProfitCard(trade, values[values.length - 1])
-      : false;
+  const profitCard = trade.send_to_telegram
+    ? await sendOptionProfitCard(
+        trade,
+        values[values.length - 1],
+        trade.asset_type === "option"
+          ? "أغلق العقد بتحقيق جميع أهدافه"
+          : "أغلق السهم بتحقيق جميع أهدافه"
+      )
+    : false;
 
   const platform =
     trade.send_to_site !== false
@@ -505,9 +515,12 @@ export function manualCloseExitValue(trade: Record<string, unknown>) {
   const actual = Number(trade.actual_exit_price);
   if (Number.isFinite(actual) && actual > 0) return actual;
 
+  // الأوبشن: أهداف العقد، السهم: أهداف الشارت
+  const prefix = trade.asset_type === "option" ? "contract" : "chart";
+
   for (let n = 6; n >= 1; n--) {
-    const value = Number(trade[`contract_target_${n}`]);
-    if (trade[`contract_target_${n}_hit_at`] && Number.isFinite(value) && value > 0) {
+    const value = Number(trade[`${prefix}_target_${n}`]);
+    if (trade[`${prefix}_target_${n}_hit_at`] && Number.isFinite(value) && value > 0) {
       return value;
     }
   }
@@ -526,10 +539,14 @@ export async function sendManualCloseProfitCard(tradeId: string | number) {
     .eq("id", tradeId)
     .maybeSingle();
 
-  if (!trade || trade.asset_type !== "option" || !trade.send_to_telegram) return false;
+  if (!trade || !trade.send_to_telegram) return false;
 
   const exit = manualCloseExitValue(trade);
   if (exit === null) return false;
 
-  return sendOptionProfitCard(trade as TradeRow, exit, "أغلق العقد بتحقيق ربح");
+  return sendOptionProfitCard(
+    trade as TradeRow,
+    exit,
+    trade.asset_type === "option" ? "أغلق العقد بتحقيق ربح" : "أغلق السهم بتحقيق ربح"
+  );
 }
