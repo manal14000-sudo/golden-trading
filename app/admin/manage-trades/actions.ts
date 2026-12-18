@@ -907,6 +907,17 @@ function createTelegramStatusClient() {
   });
 }
 
+// رابط الموقع لصورة بطاقة تنبيه المضاربة اللحظية (public/scalp-alert.jpg)
+function scalpAlertSiteUrl() {
+  const configured =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "https://golden-trading-xi.vercel.app");
+  return configured.replace(/\/+$/, "");
+}
+
 // يرسل للتليجرام ويرجع رقم الرسالة (أو null عند الفشل).
 async function telegramSendGetId(
   method: "sendMessage" | "sendPhoto",
@@ -1299,6 +1310,32 @@ async function sendNewTradeTelegram(
   );
 
   const caption = lines.join("\n");
+
+  // مضاربة لحظية على عقد: بطاقة تنبيه حمراء قبل رسالة العقد،
+  // حتى لا يُفهم العقد على أنه أسبوعي أو شهري.
+  if (
+    mode === "new" &&
+    trade.asset_type === "option" &&
+    trade.trading_style === "scalp"
+  ) {
+    const riskLabel =
+      normalizeRiskLevel(trade.risk_level || "high") === "low"
+        ? "منخفضة"
+        : normalizeRiskLevel(trade.risk_level || "high") === "medium"
+          ? "متوسطة"
+          : "عالية";
+
+    await telegramRequest("sendPhoto", {
+      photo: `${scalpAlertSiteUrl()}/scalp-alert.jpg`,
+      caption: [
+        `🔴 <b>انتباه: مضاربة لحظية — ${displayValue(trade.symbol)}</b>`,
+        "",
+        "العقد التالي <b>لحظي</b> ومدته قصيرة جدًا، وليس عقدًا أسبوعيًا أو شهريًا.",
+        `⚠️ درجة المخاطرة: <b>${riskLabel}</b>`,
+      ].join("\n"),
+      parse_mode: "HTML",
+    });
+  }
 
   let mainMessageId: number | null = null;
 
@@ -2066,11 +2103,15 @@ async function createTradeInternal(
         ) || ""
       ) || null,
 
+    // المضاربة اللحظية مخاطرتها عالية تلقائيًا ما لم تُختر درجة أخرى
     risk_level:
       normalizeRiskLevel(
         formData.get(
           "risk_level"
-        )
+        ) ||
+          (String(formData.get("trading_style") || "scalp") === "scalp"
+            ? "high"
+            : "medium")
       ),
 
     entry_price: numberOrNull(
