@@ -13,6 +13,7 @@ import {
   CompactViewToggle,
 } from "@/components/compact-trade-cards";
 import { COMPACT_CARDS_CSS } from "@/lib/ui/compact-cards-css";
+import { SCALP_CARD_CSS } from "@/lib/ui/scalp-card-css";
 import { toggleTradeFavorite } from "@/app/admin/manage-trades/favorite-actions";
 import { AdminActionButton } from "@/components/admin-action-button";
 import { TradeIdCopyButton } from "@/components/trade-id-copy-button";
@@ -3884,7 +3885,7 @@ export async function AdminTradingView({
           </Link>
         </nav>
 
-        <style>{COMPACT_CARDS_CSS}</style>
+        <style>{COMPACT_CARDS_CSS}</style><style>{SCALP_CARD_CSS}</style>
           <CompactViewToggle count={filteredTrades.length} />
           <div
             className="trades-grid"
@@ -4118,8 +4119,24 @@ export async function AdminTradingView({
                       )
                     ) ||
                     tradeAccentTones[0]
+                  }${
+                    trade.asset_type === "option" &&
+                    trade.trading_style === "scalp" &&
+                    trade.status !== "closed" &&
+                    trade.status !== "stopped"
+                      ? " is-scalp"
+                      : ""
                   }`}
                 >
+                  {trade.asset_type === "option" &&
+                  trade.trading_style === "scalp" &&
+                  trade.status !== "closed" &&
+                  trade.status !== "stopped" ? (
+                    <div className="scalp-alert-bar" role="note">
+                      <span>⚡ انتباه: مضاربة لحظية</span>
+                      <small>• عقد لحظي وليس أسبوعيًا أو شهريًا</small>
+                    </div>
+                  ) : null}
                   <div className="trade-head">
                     <div className="trade-title-wrap">
                       {companyLogoUrl ? (
