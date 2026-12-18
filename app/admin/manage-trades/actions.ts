@@ -3713,7 +3713,6 @@ export async function closeTradeWithResult(
     // أي صفقة أوبشن تُغلق يدويًا بربح بدون بطاقة جاهزة: تُرسم البطاقة في الخادم
     if (
       !hasClientCard &&
-      trade.asset_type === "option" &&
       status === "closed" &&
       actualExitPrice > numericBasis
     ) {
@@ -3725,7 +3724,9 @@ export async function closeTradeWithResult(
           quantity: quantity ?? trade.quantity,
         } as unknown as Parameters<typeof sendOptionProfitCard>[0],
         actualExitPrice,
-        "أغلق العقد بتحقيق ربح"
+        trade.asset_type === "option"
+          ? "أغلق العقد بتحقيق ربح"
+          : "أغلق السهم بتحقيق ربح"
       ).catch((cardError) => {
         console.error(
           "MANUAL CLOSE PROFIT CARD ERROR:",
