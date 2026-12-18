@@ -24,6 +24,8 @@ export type CloseCardData = {
   contracts: number;
   // 1 = الأسعار بقيمة العقد كاملة (العقد اللحظي)، 100 = الأسعار بسعر السهم في العقد
   multiplier?: number;
+  // "stock" = بطاقة صفقة سهم: سعر السهم وعدد الأسهم بدل بيانات العقد
+  assetType?: "option" | "stock";
   // نوع الصفقة: scalp / weekly / swing / investment
   tradingStyle?: string | null;
 };
@@ -83,27 +85,38 @@ export function drawCloseCard(
   const styleLabel = STYLE_LABELS[String(data.tradingStyle || "scalp")] || STYLE_LABELS.scalp;
   text(ctx, styleLabel, 316, 196, 26, "#f4d35e", "right", "900");
   const styleWidth = ctx.measureText(styleLabel).width;
-  text(ctx, isPut ? "PUT" : "CALL", 316 - styleWidth - 16, 196, 26, isPut ? "#ff8a8e" : "#7ff0b5", "right", "900", "ltr");
+  const isStock = data.assetType === "stock";
+  if (isStock) {
+    text(ctx, "سهم", 316 - styleWidth - 16, 196, 26, "#93c5fd", "right", "900");
+  } else {
+    text(ctx, isPut ? "PUT" : "CALL", 316 - styleWidth - 16, 196, 26, isPut ? "#ff8a8e" : "#7ff0b5", "right", "900", "ltr");
+  }
 
-  // الاسترايك والانتهاء وعدد العقود
+  // الاسترايك والانتهاء وعدد العقود (أو بيانات السهم)
   const infoY = 236;
   const infoW = (968 - 2 * 19) / 3;
-  const cells: Array<[string, string]> = [
-    ["الاسترايك", strikeDisplay(data.strike)],
-    ["انتهاء العقد", expiryDisplay(data.expiration)],
-    ["عدد العقود", String(data.contracts)],
-  ];
+  const cells: Array<[string, string]> = isStock
+    ? [
+        ["نوع الصفقة", "سهم"],
+        ["عدد الأسهم", String(data.contracts)],
+        ["العائد", `+${pct}%`],
+      ]
+    : [
+        ["الاسترايك", strikeDisplay(data.strike)],
+        ["انتهاء العقد", expiryDisplay(data.expiration)],
+        ["عدد العقود", String(data.contracts)],
+      ];
   cells.forEach(([label, value], i) => {
     const x = 1024 - infoW - i * (infoW + 19);
     box(ctx, x, infoY, infoW, 142, 22, "rgba(255,255,255,.03)", "rgba(244,211,94,.22)");
     text(ctx, label, x + infoW - 30, infoY + 46, 26, "#d8cfb4");
-    text(ctx, value, x + infoW - 30, infoY + 106, 40, "#ffffff", "right", "900", "ltr");
+    text(ctx, value, x + infoW - 30, infoY + 106, 40, "#ffffff", "right", "900", /[A-Za-z0-9]/.test(value) ? "ltr" : "rtl");
   });
 
   // اسم العقد
-  const contract = contractDisplayName(symbol, data.expiration, data.strike, data.optionType);
+  const contract = isStock ? "" : contractDisplayName(symbol, data.expiration, data.strike, data.optionType);
   box(ctx, 56, 400, 968, 142, 22, "rgba(124,196,255,.06)", "rgba(124,196,255,.45)");
-  text(ctx, "🔎 العقد", 994, 444, 26, "#bcdcff");
+  text(ctx, isStock ? "🔎 السهم" : "🔎 العقد", 994, 444, 26, "#bcdcff");
   text(ctx, contract || symbol, 994, 510, 48, "#ffffff", "right", "bold", "ltr");
 
   // الدخول والإغلاق
@@ -113,6 +126,7 @@ export function drawCloseCard(
     ["سعر الإغلاق", data.exit, "#7ff0b5"],
   ];
   const perShare = (data.multiplier || 1) > 1;
+  const stockPrices = isStock;
   prices.forEach(([label, value, color], i) => {
     const x = 1024 - halfW - i * (halfW + 19);
     const contractValue = value * (data.multiplier || 1);
@@ -120,7 +134,7 @@ export function drawCloseCard(
     text(ctx, label, x + halfW - 30, 616, 28, "#d8cfb4");
     text(
       ctx,
-      perShare ? `$${value.toFixed(2)}` : formatUsd(value),
+      perShare || stockPrices ? `$${value.toFixed(2)}` : formatUsd(value),
       x + halfW - 30,
       680,
       52,
@@ -137,6 +151,8 @@ export function drawCloseCard(
       text(ctx, formatUsd(contractValue), cx, 718, 24, "#ece6d4", "right", "bold", "ltr");
       cx -= ctx.measureText(formatUsd(contractValue)).width;
       text(ctx, ` ≈ ${formatSar(contractValue)}`, cx, 718, 24, "#bfb69c", "right", "normal");
+    } else if (stockPrices) {
+      text(ctx, `≈ ${formatSar(value)} للسهم`, x + halfW - 30, 718, 24, "#bfb69c", "right", "normal");
     } else {
       text(ctx, `≈ ${formatSar(contractValue)} للعقد`, x + halfW - 30, 718, 24, "#bfb69c", "right", "normal");
     }
@@ -146,7 +162,13 @@ export function drawCloseCard(
   box(ctx, 56, 760, 968, 270, 26, "rgba(62,224,143,.08)", "rgba(62,224,143,.55)");
   text(
     ctx,
-    data.contracts > 1 ? `💰 الربح الإجمالي لـ ${data.contracts} عقود` : "💰 الربح",
+    isStock
+      ? data.contracts > 1
+        ? `💰 الربح الإجمالي لـ ${data.contracts} سهم`
+        : "💰 الربح للسهم"
+      : data.contracts > 1
+        ? `💰 الربح الإجمالي لـ ${data.contracts} عقود`
+        : "💰 الربح",
     994,
     816,
     32,
