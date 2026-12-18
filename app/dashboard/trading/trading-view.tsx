@@ -2838,6 +2838,11 @@ export async function TraineeTradingView({
             margin-top: 11px;
           }
 
+          /* صفقة السهم: صورة الشارت فقط بعرض كامل */
+          .trade-media:has(> .trade-media-box:only-child) {
+            grid-template-columns: 1fr;
+          }
+
           .trade-media-box {
             overflow: hidden;
             min-height: 135px;
@@ -7319,11 +7324,15 @@ export async function TraineeTradingView({
                         : ENTRY_VALID_LABEL}
                     </span>
 
+                    {trade.asset_type === "option" ? (
+
                     <span
                       className={`option-badge ${optionClass}`}
                     >
                       {optionLabel}
                     </span>
+
+                    ) : null}
                   </div>
 
                   <div className="trade-body">
@@ -7938,6 +7947,7 @@ export async function TraineeTradingView({
                         )}
                       </div>
 
+                      {trade.asset_type === "option" ? (
                       <div className="trade-media-box">
                         {contractUrl ? (
                           <a
@@ -7958,6 +7968,7 @@ export async function TraineeTradingView({
                           </div>
                         )}
                       </div>
+                      ) : null}
                     </div>
 
                     <div className="trade-meta">
