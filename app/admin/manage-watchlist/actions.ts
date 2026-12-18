@@ -9,6 +9,11 @@ import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
    التحقق من صلاحية الإدارة
 ========================================================= */
 
+// نوع الصفقة المتوقعة في المراقبة: أوبشن (افتراضي) أو أسهم
+function watchAssetType(value: FormDataEntryValue | null) {
+  return String(value || "") === "stock" ? "stock" : "option";
+}
+
 async function checkAdmin() {
   const supabase = await createClient();
 
@@ -556,6 +561,10 @@ export async function createWatchlistItem(
       important_level:
         importantLevel,
 
+      asset_type: watchAssetType(
+        formData.get("asset_type")
+      ),
+
       note,
 
       is_visible:
@@ -721,6 +730,10 @@ export async function updateWatchlistItem(
 
       important_level:
         importantLevel,
+
+      asset_type: watchAssetType(
+        formData.get("asset_type")
+      ),
 
       note,
 
