@@ -1364,6 +1364,21 @@ export async function POST(
               updatedRows.length > 0
           );
       }
+
+      // تنبيهان لنفس الهدف وصلا معًا: الثاني لا يُعرض حتى لا يتكرر في البطاقة
+      if (
+        !targetUpdateError &&
+        !tradeTargetUpdated &&
+        insertedAlert?.id
+      ) {
+        await supabase
+          .from("alerts")
+          .update({
+            status: "rejected",
+            publish_to_platform: false,
+          })
+          .eq("id", insertedAlert.id);
+      }
     }
 
     let telegramSent =
