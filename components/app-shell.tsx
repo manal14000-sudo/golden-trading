@@ -61,6 +61,7 @@ const EMPTY_SECTION_BADGES: SectionBadgeCounts = {
 
 const NAV_SECTION_MAP: Record<string, SectionKey | undefined> = {
   "admin-trading": "trading",
+  "admin-stocks": "trading",
   "admin-trades": "trading",
   "admin-alerts": "alerts",
   "admin-watchlist": "watchlist",
@@ -70,6 +71,7 @@ const NAV_SECTION_MAP: Record<string, SectionKey | undefined> = {
   "admin-magazine": "magazine",
 
   "trainee-trading": "trading",
+  "trainee-stocks": "trading",
   "trainee-alerts": "alerts",
   "trainee-watchlist": "watchlist",
   "trainee-zones": "zones",
@@ -221,6 +223,7 @@ function resolveActiveItem(
     isAdmin
       ? [
           ["admin-trading", "/admin/trading"],
+          ["admin-stocks", "/admin/stocks"],
           ["admin-trades", "/admin/manage-trades"],
           ["admin-members", "/admin/members"],
           ["admin-zones", "/admin/manage-zones"],
@@ -240,6 +243,7 @@ function resolveActiveItem(
         ]
       : [
           ["trainee-trading", "/dashboard/trading"],
+          ["trainee-stocks", "/dashboard/stocks"],
           ["trainee-watchlist", "/dashboard/watchlist"],
           ["trainee-zones", "/dashboard/zones"],
           ["trainee-alerts", "/dashboard/alerts"],
@@ -278,8 +282,14 @@ const adminItems: NavItem[] = [
   {
     key: "admin-trading",
     href: "/admin/trading",
+    icon: "📜",
+    label: "الأوبشن",
+  },
+  {
+    key: "admin-stocks",
+    href: "/admin/stocks",
     icon: "📈",
-    label: "التداول",
+    label: "الأسهم",
   },
   {
     key: "admin-trades",
@@ -389,8 +399,14 @@ const traineeItems: NavItem[] = [
   {
     key: "trainee-trading",
     href: "/dashboard/trading",
+    icon: "📜",
+    label: "الأوبشن",
+  },
+  {
+    key: "trainee-stocks",
+    href: "/dashboard/stocks",
     icon: "📈",
-    label: "التداول",
+    label: "الأسهم",
   },
   {
     key: "trainee-watchlist",
