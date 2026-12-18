@@ -550,3 +550,35 @@ export async function sendManualCloseProfitCard(tradeId: string | number) {
     trade.asset_type === "option" ? "أغلق العقد بتحقيق ربح" : "أغلق السهم بتحقيق ربح"
   );
 }
+
+// إرسال رسالة الإغلاق وبطاقة الربح يدويًا لصفقة مغلقة بتحقيق جميع أهدافها
+// (مثلاً صفقة كان التليجرام مقفلًا فيها وقت الإغلاق). تُستدعى من الإدارة فقط.
+export async function sendClosedTradeTelegram(tradeId: string | number) {
+  const db = adminDb();
+  if (!db) return { ok: false, reason: "no_db" };
+
+  const { data: trade } = await db
+    .from("trades")
+    .select("*")
+    .eq("id", tradeId)
+    .maybeSingle();
+
+  if (!trade || trade.deleted_at) return { ok: false, reason: "not_found" };
+  if (trade.status !== "closed") return { ok: false, reason: "not_closed" };
+
+  const targets = requiredTargets(trade);
+  const values = targets.map((target) => target.value);
+  if (values.length === 0) return { ok: false, reason: "no_targets" };
+
+  const telegram = await sendTelegram(trade as TradeRow, values);
+  const exit = manualCloseExitValue(trade) ?? values[values.length - 1];
+  const profitCard = await sendOptionProfitCard(
+    trade as TradeRow,
+    exit,
+    trade.asset_type === "option"
+      ? "أغلق العقد بتحقيق جميع أهدافه"
+      : "أغلق السهم بتحقيق جميع أهدافه"
+  );
+
+  return { ok: Boolean(telegram), telegram, profitCard: Boolean(profitCard) };
+}
