@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useFormStatus } from "react-dom";
 
 // إغلاق سريع للصفقة من صفحة الأوبشن/الأسهم:
@@ -130,7 +131,12 @@ export function QuickCloseDialog({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={(event) => {
+          // الزر داخل سطر التعديل: لا نفتح/نغلق نموذج التعديل عند الضغط عليه
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(true);
+        }}
         className="quick-close-open"
         style={{
           padding: "7px 12px",
@@ -148,7 +154,7 @@ export function QuickCloseDialog({
         🔒 إغلاق الصفقة
       </button>
 
-      {open ? (
+      {open && typeof document !== "undefined" ? createPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -354,7 +360,8 @@ export function QuickCloseDialog({
               بعد التأكيد تُغلق الصفقة وتصل رسالة الإغلاق للمتدربين في المنصة والتليجرام مع السبب ونسبة الربح.
             </small>
           </form>
-        </div>
+        </div>,
+        document.body
       ) : null}
     </>
   );
