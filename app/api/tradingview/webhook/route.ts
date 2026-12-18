@@ -231,6 +231,7 @@ async function sendTelegram(params: {
       "TELEGRAM ENV ERROR: Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID"
     );
 
+    lastTelegramError = "إعدادات التليجرام غير موجودة في الخادم";
     return false;
   }
 
@@ -301,25 +302,37 @@ async function sendTelegram(params: {
     `🕒 ${riyadhDateTime()}`
   );
 
-  const response = await fetch(
-    `https://api.telegram.org/bot${token}/sendMessage`,
-    {
-      method: "POST",
+  let response: Response;
 
-      headers: {
-        "Content-Type":
-          "application/json",
-      },
+  try {
+    response = await fetch(
+      `https://api.telegram.org/bot${token}/sendMessage`,
+      {
+        method: "POST",
 
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: lines.join("\n"),
-        parse_mode: "HTML",
-      }),
+        headers: {
+          "Content-Type":
+            "application/json",
+        },
 
-      cache: "no-store",
-    }
-  );
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: lines.join("\n"),
+          parse_mode: "HTML",
+        }),
+
+        cache: "no-store",
+      }
+    );
+  } catch (networkError) {
+    console.error(
+      "TELEGRAM NETWORK ERROR:",
+      networkError
+    );
+
+    lastTelegramError = "تعذر الاتصال بالتليجرام";
+    return false;
+  }
 
   const result = await response
     .json()
@@ -334,11 +347,19 @@ async function sendTelegram(params: {
       result
     );
 
+    lastTelegramError = String(
+      result?.description ||
+        `HTTP ${response.status}`
+    ).slice(0, 300);
     return false;
   }
 
+  lastTelegramError = null;
   return true;
 }
+
+// سبب آخر فشل في إرسال التليجرام، يُحفظ مع التنبيه
+let lastTelegramError: string | null = null;
 
 type TargetPushParams = {
   symbol: string;
@@ -1233,6 +1254,12 @@ export async function POST(
       .insert({
         symbol,
 
+        trade_id:
+          tradeToUpdate?.id &&
+          /^[0-9]+$/.test(String(tradeToUpdate.id))
+            ? Number(tradeToUpdate.id)
+            : null,
+
         alert_type:
           alertType,
 
@@ -1356,6 +1383,47 @@ export async function POST(
           message:
             finalMessage,
         });
+
+      // حفظ نتيجة الإرسال مع التنبيه، حتى يظهر الفشل في لوحة الإدارة ويُعاد إرساله
+      const { error: telegramStatusError } =
+        await supabase
+          .from("alerts")
+          .update({
+            telegram_status: telegramSent
+              ? "sent"
+              : "failed",
+            telegram_error: telegramSent
+              ? null
+              : lastTelegramError,
+          })
+          .eq("id", insertedAlert.id);
+
+      if (telegramStatusError) {
+        console.error(
+          "TELEGRAM STATUS SAVE ERROR:",
+          telegramStatusError.message
+        );
+      }
+    }
+
+    // أي هدف تحقق: الصفقة لم تعد صالحة للدخول
+    if (
+      tradeTargetUpdated &&
+      tradeToUpdate
+    ) {
+      const { error: entryStatusError } =
+        await supabase
+          .from("trades")
+          .update({ entry_status: "invalid" })
+          .eq("id", tradeToUpdate.id)
+          .or("entry_status.is.null,entry_status.neq.invalid");
+
+      if (entryStatusError) {
+        console.error(
+          "ENTRY STATUS AUTO INVALID ERROR:",
+          entryStatusError.message
+        );
+      }
     }
 
     let pushSent = 0;
