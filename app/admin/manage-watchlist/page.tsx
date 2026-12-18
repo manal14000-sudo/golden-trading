@@ -23,6 +23,7 @@ type WatchlistItem = {
     | "waiting_confirmation"
     | "ready_entry"
     | "paused";
+  asset_type?: string | null;
   important_level: string | null;
   option_bias: "call" | "put" | null;
   note: string | null;
@@ -169,6 +170,7 @@ export default async function ManageWatchlistPage() {
       symbol,
       company_name,
       watch_status,
+      asset_type,
       important_level,
       option_bias,
       note,
@@ -1010,6 +1012,18 @@ export default async function ManageWatchlistPage() {
               </label>
 
               <label>
+                <span>النوع</span>
+                <select
+                  name="asset_type"
+                  defaultValue="option"
+                  style={inputStyle}
+                >
+                  <option value="option">📜 أوبشن</option>
+                  <option value="stock">📈 أسهم</option>
+                </select>
+              </label>
+
+              <label>
                 <span>مناسب للعقد</span>
                 <select
                   name="option_bias"
@@ -1125,6 +1139,9 @@ export default async function ManageWatchlistPage() {
                           item.company_name
                         )}
                       </div>
+                      <WatchKindBadge
+                        kind={item.asset_type}
+                      />
                     </div>
 
                     <div className="watch-mini-status-actions">
@@ -1387,6 +1404,22 @@ export default async function ManageWatchlistPage() {
                           </label>
 
                           <label>
+                            <span>النوع</span>
+                            <select
+                              name="asset_type"
+                              defaultValue={
+                                item.asset_type === "stock"
+                                  ? "stock"
+                                  : "option"
+                              }
+                              style={inputStyle}
+                            >
+                              <option value="option">📜 أوبشن</option>
+                              <option value="stock">📈 أسهم</option>
+                            </select>
+                          </label>
+
+                          <label>
                             <span>مناسب للعقد</span>
                             <select
                               name="option_bias"
@@ -1476,5 +1509,34 @@ export default async function ManageWatchlistPage() {
         </div>
       </section>
     </AppShell>
+  );
+}
+
+// شريط النوع على بطاقة المراقبة: أوبشن (بنفسجي) أو أسهم (أزرق)
+function WatchKindBadge({ kind }: { kind?: string | null }) {
+  const isStock = kind === "stock";
+
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 4,
+        marginTop: 6,
+        padding: "3px 10px",
+        borderRadius: 999,
+        fontSize: 12,
+        fontWeight: 900,
+        border: isStock
+          ? "1px solid rgba(96,165,250,.55)"
+          : "1px solid rgba(167,139,250,.55)",
+        background: isStock
+          ? "rgba(59,130,246,.14)"
+          : "rgba(139,92,246,.14)",
+        color: isStock ? "#93c5fd" : "#c4b5fd",
+      }}
+    >
+      {isStock ? "📈 أسهم" : "📜 أوبشن"}
+    </span>
   );
 }

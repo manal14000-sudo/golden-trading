@@ -8,6 +8,11 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import {
+  CardDetailsToggle,
+  CompactViewToggle,
+} from "@/components/compact-trade-cards";
+import { COMPACT_CARDS_CSS } from "@/lib/ui/compact-cards-css";
+import {
   resolveClosedPeriod,
   type ClosedIndexRow,
 } from "@/lib/trading/closed-periods";
@@ -6894,7 +6899,12 @@ export async function TraineeTradingView({
         ) : null}
 
         <div className="trades-container">
-          <div className="trades-grid">
+          <style>{COMPACT_CARDS_CSS}</style>
+          <CompactViewToggle count={filteredTrades.length} />
+          <div
+            className="trades-grid"
+            data-compact={filteredTrades.length > 3 ? "1" : "0"}
+          >
           {filteredTrades.length === 0 ? (
             <div className="empty-trades">
               <strong>
@@ -7945,6 +7955,7 @@ export async function TraineeTradingView({
                         trade.created_at
                       )}
                     </div>
+                    <CardDetailsToggle />
                   </div>
                 </article>
               );
