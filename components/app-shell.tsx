@@ -597,6 +597,24 @@ export function AppShell({
   previewMode = false,
 }: Props) {
   const pathname = usePathname();
+
+  // شاشة التحميل لا تعرف الاسم: نعرض آخر اسم ظهر في نفس الجلسة
+  const [shownName, setShownName] = useState(name);
+
+  useEffect(() => {
+    try {
+      if (name) {
+        window.sessionStorage.setItem("gt-shell-name", name);
+        setShownName(name);
+      } else {
+        setShownName(
+          window.sessionStorage.getItem("gt-shell-name") || ""
+        );
+      }
+    } catch {
+      setShownName(name);
+    }
+  }, [name]);
   const router = useRouter();
 
   const isAdmin = role === "admin";
@@ -3536,7 +3554,7 @@ export function AppShell({
 
           <div className="gt-user">
             <strong>
-              مرحبًا، {name}
+              مرحبًا، {shownName}
             </strong>
 
             <div
