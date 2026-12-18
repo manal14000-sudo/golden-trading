@@ -354,6 +354,43 @@ async function publishPlatformAlert(
   return true;
 }
 
+// سعر الخروج ونسبة الربح ومبلغه عند الإغلاق بتحقيق جميع الأهداف.
+// أوبشن: الدخول = سعر شراء العقد (أو سعر الدخول)، والعقد = 100 سهم، والعقد اللحظي مسجّل بقيمته الكاملة.
+// سهم: الدخول = سعر السهم، والمبلغ للسهم الواحد × الكمية.
+function allTargetsResult(
+  trade: TradeRow,
+  targets: { value: number; hit: boolean }[]
+) {
+  const exit = Math.max(...targets.map((target) => target.value));
+  const isOption = trade.asset_type === "option";
+  const isQuick = isOption && trade.trading_style === "scalp";
+  const entry = Number(
+    isOption && !isQuick
+      ? trade.option_entry_price || trade.entry_price
+      : trade.entry_price
+  );
+
+  if (!Number.isFinite(exit) || !Number.isFinite(entry) || entry <= 0 || exit <= 0) {
+    return { actual_exit_price: Number.isFinite(exit) && exit > 0 ? exit : null };
+  }
+
+  // حماية: أوبشن عادي بسعر دخول للسهم الأساسي بدل العقد لا يُحسب
+  if (isOption && !isQuick && exit / entry > 50) {
+    return { actual_exit_price: exit };
+  }
+
+  const quantity = Math.max(1, Number(trade.quantity) || 1);
+  const multiplier = isOption && !isQuick ? 100 : 1;
+
+  return {
+    actual_exit_price: exit,
+    option_entry_price: isOption ? trade.option_entry_price ?? entry : trade.option_entry_price ?? null,
+    realized_return_percent: Math.round(((exit - entry) / entry) * 10000) / 100,
+    realized_profit_loss:
+      Math.round((exit - entry) * multiplier * quantity * 100) / 100,
+  };
+}
+
 export async function closeTradeIfAllTargetsHit(
   tradeId: string | number,
   actorId: string | null = null
@@ -395,6 +432,9 @@ export async function closeTradeIfAllTargetsHit(
 
   const now = new Date().toISOString();
 
+  // النتيجة الفعلية: الخروج عند آخر هدف، حتى يظهر مربع «النتيجة الفعلية» للصفقة
+  const result = allTargetsResult(trade, targets);
+
   // الإغلاق مشروط: إذا أُغلقت الصفقة في نفس اللحظة من مكان آخر لن يُرسل شيء مرة ثانية
   const { data: updated, error: updateError } = await db
     .from("trades")
@@ -404,6 +444,7 @@ export async function closeTradeIfAllTargetsHit(
       closed_at: now,
       updated_at: now,
       entry_status: "invalid",
+      ...result,
     })
     .eq("id", trade.id)
     .not("status", "in", "(closed,stopped)")
