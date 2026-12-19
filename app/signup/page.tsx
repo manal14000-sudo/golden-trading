@@ -384,6 +384,10 @@ export default async function SignupPage({
             </div>
 
             <div className="membership-note">
+              <Link href="/memberships" style={{ color: "#f4d35e", fontWeight: 800 }}>
+                💎 العضويات والأسعار وآلية الاشتراك
+              </Link>
+              <br />
               بعد إنشاء الحساب سيتم إرسال رسالة لتأكيد البريد الإلكتروني.
               وبعد التأكيد تبقى العضوية بانتظار موافقة الإدارة قبل السماح
               بالدخول إلى المحتوى التدريبي.
