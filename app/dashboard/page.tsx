@@ -1675,6 +1675,33 @@ export default async function DashboardPage() {
           overflow-x: auto;
         }
 
+        .home-asset-badge {
+          display: block;
+          width: fit-content;
+          margin-top: 4px;
+          padding: 2px 8px;
+          border-radius: 999px;
+          font-size: 11.5px;
+          font-weight: 900;
+          white-space: nowrap;
+        }
+
+        .home-asset-badge.stock {
+          background: rgba(85, 205, 140, .14);
+          color: #7fe3a8;
+        }
+
+        .home-asset-badge.option {
+          background: rgba(216, 170, 25, .14);
+          color: #f4d35e;
+        }
+
+        .home-stock-dash {
+          color: #ffffff;
+          font-weight: 1000;
+          letter-spacing: 3px;
+        }
+
         .open-trades-table {
           width: 100%;
           min-width: 900px;
@@ -2913,9 +2940,14 @@ export default async function DashboardPage() {
                           }
                         >
                           {trade.symbol}
-                          {trade.option_type
+                          {trade.option_type && trade.asset_type === "option"
                             ? ` - ${trade.option_type.toUpperCase()}`
                             : ""}
+                        </span>
+                        <span
+                          className={`home-asset-badge ${trade.asset_type === "option" ? "option" : "stock"}`}
+                        >
+                          {trade.asset_type === "option" ? "📜 أوبشن" : "📈 سهم"}
                         </span>
                       </td>
 
@@ -2960,6 +2992,9 @@ export default async function DashboardPage() {
                       </td>
 
                       <td>
+                        {trade.asset_type !== "option" ? (
+                          <span className="home-stock-dash" title="سهم — لا توجد أهداف عقد">— —</span>
+                        ) : null}
                         {[
                           { value: trade.contract_target_1, hit: trade.contract_target_1_hit_at },
                           { value: trade.contract_target_2, hit: trade.contract_target_2_hit_at },
@@ -2970,6 +3005,7 @@ export default async function DashboardPage() {
                         ]
                           .filter(
                             (target) =>
+                              trade.asset_type === "option" &&
                               target.value !== null &&
                               target.value !== undefined
                           )
@@ -3012,10 +3048,12 @@ export default async function DashboardPage() {
                                 {achieved.chart ||
                                   "لم يتحقق هدف للشارت"}
                               </span>
-                              <span>
-                                {achieved.contract ||
-                                  "لم يتحقق هدف للعقد"}
-                              </span>
+                              {trade.asset_type === "option" ? (
+                                <span>
+                                  {achieved.contract ||
+                                    "لم يتحقق هدف للعقد"}
+                                </span>
+                              ) : null}
                             </div>
                           );
                         })()}
