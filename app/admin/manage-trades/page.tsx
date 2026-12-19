@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { formatExpectedProfit } from "@/lib/format/percent";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -3950,8 +3951,9 @@ export default async function ManageTradesPage({
                                 800,
                             }}
                           >
-                            {trade.expected_profit ||
-                              "—"}
+                            <bdi dir="ltr">
+                              {formatExpectedProfit(trade.expected_profit)}
+                            </bdi>
                           </td>
 
                           <td
