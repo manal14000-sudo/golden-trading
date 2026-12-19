@@ -1287,7 +1287,7 @@ async function sendNewTradeTelegram(
 
   if (trade.expected_profit) {
     lines.push(
-      `📈 الربح المتوقع: ${displayValue(
+      `📈 متوسط الربح المتوقع: ${displayValue(
         formatExpectedProfit(trade.expected_profit)
       )}`
     );
