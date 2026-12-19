@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { filterByAssetAccess, loadAssetAccess } from "@/lib/membership/access";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -454,7 +455,8 @@ export default async function TraineeFavoritesPage() {
         option_bias,
         note,
         is_visible,
-        created_at
+        created_at,
+        asset_type
       `)
       .in("id", watchlistFavoriteIds)
       .eq("is_visible", true);
@@ -466,8 +468,12 @@ export default async function TraineeFavoritesPage() {
       );
     }
 
-    watchlistItems =
-      (watchlistData || []) as WatchlistItem[];
+    // صلاحيات العضويات: المراقبة المفضلة حسب نوع العضوية
+    watchlistItems = filterByAssetAccess(
+      (watchlistData || []) as WatchlistItem[],
+      await loadAssetAccess(supabase, user.id),
+      (item) => (item as { asset_type?: string | null }).asset_type || "option"
+    );
 
     const watchOrderMap = new Map(
       watchlistFavoriteIds.map(
@@ -540,7 +546,12 @@ export default async function TraineeFavoritesPage() {
       );
     }
 
-    trades = (tradesData || []) as Trade[];
+    // صلاحيات العضويات: الصفقات المفضلة حسب نوع العضوية
+    trades = filterByAssetAccess(
+      (tradesData || []) as Trade[],
+      await loadAssetAccess(supabase, user.id),
+      (trade) => trade.asset_type
+    );
 
     const tradeOrderMap = new Map(
       tradeFavoriteIds.map(
