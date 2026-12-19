@@ -1675,6 +1675,38 @@ export default async function DashboardPage() {
           overflow-x: auto;
         }
 
+        .home-type-stack {
+          display: inline-flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 4px;
+        }
+
+        .home-type-stack .home-asset-badge {
+          margin-top: 0;
+        }
+
+        .home-option-side {
+          display: block;
+          width: 100%;
+          text-align: center;
+          font-size: 12px;
+          font-weight: 1000;
+          letter-spacing: 1px;
+          padding: 1px 0;
+          border-radius: 999px;
+        }
+
+        .home-option-side.call {
+          color: #69e58c;
+          background: rgba(105, 229, 140, .10);
+        }
+
+        .home-option-side.put {
+          color: #ff6b6b;
+          background: rgba(255, 107, 107, .10);
+        }
+
         .home-asset-badge {
           display: block;
           width: fit-content;
@@ -1725,18 +1757,22 @@ export default async function DashboardPage() {
         }
 
         .open-trades-table th:nth-child(2) {
-          color: #69e58c;
+          color: #6fd8e8;
         }
 
         .open-trades-table th:nth-child(3) {
-          color: #ff7a86;
+          color: #69e58c;
         }
 
         .open-trades-table th:nth-child(4) {
-          color: #f4d35e;
+          color: #ff7a86;
         }
 
         .open-trades-table th:nth-child(5) {
+          color: #f4d35e;
+        }
+
+        .open-trades-table th:nth-child(6) {
           color: #c8a8ff;
         }
 
@@ -2919,7 +2955,8 @@ export default async function DashboardPage() {
               <table className="open-trades-table">
                 <thead>
                   <tr>
-                    <th>الشركة / النوع</th>
+                    <th>الشركة</th>
+                    <th>النوع</th>
                     <th>الدخول</th>
                     <th>الوقف</th>
                     <th>🎯 أهداف الشارت</th>
@@ -2940,14 +2977,23 @@ export default async function DashboardPage() {
                           }
                         >
                           {trade.symbol}
-                          {trade.option_type && trade.asset_type === "option"
-                            ? ` - ${trade.option_type.toUpperCase()}`
-                            : ""}
                         </span>
-                        <span
-                          className={`home-asset-badge ${trade.asset_type === "option" ? "option" : "stock"}`}
-                        >
-                          {trade.asset_type === "option" ? "📜 أوبشن" : "📈 سهم"}
+                      </td>
+
+                      <td>
+                        <span className="home-type-stack">
+                          <span
+                            className={`home-asset-badge ${trade.asset_type === "option" ? "option" : "stock"}`}
+                          >
+                            {trade.asset_type === "option" ? "📜 أوبشن" : "📈 سهم"}
+                          </span>
+                          {trade.asset_type === "option" && trade.option_type ? (
+                            <span
+                              className={`home-option-side ${trade.option_type === "put" ? "put" : "call"}`}
+                            >
+                              {trade.option_type.toUpperCase()}
+                            </span>
+                          ) : null}
                         </span>
                       </td>
 
