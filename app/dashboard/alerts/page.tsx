@@ -1,4 +1,9 @@
 import { redirect } from "next/navigation";
+import {
+  filterByAssetAccess,
+  loadAssetAccess,
+  tradeAssetTypes,
+} from "@/lib/membership/access";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 
@@ -254,7 +259,7 @@ export default async function TraineeAlertsPage() {
   } = await supabase
     .from("alerts")
     .select(
-      "id, symbol, alert_type, title, message, price, source, status, publish_to_platform, created_at, published_at"
+      "id, symbol, alert_type, title, message, price, source, status, publish_to_platform, created_at, published_at, trade_id"
     )
     .eq("status", "published")
     .eq("publish_to_platform", true)
@@ -265,7 +270,7 @@ export default async function TraineeAlertsPage() {
     .order("created_at", {
       ascending: false,
     })
-    .limit(15);
+    .limit(40);
 
   if (alertsError) {
     throw new Error(
@@ -274,8 +279,17 @@ export default async function TraineeAlertsPage() {
     );
   }
 
-  const alerts =
-    (alertsData || []) as AlertRow[];
+  // صلاحيات العضويات: تنبيهات صفقات الأسهم أو الأوبشن حسب نوع العضوية
+  const alertsAccess = await loadAssetAccess(supabase, user.id);
+  const alertAssets = await tradeAssetTypes(
+    supabase,
+    (alertsData || []).map((item) => (item as { trade_id?: unknown }).trade_id)
+  );
+  const alerts = filterByAssetAccess(
+    (alertsData || []) as AlertRow[],
+    alertsAccess,
+    (item) => alertAssets.get(String((item as { trade_id?: unknown }).trade_id ?? ""))
+  ).slice(0, 15);
 
 
   function isNewAlert(alert: AlertRow) {
