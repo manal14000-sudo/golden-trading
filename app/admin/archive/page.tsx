@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { formatExpectedProfit } from "@/lib/format/percent";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 
@@ -874,8 +875,9 @@ export default async function AdminArchivePage() {
                       <div className="archive-field">
                         <span>الربح المتوقع</span>
                         <strong>
-                          {trade.expected_profit ||
-                            "—"}
+                          <bdi dir="ltr">
+                            {formatExpectedProfit(trade.expected_profit)}
+                          </bdi>
                         </strong>
                       </div>
                     </div>
