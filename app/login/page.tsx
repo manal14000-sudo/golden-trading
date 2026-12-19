@@ -464,6 +464,14 @@ export default async function LoginPage({
         >
           طلب عضوية جديدة
         </Link>
+
+        <Link
+          href="/memberships"
+          className="signup-link"
+          style={{ marginTop: 10 }}
+        >
+          💎 العضويات والأسعار
+        </Link>
       </section>
     </main>
   );
