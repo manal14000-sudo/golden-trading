@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { filterByAssetAccess, loadAssetAccess } from "@/lib/membership/access";
 import { formatExpectedProfit } from "@/lib/format/percent";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -226,8 +227,12 @@ export default async function TraineeArchivePage() {
     );
   }
 
-  const trades =
-    (tradesData || []) as ArchivedTrade[];
+  // صلاحيات العضويات: الفضية ترى أرشيف الأسهم فقط، والذهبية أرشيف الأوبشن فقط
+  const trades = filterByAssetAccess(
+    (tradesData || []) as ArchivedTrade[],
+    await loadAssetAccess(supabase, user.id),
+    (trade) => trade.asset_type
+  );
 
   const paths = Array.from(
     new Set(

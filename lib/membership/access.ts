@@ -55,3 +55,33 @@ export async function loadAssetAccess(db: Db, userId: string): Promise<AssetAcce
 
   return accessFor(profile?.membership_type ?? null, profile?.role ?? null, enforced);
 }
+
+// تصفية قائمة حسب صلاحية العضوية: الأسهم / الأوبشن. العناصر بدون نوع معروف تبقى ظاهرة.
+export function filterByAssetAccess<T>(
+  rows: T[] | null | undefined,
+  access: AssetAccess,
+  assetOf: (row: T) => unknown
+): T[] {
+  const list = (rows || []) as T[];
+  if (access.stocks && access.options) return list;
+
+  return list.filter((row) => {
+    const asset = assetOf(row);
+    if (asset === "stock") return access.stocks;
+    if (asset === "option") return access.options;
+    return true;
+  });
+}
+
+// نوع الأصل لصفقات التنبيهات (لتصفية التنبيهات المرتبطة بصفقة)
+export async function tradeAssetTypes(db: Db, ids: unknown[]) {
+  const unique = Array.from(new Set(ids.filter((id) => id !== null && id !== undefined).map(String)));
+  const map = new Map<string, string>();
+  if (unique.length === 0) return map;
+
+  const { data } = await db.from("trades").select("id, asset_type").in("id", unique);
+  for (const row of (data || []) as { id: unknown; asset_type: string | null }[]) {
+    map.set(String(row.id), String(row.asset_type || ""));
+  }
+  return map;
+}
