@@ -873,7 +873,7 @@ export default async function AdminArchivePage() {
                       </div>
 
                       <div className="archive-field">
-                        <span>الربح المتوقع</span>
+                        <span>متوسط الربح المتوقع</span>
                         <strong>
                           <bdi dir="ltr">
                             {formatExpectedProfit(trade.expected_profit)}
