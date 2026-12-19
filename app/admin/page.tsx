@@ -1181,6 +1181,38 @@ export default async function AdminPage() {
             color: #f4d35e;
           }
 
+          .admin-type-stack {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+          }
+
+          .admin-type-stack .admin-asset-badge {
+            margin-top: 0;
+          }
+
+          .admin-option-side {
+            display: block;
+            width: 100%;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 1000;
+            letter-spacing: 1px;
+            padding: 1px 0;
+            border-radius: 999px;
+          }
+
+          .admin-option-side.call {
+            color: #69e58c;
+            background: rgba(105, 229, 140, .10);
+          }
+
+          .admin-option-side.put {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, .10);
+          }
+
           .admin-asset-badge {
             display: block;
             width: fit-content;
@@ -2869,7 +2901,11 @@ export default async function AdminPage() {
                   <thead>
                     <tr>
                       <th>
-                        الشركة / النوع
+                        الشركة
+                      </th>
+
+                      <th>
+                        النوع
                       </th>
 
                       <th>
@@ -2912,14 +2948,23 @@ export default async function AdminPage() {
                                 trade.symbol
                               }
 
-                              {trade.option_type && trade.asset_type === "option"
-                                ? ` - ${trade.option_type.toUpperCase()}`
-                                : ""}
                             </strong>
-                            <span
-                              className={`admin-asset-badge ${trade.asset_type === "option" ? "option" : "stock"}`}
-                            >
-                              {trade.asset_type === "option" ? "📜 أوبشن" : "📈 سهم"}
+                          </td>
+
+                          <td>
+                            <span className="admin-type-stack">
+                              <span
+                                className={`admin-asset-badge ${trade.asset_type === "option" ? "option" : "stock"}`}
+                              >
+                                {trade.asset_type === "option" ? "📜 أوبشن" : "📈 سهم"}
+                              </span>
+                              {trade.asset_type === "option" && trade.option_type ? (
+                                <span
+                                  className={`admin-option-side ${trade.option_type === "put" ? "put" : "call"}`}
+                                >
+                                  {trade.option_type.toUpperCase()}
+                                </span>
+                              ) : null}
                             </span>
                           </td>
 
