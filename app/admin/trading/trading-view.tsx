@@ -4738,7 +4738,7 @@ export async function AdminTradingView({
                           </label>
 
                           <label className="trade-card-edit-field">
-                            الربح المتوقع
+                            متوسط الربح المتوقع
                             <input
                               className="trade-card-edit-input"
                               name="expected_profit"
@@ -5264,7 +5264,7 @@ export async function AdminTradingView({
 
                         <div className="trade-box">
                           <span>
-                            الربح المتوقع
+                            متوسط الربح المتوقع
                           </span>
                           <strong>
                             <bdi dir="ltr">
