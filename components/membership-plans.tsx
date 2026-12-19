@@ -149,16 +149,16 @@ export const MEMBERSHIP_PLANS_CSS = `
 .plan.diamond { border-color: rgba(90,190,230,.75); box-shadow: 0 0 0 1px rgba(90,190,230,.25), 0 18px 40px rgba(40,140,200,.18); }
 .plan.is-current { outline: 2px solid #55cd8c; outline-offset: 3px; }
 .plan.is-requested { outline: 2px dashed #f4c542; outline-offset: 3px; }
-.plan-icon { font-size: 40px; line-height: 1; }
-.plan-name { font-size: 22px; font-weight: 900; }
-.plan-scope { font-size: 16px; font-weight: 800; color: rgba(243,240,230,.88); }
-.plan-discount { padding: 3px 12px; border-radius: 999px; background: rgba(70,190,110,.14); color: #7fe3a8; font-weight: 900; font-size: 13px; }
-.plan-old { color: rgba(243,240,230,.5); text-decoration: line-through; font-size: 15px; line-height: 1.5; }
+.plan-icon { font-size: 46px; line-height: 1; }
+.plan-name { font-size: 27px; font-weight: 900; }
+.plan-scope { font-size: 19px; font-weight: 800; color: #f3f0e6; }
+.plan-discount { padding: 4px 14px; border-radius: 999px; background: rgba(70,190,110,.18); color: #8ff0b8; font-weight: 900; font-size: 16px; }
+.plan-old { color: rgba(243,240,230,.72); text-decoration: line-through; text-decoration-thickness: 2px; font-size: 18px; font-weight: 700; line-height: 1.5; }
 .plan-old.usd { direction: ltr; }
-.plan-price { font-size: 34px; font-weight: 900; color: #fff; margin-top: 4px; }
-.plan-usd { font-size: 20px; font-weight: 900; color: #f4d35e; direction: ltr; }
-.plan-period { color: rgba(243,240,230,.6); font-size: 14px; }
-.plan-save { color: #7fe3a8; font-size: 13px; font-weight: 800; }
+.plan-price { font-size: 40px; font-weight: 900; color: #fff; margin-top: 4px; }
+.plan-usd { font-size: 30px; font-weight: 900; color: #f4d35e; direction: ltr; line-height: 1.2; }
+.plan-period { color: rgba(243,240,230,.8); font-size: 17px; font-weight: 700; }
+.plan-save { color: #8ff0b8; font-size: 16px; font-weight: 900; }
 .plan-badge {
   position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
   padding: 4px 14px; border-radius: 999px;
@@ -172,19 +172,19 @@ export const MEMBERSHIP_PLANS_CSS = `
   display: inline-flex; justify-content: center;
   padding: 11px 14px; border-radius: 12px; border: 0; cursor: pointer;
   background: linear-gradient(135deg, #f4c542, #d39b12); color: #1b1300;
-  font-weight: 900; font-size: 15px; text-decoration: none; font-family: inherit;
+  font-weight: 900; font-size: 17px; text-decoration: none; font-family: inherit;
 }
 .plan-form .plan-cta { margin-top: 0; }
 .plan.diamond .plan-cta { background: linear-gradient(135deg, #5bc6ef, #2b8fc4); color: #fff; }
 .plan-cta:disabled { opacity: .7; cursor: default; }
 .compare-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); }
 .compare { width: 100%; min-width: 620px; border-collapse: collapse; background: rgba(14,15,19,.95); color: #f3f0e6; }
-.compare th, .compare td { padding: 11px 12px; border-bottom: 1px solid rgba(255,255,255,.07); text-align: center; font-size: 14px; }
+.compare th, .compare td { padding: 12px 12px; border-bottom: 1px solid rgba(255,255,255,.07); text-align: center; font-size: 16px; }
 .compare th { background: rgba(216,170,25,.08); color: #f4d35e; font-weight: 900; }
 .compare td:first-child, .compare th:first-child { text-align: right; font-weight: 700; }
 .compare tr:last-child td { border-bottom: 0; }
 .compare .hl { background: rgba(85,205,140,.06); }
-.mark { font-weight: 900; font-size: 16px; }
+.mark { font-weight: 900; font-size: 19px; }
 .mark.yes { color: #55cd8c; }
 .mark.no { color: #e35d5d; }
 .cell-text { font-weight: 800; color: rgba(243,240,230,.9); }
