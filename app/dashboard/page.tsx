@@ -1,4 +1,9 @@
 import { redirect } from "next/navigation";
+import {
+  filterByAssetAccess,
+  loadAssetAccess,
+  tradeAssetTypes,
+} from "@/lib/membership/access";
 import { TelegramJoinPopup } from "@/components/telegram-join-popup";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -69,15 +74,15 @@ export default async function DashboardPage() {
 
   const [
     {
-      data: latestPlatformAlerts,
+      data: latestPlatformAlertsRaw,
       error: latestPlatformAlertsError,
     },
     {
-      data: trades,
+      data: tradesRaw,
       error: tradesError,
     },
     {
-      data: latestUpdatedTrades,
+      data: latestUpdatedTradesRaw,
       error: latestUpdatedTradeError,
     },
     {
@@ -89,7 +94,7 @@ export default async function DashboardPage() {
       error: liveMeetingError,
     },
     {
-      data: watchlistItems,
+      data: watchlistItemsRaw,
       error: watchlistError,
     },
     {
@@ -104,7 +109,7 @@ export default async function DashboardPage() {
     supabase
       .from("alerts")
       .select(
-        "id, symbol, alert_type, title, message, price, status, publish_to_platform, published_at, created_at"
+        "id, symbol, alert_type, title, message, price, status, publish_to_platform, published_at, created_at, trade_id"
       )
       .eq("status", "published")
       .eq("publish_to_platform", true)
@@ -244,7 +249,8 @@ export default async function DashboardPage() {
         note,
         is_visible,
         display_order,
-        created_at
+        created_at,
+        asset_type
       `)
       .eq("is_visible", true)
       .order("display_order", {
@@ -275,6 +281,29 @@ export default async function DashboardPage() {
         "market_direction_updated_at",
       ]),
   ]);
+
+  // صلاحيات العضويات: الفضية ترى الأسهم فقط، والذهبية الأوبشن فقط
+  const homeAccess = await loadAssetAccess(supabase, user.id);
+  const trades = filterByAssetAccess(tradesRaw, homeAccess, (trade) => trade.asset_type);
+  const latestUpdatedTrades = filterByAssetAccess(
+    latestUpdatedTradesRaw,
+    homeAccess,
+    (trade) => trade.asset_type
+  );
+  const watchlistItems = filterByAssetAccess(
+    watchlistItemsRaw,
+    homeAccess,
+    (item) => (item as { asset_type?: string | null }).asset_type || "option"
+  );
+  const homeAlertAssets = await tradeAssetTypes(
+    supabase,
+    (latestPlatformAlertsRaw || []).map((item) => (item as { trade_id?: unknown }).trade_id)
+  );
+  const latestPlatformAlerts = filterByAssetAccess(
+    latestPlatformAlertsRaw,
+    homeAccess,
+    (item) => homeAlertAssets.get(String((item as { trade_id?: unknown }).trade_id ?? ""))
+  );
 
   if (latestPlatformAlertsError) {
     throw new Error(
