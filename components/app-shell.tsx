@@ -679,6 +679,9 @@ export function AppShell({
   const [accessEnforced, setAccessEnforced] =
     useState(false);
 
+  const [whatsappNumber, setWhatsappNumber] =
+    useState("");
+
   const [membershipType, setMembershipType] =
     useState<
       "silver" | "gold" | "diamond" | "courses" | null
@@ -743,6 +746,7 @@ export function AppShell({
           "telegram_channel_url",
           "telegram_channel_visible",
           "membership_access_enforced",
+          "subscription_whatsapp",
         ]);
 
       if (
@@ -781,6 +785,10 @@ export function AppShell({
 
       setAccessEnforced(
         settingsMap.get("membership_access_enforced") === "true"
+      );
+
+      setWhatsappNumber(
+        String(settingsMap.get("subscription_whatsapp") || "").replace(/[^\d]/g, "")
       );
 
       setTelegramUrl(nextTelegramUrl);
@@ -2793,6 +2801,46 @@ export function AppShell({
           display: block;
         }
 
+        .gt-whatsapp-link {
+          margin-top: 8px;
+          min-height: 43px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 9px 12px;
+          box-sizing: border-box;
+          border-radius: 11px;
+          border: 1px solid rgba(37,211,102,.38);
+          background: rgba(37,211,102,.09);
+          color: #5fe39a;
+          text-decoration: none;
+          font-size: 13px;
+          font-weight: 900;
+          transition: transform .14s ease, background .18s ease, border-color .18s ease;
+        }
+
+        .gt-whatsapp-link:hover {
+          transform: translateY(-1px);
+          background: rgba(37,211,102,.16);
+          border-color: rgba(37,211,102,.7);
+        }
+
+        .gt-whatsapp-icon {
+          width: 22px;
+          height: 22px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex: 0 0 22px;
+        }
+
+        .gt-shell.gt-theme-light .gt-whatsapp-link {
+          border-color: rgba(30,160,80,.35);
+          background: rgba(37,211,102,.10);
+          color: #1d8f4e;
+        }
+
         .gt-content {
           height: 100vh;
           min-height: 0;
@@ -3539,6 +3587,22 @@ export function AppShell({
             <span>
               الانضمام إلى قناة التنبيهات
             </span>
+          </a>
+        ) : null}
+
+        {!isAdmin && whatsappNumber ? (
+          <a
+            href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent("السلام عليكم، لدي استفسار عن منصة التداول الذهبي.")}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="gt-whatsapp-link"
+          >
+            <span className="gt-whatsapp-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.23 8.23 0 0 1-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.21 8.21 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.25-8.23a8.2 8.2 0 0 1 5.83 2.42 8.18 8.18 0 0 1 2.41 5.82c0 4.54-3.7 8.23-8.23 8.23Zm4.52-6.16c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.97-.14.16-.29.19-.54.06-.25-.12-1.04-.38-1.99-1.22-.73-.65-1.23-1.46-1.37-1.71-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.16.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.16 0-.43.06-.66.31-.23.25-.86.84-.86 2.06 0 1.21.88 2.39 1 2.55.12.16 1.74 2.66 4.21 3.73.59.25 1.05.41 1.41.52.59.19 1.13.16 1.55.1.47-.07 1.46-.6 1.66-1.17.21-.58.21-1.07.14-1.17-.06-.1-.22-.16-.47-.29Z"/>
+              </svg>
+            </span>
+            <span>تواصل عبر واتساب</span>
           </a>
         ) : null}
       </aside>
