@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { loadAssetAccess } from "@/lib/membership/access";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -225,8 +226,16 @@ export default async function TraineeWatchlistPage() {
     );
   }
 
-  const items =
-    (itemsData || []) as WatchlistItem[];
+  // صلاحيات العضويات: الفضية ترى مراقبة الأسهم فقط، والذهبية مراقبة الأوبشن فقط
+  const assetAccess = await loadAssetAccess(supabase, user.id);
+
+  const items = (
+    (itemsData || []) as WatchlistItem[]
+  ).filter((item) =>
+    (item.asset_type || "option") === "stock"
+      ? assetAccess.stocks
+      : assetAccess.options
+  );
 
   const {
     data: favoriteRows,

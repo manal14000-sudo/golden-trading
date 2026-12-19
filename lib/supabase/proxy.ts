@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { accessFor, readEnforced } from "@/lib/membership/access";
 import {
   NextResponse,
   type NextRequest,
@@ -54,6 +55,7 @@ export async function updateSession(
     p === "/signup" ||
     p === "/forgot-password" ||
     p === "/reset-password" ||
+    p === "/memberships" ||
     p.startsWith("/auth/confirm") ||
     p.startsWith("/_next/") ||
     p === "/favicon.ico" ||
@@ -79,7 +81,8 @@ export async function updateSession(
     user &&
     p.startsWith("/dashboard") &&
     !p.startsWith("/dashboard/academy") &&
-    !p.startsWith("/dashboard/settings")
+    !p.startsWith("/dashboard/settings") &&
+    !p.startsWith("/dashboard/membership")
   ) {
     const { data: memberProfile } = await supabase
       .from("profiles")
@@ -97,6 +100,33 @@ export async function updateSession(
       url.search = p === "/dashboard" ? "" : "?locked=1";
 
       return NextResponse.redirect(url);
+    }
+
+    // صلاحيات العضويات (عند تشغيلها من «إدارة الاشتراكات»):
+    // الفضية بدون قسم الأوبشن، والذهبية بدون قسم الأسهم
+    const wantsOptions = p.startsWith("/dashboard/trading");
+    const wantsStocks = p.startsWith("/dashboard/stocks");
+
+    if (
+      (wantsOptions || wantsStocks) &&
+      memberProfile?.role !== "admin" &&
+      (memberProfile?.membership_type === "silver" ||
+        memberProfile?.membership_type === "gold")
+    ) {
+      const access = accessFor(
+        memberProfile.membership_type,
+        memberProfile.role,
+        await readEnforced(supabase)
+      );
+
+      if ((wantsOptions && !access.options) || (wantsStocks && !access.stocks)) {
+        const url = request.nextUrl.clone();
+
+        url.pathname = "/dashboard/membership";
+        url.search = `?locked=${wantsOptions ? "options" : "stocks"}`;
+
+        return NextResponse.redirect(url);
+      }
     }
   }
 

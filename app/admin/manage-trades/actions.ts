@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { formatExpectedProfit } from "@/lib/format/percent";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -1287,7 +1288,7 @@ async function sendNewTradeTelegram(
   if (trade.expected_profit) {
     lines.push(
       `📈 الربح المتوقع: ${displayValue(
-        trade.expected_profit
+        formatExpectedProfit(trade.expected_profit)
       )}`
     );
   }

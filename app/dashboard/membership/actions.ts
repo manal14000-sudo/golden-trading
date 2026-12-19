@@ -1,0 +1,74 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
+import { isPlanKey } from "@/lib/membership/plans";
+
+// طلب العضوية: يُحفظ في ملف المتدربة، والتفعيل يتم من «إدارة الاشتراكات» بعد السداد.
+function adminDb() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+async function currentUserId() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  return user.id;
+}
+
+export async function requestMembership(formData: FormData) {
+  const userId = await currentUserId();
+  const plan = String(formData.get("plan") || "");
+
+  if (!isPlanKey(plan)) {
+    throw new Error("العضوية المختارة غير صالحة.");
+  }
+
+  const db = adminDb();
+  if (!db) throw new Error("تعذر حفظ الطلب حاليًا.");
+
+  const { error } = await db
+    .from("profiles")
+    .update({
+      requested_membership: plan,
+      membership_requested_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", userId)
+    .eq("role", "trainee");
+
+  if (error) throw new Error("تعذر حفظ طلب العضوية: " + error.message);
+
+  revalidatePath("/dashboard/membership");
+  revalidatePath("/admin/subscriptions");
+  redirect("/dashboard/membership?requested=1");
+}
+
+export async function cancelMembershipRequest() {
+  const userId = await currentUserId();
+  const db = adminDb();
+  if (!db) throw new Error("تعذر إلغاء الطلب حاليًا.");
+
+  const { error } = await db
+    .from("profiles")
+    .update({
+      requested_membership: null,
+      membership_requested_at: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", userId)
+    .eq("role", "trainee");
+
+  if (error) throw new Error("تعذر إلغاء الطلب: " + error.message);
+
+  revalidatePath("/dashboard/membership");
+  revalidatePath("/admin/subscriptions");
+  redirect("/dashboard/membership");
+}

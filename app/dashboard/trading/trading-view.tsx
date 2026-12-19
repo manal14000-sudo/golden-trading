@@ -3,6 +3,7 @@ import {
   ENTRY_VALID_LABEL,
   isEntryInvalid,
 } from "@/lib/trading/entry-validity";
+import { formatExpectedProfit } from "@/lib/format/percent";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -7676,8 +7677,9 @@ export async function TraineeTradingView({
                             الربح المتوقع
                           </span>
                           <strong>
-                            {trade.expected_profit ||
-                              "—"}
+                            <bdi dir="ltr">
+                              {formatExpectedProfit(trade.expected_profit)}
+                            </bdi>
                           </strong>
                         </div>
                       </div>

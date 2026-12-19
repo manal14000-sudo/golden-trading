@@ -352,6 +352,12 @@ const adminItems: NavItem[] = [
     label: "الأعضاء",
   },
   {
+    key: "admin-subscriptions",
+    href: "/admin/subscriptions",
+    icon: "💳",
+    label: "إدارة الاشتراكات",
+  },
+  {
     key: "admin-favorites",
     href: "/admin/favorites",
     icon: "⭐",
@@ -473,6 +479,12 @@ const traineeItems: NavItem[] = [
     href: "/dashboard/attachments",
     icon: "🧰",
     label: "الأدوات المساعدة",
+  },
+  {
+    key: "trainee-membership",
+    href: "/dashboard/membership",
+    icon: "💎",
+    label: "عضويتي والاشتراك",
   },
   {
     key: "trainee-settings",
