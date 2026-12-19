@@ -7674,7 +7674,7 @@ export async function TraineeTradingView({
 
                         <div className="trade-box">
                           <span>
-                            الربح المتوقع
+                            متوسط الربح المتوقع
                           </span>
                           <strong>
                             <bdi dir="ltr">
