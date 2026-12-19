@@ -578,6 +578,19 @@ export default async function AdminPage() {
         trade.status === "stopped"
     ).length;
 
+  // عدد الأعضاء (المتدربين والمتدربات) في المنصة
+  const [{ count: membersTotal }, { count: membersPending }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "trainee"),
+    supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "trainee")
+      .eq("membership_status", "pending"),
+  ]);
+
   const successRate =
     successfulClosedTrades +
       losingClosedTrades >
@@ -1151,10 +1164,48 @@ export default async function AdminPage() {
             display: grid;
             grid-template-columns:
               repeat(
-                5,
+                6,
                 minmax(0, 1fr)
               );
             gap: 10px;
+          }
+
+          .admin-stat.members {
+            text-decoration: none;
+            color: inherit;
+            border-color: rgba(216, 170, 25, .45);
+            background: rgba(216, 170, 25, .07);
+          }
+
+          .admin-stat.members strong {
+            color: #f4d35e;
+          }
+
+          .admin-asset-badge {
+            display: block;
+            width: fit-content;
+            margin-top: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 900;
+            white-space: nowrap;
+          }
+
+          .admin-asset-badge.stock {
+            background: rgba(85, 205, 140, .14);
+            color: #7fe3a8;
+          }
+
+          .admin-asset-badge.option {
+            background: rgba(216, 170, 25, .14);
+            color: #f4d35e;
+          }
+
+          .admin-stock-dash {
+            color: #ffffff;
+            font-weight: 1000;
+            letter-spacing: 3px;
           }
 
           .admin-stat {
@@ -2124,7 +2175,7 @@ export default async function AdminPage() {
 
             .admin-stats {
               grid-template-columns:
-                repeat(5, minmax(0, 1fr)) !important;
+                repeat(3, minmax(0, 1fr)) !important;
               gap: 7px;
             }
 
@@ -2365,6 +2416,16 @@ export default async function AdminPage() {
         ) : null}
 
         <div className="admin-stats">
+          <Link href="/admin/members" className="admin-stat members">
+            <span>👥 عدد الأعضاء</span>
+            <strong>{membersTotal ?? 0}</strong>
+            <small>
+              {membersPending
+                ? `${membersPending} بانتظار الاعتماد`
+                : "إجمالي المسجلين"}
+            </small>
+          </Link>
+
           <div className="admin-stat green">
             <span>صفقات رابحة</span>
             <strong>{successfulTrades}</strong>
@@ -2851,10 +2912,15 @@ export default async function AdminPage() {
                                 trade.symbol
                               }
 
-                              {trade.option_type
+                              {trade.option_type && trade.asset_type === "option"
                                 ? ` - ${trade.option_type.toUpperCase()}`
                                 : ""}
                             </strong>
+                            <span
+                              className={`admin-asset-badge ${trade.asset_type === "option" ? "option" : "stock"}`}
+                            >
+                              {trade.asset_type === "option" ? "📜 أوبشن" : "📈 سهم"}
+                            </span>
                           </td>
 
                           <td>
@@ -2891,10 +2957,17 @@ export default async function AdminPage() {
                           </td>
 
                           <td>
+                            {trade.asset_type !== "option" ? (
+                              <span className="admin-stock-dash" title="سهم — لا توجد أهداف عقد">— —</span>
+                            ) : null}
                             {([1, 2, 3, 4, 5, 6] as const)
                               .filter((index) => {
                                 const value = trade[`contract_target_${index}`];
-                                return value !== null && value !== undefined;
+                                return (
+                                  trade.asset_type === "option" &&
+                                  value !== null &&
+                                  value !== undefined
+                                );
                               })
                               .map((index, itemIndex, items) => (
                                 <span key={`contract-${trade.id}-${index}`}>
@@ -2941,8 +3014,10 @@ export default async function AdminPage() {
                                       "لم يتحقق هدف للشارت"}
                                   </span>
                                   <span>
-                                    {achieved.contract ||
-                                      "لم يتحقق هدف للعقد"}
+                                    {trade.asset_type === "option"
+                                      ? achieved.contract ||
+                                        "لم يتحقق هدف للعقد"
+                                      : null}
                                   </span>
                                 </div>
                               );
@@ -3069,10 +3144,17 @@ export default async function AdminPage() {
                         <div className="admin-mobile-field">
                           <span>💰 أهداف العقد</span>
                           <strong>
+                            {trade.asset_type !== "option" ? (
+                              <span className="admin-stock-dash">— —</span>
+                            ) : null}
                             {([1, 2, 3, 4, 5, 6] as const)
                               .filter((index) => {
                                 const value = trade[`contract_target_${index}`];
-                                return value !== null && value !== undefined;
+                                return (
+                                  trade.asset_type === "option" &&
+                                  value !== null &&
+                                  value !== undefined
+                                );
                               })
                               .map((index, itemIndex, items) => (
                                 <span key={`contract-${trade.id}-${index}`}>
