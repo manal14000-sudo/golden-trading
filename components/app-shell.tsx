@@ -676,6 +676,9 @@ export function AppShell({
         : "dark";
     });
 
+  const [accessEnforced, setAccessEnforced] =
+    useState(false);
+
   const [membershipType, setMembershipType] =
     useState<
       "silver" | "gold" | "diamond" | "courses" | null
@@ -739,6 +742,7 @@ export function AppShell({
           "platform_logo_path",
           "telegram_channel_url",
           "telegram_channel_visible",
+          "membership_access_enforced",
         ]);
 
       if (
@@ -774,6 +778,10 @@ export function AppShell({
         settingsMap.get(
           "telegram_channel_visible"
         ) !== "false";
+
+      setAccessEnforced(
+        settingsMap.get("membership_access_enforced") === "true"
+      );
 
       setTelegramUrl(nextTelegramUrl);
       setTelegramVisible(
@@ -1535,12 +1543,38 @@ export function AppShell({
   const coursesOnly =
     !isAdmin && membershipType === "courses";
 
+  // صلاحيات العضويات (عند تشغيلها): الفضية بدون الأوبشن، والذهبية بدون الأسهم
+  function membershipLockedSection(item: NavItem): "options" | "stocks" | null {
+    if (isAdmin || !accessEnforced) return null;
+    if (item.key === "trainee-trading" && membershipType === "silver") return "options";
+    if (item.key === "trainee-stocks" && membershipType === "gold") return "stocks";
+    return null;
+  }
+
   function isLockedItem(item: NavItem) {
     return (
-      coursesOnly &&
-      item.key !== "trainee-academy" &&
-      item.key !== "trainee-settings"
+      (coursesOnly &&
+        item.key !== "trainee-academy" &&
+        item.key !== "trainee-settings" &&
+        item.key !== "trainee-membership") ||
+      membershipLockedSection(item) !== null
     );
+  }
+
+  function lockedHref(item: NavItem) {
+    const section = membershipLockedSection(item);
+    return section
+      ? `/dashboard/membership?locked=${section}`
+      : "/dashboard/academy?locked=1";
+  }
+
+  function lockedTitle(item: NavItem) {
+    const section = membershipLockedSection(item);
+    return section === "options"
+      ? "🔒 قسم الأوبشن متاح في العضوية الذهبية أو الماسية"
+      : section === "stocks"
+        ? "🔒 قسم الأسهم متاح في العضوية الفضية أو الماسية"
+        : "🔒 غير متاح في عضوية الدورات";
   }
 
   return (
@@ -3389,13 +3423,13 @@ export function AppShell({
                 key={item.key}
                 href={
                   locked
-                    ? "/dashboard/academy?locked=1"
+                    ? lockedHref(item)
                     : getItemHref(item)
                 }
                 prefetch={!locked}
                 title={
                   locked
-                    ? "🔒 غير متاح في عضوية الدورات"
+                    ? lockedTitle(item)
                     : undefined
                 }
                 className={
