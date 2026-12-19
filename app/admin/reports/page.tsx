@@ -8,6 +8,7 @@ type Trade = {
   symbol: string;
   status: string | null;
   created_at: string | null;
+  [key: string]: unknown;
 };
 
 type SearchParams = {
@@ -109,7 +110,8 @@ export default async function AdminReportsPage({
 
   let tradesQuery = supabase
     .from("trades")
-    .select("id, symbol, status, created_at")
+    .select("id, symbol, status, created_at, chart_target_1_hit_at,chart_target_2_hit_at,chart_target_3_hit_at,chart_target_4_hit_at,chart_target_5_hit_at,chart_target_6_hit_at,contract_target_1_hit_at,contract_target_2_hit_at,contract_target_3_hit_at,contract_target_4_hit_at,contract_target_5_hit_at,contract_target_6_hit_at")
+    .is("deleted_at", null)
     .order("created_at", { ascending: false });
 
   if (periodStart) tradesQuery = tradesQuery.gte("created_at", periodStart.toISOString());
@@ -142,9 +144,16 @@ export default async function AdminReportsPage({
 
   const trades = (tradesData || []) as Trade[];
   const totalTrades = trades.length;
-  const successfulTrades = trades.filter((trade) =>
-    ["target1", "target2", "target3"].includes(trade.status || "")
-  ).length;
+  // الصفقة الناجحة: تحقق فيها هدف واحد على الأقل (شارت أو عقد) — نفس حساب لوحة المدربة
+  const hasAchievedTarget = (trade: Trade) => {
+    for (let index = 1; index <= 6; index++) {
+      if (trade[`chart_target_${index}_hit_at`] || trade[`contract_target_${index}_hit_at`]) {
+        return true;
+      }
+    }
+    return ["target1", "target2", "target3"].includes(trade.status || "");
+  };
+  const successfulTrades = trades.filter(hasAchievedTarget).length;
   const stoppedTrades = trades.filter((trade) => trade.status === "stopped").length;
   const activeTrades = trades.filter((trade) =>
     ["waiting", "entered", "open"].includes(trade.status || "")
