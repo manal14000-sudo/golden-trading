@@ -2529,7 +2529,7 @@ export default async function ManageTradesPage({
               </label>
 
               <label>
-                📈 الربح المتوقع
+                📈 متوسط الربح المتوقع
                 <input
                   name="expected_profit"
                   list="expected-profit-options"
@@ -3530,7 +3530,7 @@ export default async function ManageTradesPage({
                         tableHeaderStyle
                       }
                     >
-                      الربح المتوقع
+                      متوسط الربح المتوقع
                     </th>
 
                     <th
@@ -4684,7 +4684,7 @@ export default async function ManageTradesPage({
                                     </label>
 
                                     <label>
-                                      📈 الربح المتوقع
+                                      📈 متوسط الربح المتوقع
 
                                       <input
                                         name="expected_profit"
