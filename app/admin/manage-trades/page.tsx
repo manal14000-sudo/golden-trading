@@ -11,6 +11,7 @@ import { QuickExit } from "@/components/quick-exit";
 import { SupportResistanceCard } from "@/components/support-resistance-card";
 import { QuickScalpForm } from "@/components/quick-scalp-form";
 import { ScalpRiskDefault } from "@/components/scalp-risk-default";
+import { AssetTypeFields } from "@/components/asset-type-fields";
 import { ContractTargetsAutofill } from "@/components/contract-targets-autofill";
 import { toggleTradeFavorite } from "./favorite-actions";
 import {
@@ -2116,6 +2117,7 @@ export default async function ManageTradesPage({
 
           <form action={createTrade}>
             <ScalpRiskDefault />
+            <AssetTypeFields />
             <div className="trade-form-grid">
               <label>
                 رمز الشركة *
@@ -4324,6 +4326,7 @@ export default async function ManageTradesPage({
                                       updateTrade
                                     }
                                   >
+                                    <AssetTypeFields assetType={trade.asset_type} />
                                     <input
                                       type="hidden"
                                       name="trade_id"
