@@ -5,6 +5,7 @@ import "./light-theme-fixes.css";
 import { RegisterServiceWorker } from "@/components/register-service-worker";
 import { EnableNotifications } from "@/components/enable-notifications";
 import { InstallAppCard } from "@/components/install-app-card";
+import { UpdateBanner } from "@/components/update-banner";
 import { AppMode } from "@/components/app-mode";
 import { UiEffects } from "@/components/ui-effects";
 
@@ -76,6 +77,13 @@ export default function RootLayout({
         <RegisterServiceWorker />
         <EnableNotifications />
         <InstallAppCard />
+        <UpdateBanner
+          currentVersion={
+            process.env.VERCEL_GIT_COMMIT_SHA ||
+            process.env.VERCEL_DEPLOYMENT_ID ||
+            ""
+          }
+        />
 
         {children}
       </body>
