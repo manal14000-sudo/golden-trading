@@ -1,6 +1,7 @@
 // بطاقة نتيجة العقد اللحظي الرابح (تُرسل للتليجرام عند الخروج بربح فقط)
 
 import {
+  CARD_FONT,
   CARD_W,
   box,
   contractDisplayName,
@@ -185,7 +186,13 @@ export function drawCloseCard(
   ctx.direction = "ltr";
   ctx.fillText(`+${formatUsd(total)}`, CARD_W / 2, 935);
   text(ctx, `≈ ${formatSar(total)}`, CARD_W / 2, 995, 46, "#f4d35e", "center", "900");
-  text(ctx, `+${pct}%`, 96, 816, 34, "#3ee08f", "left", "900", "ltr");
+  // نسبة العائد: أكبر وأوضح داخل شارة خضراء
+  const pctText = `+${pct}%`;
+  ctx.font = `900 58px ${CARD_FONT}`;
+  ctx.direction = "ltr";
+  const pctW = ctx.measureText(pctText).width;
+  box(ctx, 80, 772, pctW + 48, 72, 36, "rgba(62,224,143,.18)", "#3ee08f");
+  text(ctx, pctText, 104, 828, 58, "#7ff0b5", "left", "900", "ltr");
 
   const { date, time } = riyadhNow();
   text(ctx, `🗓️ ${date}    🕒 ${time}`, CARD_W / 2, 1074, 26, "#bfb69c", "center");
