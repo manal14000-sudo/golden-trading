@@ -3008,6 +3008,94 @@ export function AppShell({
           flex-shrink: 0;
         }
 
+        /* زر الخروج الذهبي تحت الاسم (باب وسهم) */
+        .gt-user-row {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-top: 3px;
+        }
+
+        .gt-user-row .gt-user-role {
+          margin-top: 0;
+        }
+
+        .gt-logout-icon {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 0 9px 0 3px;
+          min-height: 26px;
+          border-radius: 999px;
+          border: 1px solid rgba(244,211,94,.55);
+          background: rgba(216,170,25,.12);
+          color: #f4d35e;
+          font-size: 11px;
+          font-weight: 900;
+          line-height: 1;
+          cursor: pointer;
+          transition:
+            transform .12s ease,
+            background .18s ease,
+            box-shadow .18s ease;
+        }
+
+        .gt-logout-icon:hover {
+          background: rgba(216,170,25,.22);
+          box-shadow: 0 0 12px rgba(244,211,94,.28);
+        }
+
+        .gt-logout-icon:active {
+          transform: scale(.95);
+        }
+
+        .gt-logout-icon:disabled {
+          opacity: .7;
+          cursor: wait;
+        }
+
+        .gt-logout-icon-circle {
+          width: 22px;
+          height: 22px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          background:
+            linear-gradient(180deg, #f4d35e, #b8860b);
+          color: #111;
+          flex-shrink: 0;
+        }
+
+        .gt-shell.gt-theme-light .gt-logout-icon {
+          color: #8a6400;
+          border-color: rgba(184,134,11,.55);
+          background: rgba(216,170,25,.12);
+        }
+
+        @media (max-width: 600px) {
+          .gt-logout-icon {
+            padding: 0 2px;
+            border-color: transparent;
+            background: transparent;
+          }
+
+          .gt-logout-icon-circle {
+            width: 26px;
+            height: 26px;
+          }
+
+          .gt-logout-icon-label {
+            display: none;
+          }
+
+          .gt-shell.gt-theme-light .gt-logout-icon {
+            background: transparent;
+            border-color: transparent;
+          }
+        }
+
         .gt-page-content {
           width: 100%;
           min-width: 0;
@@ -3667,23 +3755,23 @@ export function AppShell({
               مرحبًا، {shownName}
             </strong>
 
-            <div
-              className={
-                isAdmin
-                  ? "gt-user-role admin"
-                  : "gt-user-role trainee"
-              }
-            >
-              {isAdmin && previewMode
-                ? "👁️ معاينة واجهة المتدربة"
-                : isAdmin
-                  ? "المدربة / الإدارة"
-                  : "عضو نشط"}
-            </div>
-          </div>
+            <div className="gt-user-row">
+              <div
+                className={
+                  isAdmin
+                    ? "gt-user-role admin"
+                    : "gt-user-role trainee"
+                }
+              >
+                {isAdmin && previewMode
+                  ? "👁️ معاينة واجهة المتدربة"
+                  : isAdmin
+                    ? "المدربة / الإدارة"
+                    : "عضو نشط"}
+              </div>
 
-          <div className="gt-logout">
-            <LogoutButton />
+              <LogoutButton variant="icon" />
+            </div>
           </div>
         </header>
 

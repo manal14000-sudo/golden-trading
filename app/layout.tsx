@@ -4,6 +4,7 @@ import "./light-theme-fixes.css";
 
 import { RegisterServiceWorker } from "@/components/register-service-worker";
 import { EnableNotifications } from "@/components/enable-notifications";
+import { InstallAppCard } from "@/components/install-app-card";
 import { AppMode } from "@/components/app-mode";
 import { UiEffects } from "@/components/ui-effects";
 
@@ -74,6 +75,7 @@ export default function RootLayout({
         <UiEffects />
         <RegisterServiceWorker />
         <EnableNotifications />
+        <InstallAppCard />
 
         {children}
       </body>
