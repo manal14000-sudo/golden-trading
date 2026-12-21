@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { BackArrow } from "@/components/back-arrow";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 
@@ -735,9 +736,10 @@ export default async function AlertsArchivePage({
 
           <a
             href="/admin/manage-alerts"
-            className="archive-back"
+            className="archive-back gt-back-pill"
           >
-            ← العودة لمركز التنبيهات
+            <BackArrow />
+            العودة لمركز التنبيهات
           </a>
         </div>
 

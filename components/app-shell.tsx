@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BackArrow } from "@/components/back-arrow";
 import { usePathname, useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 import {
@@ -3704,8 +3705,9 @@ export function AppShell({
 
             <Link
               href="/admin"
-              className="gt-preview-back"
+              className="gt-preview-back gt-back-pill"
             >
+              <BackArrow />
               العودة للوحة المدربة
             </Link>
           </div>

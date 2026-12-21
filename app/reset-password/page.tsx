@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { BackArrow } from "@/components/back-arrow";
 import Link from "next/link";
 
 import { updatePassword } from "./actions";
@@ -183,8 +184,9 @@ export default async function ResetPasswordPage({
 
         <Link
           href="/login"
-          className="back-login"
+          className="back-login gt-back-pill gt-back-center"
         >
+          <BackArrow />
           العودة إلى تسجيل الدخول
         </Link>
       </section>

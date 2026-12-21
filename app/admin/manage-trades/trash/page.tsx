@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { BackArrow } from "@/components/back-arrow";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { AdminActionButton } from "@/components/admin-action-button";
@@ -239,9 +240,10 @@ export default async function TradesTrashPage() {
 
           <a
             href="/admin/manage-trades"
-            className="trash-back"
+            className="trash-back gt-back-pill"
           >
-            ← العودة لإدارة الصفقات
+            <BackArrow />
+            العودة لإدارة الصفقات
           </a>
         </div>
 

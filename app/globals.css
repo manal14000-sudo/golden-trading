@@ -23,3 +23,53 @@
 .gt-theme-light :where(input[type="date"], input[type="datetime-local"], input[type="time"], input[type="month"], input[type="week"])::-webkit-calendar-picker-indicator {
   filter: none;
 }
+
+/* أزرار العودة: شكل بيضاوي (نصف دائرة يمين ويسار)، أكبر وأوضح */
+a.gt-back-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(244,211,94,.7);
+  background: rgba(216,170,25,.12);
+  color: #f4d35e;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0,0,0,.22);
+  transition: transform .12s ease, background .18s ease, box-shadow .18s ease;
+}
+
+a.gt-back-pill:hover {
+  background: rgba(216,170,25,.22);
+  box-shadow: 0 0 16px rgba(244,211,94,.3);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+a.gt-back-pill:active {
+  transform: scale(.97);
+}
+
+a.gt-back-pill:focus-visible {
+  outline: 2px solid #f4d35e;
+  outline-offset: 3px;
+}
+
+a.gt-back-pill.gt-back-center {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: 22px auto 0;
+}
+
+.gt-shell.gt-theme-light a.gt-back-pill {
+  color: #8a6400;
+  border-color: rgba(184,134,11,.6);
+  background: rgba(216,170,25,.12);
+}
