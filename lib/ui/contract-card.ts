@@ -75,9 +75,17 @@ export function marketClock(now = new Date()) {
   const get = (type: string) => parts.find((p) => p.type === type)?.value || "";
   const weekday = get("weekday");
   const minutes = Number(get("hour")) * 60 + Number(get("minute"));
-  const weekend = weekday === "Sat" || weekday === "Sun";
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const day = days.indexOf(weekday);
+  const weekend = day === 0 || day === 6;
   const open = !weekend && minutes >= 570 && minutes < 960;
-  const left = open ? 960 - minutes : 0;
+  let left = open ? 960 - minutes : 0;
+  if (!open) {
+    // الدقائق حتى افتتاح يوم العمل القادم (9:30 بتوقيت نيويورك)
+    let daysAhead = !weekend && minutes < 570 ? 0 : 1;
+    while ([0, 6].includes((day + daysAhead) % 7)) daysAhead += 1;
+    left = daysAhead * 1440 + 570 - minutes;
+  }
   const riyadh = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Riyadh",
     hour: "numeric",
@@ -88,7 +96,7 @@ export function marketClock(now = new Date()) {
     .replace(/\s?[AP]M$/i, "");
   return {
     open,
-    countdown: open ? `${Math.floor(left / 60)}h ${left % 60}m` : "",
+    countdown: `${Math.floor(left / 60)}h ${left % 60}m`,
     clock: riyadh,
   };
 }
@@ -344,8 +352,8 @@ function headerIcons(ctx: Ctx) {
 
 function footer(ctx: Ctx, data: ContractCardData) {
   text(ctx, data.marketOpen ? "السوق مفتوح" : "السوق مغلق", 1503, 650, 50, C.white, "right", 500, true);
-  if (data.marketOpen && data.countdown) {
-    const w = text(ctx, "حتى الإغلاق", 1503, 712, 44, C.soft, "right", 500, true);
+  if (data.countdown) {
+    const w = text(ctx, data.marketOpen ? "حتى الإغلاق" : "حتى الافتتاح", 1503, 712, 44, C.soft, "right", 500, true);
     text(ctx, data.countdown, 1503 - w - 14, 712, 44, C.soft, "right");
   }
 
