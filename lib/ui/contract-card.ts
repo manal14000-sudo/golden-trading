@@ -6,17 +6,18 @@
 export const CONTRACT_CARD_W = 1569;
 export const CONTRACT_CARD_H = 830;
 
-const FONT = "Tahoma, 'Segoe UI', Arial, sans-serif";
+const LATIN = "'GT Inter', Inter, Tahoma, 'Segoe UI', sans-serif";
+const ARABIC = "'GT Arabic', 'Noto Sans Arabic', Arial, sans-serif";
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
 const C = {
   bg: "#11141B",
   white: "#FFFFFF",
-  soft: "#DEDEF4",
-  softer: "#D4D4EC",
-  red: "#FF4B57",
-  blue: "#1E9BFF",
+  soft: "#D2D2EA",
+  softer: "#CACAE4",
+  red: "#F5404F",
+  blue: "#1494FF",
   grey: "#2D3039",
 };
 
@@ -204,10 +205,10 @@ function text(
   size: number,
   color: string,
   align: CanvasTextAlign = "left",
-  weight = 700,
+  weight = 500,
   rtl = false
 ) {
-  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.font = `${weight} ${size}px ${rtl || /[\u0600-\u06FF]/.test(value) ? ARABIC : LATIN}`;
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.direction = rtl ? "rtl" : "ltr";
@@ -227,7 +228,7 @@ function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: numb
 
 function statusBar(ctx: Ctx, data: ContractCardData) {
   // الساعة
-  text(ctx, arabicDigits(data.clock), 1333, 126, 66, C.white, "right", 700);
+  text(ctx, arabicDigits(data.clock), 1333, 126, 66, C.white, "right", 600);
 
   // البطارية (مقلوبة مثل واجهة الجوال العربية)
   const bx = 128;
@@ -247,7 +248,7 @@ function statusBar(ctx: Ctx, data: ContractCardData) {
   ctx.fillStyle = "#7E7E84";
   roundRect(ctx, bx - 11, by + 17, 7, 16, 3);
   ctx.fill();
-  text(ctx, arabicDigits(String(data.battery)), bx + bw / 2, by + 39, 38, "#111111", "center", 900);
+  text(ctx, arabicDigits(String(data.battery)), bx + bw / 2, by + 39, 38, "#111111", "center", 600);
 
   // الواي فاي
   ctx.save();
@@ -342,9 +343,9 @@ function headerIcons(ctx: Ctx) {
 }
 
 function footer(ctx: Ctx, data: ContractCardData) {
-  text(ctx, data.marketOpen ? "السوق مفتوح" : "السوق مغلق", 1503, 650, 50, C.white, "right", 700, true);
+  text(ctx, data.marketOpen ? "السوق مفتوح" : "السوق مغلق", 1503, 650, 50, C.white, "right", 500, true);
   if (data.marketOpen && data.countdown) {
-    const w = text(ctx, "حتى الإغلاق", 1503, 712, 44, C.soft, "right", 700, true);
+    const w = text(ctx, "حتى الإغلاق", 1503, 712, 44, C.soft, "right", 500, true);
     text(ctx, data.countdown, 1503 - w - 14, 712, 44, C.soft, "right");
   }
 
@@ -354,7 +355,7 @@ function footer(ctx: Ctx, data: ContractCardData) {
   ctx.beginPath();
   ctx.arc(1279, iy, 24, 0, Math.PI * 2);
   ctx.fill();
-  text(ctx, "?", 1279, iy + 12, 34, C.bg, "center", 900);
+  text(ctx, "?", 1279, iy + 12, 34, C.bg, "center", 600);
 
   ctx.fillStyle = "#8E8EA8";
   ctx.fillRect(1341, iy - 27, 4, 54);
@@ -418,14 +419,14 @@ export function drawContractCard(canvas: HTMLCanvasElement, data: ContractCardDa
   headerIcons(ctx);
 
   // العنوان: تاريخ الانتهاء والاسترايك والنوع ثم الرمز
-  const symbolWidth = text(ctx, data.symbol, 1350, 253, 70, C.white, "right", 700);
-  text(ctx, contractTitle(data), 1350 - symbolWidth - 14, 253, 40, C.white, "right", 700);
+  const symbolWidth = text(ctx, data.symbol, 1350, 253, 70, C.white, "right", 500);
+  text(ctx, contractTitle(data), 1350 - symbolWidth - 14, 253, 40, C.white, "right", 500);
   if (data.companyName) {
-    text(ctx, data.companyName, 1350, 318, 46, C.softer, "right", 700);
+    text(ctx, data.companyName, 1350, 318, 46, C.softer, "right", 500);
   }
 
   // السعر الأخير والتغير
-  const lastWidth = text(ctx, price(data.last), 1503, 478, 100, C.white, "right", 700);
+  const lastWidth = text(ctx, price(data.last), 1503, 478, 100, C.white, "right", 600);
   text(ctx, "A", 1133, 410, 32, C.soft, "center");
   text(ctx, `${data.lastSize} x USD`, Math.min(1243, 1503 - lastWidth - 50), 478, 42, C.soft, "right");
 
@@ -439,18 +440,18 @@ export function drawContractCard(canvas: HTMLCanvasElement, data: ContractCardDa
   text(ctx, "ACIXNBQZWTMHEJPDUSGV", 70, 420, 31, C.soft);
   text(ctx, price(data.ask), 70, 486, 56, C.red);
   text(ctx, `x ${data.askSize.toLocaleString("en-US")}`, 283, 486, 48, C.red);
-  text(ctx, "عرض", 655, 486, 54, C.red, "right", 700, true);
+  text(ctx, "عرض", 655, 486, 54, C.red, "right", 500, true);
 
   text(ctx, price(data.bid), 70, 553, 56, C.blue);
   text(ctx, `x ${data.bidSize.toLocaleString("en-US")}`, 283, 553, 48, C.blue);
-  text(ctx, "طلب", 655, 553, 54, C.blue, "right", 700, true);
+  text(ctx, "طلب", 655, 553, 54, C.blue, "right", 500, true);
 
   text(ctx, "ACIXNBQZTMEJPDUSG", 70, 598, 31, C.soft);
 
   const spread = data.ask - data.bid;
   const spreadPct = data.ask > 0 ? (spread / data.ask) * 100 : 0;
   text(ctx, `${price(spread)} (${spreadPct.toFixed(3)}%)`, 70, 660, 46, C.softer);
-  text(ctx, "فرق السعر", 660, 660, 46, C.soft, "right", 700, true);
+  text(ctx, "فرق السعر", 660, 660, 46, C.soft, "right", 500, true);
 
   footer(ctx, data);
 }

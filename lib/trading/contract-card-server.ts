@@ -9,12 +9,13 @@ import {
   type ContractCardData,
 } from "@/lib/ui/contract-card";
 import { SERVER_CARD_FONTS } from "@/lib/ui/server-card-assets";
+import { CONTRACT_CARD_FONTS } from "@/lib/ui/contract-card-fonts";
 
 let fontsReady = false;
 
 function ensureFonts() {
   if (fontsReady) return;
-  for (const font of SERVER_CARD_FONTS) {
+  for (const font of [...SERVER_CARD_FONTS, ...CONTRACT_CARD_FONTS]) {
     GlobalFonts.register(Buffer.from(font.data, "base64"), font.family);
   }
   fontsReady = true;
