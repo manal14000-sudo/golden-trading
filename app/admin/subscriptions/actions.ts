@@ -94,6 +94,39 @@ export async function rejectMembershipRequest(formData: FormData) {
   revalidateAll();
 }
 
+// صورة باركود السداد: ترفعها المدربة من المتصفح إلى brand-assets/logos/
+// وهنا نحفظ رابطها فقط (أو نمسحه عند الحذف).
+export async function savePaymentQr(url: string) {
+  const supabase = await checkAdmin();
+  const value = String(url || "").trim();
+  if (value) {
+    let ok = false;
+    try {
+      const parsed = new URL(value);
+      const supabaseHost = new URL(String(process.env.NEXT_PUBLIC_SUPABASE_URL || "")).host;
+      ok =
+        parsed.protocol === "https:" &&
+        parsed.host === supabaseHost &&
+        parsed.pathname.startsWith("/storage/v1/object/public/brand-assets/logos/payment-qr-");
+    } catch {
+      ok = false;
+    }
+    if (!ok) throw new Error("رابط صورة الباركود غير صالح.");
+  }
+
+  const { error } = await supabase.from("app_settings").upsert(
+    {
+      setting_key: SUBSCRIPTION_SETTING_KEYS.paymentQr,
+      setting_value: value,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "setting_key" }
+  );
+  if (error) throw new Error("تعذر حفظ صورة الباركود: " + error.message);
+
+  revalidateAll();
+}
+
 // إعدادات الاشتراك: رقم واتساب، بيانات التحويل، ومفتاح تطبيق الصلاحيات
 export async function saveSubscriptionSettings(formData: FormData) {
   const supabase = await checkAdmin();

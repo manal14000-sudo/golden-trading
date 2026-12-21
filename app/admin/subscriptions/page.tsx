@@ -9,7 +9,8 @@ import {
   planLabel,
   riyalText,
 } from "@/lib/membership/plans";
-import { activateMembership, rejectMembershipRequest, saveSubscriptionSettings } from "./actions";
+import { activateMembership, rejectMembershipRequest, savePaymentQr, saveSubscriptionSettings } from "./actions";
+import { PaymentQrUpload } from "@/components/payment-qr-upload";
 
 // إدارة الاشتراكات: طلبات العضوية، والتفعيل بعد السداد، وإعدادات الدفع والصلاحيات
 
@@ -81,6 +82,7 @@ export default async function AdminSubscriptionsPage() {
   const settings = new Map((settingRows || []).map((row) => [row.setting_key, row.setting_value]));
   const whatsapp = String(settings.get(SUBSCRIPTION_SETTING_KEYS.whatsapp) || "");
   const bank = String(settings.get(SUBSCRIPTION_SETTING_KEYS.bank) || "");
+  const paymentQr = String(settings.get(SUBSCRIPTION_SETTING_KEYS.paymentQr) || "");
   const enforced = String(settings.get(SUBSCRIPTION_SETTING_KEYS.enforce) || "") === "true";
 
   const counts = new Map<string, number>();
@@ -110,6 +112,13 @@ export default async function AdminSubscriptionsPage() {
         .subs-btn.no { background: transparent; border: 1px solid rgba(227,93,93,.6); color: #ff8f8f; }
         .subs-empty { padding: 14px; text-align: center; opacity: .7; }
         .subs-form { display: grid; gap: 12px; }
+        .payment-qr-box { display: grid; gap: 10px; margin-top: 16px; padding: 14px; border-radius: 14px; border: 1px dashed rgba(216,170,25,.45); }
+        .payment-qr-title { font-weight: 800; }
+        .payment-qr-preview { width: 180px; max-width: 100%; border-radius: 12px; background: #fff; padding: 8px; }
+        .payment-qr-empty, .payment-qr-message { font-size: 13px; opacity: .8; }
+        .payment-qr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .payment-qr-button { padding: 10px 16px; border-radius: 999px; border: 1px solid #f4d35e; background: #d8aa19; color: #111; font-weight: 900; font-family: inherit; cursor: pointer; }
+        .payment-qr-remove { padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(227,93,93,.6); background: transparent; color: #ff8f8f; font-weight: 800; font-family: inherit; cursor: pointer; }
         .subs-form label { display: grid; gap: 6px; font-weight: 800; }
         .subs-form input[type=text], .subs-form textarea {
           width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; font-family: inherit; font-size: 14px;
@@ -260,6 +269,8 @@ export default async function AdminSubscriptionsPage() {
               💾 حفظ الإعدادات
             </SettingsActionButton>
           </form>
+
+          <PaymentQrUpload initialUrl={paymentQr} saveAction={savePaymentQr} />
         </div>
       </section>
     </AppShell>

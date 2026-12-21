@@ -112,5 +112,6 @@ export const PLAN_FEATURES: { label: string; values: [FeatureCell, FeatureCell, 
 export const SUBSCRIPTION_SETTING_KEYS = {
   whatsapp: "subscription_whatsapp",
   bank: "subscription_bank_details",
+  paymentQr: "subscription_payment_qr",
   enforce: "membership_access_enforced",
 } as const;

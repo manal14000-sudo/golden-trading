@@ -62,7 +62,7 @@ export default async function MembershipPage({
     supabase
       .from("app_settings")
       .select("setting_key, setting_value")
-      .in("setting_key", [SUBSCRIPTION_SETTING_KEYS.whatsapp, SUBSCRIPTION_SETTING_KEYS.bank]),
+      .in("setting_key", [SUBSCRIPTION_SETTING_KEYS.whatsapp, SUBSCRIPTION_SETTING_KEYS.bank, SUBSCRIPTION_SETTING_KEYS.paymentQr]),
   ]);
 
   if (!profile) redirect("/login");
@@ -71,6 +71,14 @@ export default async function MembershipPage({
   const settings = new Map((settingRows || []).map((row) => [row.setting_key, row.setting_value]));
   const whatsapp = String(settings.get(SUBSCRIPTION_SETTING_KEYS.whatsapp) || "").trim();
   const bank = String(settings.get(SUBSCRIPTION_SETTING_KEYS.bank) || "").trim();
+  const paymentQr = String(settings.get(SUBSCRIPTION_SETTING_KEYS.paymentQr) || "").trim();
+  const qrBlock = paymentQr ? (
+    <div className="membership-qr">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={paymentQr} alt="باركود السداد" />
+      <span>امسحي الباركود من تطبيق البنك للتحويل</span>
+    </div>
+  ) : null;
 
   const name = profile.full_name || user.email || "عضو";
   const current = profile.membership_type || null;
@@ -137,6 +145,9 @@ export default async function MembershipPage({
           background: rgba(0,0,0,.25); border: 1px dashed rgba(255,255,255,.2); font-weight: 700;
           direction: rtl; unicode-bidi: plaintext;
         }
+        .membership-qr { display: grid; justify-items: start; gap: 6px; }
+        .membership-qr img { width: 200px; max-width: 100%; border-radius: 12px; background: #fff; padding: 8px; }
+        .membership-qr span { font-size: 13px; opacity: .8; }
         .membership-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
         .wa-button {
           display: inline-flex; align-items: center; gap: 8px;
@@ -204,6 +215,8 @@ export default async function MembershipPage({
               <div className="membership-missing">بيانات الحساب البنكي تُضاف قريبًا — للاستفسار: التواصل عبر واتساب.</div>
             )}
 
+            {qrBlock}
+
             <div className="membership-actions">
               {waLink ? (
                 <a className="wa-button" href={waLink} target="_blank" rel="noopener noreferrer">
@@ -235,6 +248,8 @@ export default async function MembershipPage({
             ) : (
               <div className="membership-missing">بيانات الحساب البنكي تُضاف قريبًا — للاستفسار: التواصل عبر واتساب.</div>
             )}
+
+            {qrBlock}
 
             {inquiryLink ? (
               <div className="membership-actions">
