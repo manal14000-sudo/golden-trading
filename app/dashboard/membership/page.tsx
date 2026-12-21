@@ -92,6 +92,18 @@ export default async function MembershipPage({
 
   const waLink = requestedPlan && whatsapp ? whatsappLink(whatsapp, message) : null;
 
+  // قبل اختيار العضوية: بيانات السداد ظاهرة دائمًا، مع زر استفسار عبر واتساب
+  const inquiryLink = whatsapp
+    ? whatsappLink(
+        whatsapp,
+        [
+          "السلام عليكم،",
+          `أنا ${name}، عندي استفسار عن السداد في منصة التداول الذهبي.`,
+          `البريد المسجل: ${user.email || ""}`,
+        ].join("\n")
+      )
+    : null;
+
   return (
     <AppShell name={name} role="trainee">
       <style>{MEMBERSHIP_PLANS_CSS}</style>
@@ -208,7 +220,31 @@ export default async function MembershipPage({
               </form>
             </div>
           </div>
-        ) : null}
+        ) : (
+          <div className="membership-request" id="payment-details">
+            <h2>💳 بيانات السداد</h2>
+
+            <ol className="membership-steps">
+              <li>اختاري العضوية المناسبة من الأسفل واضغطي طلبها.</li>
+              <li>حوّلي مبلغ الاشتراك إلى الحساب البنكي الموضح.</li>
+              <li>أرسلي إيصال التحويل عبر واتساب، وتُفعِّل الإدارة العضوية.</li>
+            </ol>
+
+            {bank ? (
+              <div className="membership-bank">{bank}</div>
+            ) : (
+              <div className="membership-missing">بيانات الحساب البنكي تُضاف قريبًا — للاستفسار: التواصل عبر واتساب.</div>
+            )}
+
+            {inquiryLink ? (
+              <div className="membership-actions">
+                <a className="wa-button" href={inquiryLink} target="_blank" rel="noopener noreferrer">
+                  💬 استفسار عن السداد عبر واتساب
+                </a>
+              </div>
+            ) : null}
+          </div>
+        )}
 
         <h2 className="membership-section-title">اختيار العضوية</h2>
         <MembershipPlanCards

@@ -236,11 +236,11 @@ export default async function AdminSubscriptionsPage() {
             </label>
 
             <label>
-              بيانات التحويل البنكي (تظهر للمتدربة بعد اختيار العضوية)
+              بيانات السداد: التحويل البنكي (تظهر للمتدربة في «عضويتي والاشتراك»)
               <textarea
                 name="bank"
                 defaultValue={bank}
-                placeholder={"اسم البنك:\nاسم صاحب الحساب:\nرقم الآيبان:"}
+                placeholder={"اسم البنك:\nاسم صاحب الحساب:\nرقم الحساب:\nرقم الآيبان:"}
               />
             </label>
 
