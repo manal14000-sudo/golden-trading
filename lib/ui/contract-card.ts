@@ -13,10 +13,10 @@ const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 const C = {
   bg: "#11141B",
   white: "#FFFFFF",
-  soft: "#C5C5E3",
-  softer: "#B4B4CE",
-  red: "#F2444F",
-  blue: "#1093FF",
+  soft: "#DEDEF4",
+  softer: "#D4D4EC",
+  red: "#FF4B57",
+  blue: "#1E9BFF",
   grey: "#2D3039",
 };
 
@@ -204,7 +204,7 @@ function text(
   size: number,
   color: string,
   align: CanvasTextAlign = "left",
-  weight = 400,
+  weight = 700,
   rtl = false
 ) {
   ctx.font = `${weight} ${size}px ${FONT}`;
@@ -342,9 +342,9 @@ function headerIcons(ctx: Ctx) {
 }
 
 function footer(ctx: Ctx, data: ContractCardData) {
-  text(ctx, data.marketOpen ? "السوق مفتوح" : "السوق مغلق", 1503, 650, 50, C.white, "right", 400, true);
+  text(ctx, data.marketOpen ? "السوق مفتوح" : "السوق مغلق", 1503, 650, 50, C.white, "right", 700, true);
   if (data.marketOpen && data.countdown) {
-    const w = text(ctx, "حتى الإغلاق", 1503, 712, 44, C.soft, "right", 400, true);
+    const w = text(ctx, "حتى الإغلاق", 1503, 712, 44, C.soft, "right", 700, true);
     text(ctx, data.countdown, 1503 - w - 14, 712, 44, C.soft, "right");
   }
 
@@ -418,10 +418,10 @@ export function drawContractCard(canvas: HTMLCanvasElement, data: ContractCardDa
   headerIcons(ctx);
 
   // العنوان: تاريخ الانتهاء والاسترايك والنوع ثم الرمز
-  const symbolWidth = text(ctx, data.symbol, 1350, 253, 70, C.white, "right", 400);
-  text(ctx, contractTitle(data), 1350 - symbolWidth - 14, 253, 40, C.white, "right", 400);
+  const symbolWidth = text(ctx, data.symbol, 1350, 253, 70, C.white, "right", 700);
+  text(ctx, contractTitle(data), 1350 - symbolWidth - 14, 253, 40, C.white, "right", 700);
   if (data.companyName) {
-    text(ctx, data.companyName, 1350, 318, 46, C.softer, "right", 400);
+    text(ctx, data.companyName, 1350, 318, 46, C.softer, "right", 700);
   }
 
   // السعر الأخير والتغير
@@ -439,18 +439,18 @@ export function drawContractCard(canvas: HTMLCanvasElement, data: ContractCardDa
   text(ctx, "ACIXNBQZWTMHEJPDUSGV", 70, 420, 31, C.soft);
   text(ctx, price(data.ask), 70, 486, 56, C.red);
   text(ctx, `x ${data.askSize.toLocaleString("en-US")}`, 283, 486, 48, C.red);
-  text(ctx, "عرض", 655, 486, 54, C.red, "right", 400, true);
+  text(ctx, "عرض", 655, 486, 54, C.red, "right", 700, true);
 
   text(ctx, price(data.bid), 70, 553, 56, C.blue);
   text(ctx, `x ${data.bidSize.toLocaleString("en-US")}`, 283, 553, 48, C.blue);
-  text(ctx, "طلب", 655, 553, 54, C.blue, "right", 400, true);
+  text(ctx, "طلب", 655, 553, 54, C.blue, "right", 700, true);
 
   text(ctx, "ACIXNBQZTMEJPDUSG", 70, 598, 31, C.soft);
 
   const spread = data.ask - data.bid;
   const spreadPct = data.ask > 0 ? (spread / data.ask) * 100 : 0;
   text(ctx, `${price(spread)} (${spreadPct.toFixed(3)}%)`, 70, 660, 46, C.softer);
-  text(ctx, "فرق السعر", 660, 660, 46, C.soft, "right", 400, true);
+  text(ctx, "فرق السعر", 660, 660, 46, C.soft, "right", 700, true);
 
   footer(ctx, data);
 }

@@ -18,7 +18,12 @@ import {
   copySavedCompanyLogo,
   savedCompanyLogoDataUrl,
 } from "@/lib/trading/company-logo";
-import { parseContractCardData } from "@/lib/ui/contract-card";
+import {
+  contractCardDefaults,
+  parseContractCardData,
+  type ContractCardData,
+} from "@/lib/ui/contract-card";
+import { englishCompanyName } from "@/lib/trading/company-names-en";
 import {
   renderContractCardPng,
   withCurrentClock,
@@ -1914,39 +1919,18 @@ async function publishTradeUpdateToPlatform(
 }
 
 
-// صورة العقد التلقائية: الرمز والنوع والاسترايك والانتهاء من حقول الصفقة نفسها،
-// والباقي (اسم الشركة، العرض والطلب، آخر سعر) من بطاقة المعاينة في النموذج.
-async function createAutoContractImage(
+// صورة العقد التلقائية: ترسم في الخادم وتُرفع مع الصفقة، وترجع مسارها أو null.
+async function uploadAutoContractImage(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
-  formData: FormData,
-  symbol: string,
-  optionType: string | null
+  card: ContractCardData
 ): Promise<string | null> {
   try {
-    const card = parseContractCardData(
-      String(formData.get("contract_card_data") || "").slice(0, 2000)
-    );
-    const strike = numberOrNull(formData.get("strike_price"));
-    const expiry = String(formData.get("expiration_date") || "").trim();
-
-    if (!card || strike === null || !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) {
-      return null;
-    }
-
-    const png = renderContractCardPng(
-      withCurrentClock({
-        ...card,
-        symbol,
-        optionType: optionType === "put" ? "put" : "call",
-        strike,
-        expiry,
-      })
-    );
+    const png = renderContractCardPng(withCurrentClock(card));
 
     if (!png) return null;
 
-    const path = `${userId}/contracts/${Date.now()}-auto-${symbol.replace(/[^A-Z0-9]/g, "")}.png`;
+    const path = `${userId}/contracts/${Date.now()}-auto-${card.symbol.replace(/[^A-Z0-9]/g, "")}.png`;
 
     const { error } = await supabase.storage
       .from("trade-charts")
@@ -1966,6 +1950,62 @@ async function createAutoContractImage(
     console.error("AUTO CONTRACT IMAGE ERROR:", error);
     return null;
   }
+}
+
+// من نموذج الصفقة الجديدة: الرمز والنوع والاسترايك والانتهاء من حقول الصفقة نفسها،
+// والباقي (اسم الشركة، العرض والطلب، آخر سعر) من بطاقة المعاينة.
+async function createAutoContractImage(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  formData: FormData,
+  symbol: string,
+  optionType: string | null
+): Promise<string | null> {
+  const card = parseContractCardData(
+    String(formData.get("contract_card_data") || "").slice(0, 2000)
+  );
+  const strike = numberOrNull(formData.get("strike_price"));
+  const expiry = String(formData.get("expiration_date") || "").trim();
+
+  if (!card || strike === null || !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) {
+    return null;
+  }
+
+  return uploadAutoContractImage(supabase, userId, {
+    ...card,
+    companyName: card.companyName || englishCompanyName(symbol),
+    symbol,
+    optionType: optionType === "put" ? "put" : "call",
+    strike,
+    expiry,
+  });
+}
+
+// لصفقة محفوظة بدون صورة عقد (مثلاً عند إعادة النشر): قيم تقريبية من بيانات الصفقة
+async function createAutoContractImageForTrade(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  trade: Record<string, unknown>
+): Promise<string | null> {
+  const symbol = String(trade.symbol || "").trim().toUpperCase();
+  const strike = Number(trade.strike_price);
+  const expiry = String(trade.expiration_date || "").slice(0, 10);
+
+  if (!symbol || !(strike > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) {
+    return null;
+  }
+
+  const card = contractCardDefaults({
+    symbol,
+    companyName: englishCompanyName(symbol),
+    optionType: String(trade.option_type || "call"),
+    strike,
+    expiry,
+    entry: trade.option_entry_price ?? trade.entry_price,
+    entryZone: String(trade.entry_zone || ""),
+  });
+
+  return uploadAutoContractImage(supabase, userId, card);
 }
 
 async function createTradeInternal(
@@ -4310,6 +4350,7 @@ export async function publishTradeToTelegram(
 ) {
   const {
     supabase,
+    user,
   } = await checkAdmin();
 
   const tradeId = String(
@@ -4339,6 +4380,40 @@ export async function publishTradeToTelegram(
     throw new Error(
       "تعذر العثور على الصفقة المطلوبة للنشر في Telegram."
     );
+  }
+
+  // صفقة أوبشن بدون صورة عقد: نرسم صورة العقد التلقائية ونحفظها قبل النشر
+  if (
+    trade.asset_type === "option" &&
+    !trade.contract_image_path
+  ) {
+    const autoPath =
+      await createAutoContractImageForTrade(
+        supabase,
+        user.id,
+        trade
+      );
+
+    if (autoPath) {
+      const { error: imageError } =
+        await supabase
+          .from("trades")
+          .update({
+            contract_image_path:
+              autoPath,
+          })
+          .eq("id", trade.id);
+
+      if (!imageError) {
+        trade.contract_image_path =
+          autoPath;
+      } else {
+        console.error(
+          "AUTO CONTRACT IMAGE SAVE ERROR:",
+          imageError
+        );
+      }
+    }
   }
 
   const sent =

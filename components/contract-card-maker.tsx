@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { contractCardDefaults, type ContractCardData } from "@/lib/ui/contract-card";
+import { englishCompanyName } from "@/lib/trading/company-names-en";
 
 // صورة عقد تلقائية في نموذج الصفقة الجديدة: تقرأ الرمز ونوع العقد والاسترايك
 // والانتهاء وسعر الدخول من النموذج، وتعرض معاينة من الخادم.
@@ -71,8 +72,10 @@ export function ContractCardMaker() {
     lastSymbol.current = symbol;
     try {
       const saved = window.localStorage.getItem(NAME_KEY + symbol);
-      if (saved) setCompany(saved);
-    } catch {}
+      setCompany(saved || englishCompanyName(symbol));
+    } catch {
+      setCompany(englishCompanyName(symbol));
+    }
   }, [form?.symbol]);
 
   const data = useMemo<ContractCardData | null>(() => {
