@@ -12,6 +12,7 @@ import { SupportResistanceCard } from "@/components/support-resistance-card";
 import { QuickScalpForm } from "@/components/quick-scalp-form";
 import { ScalpRiskDefault } from "@/components/scalp-risk-default";
 import { AssetTypeFields } from "@/components/asset-type-fields";
+import { ContractCardMaker } from "@/components/contract-card-maker";
 import { ContractTargetsAutofill } from "@/components/contract-targets-autofill";
 import { toggleTradeFavorite } from "./favorite-actions";
 import {
@@ -2647,6 +2648,8 @@ export default async function ManageTradesPage({
                 folder="contracts"
                 itemName="صورة العقد"
               />
+
+              <ContractCardMaker />
 
               <div className="publish-box">
                 <strong>
