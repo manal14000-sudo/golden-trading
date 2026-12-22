@@ -24,7 +24,12 @@ export function TradeIdCopyButton({
       type="button"
       className="trade-id-copy"
       title="نسخ Trade ID"
-      onClick={copyTradeId}
+      onClick={(event) => {
+        // الزر داخل سطر التعديل، فلا نخليه يفتح نموذج التعديل
+        event.preventDefault();
+        event.stopPropagation();
+        void copyTradeId();
+      }}
     >
       <span>🆔 {tradeId}</span>
       <span>{copied ? "✅ تم النسخ" : "📋 نسخ"}</span>

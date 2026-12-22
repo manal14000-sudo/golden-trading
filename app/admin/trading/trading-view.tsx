@@ -2506,7 +2506,8 @@ export async function AdminTradingView({
             padding: 10px 16px 0;
           }
 
-          .trade-admin-tools .trade-id-copy {
+          .trade-admin-tools .trade-id-copy,
+          .trade-quick-edit-bar .trade-id-copy {
             margin-top: 0;
           }
 
@@ -4343,18 +4344,15 @@ export async function AdminTradingView({
                     </div>
                   ) : null}
 
-                  <div className="trade-admin-tools">
-                    <TradeIdCopyButton
-                      tradeId={String(trade.id)}
-                    />
-                  </div>
-
                   <div className="trade-quick-edit-row">
                   <details className="trade-quick-edit">
                     <summary className="trade-quick-edit-bar">
                       <span className="trade-quick-edit-label">
-                        ✏️ تعديل كامل بيانات الصفقة
+                        ✏️ تعديل
                       </span>
+                      <TradeIdCopyButton
+                        tradeId={String(trade.id)}
+                      />
                       {trade.status !== "closed" &&
                   trade.status !== "stopped" ? (
                     <>
