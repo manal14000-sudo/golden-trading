@@ -1,3 +1,4 @@
+import { ContractCodeBadge } from "@/components/contract-code-badge";
 import {
   ENTRY_INVALID_LABEL,
   ENTRY_VALID_LABEL,
@@ -7352,6 +7353,23 @@ export async function TraineeTradingView({
 
                     ) : null}
                   </div>
+
+                  {trade.asset_type === "option" ? (
+                    <div
+                      className="trade-contract-code-row"
+                      style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        padding: "10px 16px 0",
+                      }}
+                    >
+                      <ContractCodeBadge
+                        strike={trade.strike_price}
+                        expiry={trade.expiration_date}
+                        optionType={trade.option_type}
+                      />
+                    </div>
+                  ) : null}
 
                   <div className="trade-body">
                     <div className="trade-grid">

@@ -18,6 +18,7 @@ import { SCALP_CARD_CSS } from "@/lib/ui/scalp-card-css";
 import { toggleTradeFavorite } from "@/app/admin/manage-trades/favorite-actions";
 import { AdminActionButton } from "@/components/admin-action-button";
 import { TradeIdCopyButton } from "@/components/trade-id-copy-button";
+import { ContractCodeBadge } from "@/components/contract-code-badge";
 import {
   addTradeUpdate,
   closeTradeWithResult,
@@ -4322,6 +4323,13 @@ export async function AdminTradingView({
                   </div>
 
                   <div className="trade-admin-tools">
+                    {trade.asset_type === "option" ? (
+                      <ContractCodeBadge
+                        strike={trade.strike_price}
+                        expiry={trade.expiration_date}
+                        optionType={trade.option_type}
+                      />
+                    ) : null}
                     <TradeIdCopyButton
                       tradeId={String(trade.id)}
                     />
