@@ -460,7 +460,7 @@ const QUICK_CLOSE_REASONS: Record<
   all_targets: { stored: "target", label: "تحقيق جميع الأهداف" },
   resistance: { stored: "manual_exit", label: "الشركة عند مقاومة" },
   support: { stored: "manual_exit", label: "الشركة عند دعم" },
-  stop_loss: { stored: "stop_loss", label: "وقف الخسارة" },
+  stop_loss: { stored: "stop_loss", label: "إيقاف الخسارة" },
   manual_exit: { stored: "manual_exit", label: "خروج يدوي" },
 };
 
