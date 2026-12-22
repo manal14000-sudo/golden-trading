@@ -39,6 +39,8 @@ type Trade = {
   risk_level: string | null;
   entry_price: number | null;
   entry_zone: string | null;
+  support_levels?: string | null;
+  resistance_levels?: string | null;
   target_1: number | null;
   target_2: number | null;
   target_3: number | null;
@@ -723,6 +725,8 @@ export async function AdminTradingView({
         risk_level,
         entry_price,
         entry_zone,
+        support_levels,
+        resistance_levels,
         target_1,
         target_2,
         target_3,
@@ -1187,6 +1191,12 @@ export async function AdminTradingView({
 
       entry_zone:
         nullableText("entry_zone"),
+
+      support_levels:
+        nullableText("support_levels"),
+
+      resistance_levels:
+        nullableText("resistance_levels"),
 
       chart_target_1:
         formNullableNumber(
@@ -4548,6 +4558,30 @@ export async function AdminTradingView({
                             />
                           </label>
 
+                          <label className="trade-card-edit-field">
+                            🟢 الدعم
+                            <input
+                              className="trade-card-edit-input"
+                              name="support_levels"
+                              placeholder="مثال: 690 / 680"
+                              defaultValue={
+                                trade.support_levels || ""
+                              }
+                            />
+                          </label>
+
+                          <label className="trade-card-edit-field">
+                            🔴 المقاومة
+                            <input
+                              className="trade-card-edit-input"
+                              name="resistance_levels"
+                              placeholder="مثال: 710 / 720"
+                              defaultValue={
+                                trade.resistance_levels || ""
+                              }
+                            />
+                          </label>
+
                           <label
                             className="trade-card-edit-field"
                             style={trade.asset_type === "option" ? undefined : { display: "none" }}
@@ -5008,6 +5042,29 @@ export async function AdminTradingView({
                               {tradingDaysLabel(
                                 trade.expiration_date
                               )}
+                            </strong>
+                          </div>
+                        </>
+                      ) : null}
+
+                      {trade.support_levels ||
+                      trade.resistance_levels ? (
+                        <>
+                          <div className="trade-box">
+                            <span>🟢 الدعم</span>
+                            <strong
+                              style={{ color: "#4ade80" }}
+                            >
+                              {trade.support_levels || "—"}
+                            </strong>
+                          </div>
+
+                          <div className="trade-box">
+                            <span>🔴 المقاومة</span>
+                            <strong
+                              style={{ color: "#f87171" }}
+                            >
+                              {trade.resistance_levels || "—"}
                             </strong>
                           </div>
                         </>

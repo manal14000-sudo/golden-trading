@@ -2348,6 +2348,28 @@ export default async function ManageTradesPage({
                 />
               </label>
 
+              <label>
+                🟢 الدعم
+                <input
+                  name="support_levels"
+                  placeholder="مثال: 690 / 680"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
+              <label>
+                🔴 المقاومة
+                <input
+                  name="resistance_levels"
+                  placeholder="مثال: 710 / 720"
+                  style={
+                    inputStyle
+                  }
+                />
+              </label>
+
 <div className="new-targets-wrap">
                 <div className="new-targets-box">
                   <h4>🎯 أهداف الشارت الجديدة</h4>

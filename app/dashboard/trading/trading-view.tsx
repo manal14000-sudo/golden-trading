@@ -32,6 +32,8 @@ type Trade = {
   risk_level: string | null;
   entry_price: number | null;
   entry_zone: string | null;
+  support_levels?: string | null;
+  resistance_levels?: string | null;
   chart_target_1: number | null;
   chart_target_2: number | null;
   chart_target_3: number | null;
@@ -609,6 +611,8 @@ const TRADE_SELECT_FIELDS = `
         risk_level,
         entry_price,
         entry_zone,
+        support_levels,
+        resistance_levels,
         chart_target_1,
         chart_target_2,
         chart_target_3,
@@ -7441,6 +7445,29 @@ export async function TraineeTradingView({
                               {tradingDaysLabel(
                                 trade.expiration_date
                               )}
+                            </strong>
+                          </div>
+                        </>
+                      ) : null}
+
+                      {trade.support_levels ||
+                      trade.resistance_levels ? (
+                        <>
+                          <div className="trade-box">
+                            <span>🟢 الدعم</span>
+                            <strong
+                              style={{ color: "#4ade80" }}
+                            >
+                              {trade.support_levels || "—"}
+                            </strong>
+                          </div>
+
+                          <div className="trade-box">
+                            <span>🔴 المقاومة</span>
+                            <strong
+                              style={{ color: "#f87171" }}
+                            >
+                              {trade.resistance_levels || "—"}
                             </strong>
                           </div>
                         </>

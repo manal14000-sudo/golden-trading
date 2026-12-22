@@ -2264,6 +2264,8 @@ async function createTradeInternal(
         ) || ""
       ).trim() || null,
 
+    ...supportResistanceFields(formData),
+
     // 🎯 أهداف الشارت الجديدة
     chart_target_1: numberOrNull(
       formData.get("chart_target_1")
@@ -2472,6 +2474,33 @@ async function createTradeInternal(
   );
 
   return createdTrade?.id ?? null;
+}
+
+// الدعم والمقاومة: نص حر مثل «690 / 680».
+// نرسلها بس إذا النموذج فيه الحقلين، عشان نموذج ما فيه الحقول ما يمسح القيم المحفوظة.
+function supportResistanceFields(
+  formData: FormData
+) {
+  const fields: {
+    support_levels?: string | null;
+    resistance_levels?: string | null;
+  } = {};
+
+  if (formData.has("support_levels")) {
+    fields.support_levels =
+      String(
+        formData.get("support_levels") || ""
+      ).trim() || null;
+  }
+
+  if (formData.has("resistance_levels")) {
+    fields.resistance_levels =
+      String(
+        formData.get("resistance_levels") || ""
+      ).trim() || null;
+  }
+
+  return fields;
 }
 
 export async function createTrade(
@@ -2768,6 +2797,8 @@ export async function updateTrade(
           "chart_entry_zone"
         ) || ""
       ).trim() || null,
+
+    ...supportResistanceFields(formData),
 
     // 🎯 أهداف الشارت الجديدة
     chart_target_1: numberOrNull(
