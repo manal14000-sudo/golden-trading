@@ -7360,8 +7360,8 @@ export async function TraineeTradingView({
                       style={{
                         display: "flex",
                         flexWrap: "wrap",
-                        gap: 8,
-                        justifyContent: "flex-end",
+                        gap: "6px 8px",
+                        justifyContent: "space-between",
                         padding: "10px 16px 0",
                       }}
                     >

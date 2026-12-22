@@ -12,8 +12,8 @@ function badgeStyle(isPut: boolean) {
   return {
     display: "inline-flex",
     alignItems: "center",
-    gap: 6,
-    padding: "5px 11px",
+    gap: 5,
+    padding: "5px 10px",
     borderRadius: 8,
     border: `1px solid ${isPut ? "rgba(255,110,110,.45)" : "rgba(105,229,140,.45)"}`,
     background: isPut ? "rgba(180,40,40,.10)" : "rgba(40,150,80,.10)",

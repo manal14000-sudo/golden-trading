@@ -2488,11 +2488,12 @@ export async function AdminTradingView({
             color: #2f6f9f !important;
           }
 
+          /* العقد بطريقتين في سطر واحد: الرياض جلوبال يمين وسهم يسار، وينزل لسطرين إذا ما كفى العرض */
           .trade-contract-code-row {
             display: flex;
             flex-wrap: wrap;
-            justify-content: flex-end;
-            gap: 8px;
+            justify-content: space-between;
+            gap: 6px 8px;
             padding: 10px 16px 0;
           }
 
