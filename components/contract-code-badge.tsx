@@ -2,7 +2,7 @@ import { contractTitle } from "@/lib/ui/contract-card";
 
 // مستطيلات العقد في بطاقة الأوبشن، بطريقتي الكتابة اللي تشوفها المتدربات:
 // الرياض جلوبال: DEC 24 '26 702.5 Put
-// سهام: META 241226 P 702.5
+// سهم: META 241226 P 702.5
 export function sahmContractCode(symbol: string, expiry: string, strike: number, isPut: boolean) {
   const [year, month, day] = expiry.split("-");
   return `${symbol.toUpperCase()} ${day}${month}${year.slice(2)} ${isPut ? "P" : "C"} ${Number(strike.toFixed(2))}`;
@@ -67,8 +67,8 @@ export function ContractCodeBadge({
         <span dir="ltr">{riyad}</span>
       </span>
       {sahm ? (
-        <span className="contract-code-badge" title="العقد كما يظهر في سهام" style={badgeStyle(isPut)}>
-          <span style={labelStyle}>سهام</span>
+        <span className="contract-code-badge" title="العقد كما يظهر في سهم" style={badgeStyle(isPut)}>
+          <span style={labelStyle}>سهم</span>
           <span dir="ltr">{sahm}</span>
         </span>
       ) : null}
