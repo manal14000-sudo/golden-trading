@@ -24,6 +24,8 @@ const REASONS = [
   { key: "all_targets", label: "🏆 تحقيق جميع الأهداف" },
   { key: "resistance", label: "🧱 الشركة عند مقاومة" },
   { key: "support", label: "🛟 الشركة عند دعم" },
+  // للإغلاق بخسارة: تنحفظ الصفقة «وقف خسارة» وتنرسل رسالة وقف الخسارة
+  { key: "stop_loss", label: "🛑 وقف الخسارة" },
 ];
 
 // لوحة الأرقام العربية في الجوال تكتب ٣٫٢٠ بدل 3.20، وكان الرقم ينرفض.
@@ -33,6 +35,8 @@ function normalizeNumberInput(value: string) {
     .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
     .replace(/\u066B/g, ".")
+    // فاصلة بعدها رقم أو رقمين (مثل 0,6) هي فاصلة عشرية، وغيرها فاصلة آلاف (مثل 1,200)
+    .replace(/^(\d*)[\u060C,](\d{0,2})$/, "$1.$2")
     .replace(/[\u060C,]/g, "")
     .replace(/[^0-9.]/g, "");
 }
@@ -49,8 +53,11 @@ function SubmitButton({ disabled }: { disabled: boolean }) {
         height: 48,
         borderRadius: 14,
         border: "none",
-        background: "linear-gradient(180deg,#f3d27a,#d4a72c)",
-        color: "#1a1404",
+        background:
+          disabled || pending
+            ? "#2c2e33"
+            : "linear-gradient(180deg,#f3d27a,#d4a72c)",
+        color: disabled || pending ? "#8a8c92" : "#1a1404",
         fontWeight: 900,
         fontSize: 16,
         cursor: disabled || pending ? "not-allowed" : "pointer",
@@ -203,7 +210,11 @@ export function QuickCloseDialog({
             }}
           >
             <input type="hidden" name="trade_id" value={String(tradeId)} />
-            <input type="hidden" name="status" value="closed" />
+            <input
+              type="hidden"
+              name="status"
+              value={reason === "stop_loss" ? "stopped" : "closed"}
+            />
             <input type="hidden" name="quick_reason" value={reason} />
             <input type="hidden" name="return_to" value={returnTo} />
             {quantity ? (
@@ -260,6 +271,8 @@ export function QuickCloseDialog({
                         cursor: "pointer",
                         fontFamily: "inherit",
                         padding: "6px 8px",
+                        gridColumn:
+                          item.key === "stop_loss" ? "1 / -1" : undefined,
                       }}
                     >
                       {item.label}
@@ -345,6 +358,26 @@ export function QuickCloseDialog({
                 }}
               />
             </label>
+
+            {!canSubmit ? (
+              <div
+                style={{
+                  borderRadius: 12,
+                  padding: "9px 12px",
+                  border: "1px solid rgba(244,211,94,.35)",
+                  background: "rgba(216,170,25,.08)",
+                  color: "#f4d35e",
+                  fontWeight: 900,
+                  fontSize: 14,
+                }}
+              >
+                {!reason
+                  ? "👆 اختاري سبب الإغلاق أول عشان يشتغل زر التأكيد"
+                  : !validExit
+                    ? "اكتبي سعر الإغلاق عشان يشتغل زر التأكيد"
+                    : "اكتبي سعر الدخول عشان يشتغل زر التأكيد"}
+              </div>
+            ) : null}
 
             <div style={{ display: "flex", gap: 10 }}>
               <SubmitButton disabled={!canSubmit} />
