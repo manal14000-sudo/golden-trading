@@ -71,6 +71,15 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ar" dir="rtl">
+      <head>
+        {/* التقاط إشارة التثبيت من أول لحظة: Edge يرسلها قبل ما يجهز زر التثبيت */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__gtInstallPrompt=e;window.dispatchEvent(new Event('gt-install-ready'));});window.addEventListener('appinstalled',function(){window.__gtInstallPrompt=null;window.__gtInstalled=true;window.dispatchEvent(new Event('gt-install-ready'));});",
+          }}
+        />
+      </head>
       <body>
         <AppMode />
         <UiEffects />

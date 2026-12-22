@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 
 /*
-  بطاقة «ثبّتي التطبيق»:
-  - تظهر في المتصفح فقط، وتختفي داخل التطبيق المثبّت.
-  - أندرويد وكروم وإيدج: زر تثبيت بنقرة واحدة (beforeinstallprompt).
-  - آيفون وآيباد: خطوات Safari القصيرة، لأن iOS لا يسمح بالتثبيت بنقرة.
-  - بعد التثبيت تظهر بطاقة تفعيل التنبيهات الموجودة داخل التطبيق.
+  زر «تثبيت التطبيق» الذهبي العائم:
+  - يظهر في المتصفح فقط، ويختفي داخل التطبيق المثبّت أو بعد التثبيت.
+  - الكمبيوتر وأندرويد: نقرة واحدة تفتح سؤال التثبيت (beforeinstallprompt).
+    الإشارة تُلتقط من أول لحظة في سكربت داخل <head> في app/layout.tsx،
+    لأن Edge يرسلها بدري قبل ما يجهز هذا المكوّن.
+  - آيفون وآيباد، أو متصفح لا يسمح: يفتح خطوات قصيرة حسب الجهاز.
+  - ✕ يخفي الزر أسبوعًا.
 */
 
 const DISMISS_KEY = "gt_install_card_dismissed_at";
@@ -15,49 +17,40 @@ const DISMISS_DAYS = 7;
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
-  userChoice: Promise<{
-    outcome: "accepted" | "dismissed";
-  }>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
-function isStandaloneApp() {
-  const navigatorWithStandalone =
-    window.navigator as Navigator & {
-      standalone?: boolean;
-    };
+type InstallWindow = Window & {
+  __gtInstallPrompt?: BeforeInstallPromptEvent | null;
+  __gtInstalled?: boolean;
+};
 
+type Device = "ios" | "android" | "mac-safari" | "desktop";
+
+function isStandaloneApp() {
+  const nav = window.navigator as Navigator & { standalone?: boolean };
   return (
     (typeof window.matchMedia === "function" &&
-      window.matchMedia("(display-mode: standalone)")
-        .matches) ||
-    navigatorWithStandalone.standalone === true
+      window.matchMedia("(display-mode: standalone)").matches) ||
+    nav.standalone === true
   );
 }
 
-function isIosDevice() {
+function detectDevice(): Device {
   const ua = window.navigator.userAgent;
-
-  return (
-    /iphone|ipad|ipod/i.test(ua) ||
-    (/macintosh/i.test(ua) &&
-      window.navigator.maxTouchPoints > 1)
-  );
+  const touchMac = /macintosh/i.test(ua) && window.navigator.maxTouchPoints > 1;
+  if (/iphone|ipad|ipod/i.test(ua) || touchMac) return "ios";
+  if (/android/i.test(ua)) return "android";
+  if (/macintosh/i.test(ua) && /safari/i.test(ua) && !/chrome|chromium|edg/i.test(ua)) {
+    return "mac-safari";
+  }
+  return "desktop";
 }
 
 function wasDismissedRecently() {
   try {
-    const raw =
-      window.localStorage.getItem(DISMISS_KEY);
-
-    if (!raw) return false;
-
-    const at = Number(raw);
-
-    return (
-      Number.isFinite(at) &&
-      Date.now() - at <
-        DISMISS_DAYS * 24 * 60 * 60 * 1000
-    );
+    const at = Number(window.localStorage.getItem(DISMISS_KEY));
+    return Number.isFinite(at) && at > 0 && Date.now() - at < DISMISS_DAYS * 24 * 60 * 60 * 1000;
   } catch {
     return false;
   }
@@ -65,21 +58,9 @@ function wasDismissedRecently() {
 
 function ShareIcon() {
   return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      style={{
-        verticalAlign: "-2px",
-        margin: "0 2px",
-      }}
-    >
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+      style={{ verticalAlign: "-3px", margin: "0 3px" }}>
       <path d="M12 3v12" />
       <path d="M8 7l4-4 4 4" />
       <path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8" />
@@ -87,231 +68,223 @@ function ShareIcon() {
   );
 }
 
+function PlusSquareIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+      style={{ verticalAlign: "-3px", margin: "0 3px" }}>
+      <rect x="3" y="3" width="18" height="18" rx="4" />
+      <path d="M12 8v8" />
+      <path d="M8 12h8" />
+    </svg>
+  );
+}
+
+function stepsFor(device: Device) {
+  switch (device) {
+    case "ios":
+      return [
+        <>افتحي المنصة في Safari واضغطي زر المشاركة <ShareIcon /></>,
+        <>اختاري «إضافة إلى الشاشة الرئيسية» <PlusSquareIcon /></>,
+        <>افتحي التطبيق من الأيقونة وفعّلي التنبيهات 🔔</>,
+      ];
+    case "android":
+      return [
+        <>افتحي قائمة المتصفح ⋮ أعلى الشاشة</>,
+        <>اختاري «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»</>,
+        <>افتحي التطبيق من الأيقونة وفعّلي التنبيهات 🔔</>,
+      ];
+    case "mac-safari":
+      return [
+        <>من قائمة «ملف» في Safari اختاري «إضافة إلى Dock»</>,
+        <>افتحي التطبيق من الـ Dock</>,
+      ];
+    default:
+      return [
+        <>اضغطي أيقونة التثبيت في شريط العنوان، أو القائمة ⋯ ← «التطبيقات» ← «تثبيت هذا الموقع كتطبيق»</>,
+        <>اضغطي «تثبيت»</>,
+        <>لتثبيته في شريط المهام: زر الفأرة الأيمن على أيقونته ← «تثبيت على شريط المهام»</>,
+      ];
+  }
+}
+
 export function InstallAppCard() {
-  const [ready, setReady] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [ios, setIos] = useState(false);
-  const [promptEvent, setPromptEvent] =
-    useState<BeforeInstallPromptEvent | null>(null);
-  const [installing, setInstalling] =
-    useState(false);
+  const [device, setDevice] = useState<Device>("desktop");
+  const [, setHasPrompt] = useState(false);
+  const [showSteps, setShowSteps] = useState(false);
+  const [installing, setInstalling] = useState(false);
 
   useEffect(() => {
-    if (isStandaloneApp() || wasDismissedRecently()) {
-      setReady(true);
-      return;
-    }
+    const w = window as InstallWindow;
 
-    const iosDevice = isIosDevice();
-    setIos(iosDevice);
+    if (isStandaloneApp() || wasDismissedRecently() || w.__gtInstalled) return;
 
-    if (iosDevice) {
-      setVisible(true);
-    }
+    setDevice(detectDevice());
+    setHasPrompt(Boolean(w.__gtInstallPrompt));
+    setVisible(true);
 
+    // احتياط: لو وصلت الإشارة بعد تركيب المكوّن ولم يلتقطها سكربت الـ head
     const handlePrompt = (event: Event) => {
       event.preventDefault();
-      setPromptEvent(
-        event as BeforeInstallPromptEvent
-      );
-      setVisible(true);
+      w.__gtInstallPrompt = event as BeforeInstallPromptEvent;
+      setHasPrompt(true);
     };
-
+    const handleReady = () => {
+      if (w.__gtInstalled) {
+        setVisible(false);
+        return;
+      }
+      setHasPrompt(Boolean(w.__gtInstallPrompt));
+    };
     const handleInstalled = () => {
-      setPromptEvent(null);
+      w.__gtInstallPrompt = null;
+      w.__gtInstalled = true;
       setVisible(false);
     };
 
-    window.addEventListener(
-      "beforeinstallprompt",
-      handlePrompt
-    );
-    window.addEventListener(
-      "appinstalled",
-      handleInstalled
-    );
-
-    setReady(true);
+    window.addEventListener("beforeinstallprompt", handlePrompt);
+    window.addEventListener("gt-install-ready", handleReady);
+    window.addEventListener("appinstalled", handleInstalled);
 
     return () => {
-      window.removeEventListener(
-        "beforeinstallprompt",
-        handlePrompt
-      );
-      window.removeEventListener(
-        "appinstalled",
-        handleInstalled
-      );
+      window.removeEventListener("beforeinstallprompt", handlePrompt);
+      window.removeEventListener("gt-install-ready", handleReady);
+      window.removeEventListener("appinstalled", handleInstalled);
     };
   }, []);
 
   function dismiss() {
     try {
-      window.localStorage.setItem(
-        DISMISS_KEY,
-        String(Date.now())
-      );
+      window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
     } catch {
-      // التخزين غير متاح: نخفيها لهذه الزيارة فقط
+      // التخزين غير متاح: نخفيه لهذه الزيارة فقط
     }
-
+    setShowSteps(false);
     setVisible(false);
   }
 
   async function install() {
-    if (!promptEvent || installing) return;
+    const w = window as InstallWindow;
+    const promptEvent = w.__gtInstallPrompt;
+
+    if (!promptEvent) {
+      setShowSteps(true);
+      return;
+    }
 
     setInstalling(true);
-
     try {
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
-
-      if (choice.outcome === "accepted") {
-        setVisible(false);
-      }
+      if (choice.outcome === "accepted") setVisible(false);
     } catch (error) {
       console.error("Install prompt error:", error);
+      setShowSteps(true);
     } finally {
-      // الحدث يُستخدم مرة واحدة فقط
-      setPromptEvent(null);
+      // الإشارة تُستخدم مرة واحدة فقط
+      w.__gtInstallPrompt = null;
+      setHasPrompt(false);
       setInstalling(false);
     }
   }
 
-  if (!ready || !visible) return null;
-  if (!ios && !promptEvent) return null;
+  if (!visible) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-label="تثبيت تطبيق التداول الذهبي"
-      style={{
-        position: "fixed",
-        left: 18,
-        bottom: 18,
-        zIndex: 9998,
-        width: "calc(100% - 36px)",
-        maxWidth: 340,
-        padding: 14,
-        borderRadius: 14,
-        border: "1px solid rgba(244,211,94,.38)",
-        background: "#15171b",
-        boxShadow: "0 12px 32px rgba(0,0,0,.35)",
-        color: "#fff",
-        direction: "rtl",
-        boxSizing: "border-box",
-      }}
-    >
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label="إغلاق"
-        style={{
-          position: "absolute",
-          top: 8,
-          left: 8,
-          width: 28,
-          height: 28,
-          borderRadius: 8,
-          border: "none",
-          background: "transparent",
-          color: "#9aa0a8",
-          fontSize: 16,
-          cursor: "pointer",
-        }}
-      >
-        ✕
-      </button>
-
-      <div
-        style={{
-          fontSize: 14,
-          fontWeight: 900,
-          marginBottom: 8,
-          paddingLeft: 26,
-        }}
-      >
-        📲 ثبّتي التداول الذهبي كتطبيق
-      </div>
-
-      <div
-        style={{
-          color: "#c7cbd1",
-          fontSize: 12,
-          lineHeight: 1.7,
-          marginBottom: 10,
-        }}
-      >
-        يفتح من أيقونة على شاشة جوالك، ومن داخله
-        تفعّلين التنبيهات ليصلك إشعار الصفقات الجديدة.
-      </div>
-
-      {ios ? (
-        <ol
+    <>
+      {showSteps ? (
+        <div
+          role="dialog"
+          aria-label="خطوات تثبيت التطبيق"
           style={{
-            margin: "0 0 10px",
-            padding: "9px 26px 9px 10px",
-            borderRadius: 9,
-            background: "rgba(255,255,255,.05)",
-            border: "1px solid rgba(255,255,255,.08)",
-            color: "#f4d35e",
-            fontSize: 12,
-            lineHeight: 1.9,
+            position: "fixed",
+            left: 16,
+            bottom: "calc(78px + env(safe-area-inset-bottom, 0px))",
+            zIndex: 9998,
+            width: "calc(100% - 32px)",
+            maxWidth: 340,
+            padding: "14px 14px 10px",
+            borderRadius: 16,
+            border: "1px solid rgba(244,211,94,.45)",
+            background: "#15171b",
+            boxShadow: "0 14px 34px rgba(0,0,0,.45)",
+            color: "#fff",
+            direction: "rtl",
+            boxSizing: "border-box",
           }}
         >
-          <li>
-            افتحي الموقع في Safari واضغطي زر المشاركة
-            <ShareIcon />
-          </li>
-          <li>
-            اختاري «إضافة إلى الشاشة الرئيسية»
-          </li>
-          <li>
-            افتحي التطبيق من الأيقونة وفعّلي التنبيهات
-          </li>
-        </ol>
-      ) : (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+            <b style={{ fontSize: 14, fontWeight: 900 }}>📲 تثبيت التداول الذهبي</b>
+            <button type="button" onClick={() => setShowSteps(false)} aria-label="إغلاق الخطوات"
+              style={{ border: "none", background: "transparent", color: "#9aa0a8", fontSize: 16, cursor: "pointer", width: 32, height: 32 }}>
+              ✕
+            </button>
+          </div>
+          <ol style={{ margin: 0, padding: "0 22px 0 0", color: "#f4d35e", fontSize: 13, lineHeight: 2 }}>
+            {stepsFor(device).map((step, i) => (
+              <li key={i}>{step}</li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+
+      <div
+        style={{
+          position: "fixed",
+          left: 16,
+          bottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
+          zIndex: 9998,
+          display: "flex",
+          alignItems: "center",
+          gap: 4,
+          padding: 4,
+          borderRadius: 999,
+          background: "#15171b",
+          border: "1px solid rgba(244,211,94,.55)",
+          boxShadow: "0 10px 26px rgba(0,0,0,.4)",
+          direction: "rtl",
+        }}
+      >
         <button
           type="button"
           onClick={install}
           disabled={installing}
           style={{
-            width: "100%",
-            minHeight: 42,
-            borderRadius: 10,
-            border: "1px solid #f4d35e",
-            background: "#d8aa19",
+            minHeight: 44,
+            padding: "0 18px",
+            borderRadius: 999,
+            border: "none",
+            background: "linear-gradient(180deg, #f4d35e, #c99a12)",
             color: "#111",
-            fontWeight: 1000,
-            cursor: installing
-              ? "wait"
-              : "pointer",
-            marginBottom: 6,
+            fontFamily: "inherit",
+            fontSize: 14,
+            fontWeight: 900,
+            cursor: installing ? "wait" : "pointer",
+            whiteSpace: "nowrap",
           }}
         >
-          {installing
-            ? "جارٍ التثبيت..."
-            : "📲 تثبيت التطبيق"}
+          {installing ? "جارٍ التثبيت..." : "📲 تثبيت التطبيق"}
         </button>
-      )}
-
-      <button
-        type="button"
-        onClick={dismiss}
-        style={{
-          width: "100%",
-          minHeight: 32,
-          border: "none",
-          background: "transparent",
-          color: "#9aa0a8",
-          fontSize: 12,
-          fontWeight: 800,
-          cursor: "pointer",
-        }}
-      >
-        لاحقًا
-      </button>
-    </div>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="إخفاء زر التثبيت لمدة أسبوع"
+          title="إخفاء لمدة أسبوع"
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: "50%",
+            border: "none",
+            background: "transparent",
+            color: "#9aa0a8",
+            fontSize: 15,
+            cursor: "pointer",
+          }}
+        >
+          ✕
+        </button>
+      </div>
+    </>
   );
 }
