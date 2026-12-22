@@ -2494,7 +2494,7 @@ export async function AdminTradingView({
             flex-wrap: wrap;
             justify-content: space-between;
             gap: 6px 8px;
-            padding: 10px 16px 0;
+            padding: 10px 12px 0;
           }
 
           .trade-admin-tools {

@@ -7362,7 +7362,7 @@ export async function TraineeTradingView({
                         flexWrap: "wrap",
                         gap: "6px 8px",
                         justifyContent: "space-between",
-                        padding: "10px 16px 0",
+                        padding: "10px 12px 0",
                       }}
                     >
                       <ContractCodeBadge
