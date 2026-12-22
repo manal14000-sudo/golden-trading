@@ -2488,6 +2488,14 @@ export async function AdminTradingView({
             color: #2f6f9f !important;
           }
 
+          .trade-contract-code-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 10px 16px 0;
+          }
+
           .trade-admin-tools {
             display: flex;
             flex-wrap: wrap;
@@ -4323,15 +4331,18 @@ export async function AdminTradingView({
                     ) : null}
                   </div>
 
-                  <div className="trade-admin-tools">
-                    {trade.asset_type === "option" ? (
+                  {trade.asset_type === "option" ? (
+                    <div className="trade-contract-code-row">
                       <ContractCodeBadge
                         symbol={trade.symbol}
                         strike={trade.strike_price}
                         expiry={trade.expiration_date}
                         optionType={trade.option_type}
                       />
-                    ) : null}
+                    </div>
+                  ) : null}
+
+                  <div className="trade-admin-tools">
                     <TradeIdCopyButton
                       tradeId={String(trade.id)}
                     />
