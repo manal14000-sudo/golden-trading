@@ -7359,11 +7359,14 @@ export async function TraineeTradingView({
                       className="trade-contract-code-row"
                       style={{
                         display: "flex",
+                        flexWrap: "wrap",
+                        gap: 8,
                         justifyContent: "flex-end",
                         padding: "10px 16px 0",
                       }}
                     >
                       <ContractCodeBadge
+                        symbol={trade.symbol}
                         strike={trade.strike_price}
                         expiry={trade.expiration_date}
                         optionType={trade.option_type}

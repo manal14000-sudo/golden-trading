@@ -2490,6 +2490,7 @@ export async function AdminTradingView({
 
           .trade-admin-tools {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: flex-end;
             gap: 8px;
@@ -4325,6 +4326,7 @@ export async function AdminTradingView({
                   <div className="trade-admin-tools">
                     {trade.asset_type === "option" ? (
                       <ContractCodeBadge
+                        symbol={trade.symbol}
                         strike={trade.strike_price}
                         expiry={trade.expiration_date}
                         optionType={trade.option_type}
