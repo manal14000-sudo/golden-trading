@@ -2185,10 +2185,13 @@ async function createTradeInternal(
     "send_to_site"
   );
 
-  const sendToTelegram = checked(
-    formData,
-    "send_to_telegram"
-  );
+  // خيار Telegram محدد افتراضيًا في الصفقة الجديدة، لكن «حفظ كمسودة» لا يرسل للقناة
+  const sendToTelegram =
+    checked(
+      formData,
+      "send_to_telegram"
+    ) &&
+    formData.get("save_draft") !== "1";
 
   const tradePayload = {
     symbol,

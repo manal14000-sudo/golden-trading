@@ -2660,6 +2660,7 @@ export default async function ManageTradesPage({
                   <input
                     type="checkbox"
                     name="send_to_telegram"
+                    defaultChecked
                   />
 
                   <span>
@@ -2670,7 +2671,8 @@ export default async function ManageTradesPage({
                 <p className="visibility-help">
                   💾 استخدمي زر «حفظ كمسودة»
                   إذا كانت الصفقة ما زالت تحت
-                  التجهيز، أو زر «نشر الصفقة»
+                  التجهيز (المسودة لا تُرسل إلى
+                  Telegram)، أو زر «نشر الصفقة»
                   لإظهارها للمتدربات مباشرة.
                 </p>
 

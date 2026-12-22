@@ -30,6 +30,8 @@ export function SubmitTradeButton() {
     >
       <button
         type="submit"
+        name="save_draft"
+        value="1"
         className="btn"
         disabled={pending}
         aria-disabled={pending}
