@@ -26,6 +26,17 @@ const REASONS = [
   { key: "support", label: "🛟 الشركة عند دعم" },
 ];
 
+// لوحة الأرقام العربية في الجوال تكتب ٣٫٢٠ بدل 3.20، وكان الرقم ينرفض.
+// نحوّل الأرقام العربية والفارسية والفاصلة العشرية إلى أرقام إنجليزية أثناء الكتابة.
+function normalizeNumberInput(value: string) {
+  return value
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/\u066B/g, ".")
+    .replace(/[\u060C,]/g, "")
+    .replace(/[^0-9.]/g, "");
+}
+
 function SubmitButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
 
@@ -264,7 +275,7 @@ export function QuickCloseDialog({
                 <input
                   inputMode="decimal"
                   value={entry}
-                  onChange={(event) => setEntry(event.target.value)}
+                  onChange={(event) => setEntry(normalizeNumberInput(event.target.value))}
                   style={field}
                 />
               </label>
@@ -276,7 +287,7 @@ export function QuickCloseDialog({
                 name="actual_exit_price"
                 inputMode="decimal"
                 value={exit}
-                onChange={(event) => setExit(event.target.value)}
+                onChange={(event) => setExit(normalizeNumberInput(event.target.value))}
                 autoFocus
                 style={field}
               />
