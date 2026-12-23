@@ -2,6 +2,7 @@ import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { getArabicCompanyNameBySymbol } from "@/lib/company-names";
 import { savedCompanyLogoDataUrl } from "@/lib/trading/company-logo";
 import { renderCloseCardJpeg } from "@/lib/trading/close-card-server";
+import { telegramReplyParameters } from "@/lib/trading/telegram-reply";
 
 /*
  * عند تحقق جميع الأهداف:
@@ -190,6 +191,8 @@ async function sendTelegram(trade: TradeRow, targets: number[]) {
           text,
           parse_mode: "HTML",
           disable_web_page_preview: true,
+          // رسالة الإغلاق تنزل كرد على رسالة الصفقة الأصلية
+          ...telegramReplyParameters(trade.telegram_message_id),
         }),
         cache: "no-store",
       }

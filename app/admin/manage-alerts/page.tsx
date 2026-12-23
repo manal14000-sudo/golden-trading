@@ -2,6 +2,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import {
+  telegramReplyParameters,
+  telegramReplyTo,
+} from "@/lib/trading/telegram-reply";
 
 type AlertRule = {
   id: string;
@@ -244,11 +248,35 @@ function riyadhTelegramTime() {
   ).format(new Date());
 }
 
+// رقم رسالة الصفقة الأصلية في التليجرام، حتى ينزل التنبيه كرد عليها.
+async function tradeTelegramMessageId(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  tradeId: unknown
+): Promise<number | null> {
+  const id = String(tradeId ?? "").trim();
+
+  if (!/^[0-9]+$/.test(id)) {
+    return null;
+  }
+
+  const { data } = await supabase
+    .from("trades")
+    .select("telegram_message_id, deleted_at")
+    .eq("id", id)
+    .maybeSingle();
+
+  return data && !data.deleted_at
+    ? telegramReplyTo(data.telegram_message_id)
+    : null;
+}
+
 async function sendTelegram(params: {
   symbol: string;
   alertType: string;
   price: number | null;
   message: string;
+  replyToMessageId?: number | null;
 }) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
@@ -304,6 +332,9 @@ async function sendTelegram(params: {
         chat_id: chatId,
         text: lines.join("\n"),
         parse_mode: "HTML",
+        ...telegramReplyParameters(
+          params.replyToMessageId
+        ),
       }),
       cache: "no-store",
     }
@@ -714,6 +745,11 @@ export default async function ManageAlertsPage() {
         alertType,
         price,
         message,
+        replyToMessageId:
+          await tradeTelegramMessageId(
+            actionSupabase,
+            tradeId
+          ),
       });
 
       if (insertedManualAlert?.id) {
@@ -850,9 +886,11 @@ export default async function ManageAlertsPage() {
           message: string;
           price: number | null;
           publish_to_telegram: boolean;
+          trade_id?: number | null;
           tradingview_payload:
             | {
                 trade_id?: string;
+                matched_trade_id?: string | null;
               }
             | null;
         }
@@ -871,6 +909,7 @@ export default async function ManageAlertsPage() {
             message,
             price,
             publish_to_telegram,
+            trade_id,
             tradingview_payload
           `
         )
@@ -949,6 +988,17 @@ export default async function ManageAlertsPage() {
           alertToPublish.price,
         message:
           alertToPublish.message,
+        replyToMessageId:
+          await tradeTelegramMessageId(
+            actionSupabase,
+            alertToPublish.trade_id ??
+              alertToPublish
+                .tradingview_payload
+                ?.matched_trade_id ??
+              alertToPublish
+                .tradingview_payload
+                ?.trade_id
+          ),
       });
 
       await actionSupabase
@@ -1042,7 +1092,7 @@ export default async function ManageAlertsPage() {
       await actionSupabase
         .from("alerts")
         .select(
-          "id, symbol, alert_type, title, message, price"
+          "id, symbol, alert_type, title, message, price, trade_id, tradingview_payload"
         )
         .eq("id", alertId)
         .maybeSingle();
@@ -1060,6 +1110,12 @@ export default async function ManageAlertsPage() {
           ? null
           : Number(failedAlert.price),
       message: String(failedAlert.message || failedAlert.title || ""),
+      replyToMessageId: await tradeTelegramMessageId(
+        actionSupabase,
+        failedAlert.trade_id ??
+          failedAlert.tradingview_payload?.matched_trade_id ??
+          failedAlert.tradingview_payload?.trade_id
+      ),
     });
 
     await actionSupabase

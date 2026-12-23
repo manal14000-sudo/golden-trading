@@ -28,6 +28,7 @@ import {
   renderContractCardPng,
   withCurrentClock,
 } from "@/lib/trading/contract-card-server";
+import { telegramReplyParameters } from "@/lib/trading/telegram-reply";
 
 async function checkAdmin() {
   const supabase = await createClient();
@@ -817,6 +818,8 @@ function tradingStyleLine(
 
 type TelegramTrade = {
   symbol: string;
+  // رقم رسالة الصفقة الأصلية: رسائل الحالة تنزل كرد عليها
+  telegram_message_id?: number | null;
   asset_type?: string | null;
   trading_style?: string | null;
   option_type?: string | null;
@@ -1601,6 +1604,7 @@ async function sendStatusTelegram(
     {
       text: lines.join("\n"),
       parse_mode: "HTML",
+      ...telegramReplyParameters(trade.telegram_message_id),
     }
   );
 }
@@ -1826,6 +1830,7 @@ async function sendTradeUpdateTelegram(
   trade: {
     symbol?: string | null;
     company_name?: string | null;
+    telegram_message_id?: number | null;
   },
   note: string
 ) {
@@ -1862,6 +1867,7 @@ async function sendTradeUpdateTelegram(
     {
       text: lines.join("\n"),
       parse_mode: "HTML",
+      ...telegramReplyParameters(trade.telegram_message_id),
     }
   );
 }
@@ -3138,6 +3144,7 @@ function targetAchievementConfig(
 async function sendTargetAchievementTelegram(
   trade: {
     symbol?: string | null;
+    telegram_message_id?: number | null;
   },
   config: TargetAchievementConfig,
   targetPrice: number | null
@@ -3171,6 +3178,7 @@ async function sendTargetAchievementTelegram(
     {
       text: lines.join("\n"),
       parse_mode: "HTML",
+      ...telegramReplyParameters(trade.telegram_message_id),
     }
   );
 }
@@ -3283,6 +3291,7 @@ export async function updateTradeTargetAchievement(
         contract_target_5_hit_at,
         contract_target_6_hit_at,
         send_to_site,
+        telegram_message_id,
         send_to_telegram
       `)
       .eq("id", tradeId)
@@ -3508,6 +3517,7 @@ export async function updateTradeStatus(
       expected_success_rate,
       expected_profit,
       send_to_site,
+      telegram_message_id,
       send_to_telegram
     `)
     .eq("id", tradeId)
@@ -4054,7 +4064,7 @@ export async function addTradeUpdate(
   } = await supabase
     .from("trades")
     .select(
-      "id, symbol, company_name, send_to_site, send_to_telegram"
+      "id, symbol, company_name, telegram_message_id, send_to_site, send_to_telegram"
     )
     .eq("id", tradeId)
     .maybeSingle();
@@ -4207,7 +4217,7 @@ export async function editTradeUpdate(
   } = await supabase
     .from("trades")
     .select(
-      "id, symbol, company_name, send_to_site, send_to_telegram"
+      "id, symbol, company_name, telegram_message_id, send_to_site, send_to_telegram"
     )
     .eq("id", tradeId)
     .maybeSingle();

@@ -6,6 +6,7 @@ import {
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import { closeTradeIfAllTargetsHit } from "@/lib/trading/all-targets";
+import { telegramReplyParameters } from "@/lib/trading/telegram-reply";
 
 const allowedAlertTypes = new Set([
   // =========================
@@ -219,6 +220,8 @@ async function sendTelegram(params: {
   price: number | null;
   targetPrice: number | null;
   message: string;
+  // رقم رسالة الصفقة الأصلية في التليجرام: التنبيه ينزل كرد عليها
+  replyToMessageId?: number | null;
 }) {
   const token =
     process.env.TELEGRAM_BOT_TOKEN;
@@ -319,6 +322,9 @@ async function sendTelegram(params: {
           chat_id: chatId,
           text: lines.join("\n"),
           parse_mode: "HTML",
+          ...telegramReplyParameters(
+            params.replyToMessageId
+          ),
         }),
 
         cache: "no-store",
@@ -356,6 +362,98 @@ async function sendTelegram(params: {
 
   lastTelegramError = null;
   return true;
+}
+
+// رقم رسالة الصفقة الأصلية في التليجرام، حتى ينزل التنبيه كرد عليها.
+// 1) صفقة الهدف التي طابقناها  2) trade_id في رسالة التنبيه
+// 3) بدون trade_id: صفقة واحدة فقط مفتوحة على نفس الرمز (والعقد إن وُجد).
+// إذا ما لقينا صفقة واحدة مؤكدة، ينزل التنبيه رسالة عادية.
+async function findTradeTelegramMessageId(
+  supabase: any,
+  params: {
+    body: Record<string, unknown>;
+    symbol: string;
+    tradeToUpdate: Record<string, unknown> | null;
+  }
+): Promise<number | null> {
+  const fromTrade = (
+    trade: Record<string, unknown> | null | undefined
+  ) => {
+    const id = Number(trade?.telegram_message_id);
+    return Number.isInteger(id) && id > 0 ? id : null;
+  };
+
+  if (params.tradeToUpdate) {
+    return fromTrade(params.tradeToUpdate);
+  }
+
+  try {
+    const rawTradeId = String(
+      params.body.trade_id ?? ""
+    ).trim();
+
+    if (/^[0-9]+$/.test(rawTradeId)) {
+      const { data } = await supabase
+        .from("trades")
+        .select("id, telegram_message_id, deleted_at")
+        .eq("id", rawTradeId)
+        .maybeSingle();
+
+      return data && !data.deleted_at
+        ? fromTrade(data)
+        : null;
+    }
+
+    const option = parseOptionSymbol(params.symbol);
+    const underlying = option?.underlying || params.symbol;
+
+    if (!underlying) {
+      return null;
+    }
+
+    const { data: candidates } = await supabase
+      .from("trades")
+      .select(
+        "id, telegram_message_id, deleted_at, status, asset_type, option_type, strike_price, expiration_date"
+      )
+      .eq("send_to_site", true)
+      .ilike("symbol", underlying)
+      .order("created_at", { ascending: false })
+      .limit(20);
+
+    let matches = (
+      (candidates || []) as Record<string, unknown>[]
+    ).filter(
+      (trade) =>
+        !trade.deleted_at &&
+        !["closed", "stopped"].includes(
+          String(trade.status || "")
+        )
+    );
+
+    if (option) {
+      const expiry = `20${option.expiration.slice(0, 2)}-${option.expiration.slice(2, 4)}-${option.expiration.slice(4, 6)}`;
+
+      matches = matches.filter(
+        (trade) =>
+          trade.asset_type === "option" &&
+          String(trade.option_type || "").toLowerCase() ===
+            option.optionType.toLowerCase() &&
+          Number(trade.strike_price) === Number(option.strike) &&
+          String(trade.expiration_date || "").slice(0, 10) === expiry
+      );
+    }
+
+    return matches.length === 1
+      ? fromTrade(matches[0])
+      : null;
+  } catch (error) {
+    console.error(
+      "TRADINGVIEW REPLY TRADE LOOKUP ERROR:",
+      error
+    );
+    return null;
+  }
 }
 
 // سبب آخر فشل في إرسال التليجرام، يُحفظ مع التنبيه
@@ -1389,6 +1487,16 @@ export async function POST(
       rule.send_to_telegram &&
       (!hitColumn || tradeTargetUpdated)
     ) {
+      const replyToMessageId =
+        await findTradeTelegramMessageId(
+          supabase,
+          {
+            body,
+            symbol,
+            tradeToUpdate,
+          }
+        );
+
       telegramSent =
         await sendTelegram({
           symbol,
@@ -1397,6 +1505,7 @@ export async function POST(
           targetPrice,
           message:
             finalMessage,
+          replyToMessageId,
         });
 
       // حفظ نتيجة الإرسال مع التنبيه، حتى يظهر الفشل في لوحة الإدارة ويُعاد إرساله
