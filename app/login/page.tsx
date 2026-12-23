@@ -472,6 +472,18 @@ export default async function LoginPage({
         >
           💎 العضويات والأسعار
         </Link>
+
+        <p
+          style={{
+            margin: "18px 0 0",
+            textAlign: "center",
+            fontSize: 12,
+            fontWeight: 700,
+            color: "rgba(244,211,94,.72)",
+          }}
+        >
+          تصميم وتطوير: أ. منال محمود النمري © 2026
+        </p>
       </section>
     </main>
   );

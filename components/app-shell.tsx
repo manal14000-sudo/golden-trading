@@ -3009,6 +3009,27 @@ export function AppShell({
           flex-shrink: 0;
         }
 
+        /* سطر حقوق التصميم أسفل القائمة الجانبية */
+        .gt-credit {
+          margin-top: 14px;
+          padding: 10px 6px 4px;
+          border-top: 1px solid rgba(216,170,25,.18);
+          text-align: center;
+          font-size: 11px;
+          font-weight: 700;
+          line-height: 1.7;
+          color: rgba(244,211,94,.72);
+        }
+
+        .gt-shell.gt-theme-light .gt-credit {
+          color: #8a6400;
+          border-top-color: rgba(184,134,11,.25);
+        }
+
+        .gt-shell.gt-sidebar-collapsed .gt-credit {
+          display: none;
+        }
+
         /* زر الخروج الذهبي تحت الاسم (باب وسهم) */
         .gt-user-row {
           display: flex;
@@ -3694,6 +3715,10 @@ export function AppShell({
             <span>تواصل عبر واتساب</span>
           </a>
         ) : null}
+
+        <div className="gt-credit">
+          تصميم وتطوير: أ. منال محمود النمري © 2026
+        </div>
       </aside>
 
       <main className="gt-content">
