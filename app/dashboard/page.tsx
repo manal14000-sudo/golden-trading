@@ -165,6 +165,8 @@ export default async function DashboardPage() {
         created_at
       `)
       .is("deleted_at", null)
+      // المسودات (غير المنشورة في المنصة) لا تظهر للمتدربات
+      .eq("send_to_site", true)
       .order("created_at", {
         ascending: false,
       })
@@ -202,6 +204,8 @@ export default async function DashboardPage() {
         updated_at
       `)
       .is("deleted_at", null)
+      // المسودات (غير المنشورة في المنصة) لا تظهر للمتدربات
+      .eq("send_to_site", true)
       .order("updated_at", {
         ascending: false,
         nullsFirst: false,
