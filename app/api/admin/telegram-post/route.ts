@@ -7,6 +7,17 @@ export const dynamic = "force-dynamic";
 // نشر رسالة جاهزة (نص + صورة اختيارية) في قناة التليجرام، كرد على رسالة صفقة إن وُجدت.
 // للإدارة فقط. لا يغيّر شيئًا في الصفقة ولا ينشئ تنبيهًا في المنصة.
 export async function POST(request: Request) {
+  try {
+    return await handle(request);
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, reason: "server_error", description: String((error as Error)?.message || error) },
+      { status: 500 }
+    );
+  }
+}
+
+async function handle(request: Request) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -72,17 +83,27 @@ export async function POST(request: Request) {
   let method = "sendMessage";
   if (hasPhoto) {
     method = "sendPhoto";
-    body.append("photo", photo as File, (photo as File).name || "chart.png");
+    const file = photo as File;
+    const bytes = new Blob([await file.arrayBuffer()], { type: file.type || "image/png" });
+    body.append("photo", bytes, file.name || "chart.png");
     body.append("caption", text);
   } else {
     body.append("text", text);
   }
 
-  const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-    method: "POST",
-    body,
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: "POST",
+      body,
+      cache: "no-store",
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, reason: "telegram_fetch_failed", description: String((error as Error)?.message || error) },
+      { status: 502 }
+    );
+  }
   const result = await response.json().catch(() => null);
 
   if (!response.ok || !result?.ok) {
