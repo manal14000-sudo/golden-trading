@@ -5042,9 +5042,8 @@ export async function addSupportResistance(
     `📍 <b>${escapeHtml(
       symbol
     )} — مضاربة سريعة: الدعم والمقاومة</b>`,
-    `تحديث العقد اللحظي #${escapeHtml(
-      String(trade.id)
-    )}`,
+    // بدون رقم الصفقة: لا يظهر للمتدربات
+    "تحديث العقد اللحظي",
     "",
     resistanceText
       ? `🔴 المقاومة: <b>${resistanceText}</b>`
