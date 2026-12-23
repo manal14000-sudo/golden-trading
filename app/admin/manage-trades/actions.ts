@@ -4854,6 +4854,18 @@ async function sendSupportResistanceTelegram(
   );
 }
 
+function contractUpdateLine(trade: {
+  option_type?: unknown;
+  strike_price?: unknown;
+}) {
+  const type = String(trade.option_type || "").toLowerCase();
+  const strike = Number(trade.strike_price);
+  if ((type === "put" || type === "call") && Number.isFinite(strike) && strike > 0) {
+    return `تحديث عقد ${type === "put" ? "البوت" : "الكول"} ${strike}`;
+  }
+  return "تحديث العقد اللحظي";
+}
+
 export async function addSupportResistance(
   formData: FormData
 ): Promise<{
@@ -4930,12 +4942,14 @@ export async function addSupportResistance(
     symbol: string | null;
     company_name: string | null;
     telegram_message_id?: number | null;
+    option_type?: string | null;
+    strike_price?: number | string | null;
   } | null = null;
 
   const withMessageId = await supabase
     .from("trades")
     .select(
-      "id, symbol, company_name, telegram_message_id"
+      "id, symbol, company_name, telegram_message_id, option_type, strike_price"
     )
     .eq("id", tradeId)
     .maybeSingle();
@@ -5042,8 +5056,8 @@ export async function addSupportResistance(
     `📍 <b>${escapeHtml(
       symbol
     )} — مضاربة سريعة: الدعم والمقاومة</b>`,
-    // بدون رقم الصفقة: لا يظهر للمتدربات
-    "تحديث العقد اللحظي",
+    // اسم العقد كما يعرفه المشتركون (مثل: البوت 673) بدل رقم الصفقة
+    contractUpdateLine(trade),
     "",
     resistanceText
       ? `🔴 المقاومة: <b>${resistanceText}</b>`
