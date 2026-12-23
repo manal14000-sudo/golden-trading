@@ -3782,23 +3782,23 @@ export function AppShell({
               مرحبًا، {shownName}
             </strong>
 
-            <div className="gt-user-row">
-              <div
-                className={
-                  isAdmin
-                    ? "gt-user-role admin"
-                    : "gt-user-role trainee"
-                }
-              >
-                {isAdmin && previewMode
-                  ? "👁️ معاينة واجهة المتدربة"
-                  : isAdmin
-                    ? "المدربة / الإدارة"
-                    : "عضو نشط"}
-              </div>
-
-              <LogoutButton variant="icon" />
+            <div
+              className={
+                isAdmin
+                  ? "gt-user-role admin"
+                  : "gt-user-role trainee"
+              }
+            >
+              {isAdmin && previewMode
+                ? "👁️ معاينة واجهة المتدربة"
+                : isAdmin
+                  ? "المدربة / الإدارة"
+                  : "عضو نشط"}
             </div>
+          </div>
+
+          <div className="gt-logout">
+            <LogoutButton />
           </div>
         </header>
 
