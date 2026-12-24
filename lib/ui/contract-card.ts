@@ -519,8 +519,8 @@ export function drawContractCard(canvas: HTMLCanvasElement, data: ContractCardDa
 
   const spread = data.ask - data.bid;
   const spreadPct = data.ask > 0 ? (spread / data.ask) * 100 : 0;
-  text(ctx, `${price(spread)} (${spreadPct.toFixed(3)}%)`, 70, 705, 50, C.softer, "left", 500, false, 430);
-  text(ctx, "فرق السعر", 700, 705, 50, C.soft, "right", 500, true);
+  const spreadLabelWidth = text(ctx, "فرق السعر", 700, 705, 50, C.soft, "right", 500, true);
+  text(ctx, `${price(spread)} (${spreadPct.toFixed(3)}%)`, 70, 705, 48, C.softer, "left", 500, false, 700 - spreadLabelWidth - 28 - 70);
 
   footer(ctx, data);
   modeToggle(ctx);
