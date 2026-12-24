@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { loadHomeTradeStats } from "@/lib/trading/home-stats";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { DashboardAlert } from "@/components/dashboard-alert";
@@ -430,6 +431,8 @@ export default async function TraineePreviewPage({
         };
     }
   }
+
+  const homeStats = await loadHomeTradeStats(supabase);
 
   const totalTrades =
     trades?.length || 0;
@@ -1004,25 +1007,25 @@ export default async function TraineePreviewPage({
 
           <div className="stat-card green">
             <span>صفقات رابحة</span>
-            <strong>{successfulTrades}</strong>
+            <strong>{homeStats.winning}</strong>
             <small>مغلقة</small>
           </div>
 
           <div className="stat-card red">
             <span>صفقات خاسرة</span>
-            <strong>{stoppedTrades}</strong>
+            <strong>{homeStats.losing}</strong>
             <small>مغلقة</small>
           </div>
 
           <div className="stat-card">
             <span>صفقات قائمة</span>
-            <strong>{activeTrades}</strong>
+            <strong>{homeStats.open}</strong>
             <small>لا تزال مفتوحة</small>
           </div>
 
           <div className="stat-card">
             <span>نسبة النجاح</span>
-            <strong>{successRate}%</strong>
+            <strong>{homeStats.successRate}%</strong>
             <small>للصفقات المغلقة</small>
           </div>
         </div>

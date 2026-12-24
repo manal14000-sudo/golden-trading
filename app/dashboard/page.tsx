@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { loadHomeTradeStats } from "@/lib/trading/home-stats";
 import {
   filterByAssetAccess,
   loadAssetAccess,
@@ -664,6 +665,8 @@ export default async function DashboardPage() {
       (trade) =>
         trade.status === "waiting"
     ).length || 0;
+
+  const homeStats = await loadHomeTradeStats(supabase);
 
   const hasAchievedTarget = (trade: any) => {
     for (let index = 1; index <= 6; index++) {
@@ -2773,31 +2776,31 @@ export default async function DashboardPage() {
         <div className="stats-grid">
           <div className="stat-card green">
             <span>صفقات رابحة</span>
-            <strong>{successfulTrades}</strong>
+            <strong>{homeStats.winning}</strong>
             <small>مغلقة</small>
           </div>
 
           <div className="stat-card red">
             <span>صفقات خاسرة</span>
-            <strong>{stoppedTrades}</strong>
+            <strong>{homeStats.losing}</strong>
             <small>مغلقة</small>
           </div>
 
           <div className="stat-card">
             <span>صفقات قائمة</span>
-            <strong>{activeTrades}</strong>
+            <strong>{homeStats.open}</strong>
             <small>لا تزال مفتوحة</small>
           </div>
 
           <div className="stat-card">
             <span>صفقات مغلقة</span>
-            <strong>{actuallyClosedTrades.length}</strong>
-            <small>رابحة وخاسرة</small>
+            <strong>{homeStats.closed}</strong>
+            <small>كل الصفقات المغلقة</small>
           </div>
 
           <div className="stat-card">
             <span>نسبة النجاح</span>
-            <strong>{successRate}%</strong>
+            <strong>{homeStats.successRate}%</strong>
             <small>للصفقات المغلقة</small>
           </div>
         </div>

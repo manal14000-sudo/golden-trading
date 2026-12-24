@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { loadHomeTradeStats } from "@/lib/trading/home-stats";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -528,6 +529,8 @@ export default async function AdminPage() {
         return "📢 تحديث";
     }
   }
+
+  const homeStats = await loadHomeTradeStats(supabase);
 
   const hasAchievedTarget = (trade: any) => {
     for (let index = 1; index <= 6; index++) {
@@ -2460,31 +2463,31 @@ export default async function AdminPage() {
 
           <div className="admin-stat green">
             <span>صفقات رابحة</span>
-            <strong>{successfulTrades}</strong>
-            <small>نتائج محققة</small>
+            <strong>{homeStats.winning}</strong>
+            <small>مغلقة حققت هدفًا</small>
           </div>
 
           <div className="admin-stat red">
             <span>صفقات خاسرة</span>
-            <strong>{stoppedTrades}</strong>
-            <small>مغلقة بوقف خسارة</small>
+            <strong>{homeStats.losing}</strong>
+            <small>وقف خسارة بلا هدف</small>
           </div>
 
           <div className="admin-stat">
             <span>صفقات قائمة</span>
-            <strong>{activeTrades}</strong>
+            <strong>{homeStats.open}</strong>
             <small>لا تزال مفتوحة</small>
           </div>
 
           <div className="admin-stat">
             <span>صفقات مغلقة</span>
-            <strong>{actuallyClosedTrades.length}</strong>
-            <small>رابحة وخاسرة</small>
+            <strong>{homeStats.closed}</strong>
+            <small>كل الصفقات المغلقة</small>
           </div>
 
           <div className="admin-stat">
             <span>نسبة النجاح</span>
-            <strong>{successRate}%</strong>
+            <strong>{homeStats.successRate}%</strong>
             <small>للصفقات المغلقة</small>
           </div>
         </div>
