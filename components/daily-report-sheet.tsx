@@ -249,6 +249,46 @@ const SHEET_CSS = `
 .dr-legend-dot { width:16px; height:12px; border-radius:999px; border:2px solid #2f8a55; background:#e3f4ea; display:inline-block; }
 .dr-legend-dot.is-today { background:#2f8a55; }
 
+/* على الشاشة: ألوان المنصة الداكنة. الطباعة والوضع الفاتح يبقون بالأبيض */
+@media screen {
+  .gt-shell:not(.gt-theme-light) .dr-sheet { --dr-line:#30333a; --dr-gold:#f4d35e; --dr-green:#7fe0a8; color:#e6e7ea; }
+  .gt-shell:not(.gt-theme-light) .dr-page { background:#101216; border:1px solid rgba(216,170,25,.22); box-shadow:none; }
+  .gt-shell:not(.gt-theme-light) .dr-title, .gt-shell:not(.gt-theme-light) .dr-brand { color:var(--dr-gold); }
+  .gt-shell:not(.gt-theme-light) .dr-subtitle, .gt-shell:not(.gt-theme-light) .dr-count { color:#9fa3ab; }
+  .gt-shell:not(.gt-theme-light) .dr-table th, .gt-shell:not(.gt-theme-light) .dr-table td { border-color:var(--dr-line); }
+  .gt-shell:not(.gt-theme-light) .dr-row-stock td { border-bottom-color:#4a4536; }
+  .gt-shell:not(.gt-theme-light) .dr-row-stock + .dr-row-option td, .gt-shell:not(.gt-theme-light) .dr-row-option td.dr-company, .gt-shell:not(.gt-theme-light) .dr-row-option td.dr-direction, .gt-shell:not(.gt-theme-light) .dr-row-option td.dr-notes { border-top-color:#4a4536; }
+  .gt-shell:not(.gt-theme-light) .dr-h { background:#1a1c21; color:var(--dr-gold); border-color:#3a3322; }
+  .gt-shell:not(.gt-theme-light) .dr-h-contract { background:#14201b; }
+  .gt-shell:not(.gt-theme-light) .dr-sub, .gt-shell:not(.gt-theme-light) .dr-sub-type { background:#16181c; color:#d9c27a; }
+  .gt-shell:not(.gt-theme-light) .dr-sub-contract { background:#121a16; color:var(--dr-green); }
+  .gt-shell:not(.gt-theme-light) .dr-symbol, .gt-shell:not(.gt-theme-light) .dr-entry-val, .gt-shell:not(.gt-theme-light) .dr-days-num { color:#ffffff; }
+  .gt-shell:not(.gt-theme-light) .dr-name, .gt-shell:not(.gt-theme-light) .dr-days-date { color:#9fa3ab; }
+  .gt-shell:not(.gt-theme-light) .dr-contract { color:var(--dr-green); }
+  .gt-shell:not(.gt-theme-light) .dr-side { border-top-color:var(--dr-line); }
+  .gt-shell:not(.gt-theme-light) .dr-side-opt { color:#80858d; }
+  .gt-shell:not(.gt-theme-light) .dr-side-opt.is-on { color:#ffffff; }
+  .gt-shell:not(.gt-theme-light) .dr-box { background:transparent; border-color:#6b7078; }
+  .gt-shell:not(.gt-theme-light) .dr-call.is-on .dr-box { border-color:#3fbf71; color:#69e58c; }
+  .gt-shell:not(.gt-theme-light) .dr-put.is-on .dr-box { border-color:#e0626b; color:#ff8a92; }
+  .gt-shell:not(.gt-theme-light) .dr-tag { color:var(--dr-gold); }
+  .gt-shell:not(.gt-theme-light) .dr-tag-closed { color:#ff8a92; }
+  .gt-shell:not(.gt-theme-light) .dr-up { color:#69e58c; } .gt-shell:not(.gt-theme-light) .dr-down { color:#ff8a92; }
+  .gt-shell:not(.gt-theme-light) .dr-up .dr-box { border-color:#3fbf71; } .gt-shell:not(.gt-theme-light) .dr-down .dr-box { border-color:#e0626b; }
+  .gt-shell:not(.gt-theme-light) .dr-dir-opt.is-on.dr-up .dr-box { background:#3fbf71; color:#0b0c0f; }
+  .gt-shell:not(.gt-theme-light) .dr-dir-opt.is-on.dr-down .dr-box { background:#e0626b; color:#0b0c0f; }
+  .gt-shell:not(.gt-theme-light) .dr-type-option { background:rgba(63,191,113,.09); color:var(--dr-green); }
+  .gt-shell:not(.gt-theme-light) .dr-type-stock { background:rgba(216,170,25,.09); color:var(--dr-gold); }
+  .gt-shell:not(.gt-theme-light) .dr-t { color:#e6e7ea; }
+  .gt-shell:not(.gt-theme-light) .dr-t-off { background:#0b0c0f; }
+  .gt-shell:not(.gt-theme-light) .dr-t.is-hit .dr-t-val { border-color:#3fbf71; background:rgba(63,191,113,.14); color:var(--dr-green); }
+  .gt-shell:not(.gt-theme-light) .dr-t.is-hit.is-today .dr-t-val { background:#2f9e5d; color:#ffffff; }
+  .gt-shell:not(.gt-theme-light) .dr-notes { background:transparent; }
+  .gt-shell:not(.gt-theme-light) .dr-empty, .gt-shell:not(.gt-theme-light) .dr-legend { color:#9fa3ab; }
+  .gt-shell:not(.gt-theme-light) .dr-legend-dot { border-color:#3fbf71; background:rgba(63,191,113,.14); }
+  .gt-shell:not(.gt-theme-light) .dr-legend-dot.is-today { background:#2f9e5d; }
+}
+
 @media print {
   @page { size: A4 landscape; margin: 7mm; }
   html, body { background:#fff !important; }
