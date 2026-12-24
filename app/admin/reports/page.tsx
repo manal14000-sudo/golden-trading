@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import { ReportsTabs } from "@/components/reports-tabs";
 
 type Trade = {
   id: number;
@@ -216,6 +217,8 @@ export default async function AdminReportsPage({
           @media (max-width:1150px) { .reports-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } .reports-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
           @media (max-width:760px) { .reports-page { padding:14px; } .reports-hero { align-items:stretch; flex-direction:column; } .reports-kpis,.reports-filter-grid,.reports-summary { grid-template-columns:1fr; } .reports-actions { width:100%; } .reports-button,.reports-reset { flex:1; } .report-chart-row { grid-template-columns:105px minmax(0,1fr) 34px; } }
         `}</style>
+
+        <ReportsTabs active="stats" />
 
         <div className="reports-hero">
           <div>
