@@ -2777,13 +2777,13 @@ export default async function DashboardPage() {
         <div className="stats-grid">
           <div className="stat-card green">
             <span>صفقات رابحة</span>
-            <strong>{homeStats.winning}</strong>
+            <StatSplit stock={homeStats.stock.winning} option={homeStats.option.winning} color="#69e58c" />
             <small>مغلقة</small>
           </div>
 
           <div className="stat-card red">
             <span>صفقات خاسرة</span>
-            <strong>{homeStats.losing}</strong>
+            <StatSplit stock={homeStats.stock.losing} option={homeStats.option.losing} color="#ff6f7b" />
             <small>مغلقة</small>
           </div>
 

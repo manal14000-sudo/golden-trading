@@ -2464,13 +2464,13 @@ export default async function AdminPage() {
 
           <div className="admin-stat green">
             <span>صفقات رابحة</span>
-            <strong>{homeStats.winning}</strong>
+            <StatSplit stock={homeStats.stock.winning} option={homeStats.option.winning} color="#69e58c" />
             <small>مغلقة حققت هدفًا</small>
           </div>
 
           <div className="admin-stat red">
             <span>صفقات خاسرة</span>
-            <strong>{homeStats.losing}</strong>
+            <StatSplit stock={homeStats.stock.losing} option={homeStats.option.losing} color="#ff6f7b" />
             <small>وقف خسارة بلا هدف</small>
           </div>
 
