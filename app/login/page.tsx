@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { login, resendConfirmation } from "./actions";
+import { login, resendConfirmation, verifySignupCode } from "./actions";
+import LinkErrorNotice from "./link-error-notice";
 import LoginSubmitButton from "./submit-button";
 
 type SearchParams = {
@@ -10,6 +11,7 @@ type SearchParams = {
   signup?: string;
   unconfirmed?: string;
   resent?: string;
+  expired?: string;
 };
 
 export default async function LoginPage({
@@ -353,10 +355,20 @@ export default async function LoginPage({
           </div>
         ) : null}
 
-        {p.unconfirmed ? (
+        <LinkErrorNotice />
+
+        {p.expired ? (
+          <div className="membership-message membership-pending">
+            ⌛ رابط التفعيل الذي فتحته انتهت صلاحيته أو استُخدم من قبل.
+            <br />
+            اطلب رسالة جديدة من الأسفل، ثم اضغط زرها أو اكتب رمز التفعيل الذي فيها.
+          </div>
+        ) : p.unconfirmed ? (
           <div className="membership-message membership-pending">
             📩 بريدك الإلكتروني لم يُفعَّل بعد. افتح رسالة التفعيل من «التداول الذهبي»
             وتحقق من البريد المهمل (Spam)، أو اطلب رسالة جديدة من الأسفل.
+            <br />
+            إذا لم يعمل الزر، اكتب رمز التفعيل الموجود في الرسالة.
           </div>
         ) : null}
 
@@ -450,6 +462,56 @@ export default async function LoginPage({
               className="resend-button"
             >
               📩 إعادة إرسال رسالة التفعيل
+            </button>
+          </form>
+        </details>
+
+        <details
+          className="resend-confirmation"
+          open={Boolean(p.unconfirmed || p.resent)}
+        >
+          <summary>
+            🔢 عندك رمز التفعيل؟ فعّل حسابك هنا
+          </summary>
+
+          <form action={verifySignupCode}>
+            <div className="field">
+              <label htmlFor="code-email">
+                البريد الإلكتروني المسجّل
+              </label>
+
+              <input
+                id="code-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="code">
+                رمز التفعيل (الأرقام الموجودة في الرسالة)
+              </label>
+
+              <input
+                id="code"
+                name="code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                dir="ltr"
+                placeholder="12345678"
+                style={{ textAlign: "center", letterSpacing: "4px", fontWeight: 800 }}
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="resend-button"
+            >
+              ✅ تفعيل الحساب بالرمز
             </button>
           </form>
         </details>

@@ -62,3 +62,48 @@ export async function resendConfirmation(formData: FormData) {
 
   redirect("/login?resent=1");
 }
+
+// تفعيل الحساب برمز التفعيل المكتوب في الرسالة.
+// يفيد إذا لم يعمل زر الرسالة، أو وصلت للبريد المهمل وتعطّلت روابطها،
+// أو فُتحت الرسالة على جهاز آخر.
+export async function verifySignupCode(formData: FormData) {
+  const email = String(formData.get("email") ?? "")
+    .trim()
+    .toLowerCase();
+
+  // نقبل الأرقام العربية والمسافات ونحوّلها لأرقام إنجليزية
+  const token = String(formData.get("code") ?? "")
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/\D/g, "");
+
+  if (!email || !email.includes("@") || email.length > 254) {
+    redirect(
+      `/login?unconfirmed=1&error=${encodeURIComponent("اكتب بريدك الإلكتروني المسجّل بشكل صحيح.")}`
+    );
+  }
+
+  if (token.length < 6 || token.length > 10) {
+    redirect(
+      `/login?unconfirmed=1&error=${encodeURIComponent("اكتب رمز التفعيل كما هو في الرسالة.")}`
+    );
+  }
+
+  const s = await createClient();
+
+  let { error } = await s.auth.verifyOtp({ email, token, type: "email" });
+
+  if (error) {
+    const second = await s.auth.verifyOtp({ email, token, type: "signup" });
+    error = second.error;
+  }
+
+  if (error) {
+    console.error("VERIFY SIGNUP CODE ERROR:", error.message);
+    redirect(
+      `/login?unconfirmed=1&error=${encodeURIComponent("رمز التفعيل غير صحيح أو انتهت صلاحيته. اطلب رسالة جديدة واكتب الرمز الجديد.")}`
+    );
+  }
+
+  redirect("/dashboard");
+}
