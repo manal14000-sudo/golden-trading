@@ -2,8 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 // أرقام الصفقات في الصفحة الرئيسية (للمدربة والمتدربات).
 // تُحسب من كل الصفقات غير المحذوفة، وليس من آخر الصفقات المعروضة فقط.
-// - رابحة: صفقة مغلقة (أو موقوفة) تحقق فيها هدف واحد على الأقل (شارت أو عقد)
-// - خاسرة: صفقة أُغلقت بوقف خسارة ولم يتحقق فيها أي هدف
+// تُحسب الصفقات المنشورة على المنصة فقط (send_to_site).
+// - رابحة: صفقة مغلقة تحقق فيها هدف (شارت أو عقد)، أو أُغلقت بربح مسجّل
+// - خاسرة: صفقة مغلقة بلا هدف، أُغلقت بوقف خسارة أو بخسارة مسجّلة (مثل انتهاء الخطة بخسارة)
 // - مغلقة: كل صفقة حالتها مغلقة أو وقف خسارة
 // - قائمة: الصفقات المفتوحة (ليست مغلقة ولا موقوفة ولا بانتظار الدخول)
 // - نسبة النجاح: الرابحة ÷ المغلقة
@@ -31,6 +32,43 @@ export function tradeHitAnyTarget(trade: Record<string, unknown>) {
   return TARGET_COLUMNS.some((column) => Boolean(trade[column]));
 }
 
+// الأعمدة اللازمة لتصنيف الصفقة المغلقة
+export const CLOSED_RESULT_COLUMNS = [
+  "status",
+  "close_reason",
+  "realized_profit_loss",
+  ...TARGET_COLUMNS,
+];
+
+export function isClosedTrade(trade: Record<string, unknown>) {
+  const status = String(trade.status ?? "");
+  return status === "closed" || status === "stopped";
+}
+
+// نتيجة الصفقة المغلقة: ناجحة / خاسرة / بلا نتيجة (لا هدف ولا ربح أو خسارة مسجّلة)
+export function closedTradeResult(
+  trade: Record<string, unknown>
+): "won" | "lost" | "neutral" {
+  const pnl = Number(trade.realized_profit_loss);
+  const hasPnl =
+    trade.realized_profit_loss !== null &&
+    trade.realized_profit_loss !== undefined &&
+    trade.realized_profit_loss !== "" &&
+    Number.isFinite(pnl);
+
+  if (tradeHitAnyTarget(trade) || (hasPnl && pnl > 0)) return "won";
+
+  if (
+    String(trade.status ?? "") === "stopped" ||
+    String(trade.close_reason ?? "") === "stop_loss" ||
+    (hasPnl && pnl < 0)
+  ) {
+    return "lost";
+  }
+
+  return "neutral";
+}
+
 function countTrades(
   trades: Record<string, unknown>[]
 ): TradeStatsCounts {
@@ -41,12 +79,12 @@ function countTrades(
 
   for (const trade of trades) {
     const status = String(trade.status ?? "");
-    const isClosed = status === "closed" || status === "stopped";
 
-    if (isClosed) {
+    if (isClosedTrade(trade)) {
       closed++;
-      if (tradeHitAnyTarget(trade)) winning++;
-      else if (status === "stopped") losing++;
+      const result = closedTradeResult(trade);
+      if (result === "won") winning++;
+      else if (result === "lost") losing++;
     } else if (status !== "waiting") {
       open++;
     }
@@ -83,7 +121,8 @@ export async function loadHomeTradeStats(
   for (let from = 0; from < 20000; from += pageSize) {
     const { data, error } = await supabase
       .from("trades")
-      .select(["id", "status", "asset_type", ...TARGET_COLUMNS].join(","))
+      .select(["id", "asset_type", ...CLOSED_RESULT_COLUMNS].join(","))
+      .eq("send_to_site", true)
       .is("deleted_at", null)
       .order("id", { ascending: true })
       .range(from, from + pageSize - 1);

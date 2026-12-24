@@ -6799,6 +6799,9 @@ export async function TraineeTradingView({
             <strong>{closedStats.successRate}%</strong>
             <small className="trade-kpi-note">
               {closedStats.won} ناجحة من {closedStats.closed} مغلقة
+              {closedStats.neutral > 0
+                ? ` · ${closedStats.neutral} بلا نتيجة`
+                : ""}
             </small>
           </div>
         </div>
