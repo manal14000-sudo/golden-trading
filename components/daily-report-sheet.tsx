@@ -201,12 +201,12 @@ const SHEET_CSS = `
 .dr-brand { font-size:15px; font-weight:900; color:#b8902a; }
 .dr-count { font-size:11px; color:#56656d; font-weight:700; }
 .dr-table { width:100%; min-width:1040px; border-collapse:collapse; table-layout:fixed; font-size:12px; }
-.dr-c-company { width:11%; } .dr-c-entry { width:6%; } .dr-c-days { width:7%; } .dr-c-dir { width:7.5%; }
-.dr-c-type { width:5%; } .dr-c-target { width:3.85%; } .dr-c-notes { width:10%; }
+.dr-c-company { width:10%; } .dr-c-entry { width:6%; } .dr-c-days { width:6.5%; } .dr-c-dir { width:7%; }
+.dr-c-type { width:4.5%; } .dr-c-target { width:4.5%; } .dr-c-notes { width:12%; }
 .dr-table th, .dr-table td { border:1px solid #a9b6bd; text-align:center; vertical-align:middle; padding:0; }
 .dr-h { background:#14303f; color:#fff; font-size:13px; font-weight:900; padding:9px 4px !important; }
 .dr-h-contract { background:#2f5d50; }
-.dr-sub { background:#f3ecdc; color:#14303f; font-size:10px; font-weight:900; padding:5px 1px !important; }
+.dr-sub { background:#f3ecdc; color:#14303f; font-size:9.5px; white-space:nowrap; overflow:hidden; font-weight:900; padding:5px 1px !important; }
 .dr-sub-contract { background:#e7efec; color:#2f5d50; }
 .dr-sub-type { background:#f3ecdc; }
 .dr-row td { height:36px; }
@@ -215,7 +215,7 @@ const SHEET_CSS = `
 .dr-company { padding:5px 6px !important; }
 .dr-symbol { display:block; font-size:16px; font-weight:900; color:#14303f; letter-spacing:.5px; }
 .dr-name { display:block; font-size:11px; color:#56656d; font-weight:700; margin-top:1px; }
-.dr-contract { display:block; font-size:10px; color:#2f5d50; font-weight:900; margin-top:3px; }
+.dr-contract { display:block; white-space:nowrap; font-size:9.5px; color:#2f5d50; font-weight:900; margin-top:3px; }
 .dr-side { display:flex; justify-content:center; gap:10px; margin-top:6px; padding-top:5px; border-top:1px solid #d5dde1; }
 .dr-side-opt { display:inline-flex; align-items:center; gap:4px; color:#7a868c; font-size:11px; font-weight:700; }
 .dr-side-opt.is-on { color:#14303f; font-weight:900; }
@@ -261,6 +261,7 @@ const SHEET_CSS = `
   .dr-page { box-shadow:none; border-radius:0; padding:0; margin:0; overflow:visible; break-after:page; page-break-after:always; }
   .dr-page:last-child { break-after:auto; page-break-after:auto; }
   .dr-table { min-width:0; }
+  .dr-row td { height:38px; }
   .dr-sheet * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 }
 `;
