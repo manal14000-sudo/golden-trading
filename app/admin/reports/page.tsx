@@ -3,14 +3,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { ReportsTabs } from "@/components/reports-tabs";
-
-type Trade = {
-  id: number;
-  symbol: string;
-  status: string | null;
-  created_at: string | null;
-  [key: string]: unknown;
-};
+import { StatSplit } from "@/components/stat-split";
+import { computePeriodStats, PERIOD_STATS_COLUMNS, type PeriodTrade } from "@/lib/trading/period-stats";
+import { riyadhToday } from "@/lib/trading/daily-report";
 
 type SearchParams = {
   month?: string;
@@ -18,35 +13,32 @@ type SearchParams = {
   to?: string;
 };
 
+// كل التواريخ بتوقيت الرياض (UTC+3)
+const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000;
+
 function startOfMonth(month: string) {
   if (!/^\d{4}-\d{2}$/.test(month)) return null;
   const [year, monthNumber] = month.split("-").map(Number);
   if (!year || monthNumber < 1 || monthNumber > 12) return null;
-  return new Date(Date.UTC(year, monthNumber - 1, 1));
+  return new Date(Date.UTC(year, monthNumber - 1, 1) - RIYADH_OFFSET_MS);
 }
 
-function nextMonth(date: Date) {
-  return new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1)
-  );
+function nextMonth(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, monthNumber, 1) - RIYADH_OFFSET_MS);
 }
 
 function dateStart(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isNaN(date.getTime()) ? null : date;
+  if (Number.isNaN(date.getTime())) return null;
+  return new Date(date.getTime() - RIYADH_OFFSET_MS);
 }
 
 function endExclusiveFromDate(value: string) {
   const date = dateStart(value);
   if (!date) return null;
-  date.setUTCDate(date.getUTCDate() + 1);
-  return date;
-}
-
-function pct(value: number, total: number) {
-  if (total <= 0) return 0;
-  return Math.round((value / total) * 100);
+  return new Date(date.getTime() + 24 * 60 * 60 * 1000);
 }
 
 export default async function AdminReportsPage({
@@ -96,7 +88,8 @@ export default async function AdminReportsPage({
     periodStart = fromValue ? dateStart(fromValue) : null;
     periodEndExclusive = toValue ? endExclusiveFromDate(toValue) : null;
 
-    if (fromValue && toValue) periodLabel = `من ${fromValue} إلى ${toValue}`;
+    if (fromValue && toValue && fromValue === toValue) periodLabel = `يوم ${fromValue}`;
+    else if (fromValue && toValue) periodLabel = `من ${fromValue} إلى ${toValue}`;
     else if (fromValue) periodLabel = `من ${fromValue}`;
     else if (toValue) periodLabel = `حتى ${toValue}`;
   } else {
@@ -104,18 +97,21 @@ export default async function AdminReportsPage({
     const monthStart = startOfMonth(month);
     if (monthStart) {
       periodStart = monthStart;
-      periodEndExclusive = nextMonth(monthStart);
+      periodEndExclusive = nextMonth(month);
       periodLabel = selectedMonth ? `شهر ${selectedMonth}` : "الشهر الحالي";
     }
   }
 
+  // نجيب كل الصفقات المنشورة اللي انفتحت قبل نهاية الفترة، لأن الهدف أو الإغلاق ممكن يصير
+  // داخل الفترة لصفقة انفتحت قبلها. الحساب بتاريخ كل حدث في computePeriodStats.
   let tradesQuery = supabase
     .from("trades")
-    .select("id, symbol, status, created_at, chart_target_1_hit_at,chart_target_2_hit_at,chart_target_3_hit_at,chart_target_4_hit_at,chart_target_5_hit_at,chart_target_6_hit_at,contract_target_1_hit_at,contract_target_2_hit_at,contract_target_3_hit_at,contract_target_4_hit_at,contract_target_5_hit_at,contract_target_6_hit_at")
+    .select(PERIOD_STATS_COLUMNS)
+    .eq("send_to_site", true)
     .is("deleted_at", null)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .range(0, 4999);
 
-  if (periodStart) tradesQuery = tradesQuery.gte("created_at", periodStart.toISOString());
   if (periodEndExclusive) tradesQuery = tradesQuery.lt("created_at", periodEndExclusive.toISOString());
 
   const { data: tradesData, error: tradesError } = await tradesQuery;
@@ -143,25 +139,19 @@ export default async function AdminReportsPage({
     throw new Error("تعذر قراءة عدد الأعضاء النشطين: " + membersError.message);
   }
 
-  const trades = (tradesData || []) as Trade[];
-  const totalTrades = trades.length;
-  // الصفقة الناجحة: تحقق فيها هدف واحد على الأقل (شارت أو عقد) — نفس حساب لوحة المدربة
-  const hasAchievedTarget = (trade: Trade) => {
-    for (let index = 1; index <= 6; index++) {
-      if (trade[`chart_target_${index}_hit_at`] || trade[`contract_target_${index}_hit_at`]) {
-        return true;
-      }
-    }
-    return ["target1", "target2", "target3"].includes(trade.status || "");
-  };
-  const successfulTrades = trades.filter(hasAchievedTarget).length;
-  const stoppedTrades = trades.filter((trade) => trade.status === "stopped").length;
-  const activeTrades = trades.filter((trade) =>
-    ["waiting", "entered", "open"].includes(trade.status || "")
-  ).length;
-  const closedTrades = trades.filter((trade) => trade.status === "closed").length;
-  const resolvedTrades = successfulTrades + stoppedTrades;
-  const targetRate = pct(successfulTrades, resolvedTrades);
+  const stats = computePeriodStats(
+    (tradesData || []) as unknown as PeriodTrade[],
+    periodStart ? periodStart.getTime() : null,
+    periodEndExclusive ? periodEndExclusive.getTime() : null
+  );
+  const totalTrades = stats.opened;
+  const successfulTrades = stats.hitTarget;
+  const stoppedTrades = stats.stopped;
+  const activeTrades = stats.active;
+  const closedTrades = stats.closed;
+  const resolvedTrades = stats.resolved;
+  const targetRate = stats.targetRate;
+  const today = riyadhToday();
 
   const chartItems = [
     { label: "حققت أهدافًا", count: successfulTrades, className: "success" },
@@ -188,14 +178,14 @@ export default async function AdminReportsPage({
           .reports-filter-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; align-items:end; }
           .reports-field { display:grid; gap:6px; color:#d5d8de; font-size:12px; font-weight:800; }
           .reports-input { width:100%; box-sizing:border-box; min-height:41px; border-radius:9px; border:1px solid #3f3520; background:#0d0f13; color:#fff; padding:9px 10px; outline:none; }
-          .reports-actions { display:flex; gap:8px; }
+          .reports-actions { display:flex; gap:8px; flex-wrap:wrap; }
           .reports-button { min-height:41px; border-radius:9px; padding:0 14px; border:1px solid #80691f; background:#443613; color:#ffe16a; font-weight:900; cursor:pointer; }
           .reports-reset { min-height:41px; display:inline-flex; align-items:center; justify-content:center; border-radius:9px; padding:0 14px; border:1px solid #3e4148; background:#17191e; color:#c8cbd2; text-decoration:none; font-size:12px; font-weight:800; }
           .reports-filter-note { margin:10px 0 0; color:#747983; font-size:10px; line-height:1.7; }
           .reports-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:18px; }
           .report-kpi { padding:17px; min-height:105px; box-sizing:border-box; border-radius:14px; border:1px solid rgba(216,170,25,.18); background:linear-gradient(180deg,#14161b,#0e1014); }
           .report-kpi span { display:block; color:#a9adb5; font-size:12px; font-weight:800; margin-bottom:10px; }
-          .report-kpi strong { font-size:29px; color:#fff; }
+          .report-kpi strong { display:block; font-size:29px; color:#fff; margin-bottom:8px; }
           .report-kpi.success strong { color:#69e58c; }
           .report-kpi.danger strong { color:#ff8a92; }
           .report-kpi.gold strong { color:#f4d35e; }
@@ -245,21 +235,22 @@ export default async function AdminReportsPage({
             </label>
             <div className="reports-actions">
               <button type="submit" className="reports-button">تطبيق الفلتر</button>
+              <Link href={`/admin/reports?from=${today}&to=${today}`} className="reports-reset">اليوم</Link>
               <Link href="/admin/reports" className="reports-reset">الشهر الحالي</Link>
             </div>
           </form>
-          <p className="reports-filter-note">إذا أدخلتِ نطاقًا زمنيًا «من / إلى» فسيتم استخدامه بدل اختيار الشهر.</p>
+          <p className="reports-filter-note">إذا أدخلتِ نطاقًا زمنيًا «من / إلى» فسيتم استخدامه بدل اختيار الشهر. «حققت أهدافًا» تحسب الصفقات اللي تحقق فيها هدف خلال الفترة حتى لو انفتحت قبلها، و«وقف خسارة» و«مغلقة» بتاريخ الإغلاق.</p>
         </div>
 
         <div className="reports-kpis">
-          <div className="report-kpi gold"><span>صفقات الفترة</span><strong>{totalTrades}</strong></div>
-          <div className="report-kpi success"><span>حققت أهدافًا</span><strong>{successfulTrades}</strong></div>
-          <div className="report-kpi danger"><span>وقف خسارة</span><strong>{stoppedTrades}</strong></div>
-          <div className="report-kpi"><span>صفقات قائمة / متابعة</span><strong>{activeTrades}</strong></div>
-          <div className="report-kpi gold"><span>نسبة تحقق الأهداف</span><strong>{targetRate}%</strong></div>
+          <div className="report-kpi gold"><span>صفقات فُتحت في الفترة</span><strong>{totalTrades}</strong><StatSplit stock={stats.stock.opened} option={stats.option.opened} /></div>
+          <div className="report-kpi success"><span>حققت أهدافًا</span><strong>{successfulTrades}</strong><StatSplit stock={stats.stock.hitTarget} option={stats.option.hitTarget} color="#69e58c" /></div>
+          <div className="report-kpi danger"><span>وقف خسارة</span><strong>{stoppedTrades}</strong><StatSplit stock={stats.stock.stopped} option={stats.option.stopped} color="#ff8a92" /></div>
+          <div className="report-kpi"><span>صفقات قائمة / متابعة</span><strong>{activeTrades}</strong><StatSplit stock={stats.stock.active} option={stats.option.active} color="#ffffff" /></div>
+          <div className="report-kpi gold"><span>نسبة تحقق الأهداف</span><strong>{targetRate}%</strong><StatSplit stock={stats.stock.targetRate} option={stats.option.targetRate} suffix="%" /></div>
+          <div className="report-kpi"><span>صفقات مغلقة</span><strong>{closedTrades}</strong><StatSplit stock={stats.stock.closed} option={stats.option.closed} color="#ffffff" /></div>
           <div className="report-kpi blue"><span>شركات المراقبة المضافة</span><strong>{watchData?.length || 0}</strong></div>
           <div className="report-kpi success"><span>الأعضاء النشطون</span><strong>{activeMembers ?? 0}</strong></div>
-          <div className="report-kpi"><span>صفقات مغلقة</span><strong>{closedTrades}</strong></div>
         </div>
 
         <div className="reports-card">
