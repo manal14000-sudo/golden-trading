@@ -652,6 +652,7 @@ export default async function TraineePreviewPage({
         }
 
         .stat-card {
+          text-align: center;
           min-height: 112px;
           padding: 15px 16px;
           border-radius: 14px;

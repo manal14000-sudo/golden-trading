@@ -1245,6 +1245,7 @@ export default async function AdminPage() {
           }
 
           .admin-stat {
+            text-align: center;
             min-height: 104px;
             padding: 14px 15px;
             box-sizing: border-box;
