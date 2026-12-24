@@ -14,6 +14,8 @@ import {
   CompactViewToggle,
 } from "@/components/compact-trade-cards";
 import { COMPACT_CARDS_CSS } from "@/lib/ui/compact-cards-css";
+import { StatSplit } from "@/components/stat-split";
+import { loadSectionClosedStats } from "@/lib/trading/section-stats";
 import { SCALP_CARD_CSS } from "@/lib/ui/scalp-card-css";
 import {
   resolveClosedPeriod,
@@ -681,6 +683,11 @@ export async function TraineeTradingView({
   const sectionOperator = isStockSection ? "neq" : "eq";
 
   const supabase = await createClient();
+
+  const closedStats = await loadSectionClosedStats(
+    supabase,
+    sectionOperator
+  );
 
   const {
     data: { user },
@@ -1355,7 +1362,7 @@ export async function TraineeTradingView({
           .trade-kpis {
             display: grid;
             grid-template-columns:
-              repeat(4, minmax(0,1fr));
+              repeat(5, minmax(0,1fr));
             gap: 11px;
             margin-bottom: 18px;
           }
@@ -1396,6 +1403,18 @@ export async function TraineeTradingView({
 
           .trade-kpi.targets strong {
             color: #78b7ff;
+          }
+
+          .trade-kpi.success strong {
+            color: #f4d35e;
+          }
+
+          .trade-kpi-note {
+            display: block;
+            margin-top: 6px;
+            color: #9fa4ad;
+            font-size: 11px;
+            font-weight: 800;
           }
 
           .trade-kpi.closed strong {
@@ -6766,8 +6785,21 @@ export async function TraineeTradingView({
           </div>
 
           <div className="trade-kpi closed">
-            <span>مغلقة / وقف</span>
-            <strong>{closedCount}</strong>
+            <span>صفقات مغلقة · {closedStats.closed}</span>
+            <StatSplit
+              stock={closedStats.won}
+              option={closedStats.lost}
+              labels={["✅ ناجحة", "❌ خاسرة"]}
+              colors={["#69e58c", "#ff6f7b"]}
+            />
+          </div>
+
+          <div className="trade-kpi success">
+            <span>نسبة النجاح</span>
+            <strong>{closedStats.successRate}%</strong>
+            <small className="trade-kpi-note">
+              {closedStats.won} ناجحة من {closedStats.closed} مغلقة
+            </small>
           </div>
         </div>
 

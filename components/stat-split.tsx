@@ -4,11 +4,15 @@ export function StatSplit({
   option,
   suffix = "",
   color = "#f4d35e",
+  labels = ["📈 أسهم", "📜 أوبشن"],
+  colors,
 }: {
   stock: number;
   option: number;
   suffix?: string;
   color?: string;
+  labels?: [string, string];
+  colors?: [string, string];
 }) {
   const box = {
     flex: 1,
@@ -41,15 +45,15 @@ export function StatSplit({
   return (
     <div style={{ display: "flex", gap: 6, width: "100%" }}>
       <div style={box}>
-        <em style={label}>📈 أسهم</em>
-        <b style={value}>
+        <em style={label}>{labels[0]}</em>
+        <b style={{ ...value, color: colors?.[0] ?? color }}>
           {stock}
           {suffix}
         </b>
       </div>
       <div style={box}>
-        <em style={label}>📜 أوبشن</em>
-        <b style={value}>
+        <em style={label}>{labels[1]}</em>
+        <b style={{ ...value, color: colors?.[1] ?? color }}>
           {option}
           {suffix}
         </b>

@@ -22,7 +22,7 @@ export type HomeTradeStats = TradeStatsCounts & {
   option: TradeStatsCounts;
 };
 
-const TARGET_COLUMNS = Array.from({ length: 6 }, (_, i) => [
+export const TARGET_COLUMNS = Array.from({ length: 6 }, (_, i) => [
   `chart_target_${i + 1}_hit_at`,
   `contract_target_${i + 1}_hit_at`,
 ]).flat();
