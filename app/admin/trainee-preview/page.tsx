@@ -1025,6 +1025,12 @@ export default async function TraineePreviewPage({
           </div>
 
           <div className="stat-card">
+            <span>صفقات مغلقة</span>
+            <StatSplit stock={homeStats.stock.closed} option={homeStats.option.closed} />
+            <small>كل الصفقات المغلقة</small>
+          </div>
+
+          <div className="stat-card">
             <span>نسبة النجاح</span>
             <StatSplit stock={homeStats.stock.successRate} option={homeStats.option.successRate} suffix="%" />
             <small>للصفقات المغلقة</small>
