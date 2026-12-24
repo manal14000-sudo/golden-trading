@@ -5,7 +5,7 @@
 // التصميم (24 ديسمبر): خلفية أغمق، سعر عريض، اسم الشركة بنفسجي فاتح، تغيّر أخضر، وزر «خيار / الأساسي» تحت.
 
 export const CONTRACT_CARD_W = 1569;
-export const CONTRACT_CARD_H = 930;
+export const CONTRACT_CARD_H = 975;
 
 const LATIN = "'GT Inter', Inter, Tahoma, 'Segoe UI', sans-serif";
 const ARABIC = "'GT Arabic', 'Noto Sans Arabic', Arial, sans-serif";
@@ -66,29 +66,62 @@ export function contractTitle(data: Pick<ContractCardData, "expiry" | "strike" |
   return [date, strike, type].filter(Boolean).join(" ");
 }
 
-// وقت السوق الأمريكي الآن: مفتوح (9:30 - 16:00 بتوقيت نيويورك، أيام العمل) وكم باقي
+// عطل بورصة نيويورك (السوق مغلق طول اليوم)
+const NYSE_HOLIDAYS = new Set([
+  "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19",
+  "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+  "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18",
+  "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24",
+  "2028-01-17", "2028-02-21", "2028-04-14", "2028-05-29", "2028-06-19", "2028-07-04",
+  "2028-09-04", "2028-11-23", "2028-12-25",
+]);
+
+// أيام الإغلاق المبكر: السوق يقفل 1:00 الظهر بتوقيت نيويورك (9:00 مساءً بتوقيت الرياض)
+const NYSE_EARLY_CLOSE = new Set(["2026-11-27", "2026-12-24", "2027-11-26", "2028-07-03", "2028-11-24"]);
+
+function shiftDay(date: string, days: number) {
+  const [y, m, d] = date.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + days));
+  return { date: t.toISOString().slice(0, 10), weekday: t.getUTCDay() };
+}
+
+function isTradingDay(date: string, weekday: number) {
+  return weekday !== 0 && weekday !== 6 && !NYSE_HOLIDAYS.has(date);
+}
+
+// وقت السوق الأمريكي لحظة رسم البطاقة: مفتوح (9:30 حتى 4:00، أو 1:00 في أيام الإغلاق المبكر)
+// وكم باقي حتى الإغلاق أو حتى افتتاح يوم التداول القادم (مع تخطي العطل والسبت والأحد)
 export function marketClock(now = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/New_York",
-    weekday: "short",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
     hour: "numeric",
     minute: "numeric",
     hourCycle: "h23",
   }).formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)?.value || "";
-  const weekday = get("weekday");
+  const today = `${get("year")}-${get("month")}-${get("day")}`;
   const minutes = Number(get("hour")) * 60 + Number(get("minute"));
-  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const day = days.indexOf(weekday);
-  const weekend = day === 0 || day === 6;
-  const open = !weekend && minutes >= 570 && minutes < 960;
-  let left = open ? 960 - minutes : 0;
-  if (!open) {
-    // الدقائق حتى افتتاح يوم العمل القادم (9:30 بتوقيت نيويورك)
-    let daysAhead = !weekend && minutes < 570 ? 0 : 1;
-    while ([0, 6].includes((day + daysAhead) % 7)) daysAhead += 1;
+  const todayInfo = shiftDay(today, 0);
+  const tradingToday = isTradingDay(today, todayInfo.weekday);
+  const closeAt = NYSE_EARLY_CLOSE.has(today) ? 780 : 960;
+  const open = tradingToday && minutes >= 570 && minutes < closeAt;
+
+  let left: number;
+  if (open) {
+    left = closeAt - minutes;
+  } else {
+    let daysAhead = tradingToday && minutes < 570 ? 0 : 1;
+    for (let guard = 0; guard < 14; guard++) {
+      const next = shiftDay(today, daysAhead);
+      if (isTradingDay(next.date, next.weekday)) break;
+      daysAhead += 1;
+    }
     left = daysAhead * 1440 + 570 - minutes;
   }
+
   const riyadh = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Riyadh",
     hour: "numeric",
@@ -142,12 +175,12 @@ export function contractCardDefaults(input: {
     strike: num(input.strike),
     expiry: String(input.expiry || ""),
     last,
-    change: round2(last * 0.09),
+    change: round2(-last * 0.045),
     bid: round2(bid),
     ask: round2(ask),
     bidSize: 133,
     askSize: 2128,
-    lastSize: 1,
+    lastSize: 5,
     clock: clock.clock,
     battery: 80,
     marketOpen: clock.open,
@@ -217,14 +250,16 @@ function text(
   color: string,
   align: CanvasTextAlign = "left",
   weight = 500,
-  rtl = false
+  rtl = false,
+  maxWidth?: number
 ) {
   ctx.font = `${weight} ${size}px ${rtl || /[\u0600-\u06FF]/.test(value) ? ARABIC : LATIN}`;
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.direction = rtl ? "rtl" : "ltr";
-  ctx.fillText(value, x, y);
-  return ctx.measureText(value).width;
+  if (maxWidth) ctx.fillText(value, x, y, maxWidth);
+  else ctx.fillText(value, x, y);
+  return Math.min(ctx.measureText(value).width, maxWidth || Infinity);
 }
 
 function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
@@ -354,13 +389,13 @@ function headerIcons(ctx: Ctx) {
 }
 
 function footer(ctx: Ctx, data: ContractCardData) {
-  text(ctx, data.marketOpen ? "السوق مفتوح" : "السوق مغلق", 1503, 650, 50, C.white, "right", 500, true);
+  text(ctx, data.marketOpen ? "السوق مفتوح" : "السوق مغلق", 1503, 690, 56, C.white, "right", 600, true);
   if (data.countdown) {
-    const w = text(ctx, data.marketOpen ? "حتى الإغلاق" : "حتى الافتتاح", 1503, 712, 44, C.lilac, "right", 500, true);
-    text(ctx, data.countdown, 1503 - w - 14, 712, 44, C.lilac, "right");
+    const w = text(ctx, data.marketOpen ? "حتى الإغلاق" : "حتى الافتتاح", 1503, 756, 50, C.lilac, "right", 500, true);
+    text(ctx, data.countdown, 1503 - w - 14, 756, 50, C.lilac, "right");
   }
 
-  const iy = 778;
+  const iy = 822;
   // علامة الاستفهام
   ctx.fillStyle = C.soft;
   ctx.beginPath();
@@ -421,7 +456,7 @@ function footer(ctx: Ctx, data: ContractCardData) {
 // زر «خيار / الأساسي» أسفل البطاقة، و«خيار» هو المحدد
 function modeToggle(ctx: Ctx) {
   const x = 985;
-  const y = 832;
+  const y = 875;
   const w = 518;
   const h = 86;
   ctx.fillStyle = "#1A1C25";
@@ -452,39 +487,40 @@ export function drawContractCard(canvas: HTMLCanvasElement, data: ContractCardDa
   headerIcons(ctx);
 
   // العنوان: تاريخ الانتهاء والاسترايك والنوع ثم الرمز
-  const symbolWidth = text(ctx, data.symbol, 1350, 253, 72, C.white, "right", 700);
-  text(ctx, contractTitle(data), 1350 - symbolWidth - 16, 253, 42, C.white, "right", 500);
+  const symbolWidth = text(ctx, data.symbol, 1350, 256, 82, C.white, "right", 700);
+  text(ctx, contractTitle(data), 1350 - symbolWidth - 18, 256, 48, C.white, "right", 500, false, 860 - symbolWidth);
   if (data.companyName) {
-    text(ctx, data.companyName, 1350, 320, 46, C.lilac, "right", 500);
+    text(ctx, data.companyName, 1350, 330, 54, C.lilac, "right", 500, false, 900);
   }
 
   // السعر الأخير والتغير
-  const lastWidth = text(ctx, price(data.last), 1503, 486, 112, C.white, "right", 700);
-  text(ctx, "A", 1135, 404, 32, C.soft, "center");
-  text(ctx, `${data.lastSize} x USD`, Math.min(1245, 1503 - lastWidth - 56), 486, 42, C.soft, "right");
+  const lastWidth = text(ctx, price(data.last), 1503, 505, 128, C.white, "right", 700);
+  const usdRight = Math.min(1240, 1503 - lastWidth - 56);
+  const usdWidth = text(ctx, `${data.lastSize} x USD`, usdRight, 505, 46, C.soft, "right");
+  text(ctx, "A", usdRight - usdWidth * 0.62, 420, 34, C.soft, "center");
 
   const changeColor = data.change > 0 ? C.green : data.change < 0 ? C.red : C.soft;
   const prev = data.last - data.change;
   const pct = prev > 0 ? (data.change / prev) * 100 : 0;
-  const changeWidth = text(ctx, signed(data.change), 1503, 562, 56, changeColor, "right", 600);
-  text(ctx, signed(pct, "%"), 1503 - changeWidth - 34, 562, 56, changeColor, "right", 600);
+  const changeWidth = text(ctx, signed(data.change), 1503, 590, 64, changeColor, "right", 600);
+  text(ctx, signed(pct, "%"), 1503 - changeWidth - 38, 590, 64, changeColor, "right", 600);
 
   // العرض والطلب
-  text(ctx, "ACIXNBQZWTMHEJPDUSGV", 70, 420, 31, C.soft);
-  text(ctx, price(data.ask), 70, 486, 56, C.red, "left", 600);
-  text(ctx, `x ${data.askSize.toLocaleString("en-US")}`, 283, 486, 48, C.red);
-  text(ctx, "عرض", 655, 486, 54, C.red, "right", 500, true);
+  text(ctx, "ACIXNBQZWTMHEJPDUSGV", 70, 428, 34, C.soft);
+  text(ctx, price(data.ask), 70, 506, 66, C.red, "left", 600);
+  text(ctx, `x ${data.askSize.toLocaleString("en-US")}`, 300, 506, 56, C.red);
+  text(ctx, "عرض", 700, 506, 62, C.red, "right", 600, true);
 
-  text(ctx, price(data.bid), 70, 553, 56, C.blue, "left", 600);
-  text(ctx, `x ${data.bidSize.toLocaleString("en-US")}`, 283, 553, 48, C.blue);
-  text(ctx, "طلب", 655, 553, 54, C.blue, "right", 500, true);
+  text(ctx, price(data.bid), 70, 584, 66, C.blue, "left", 600);
+  text(ctx, `x ${data.bidSize.toLocaleString("en-US")}`, 300, 584, 56, C.blue);
+  text(ctx, "طلب", 700, 584, 62, C.blue, "right", 600, true);
 
-  text(ctx, "ACIXNBQZTMEJPDUSG", 70, 598, 31, C.soft);
+  text(ctx, "ACIXNBQZTMEJPDUSG", 70, 634, 34, C.soft);
 
   const spread = data.ask - data.bid;
   const spreadPct = data.ask > 0 ? (spread / data.ask) * 100 : 0;
-  text(ctx, `${price(spread)} (${spreadPct.toFixed(3)}%)`, 70, 660, 46, C.softer);
-  text(ctx, "فرق السعر", 660, 660, 46, C.soft, "right", 500, true);
+  text(ctx, `${price(spread)} (${spreadPct.toFixed(3)}%)`, 70, 705, 50, C.softer, "left", 500, false, 430);
+  text(ctx, "فرق السعر", 700, 705, 50, C.soft, "right", 500, true);
 
   footer(ctx, data);
   modeToggle(ctx);
