@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { StatSplit } from "@/components/stat-split";
 import { loadHomeTradeStats } from "@/lib/trading/home-stats";
 import {
   filterByAssetAccess,
@@ -2788,19 +2789,19 @@ export default async function DashboardPage() {
 
           <div className="stat-card">
             <span>صفقات قائمة</span>
-            <strong>{homeStats.open}</strong>
+            <StatSplit stock={homeStats.stock.open} option={homeStats.option.open} />
             <small>لا تزال مفتوحة</small>
           </div>
 
           <div className="stat-card">
             <span>صفقات مغلقة</span>
-            <strong>{homeStats.closed}</strong>
+            <StatSplit stock={homeStats.stock.closed} option={homeStats.option.closed} />
             <small>كل الصفقات المغلقة</small>
           </div>
 
           <div className="stat-card">
             <span>نسبة النجاح</span>
-            <strong>{homeStats.successRate}%</strong>
+            <StatSplit stock={homeStats.stock.successRate} option={homeStats.option.successRate} suffix="%" />
             <small>للصفقات المغلقة</small>
           </div>
         </div>

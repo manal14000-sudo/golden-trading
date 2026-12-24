@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { StatSplit } from "@/components/stat-split";
 import { loadHomeTradeStats } from "@/lib/trading/home-stats";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -1019,13 +1020,13 @@ export default async function TraineePreviewPage({
 
           <div className="stat-card">
             <span>صفقات قائمة</span>
-            <strong>{homeStats.open}</strong>
+            <StatSplit stock={homeStats.stock.open} option={homeStats.option.open} />
             <small>لا تزال مفتوحة</small>
           </div>
 
           <div className="stat-card">
             <span>نسبة النجاح</span>
-            <strong>{homeStats.successRate}%</strong>
+            <StatSplit stock={homeStats.stock.successRate} option={homeStats.option.successRate} suffix="%" />
             <small>للصفقات المغلقة</small>
           </div>
         </div>

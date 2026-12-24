@@ -8,12 +8,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // - قائمة: الصفقات المفتوحة (ليست مغلقة ولا موقوفة ولا بانتظار الدخول)
 // - نسبة النجاح: الرابحة ÷ المغلقة
 
-export type HomeTradeStats = {
+export type TradeStatsCounts = {
   winning: number;
   losing: number;
   open: number;
   closed: number;
   successRate: number;
+};
+
+export type HomeTradeStats = TradeStatsCounts & {
+  // نفس الأرقام مقسّمة حسب نوع الصفقة: أسهم / أوبشن
+  stock: TradeStatsCounts;
+  option: TradeStatsCounts;
 };
 
 const TARGET_COLUMNS = Array.from({ length: 6 }, (_, i) => [
@@ -25,9 +31,9 @@ export function tradeHitAnyTarget(trade: Record<string, unknown>) {
   return TARGET_COLUMNS.some((column) => Boolean(trade[column]));
 }
 
-export function computeHomeTradeStats(
+function countTrades(
   trades: Record<string, unknown>[]
-): HomeTradeStats {
+): TradeStatsCounts {
   let winning = 0;
   let losing = 0;
   let open = 0;
@@ -55,6 +61,19 @@ export function computeHomeTradeStats(
   };
 }
 
+export function computeHomeTradeStats(
+  trades: Record<string, unknown>[]
+): HomeTradeStats {
+  const isOption = (trade: Record<string, unknown>) =>
+    trade.asset_type === "option";
+
+  return {
+    ...countTrades(trades),
+    stock: countTrades(trades.filter((trade) => !isOption(trade))),
+    option: countTrades(trades.filter(isOption)),
+  };
+}
+
 export async function loadHomeTradeStats(
   supabase: SupabaseClient
 ): Promise<HomeTradeStats> {
@@ -64,7 +83,7 @@ export async function loadHomeTradeStats(
   for (let from = 0; from < 20000; from += pageSize) {
     const { data, error } = await supabase
       .from("trades")
-      .select(["id", "status", ...TARGET_COLUMNS].join(","))
+      .select(["id", "status", "asset_type", ...TARGET_COLUMNS].join(","))
       .is("deleted_at", null)
       .order("id", { ascending: true })
       .range(from, from + pageSize - 1);
