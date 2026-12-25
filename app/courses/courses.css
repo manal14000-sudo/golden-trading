@@ -84,6 +84,7 @@
 
 /* ---------- الأقسام ---------- */
 .gc-section { padding: 54px 0 10px; scroll-margin-top: 80px; }
+#time-decay { scroll-margin-top: 90px; }
 .gc-section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
 .gc-section-head h2 { font-size: clamp(24px, 3.4vw, 34px); font-weight: 900; }
 .gc-section-head p { color: var(--gc-muted); margin-top: 6px; max-width: 720px; }

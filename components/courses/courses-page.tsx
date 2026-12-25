@@ -346,7 +346,11 @@ function FaqList({ onOpen }: { onOpen: (id: string) => void }) {
             {item.links?.length ? (
               <p className="gc-faq-links">
                 {item.links.map((l) => (
-                  <a key={l.href} href={l.href} target="_blank" rel="noreferrer">
+                  <a
+                    key={l.href}
+                    href={l.href}
+                    {...(l.href.startsWith("#") ? {} : { target: "_blank", rel: "noreferrer" })}
+                  >
                     {l.label}
                   </a>
                 ))}

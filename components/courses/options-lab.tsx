@@ -71,7 +71,7 @@ function TimeDecay() {
   const lost = start - now;
 
   return (
-    <div className="gc-lab-card">
+    <div className="gc-lab-card" id="time-decay">
       <div className="gc-lab-head">
         <span className="gc-chip">أثر الوقت</span>
         <h4>السهم ثابت… والعقد يخسر من قيمته يومًا بعد يوم</h4>
