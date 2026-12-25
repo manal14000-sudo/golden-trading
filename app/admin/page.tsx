@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UpcomingCourseBanner } from "@/components/upcoming-course-banner";
 import { StatSplit } from "@/components/stat-split";
 import { loadHomeTradeStats } from "@/lib/trading/home-stats";
 import { revalidatePath } from "next/cache";
@@ -2395,6 +2396,8 @@ export default async function AdminPage() {
             }
           }
         `}</style>
+
+        <UpcomingCourseBanner academyHref="/admin/academy" />
 
         <div className="admin-header">
           <div>

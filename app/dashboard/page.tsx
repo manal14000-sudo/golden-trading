@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { DashboardAlert } from "@/components/dashboard-alert";
 import { DashboardLiveMeeting } from "@/components/dashboard-live-meeting";
+import { UpcomingCourseBanner } from "@/components/upcoming-course-banner";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -2689,6 +2690,8 @@ export default async function DashboardPage() {
       `}</style>
 
       <section className="page home-dashboard">
+        <UpcomingCourseBanner academyHref="/dashboard/academy" />
+
         <div className="home-title-row">
           <div>
             <h1>الرئيسية</h1>
