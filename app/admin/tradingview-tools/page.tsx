@@ -261,7 +261,7 @@ function buildPreviewPayload(
   return JSON.stringify(
     {
       secret: "••••••••••••••••",
-      trade_id: tradeId || "أدخلي Trade ID",
+      trade_id: tradeId || "رقم الصفقة Trade ID",
       symbol: "{{ticker}}",
       alert_type: alertType,
       price: "{{close}}",
@@ -765,7 +765,7 @@ export default async function TradingViewToolsPage({
           </h2>
 
           <p className="tv-card-subtitle">
-            ضعي هذا الرابط في خانة
+            يوضع هذا الرابط في خانة
             Webhook URL داخل تنبيه
             TradingView. الرابط واحد
             ويُستخدم مع جميع الشركات
@@ -791,9 +791,9 @@ export default async function TradingViewToolsPage({
           </h2>
 
           <p className="tv-card-subtitle">
-            انسخي رقم الصفقة من بطاقة المدربة،
-            ثم أدخلي سعر الهدف الموجود على الخط الأفقي،
-            واضغطي «تحديث الأكواد». سيتم إدخال رقم الصفقة
+            يُنسخ رقم الصفقة من بطاقة المدربة،
+            ثم يُدخل سعر الهدف الموجود على الخط الأفقي،
+            ويُضغط «تحديث الأكواد». سيتم إدخال رقم الصفقة
             وسعر الهدف تلقائيًا في رسالة JSON، مع الاحتفاظ
             بسعر العقد الفعلي وقت التنبيه عبر {"{{close}}"}.
           </p>
@@ -833,8 +833,8 @@ export default async function TradingViewToolsPage({
           </h2>
 
           <p className="tv-card-subtitle">
-            اختاري نوع التنبيه، ثم
-            اضغطي نسخ الرسالة والصقيها
+            بعد اختيار نوع التنبيه،
+            يُضغط نسخ الرسالة وتُلصق
             مباشرة في خانة Message
             داخل TradingView. الرمز
             والسعر يتم تعبئتهما
@@ -932,12 +932,12 @@ export default async function TradingViewToolsPage({
           <div className="tv-help">
             <div className="help-step">
               <strong>
-                1 — أنشئي Alert
+                1 — إنشاء Alert
               </strong>
 
               <p>
-                ضعي التنبيه على السعر
-                أو الخط الذي تريدين
+                يوضع التنبيه على السعر
+                أو الخط المطلوب
                 مراقبته داخل
                 TradingView.
               </p>
@@ -945,25 +945,25 @@ export default async function TradingViewToolsPage({
 
             <div className="help-step">
               <strong>
-                2 — الصقي الرابط
+                2 — لصق الرابط
               </strong>
 
               <p>
-                انسخي رابط Webhook من
-                أعلى الصفحة والصقيه في
+                يُنسخ رابط Webhook من
+                أعلى الصفحة ويُلصق في
                 Webhook URL.
               </p>
             </div>
 
             <div className="help-step">
               <strong>
-                3 — الصقي JSON
+                3 — لصق JSON
               </strong>
 
               <p>
-                اختاري البطاقة المناسبة
-                وانسخي رسالتها إلى خانة
-                Message ثم احفظي
+                تُختار البطاقة المناسبة
+                وتُنسخ رسالتها إلى خانة
+                Message ثم يُحفظ
                 التنبيه.
               </p>
             </div>

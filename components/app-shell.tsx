@@ -3667,7 +3667,7 @@ export function AppShell({
 
           <p>
             {isAdmin && previewMode
-              ? "تشاهدين الآن الواجهة كما تظهر للمتدربين والمتدربات، بدون تغيير صلاحيات حسابك."
+              ? "هذه الواجهة كما تظهر للمتدربين والمتدربات، بدون تغيير صلاحيات حسابك."
               : isAdmin
                 ? "لديك صلاحيات إدارة المنصة والمحتوى والعضويات."
                 : membershipTypeDescription()}
@@ -3727,7 +3727,7 @@ export function AppShell({
         {isAdmin && previewMode ? (
           <div className="gt-preview-banner">
             <span>
-              👁️ أنتِ الآن في معاينة واجهة المتدربة
+              👁️ معاينة واجهة المتدربين والمتدربات
             </span>
 
             <Link

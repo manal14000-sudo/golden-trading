@@ -3814,7 +3814,7 @@ export async function closeTradeWithResult(
   ) {
     throw new Error(
       trade.asset_type === "option"
-        ? "أدخلي سعر شراء عقد الأوبشن الفعلي حتى يمكن حساب العائد."
+        ? "يُرجى إدخال سعر شراء عقد الأوبشن الفعلي حتى يمكن حساب العائد."
         : "سعر دخول السهم غير موجود، لذلك لا يمكن حساب العائد."
     );
   }
@@ -4054,7 +4054,7 @@ export async function addTradeUpdate(
 
   if (!note) {
     throw new Error(
-      "اكتبي تحديث الصفقة قبل الإرسال."
+      "يُرجى كتابة تحديث الصفقة قبل الإرسال."
     );
   }
 
@@ -4927,7 +4927,7 @@ export async function addSupportResistance(
       telegram: false,
       replied: false,
       message:
-        "اكتبي مستوى دعم أو مقاومة واحد على الأقل.",
+        "يُرجى كتابة مستوى دعم أو مقاومة واحد على الأقل.",
     };
   }
 
@@ -5219,23 +5219,23 @@ export async function createQuickScalp(
   );
 
   if (!symbol) {
-    return fail("اكتبي رمز الشركة.");
+    return fail("يُرجى كتابة رمز الشركة.");
   }
 
   if (!["call", "put"].includes(optionType)) {
-    return fail("اختاري نوع العقد CALL أو PUT.");
+    return fail("يُرجى اختيار نوع العقد CALL أو PUT.");
   }
 
   if (strike === null || strike <= 0) {
-    return fail("اكتبي سعر الاسترايك.");
+    return fail("يُرجى كتابة سعر الاسترايك.");
   }
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(expiration)) {
-    return fail("اختاري تاريخ انتهاء العقد.");
+    return fail("يُرجى اختيار تاريخ انتهاء العقد.");
   }
 
   if (entry === null || entry <= 0) {
-    return fail("اكتبي سعر الدخول للعقد.");
+    return fail("يُرجى كتابة سعر الدخول للعقد.");
   }
 
   // رفع صورة البطاقة لتكون صورة الصفقة في المنصة والتليجرام
@@ -5497,7 +5497,7 @@ export async function sendClosedTradeProfitCard(formData: FormData) {
 
   if (!sent) {
     throw new Error(
-      "لم تُرسل البطاقة: تأكدي أن الصفقة مغلقة بربح وأن سعر الدخول وسعر الإغلاق مسجّلان."
+      "لم تُرسل البطاقة: يُرجى التأكد أن الصفقة مغلقة بربح وأن سعر الدخول وسعر الإغلاق مسجّلان."
     );
   }
 

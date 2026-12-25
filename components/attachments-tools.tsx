@@ -980,7 +980,7 @@ export function AttachmentsTools() {
         <ToolCard
           icon="🧾"
           title="تعديل متوسط العقود"
-          description="احسبي متوسط العقد بعد إضافة كمية جديدة لنفس العقد."
+          description="حساب متوسط العقد بعد إضافة كمية جديدة لنفس العقد."
         >
           <div className="attachment-two-cols">
             <label className="attachment-field">
@@ -1108,8 +1108,8 @@ export function AttachmentsTools() {
           </div>
 
           <p className="attachment-note">
-            عند شراء عقود إضافية لاحقًا، اضغطي
-            «اعتماد النتيجة كمتوسط حالي»، ثم أدخلي
+            عند شراء عقود إضافية لاحقًا، يُضغط
+            «اعتماد النتيجة كمتوسط حالي»، ثم يُدخل
             عدد العقود المضافة وسعرها فقط. تحتفظ
             الحاسبة بالدقة الكاملة للمتوسط داخليًا.
             ويجب أن تكون الإضافة لنفس عقد الأوبشن
@@ -1252,7 +1252,7 @@ export function AttachmentsTools() {
         <ToolCard
           icon="📈"
           title="الربح والخسارة"
-          description="احسبي نتيجة الصفقة بالقيمة والنسبة."
+          description="حساب نتيجة الصفقة بالقيمة والنسبة."
         >
           <div className="attachment-two-cols">
             <label className="attachment-field">
@@ -1302,7 +1302,7 @@ export function AttachmentsTools() {
         <ToolCard
           icon="📊"
           title="متوسط الأسهم"
-          description="احسبي متوسط تكلفة السهم بعد تعزيز الكمية."
+          description="حساب متوسط تكلفة السهم بعد تعزيز الكمية."
         >
           <div className="attachment-two-cols">
             <label className="attachment-field">
@@ -1363,7 +1363,7 @@ export function AttachmentsTools() {
         <ToolCard
           icon="🎯"
           title="حاسبة الهدف"
-          description="حددي سعر الدخول ونسبة الهدف لمعرفة السعر المستهدف."
+          description="تحديد سعر الدخول ونسبة الهدف لمعرفة السعر المستهدف."
         >
           <label className="attachment-field">
             سعر الدخول

@@ -792,7 +792,7 @@ export async function updateAutoApprove(
 
     if (!until || date < riyadhToday()) {
       throw new Error(
-        "اختاري تاريخ انتهاء صحيح (اليوم أو بعده)."
+        "يُرجى اختيار تاريخ انتهاء صحيح (اليوم أو بعده)."
       );
     }
 

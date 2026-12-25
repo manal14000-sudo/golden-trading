@@ -1527,7 +1527,7 @@ export default async function MembersPage({
             <p className="auto-approve-hint">
               أثناء التشغيل تُقبل عضوية كل من يسجّل فورًا
               (مع بقاء تأكيد البريد مطلوبًا)، ويتوقف تلقائيًا
-              بنهاية اليوم الذي تختارينه.
+              بنهاية اليوم المختار.
             </p>
 
             <div className="auto-approve-actions">
@@ -1655,7 +1655,7 @@ export default async function MembersPage({
                 <p>
                   سيتم إيقاف جميع عضويات
                   المتدربين النشطين ومنع
-                  دخولهم حتى تعيدي التفعيل.
+                  دخولهم حتى إعادة التفعيل.
                   الحساب الإداري لن يتأثر.
                 </p>
 

@@ -485,8 +485,8 @@ export function TradeChartUpload({
             addSiteLogo
             ? `✅ المعاينة جاهزة — الشعار ${logoPositionLabel(
                 logoPosition
-              )}. غيّري المكان حتى تختاري الأنسب، ثم اضغطي رفع الصورة.`
-            : "✅ المعاينة جاهزة بدون شعار. اضغطي رفع الصورة إذا كان الشكل مناسبًا."
+              )}. يمكن تغيير المكان حتى اختيار الأنسب، ثم الضغط على «رفع الصورة».`
+            : "✅ المعاينة جاهزة بدون شعار. يمكن الضغط على «رفع الصورة» إذا كان الشكل مناسبًا."
         );
       } catch (error) {
         if (cancelled) {
@@ -562,7 +562,7 @@ export function TradeChartUpload({
       setStatus("error");
 
       setMessage(
-        "نوع الملف غير مسموح. استخدمي PNG أو JPG أو WEBP."
+        "نوع الملف غير مسموح. الصيغ المسموحة: PNG أو JPG أو WEBP."
       );
 
       event.target.value = "";
@@ -606,7 +606,7 @@ export function TradeChartUpload({
       setStatus("error");
 
       setMessage(
-        "اختاري الصورة أولًا وانتظري ظهور المعاينة."
+        "يُرجى اختيار الصورة أولًا وانتظار ظهور المعاينة."
       );
 
       return;
@@ -852,7 +852,7 @@ export function TradeChartUpload({
 
                 <small>
                   بعد اختيار الصورة،
-                  اضغطي على أي مكان
+                  يمكن الضغط على أي مكان
                   وستتغير المعاينة فورًا
                   قبل الرفع.
                 </small>
@@ -860,7 +860,7 @@ export function TradeChartUpload({
             ) : (
               <small>
                 الصورة ستُرفع بدون
-                شعار. يمكنكِ تشغيل
+                شعار. يمكن تشغيل
                 الخيار في أي وقت قبل
                 الرفع.
               </small>

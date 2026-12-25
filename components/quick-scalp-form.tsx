@@ -486,7 +486,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
           <div style={{ color: "#f4d35e", fontWeight: 800 }}>⚠️ {result.message}</div>
         ) : null}
 
-        <div style={{ fontWeight: 900 }}>رسائل التنبيه الجاهزة — انسخي والصقي في TradingView:</div>
+        <div style={{ fontWeight: 900 }}>رسائل التنبيه الجاهزة — للنسخ واللصق في TradingView:</div>
         {result.alerts.map((alert) => (
           <details
             key={alert.label}
@@ -535,7 +535,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
           </details>
         ))}
         <div style={{ fontSize: 14, opacity: 0.8, lineHeight: 1.8 }}>
-          💡 ضعي التنبيه على <b>شارت العقد</b> وليس شارت السهم، والسعر هو سعر العقد للسهم الواحد. زر النسخ ينسخ الرسالة كاملة
+          💡 يوضع التنبيه على <b>شارت العقد</b> وليس شارت السهم، والسعر هو سعر العقد للسهم الواحد. زر النسخ ينسخ الرسالة كاملة
           بالمفتاح السري.
         </div>
 
@@ -602,7 +602,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
       <summary style={{ cursor: "pointer", fontWeight: 900, fontSize: 22, padding: "12px 0", color: "#f4d35e" }}>
         ⚡ عقد لحظي سريع
       </summary>
-      <p style={{ marginTop: 0, opacity: 0.8 }}>املئي البيانات، وتولّد المنصة البطاقة ورسالة التليجرام تلقائياً.</p>
+      <p style={{ marginTop: 0, opacity: 0.8 }}>بعد تعبئة البيانات تولّد المنصة البطاقة ورسالة التليجرام تلقائياً.</p>
 
       <div style={{ display: "grid", gap: 14, paddingBottom: 18 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
@@ -722,7 +722,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
         <div style={{ display: "grid", gap: 8 }}>
           <div style={{ fontWeight: 900, fontSize: 17 }}>🎯 أهداف العقد</div>
           <div style={{ fontSize: 13, opacity: 0.75 }}>
-            اكتبي النسبة وتُحسب الأسعار تلقائياً، أو اكتبي السعر مباشرة.
+            عند كتابة النسبة تُحسب الأسعار تلقائياً، ويمكن كتابة السعر مباشرة.
           </div>
           {targets.map((t, i) => {
             const computed = targetPrices[i];

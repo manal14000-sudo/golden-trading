@@ -558,7 +558,7 @@ export default async function ManageAlertsPage() {
       !tradeId
     ) {
       throw new Error(
-        "اختاري الصفقة المرتبطة عند إرسال تنبيه تحقق هدف شارت أو عقد."
+        "يُرجى اختيار الصفقة المرتبطة عند إرسال تنبيه تحقق هدف شارت أو عقد."
       );
     }
 
@@ -2579,7 +2579,7 @@ export default async function ManageAlertsPage() {
                         "هذا التنبيه";
 
                       var ok = window.confirm(
-                        "هل تريدين حذف " +
+                        "تأكيد حذف " +
                         label +
                         "؟\\n\\nسيختفي من لوحة المدربة والمتدربين ومن سجل التنبيهات."
                       );
@@ -2618,7 +2618,7 @@ export default async function ManageAlertsPage() {
 
                   form.addEventListener("submit", function (event) {
                     var ok = window.confirm(
-                      "⚠️ تأكيد تصفير جميع التنبيهات\\n\\nسيتم حذف جميع التنبيهات نهائيًا من:\\n• لوحة المدربة\\n• صفحة المتدربين\\n• سجل وأرشيف التنبيهات\\n\\nلن يتم حذف الصفقات أو قواعد TradingView. هل تريدين المتابعة؟"
+                      "⚠️ تأكيد تصفير جميع التنبيهات\\n\\nسيتم حذف جميع التنبيهات نهائيًا من:\\n• لوحة المدربة\\n• صفحة المتدربين\\n• سجل وأرشيف التنبيهات\\n\\nلن يتم حذف الصفقات أو قواعد TradingView. متابعة التصفير؟"
                     );
 
                     if (!ok) {

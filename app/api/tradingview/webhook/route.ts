@@ -823,7 +823,7 @@ function rejectionLabel(reason: string) {
     case "no_matching_trade":
       return "لا توجد صفقة مطابقة";
     case "ambiguous_trade":
-      return "أكثر من صفقة مطابقة، أضيفي trade_id للتنبيه";
+      return "أكثر من صفقة مطابقة، يلزم إضافة trade_id للتنبيه";
     case "not_an_option":
       return "الصفقة ليست عقد أوبشن";
     case "target_missing":

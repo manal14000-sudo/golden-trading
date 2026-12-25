@@ -37,7 +37,7 @@ export function PaymentQrUpload({
     if (!file || busy) return;
 
     if (!ALLOWED_TYPES.has(file.type)) {
-      setMessage("نوع الصورة غير مسموح. استخدمي PNG أو JPG أو WEBP.");
+      setMessage("نوع الصورة غير مسموح. الصيغ المسموحة: PNG أو JPG أو WEBP.");
       return;
     }
     if (file.size > MAX_FILE_SIZE) {

@@ -873,7 +873,7 @@ export default async function ManageMagazinePage() {
                 </span>
                 <textarea
                   name="description"
-                  placeholder="اكتبي نبذة مختصرة عن محتوى هذا الإصدار..."
+                  placeholder="نبذة مختصرة عن محتوى هذا الإصدار..."
                   className="magazine-textarea"
                   style={inputStyle}
                 />

@@ -2755,7 +2755,7 @@ export default async function AdminPage() {
                       href={dashboardMeetingImageUrl}
                       target="_blank"
                       rel="noreferrer"
-                      title="اضغطي لعرض الصورة بحجم كبير"
+                      title="عرض الصورة بحجم كبير"
                     >
                       <img
                         className="admin-live-image"

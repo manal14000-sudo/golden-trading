@@ -784,8 +784,8 @@ export default async function ManageLightsPage() {
           </h2>
 
           <p>
-            أنشئي إضاءة نصية أو إضاءة بصورة،
-            ثم احفظيها كمسودة أو انشريها للمتدربات.
+            إنشاء إضاءة نصية أو إضاءة بصورة،
+            ثم حفظها كمسودة أو نشرها للمتدربين والمتدربات.
           </p>
         </div>
 
@@ -835,7 +835,7 @@ export default async function ManageLightsPage() {
                   </option>
                 </select>
                 <div className="light-hint">
-                  اختاري نص إذا كانت الإضاءة عبارة مكتوبة،
+                  «نص» إذا كانت الإضاءة عبارة مكتوبة،
                   أو صورة إذا كانت الإضاءة تصميمًا جاهزًا.
                 </div>
               </label>
@@ -878,7 +878,7 @@ export default async function ManageLightsPage() {
                 </span>
                 <textarea
                   name="body"
-                  placeholder="اكتبي هنا نص الإضاءة إذا اخترتِ إضاءة نصية..."
+                  placeholder="نص الإضاءة هنا عند اختيار إضاءة نصية..."
                   className="light-textarea"
                   style={inputStyle}
                 />
@@ -894,7 +894,7 @@ export default async function ManageLightsPage() {
                   label="🖼️ صورة الإضاءة"
                 />
                 <div className="light-hint">
-                  عند اختيار «إضاءة بصورة» ارفعي الصورة هنا.
+                  عند اختيار «إضاءة بصورة» تُرفع الصورة هنا.
                 </div>
               </div>
             </div>

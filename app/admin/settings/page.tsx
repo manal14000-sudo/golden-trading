@@ -603,7 +603,7 @@ export default async function AdminSettingsPage() {
       file.size === 0
     ) {
       throw new Error(
-        "اختاري صورة للشعار أولًا."
+        "يُرجى اختيار صورة للشعار أولًا."
       );
     }
 
@@ -619,7 +619,7 @@ export default async function AdminSettingsPage() {
       )
     ) {
       throw new Error(
-        "صيغة الشعار غير مدعومة. استخدمي PNG أو JPG أو WEBP."
+        "صيغة الشعار غير مدعومة. الصيغ المسموحة: PNG أو JPG أو WEBP."
       );
     }
 

@@ -2099,7 +2099,7 @@ export default async function ManageTradesPage({
               fontWeight: 900,
             }}
           >
-            ❌ تعذر حفظ تحديث الصفقة. لم تتعطل الصفحة؛ راجعي سجل Vercel إذا استمرت المشكلة.
+            ❌ تعذر حفظ تحديث الصفقة. لم تتعطل الصفحة؛ يُرجى مراجعة سجل Vercel إذا استمرت المشكلة.
           </div>
         ) : null}
 
@@ -2444,7 +2444,7 @@ export default async function ManageTradesPage({
                 <div className="new-targets-box">
                   <h4>💰 أهداف العقد الجديدة</h4>
                   <p>
-                    أسعار أهداف عقد الأوبشن — من 1 إلى 6. اتركيها فارغة لصفقات الأسهم.
+                    أسعار أهداف عقد الأوبشن — من 1 إلى 6. تُترك فارغة لصفقات الأسهم.
                   </p>
                   <ContractTargetsAutofill />
 
@@ -2691,7 +2691,7 @@ export default async function ManageTradesPage({
                 </label>
 
                 <p className="visibility-help">
-                  💾 استخدمي زر «حفظ كمسودة»
+                  💾 يُستخدم زر «حفظ كمسودة»
                   إذا كانت الصفقة ما زالت تحت
                   التجهيز (المسودة لا تُرسل إلى
                   Telegram)، أو زر «نشر الصفقة»
@@ -2739,7 +2739,7 @@ export default async function ManageTradesPage({
                 lineHeight: 1.8,
               }}
             >
-              أدخلي ID الصفقة أولًا. جميع أزرار المتابعة والأهداف والخروج أدناه ستعمل على هذه الصفقة فقط.
+              يُرجى إدخال ID الصفقة أولًا. جميع أزرار المتابعة والأهداف والخروج أدناه ستعمل على هذه الصفقة فقط.
             </p>
 
             <form
@@ -3389,7 +3389,7 @@ export default async function ManageTradesPage({
                   lineHeight: 1.8,
                 }}
               >
-                اكتبي ID الصفقة ثم اضغطي «عرض الصفقة».
+                يُرجى كتابة ID الصفقة ثم الضغط على «عرض الصفقة».
               </div>
             )}
           </div>
@@ -4124,7 +4124,7 @@ export default async function ManageTradesPage({
                                       </div>
 
                                       <div className="trade-update-text">
-                                        أضيفي أول تحديث لهذه الصفقة.
+                                        يمكن إضافة أول تحديث لهذه الصفقة.
                                       </div>
                                     </div>
                                   )}

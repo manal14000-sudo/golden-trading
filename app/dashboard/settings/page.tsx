@@ -1143,7 +1143,7 @@ export default async function TraineeSettingsPage({
             <h3>🎨 مظهر المنصة</h3>
 
             <p className="theme-intro">
-              اختاري المظهر المفضل لحسابك.
+              اختيار المظهر المفضل لحسابك.
               سيتم حفظ اختيارك وربطه بحسابك.
             </p>
 

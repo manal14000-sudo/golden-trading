@@ -76,7 +76,7 @@ export default async function MembershipPage({
     <div className="membership-qr">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={paymentQr} alt="باركود السداد" />
-      <span>امسحي الباركود من تطبيق البنك للتحويل</span>
+      <span>مسح الباركود من تطبيق البنك للتحويل</span>
     </div>
   ) : null;
 
@@ -238,9 +238,9 @@ export default async function MembershipPage({
             <h2>💳 بيانات السداد</h2>
 
             <ol className="membership-steps">
-              <li>اختاري العضوية المناسبة من الأسفل واضغطي طلبها.</li>
-              <li>حوّلي مبلغ الاشتراك إلى الحساب البنكي الموضح.</li>
-              <li>أرسلي إيصال التحويل عبر واتساب، وتُفعِّل الإدارة العضوية.</li>
+              <li>اختيار العضوية المناسبة من الأسفل والضغط على طلبها.</li>
+              <li>تحويل مبلغ الاشتراك إلى الحساب البنكي الموضح.</li>
+              <li>إرسال إيصال التحويل عبر واتساب، وتُفعِّل الإدارة العضوية.</li>
             </ol>
 
             {bank ? (

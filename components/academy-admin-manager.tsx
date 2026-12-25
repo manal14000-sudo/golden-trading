@@ -959,7 +959,7 @@ export function AcademyAdminManager({
     if (!title) {
       notify(
         "error",
-        "اكتبي اسم الدورة."
+        "يُرجى كتابة اسم الدورة."
       );
       return;
     }
@@ -1079,7 +1079,7 @@ export function AcademyAdminManager({
     if (!title) {
       notify(
         "error",
-        "اكتبي عنوان المحتوى."
+        "يُرجى كتابة عنوان المحتوى."
       );
       return;
     }
@@ -1343,7 +1343,7 @@ export function AcademyAdminManager({
     if (!title) {
       notify(
         "error",
-        "اكتبي اسم الدورة أو المستوى."
+        "يُرجى كتابة اسم الدورة أو المستوى."
       );
       return;
     }
@@ -1437,7 +1437,7 @@ export function AcademyAdminManager({
     if (!title) {
       notify(
         "error",
-        "اكتبي عنوان المحتوى."
+        "يُرجى كتابة عنوان المحتوى."
       );
       return;
     }
@@ -1677,7 +1677,7 @@ export function AcademyAdminManager({
     if (!topicId || !title) {
       notify(
         "error",
-        "اختاري الموضوع واكتبي عنوان الجزء."
+        "يُرجى اختيار الموضوع وكتابة عنوان الجزء."
       );
       return;
     }
@@ -1786,7 +1786,7 @@ export function AcademyAdminManager({
     if (!selectedCourseMaterialsId) {
       notify(
         "error",
-        "اختاري الدورة أولًا."
+        "يُرجى اختيار الدورة أولًا."
       );
       return;
     }
@@ -1819,7 +1819,7 @@ export function AcademyAdminManager({
     if (!title) {
       notify(
         "error",
-        "اكتبي عنوان المحاضرة."
+        "يُرجى كتابة عنوان المحاضرة."
       );
       return;
     }
@@ -1827,7 +1827,7 @@ export function AcademyAdminManager({
     if (!recordingUrl) {
       notify(
         "error",
-        "أضيفي رابط تسجيل المحاضرة."
+        "يُرجى إضافة رابط تسجيل المحاضرة."
       );
       return;
     }
@@ -2000,7 +2000,7 @@ export function AcademyAdminManager({
     if (!selectedCourseMaterialsId) {
       notify(
         "error",
-        "اختاري الدورة أولًا."
+        "يُرجى اختيار الدورة أولًا."
       );
       return;
     }
@@ -2021,7 +2021,7 @@ export function AcademyAdminManager({
     if (!courseBagFile.file) {
       notify(
         "error",
-        "اختاري ملف الحقيبة التدريبية."
+        "يُرجى اختيار ملف الحقيبة التدريبية."
       );
       return;
     }
@@ -2202,7 +2202,7 @@ export function AcademyAdminManager({
     if (!externalUrl) {
       notify(
         "error",
-        "الصقي رابط Zoom أو رابط البث أولًا."
+        "يُرجى لصق رابط Zoom أو رابط البث أولًا."
       );
       return;
     }
@@ -2210,7 +2210,7 @@ export function AcademyAdminManager({
     if (!scheduledValue) {
       notify(
         "error",
-        "حددي تاريخ ووقت اللقاء."
+        "يُرجى تحديد تاريخ ووقت اللقاء."
       );
       return;
     }
@@ -2222,7 +2222,7 @@ export function AcademyAdminManager({
     } catch {
       notify(
         "error",
-        "الرابط غير صحيح. الصقي رابط Zoom أو YouTube كاملًا."
+        "الرابط غير صحيح. يُرجى لصق رابط Zoom أو YouTube كاملًا."
       );
       return;
     }
@@ -2485,7 +2485,7 @@ export function AcademyAdminManager({
     if (!title || !externalUrl) {
       notify(
         "error",
-        "اكتبي عنوان اللقاء والرابط."
+        "يُرجى كتابة عنوان اللقاء والرابط."
       );
       return;
     }
@@ -2508,7 +2508,7 @@ export function AcademyAdminManager({
     if (!scheduledAt) {
       notify(
         "error",
-        "حددي تاريخ ووقت صحيحين للقاء."
+        "يُرجى تحديد تاريخ ووقت صحيحين للقاء."
       );
       return;
     }
@@ -2728,7 +2728,7 @@ export function AcademyAdminManager({
     itemId: string
   ) {
     const confirmed = window.confirm(
-      "هل تريدين إنهاء هذا اللقاء؟ سيختفي تنبيه «مباشر الآن» فورًا."
+      "تأكيد إنهاء هذا اللقاء؟ سيختفي تنبيه «مباشر الآن» فورًا."
     );
 
     if (!confirmed || isSaving) return;
@@ -2779,7 +2779,7 @@ export function AcademyAdminManager({
     if (!repeatScheduledAt) {
       notify(
         "error",
-        "حددي التاريخ والوقت الجديد للقاء."
+        "يُرجى تحديد التاريخ والوقت الجديد للقاء."
       );
       return;
     }
@@ -2995,7 +2995,7 @@ export function AcademyAdminManager({
         );
       } else {
         const confirmed = window.confirm(
-          "هل تريدين إغلاق هذه الدورة عن هذا العضو؟"
+          "تأكيد إغلاق هذه الدورة عن هذا العضو؟"
         );
 
         if (!confirmed) {
@@ -3120,7 +3120,7 @@ export function AcademyAdminManager({
     if (!title) {
       notify(
         "error",
-        "اكتبي عنوان الجزء / المرفق."
+        "يُرجى كتابة عنوان الجزء / المرفق."
       );
       return;
     }
@@ -4502,7 +4502,7 @@ export function AcademyAdminManager({
         <div>
           <h1>🎓 إدارة الأكاديمية</h1>
           <p>
-            أنشئي الدورات والمستويات
+            إنشاء الدورات والمستويات
             والدروس السريعة والتسجيلات
             والحقائب والملخصات والجلسات
             المباشرة من مكان واحد.
@@ -4640,7 +4640,7 @@ export function AcademyAdminManager({
           <div className="academy-card">
             <h2>🎓 الدورات والمستويات</h2>
             <p className="academy-card-lead">
-              أي دورة أو مستوى تحفظينه سيظهر هنا مباشرة.
+              أي دورة أو مستوى يُحفظ سيظهر هنا مباشرة.
             </p>
 
             {initialCourses.length === 0 ? (
@@ -4891,7 +4891,7 @@ export function AcademyAdminManager({
                               onChange={
                                 setEditCourseCover
                               }
-                              hint="إذا لم تختاري صورة جديدة سيبقى الغلاف الحالي كما هو."
+                              hint="إذا لم تُختر صورة جديدة سيبقى الغلاف الحالي كما هو."
                             />
                           </div>
                         </div>
@@ -4940,7 +4940,7 @@ export function AcademyAdminManager({
             {initialTopics.length === 0 ? (
               <div className="academy-empty">
                 لا يوجد محتوى حتى الآن.
-                ابدئي من زر «إضافة موضوع».
+                البداية من زر «إضافة موضوع».
               </div>
             ) : (
               <div className="academy-library-grid">
@@ -5439,7 +5439,7 @@ export function AcademyAdminManager({
                                                 onChange={
                                                   setEditContentItemFile
                                                 }
-                                                hint="إذا لم تختاري ملفًا جديدًا فسيبقى الملف الحالي كما هو."
+                                                hint="إذا لم يُختر ملف جديد فسيبقى الملف الحالي كما هو."
                                               />
                                             </div>
                                           </div>
@@ -5678,7 +5678,7 @@ export function AcademyAdminManager({
                                       onChange={
                                         setEditTopicCover
                                       }
-                                      hint="إذا لم تختاري صورة جديدة ستبقى الصورة الحالية."
+                                      hint="إذا لم تُختر صورة جديدة ستبقى الصورة الحالية."
                                     />
                                   </div>
 
@@ -5849,10 +5849,10 @@ export function AcademyAdminManager({
           >
             <h2>📅 جدولة لقاء مباشر</h2>
             <p className="academy-card-lead">
-              احفظي رابط Zoom أو YouTube وحددي
+              يُحفظ رابط Zoom أو YouTube ويُحدد
               موعد اللقاء. الرابط يبقى محفوظًا،
-              ولن يظهر كـ «مباشر الآن» حتى تضغطي
-              أنتِ زر التفعيل.
+              ولن يظهر كـ «مباشر الآن» حتى الضغط على
+              زر التفعيل.
             </p>
 
             <div className="academy-grid">
@@ -5951,7 +5951,7 @@ export function AcademyAdminManager({
                   rows={4}
                 />
                 <p className="academy-inline-note">
-                  اكتبي هنا باختصار ما موضوع اللقاء وما الذي سيستفيده الأعضاء منه. ويمكن كتابة أكثر من هدف في أسطر منفصلة.
+                  باختصار: ما موضوع اللقاء وما الذي سيستفيده الأعضاء منه. ويمكن كتابة أكثر من هدف في أسطر منفصلة.
                 </p>
               </label>
 
@@ -5961,15 +5961,15 @@ export function AcademyAdminManager({
                   accept="image/*"
                   selection={liveImage}
                   onChange={setLiveImage}
-                  hint="ارفعي صورة صممتِها مسبقًا لأهداف اللقاء أو البرنامج. ستظهر للأعضاء ويمكنهم الضغط عليها لعرضها بحجم كبير."
+                  hint="يمكن رفع صورة مصممة مسبقًا لأهداف اللقاء أو البرنامج. ستظهر للأعضاء ويمكنهم الضغط عليها لعرضها بحجم كبير."
                 />
               </div>
             </div>
 
             <p className="academy-inline-note">
               💡 تحديد الموعد لا يفتح الرابط
-              تلقائيًا. عندما يحين الوقت وتكونين
-              جاهزة اضغطي «🔴 تفعيل اللقاء الآن».
+              تلقائيًا. عندما يحين الوقت ويصير كل شيء
+              جاهزًا يُضغط «🔴 تفعيل اللقاء الآن».
             </p>
 
             <div className="academy-actions">
@@ -5989,9 +5989,9 @@ export function AcademyAdminManager({
             <h3>📡 إدارة اللقاءات</h3>
             <p className="academy-card-lead">
               القريب يظهر كـ «قادم»، وعندما
-              تفعّلينه يدويًا يتحول إلى
+              يُفعَّل يدويًا يتحول إلى
               «🔴 مباشر الآن». عند الانتهاء
-              اضغطي «إنهاء اللقاء».
+              يُضغط «إنهاء اللقاء».
             </p>
 
             {liveItemsAll.length === 0 ? (
@@ -6401,7 +6401,7 @@ export function AcademyAdminManager({
                                 onChange={
                                   setEditLiveImage
                                 }
-                                hint="إذا لم تختاري صورة جديدة فستبقى الصورة الحالية كما هي."
+                                hint="إذا لم تُختر صورة جديدة فستبقى الصورة الحالية كما هي."
                               />
                             </div>
                           </div>
@@ -6570,7 +6570,7 @@ export function AcademyAdminManager({
                   event.target.value
                 )
               }
-              placeholder="ابحثي باسم العضو..."
+              placeholder="البحث باسم العضو..."
             />
           </div>
 
@@ -6849,7 +6849,7 @@ export function AcademyAdminManager({
             <div>
               <h2>🎬 محتوى الدورة التدريبية</h2>
               <p className="academy-card-lead">
-                اختاري الدورة، ثم أضيفي
+                اختيار الدورة، ثم إضافة
                 الحقيبة والمحاضرات بالتتابع.
                 يمكن إضافة أي عدد من
                 المحاضرات؛ كل محاضرة لها
@@ -6861,14 +6861,14 @@ export function AcademyAdminManager({
 
           {initialCourses.length === 0 ? (
             <div className="academy-empty">
-              أنشئي دورة أولًا من تبويب
+              يُرجى إنشاء دورة أولًا من تبويب
               «➕ دورة / مستوى».
             </div>
           ) : (
             <>
               <label className="academy-field academy-course-builder-select">
                 <span>
-                  اختاري الدورة التي تريدين إدارتها *
+                  اختيار الدورة المطلوب إدارتها *
                 </span>
                 <select
                   className="academy-select"
@@ -6882,7 +6882,7 @@ export function AcademyAdminManager({
                   }
                 >
                   <option value="">
-                    اختاري الدورة
+                    — اختيار الدورة —
                   </option>
 
                   {initialCourses.map(
@@ -6935,7 +6935,7 @@ export function AcademyAdminManager({
                     </h3>
 
                     <p className="academy-card-lead">
-                      ارفعي PDF أو ملف الحقيبة
+                      رفع PDF أو ملف الحقيبة
                       الخاص بهذه الدورة. يمكنك
                       إضافة أكثر من ملف عند
                       الحاجة.
@@ -7135,7 +7135,7 @@ export function AcademyAdminManager({
                       <div className="academy-course-builder-tip">
                         💡 بعد حفظ المحاضرة
                         تبقى الدورة محددة، فقط
-                        أضيفي المحاضرة التالية
+                        إضافة المحاضرة التالية
                         بعنوان ورابط وصورة وملخص
                         جديدين.
                       </div>
@@ -7379,7 +7379,7 @@ export function AcademyAdminManager({
                 </>
               ) : (
                 <div className="academy-empty">
-                  اختاري دورة من الأعلى لعرض
+                  يُرجى اختيار دورة من الأعلى لعرض
                   وإضافة محاضراتها وحقيبتها.
                 </div>
               )}
@@ -7778,7 +7778,7 @@ export function AcademyAdminManager({
             📎 إضافة جزء أو مرفق لموضوع
           </h2>
           <p className="academy-card-lead">
-            هنا تضيفين الجزء الثاني والثالث
+            هنا يُضاف الجزء الثاني والثالث
             والرابع، PDF مساعد، صورة ملخصة،
             أسئلة وأجوبة أو جلسة مباشرة إلى
             موضوع موجود مثل RSI.
@@ -7786,7 +7786,7 @@ export function AcademyAdminManager({
 
           {initialTopics.length === 0 ? (
             <div className="academy-empty">
-              أنشئي موضوعًا أولًا قبل إضافة
+              يُرجى إنشاء موضوع أولًا قبل إضافة
               الأجزاء.
             </div>
           ) : (
@@ -7801,7 +7801,7 @@ export function AcademyAdminManager({
                     defaultValue=""
                   >
                     <option value="" disabled>
-                      اختاري الموضوع
+                      — اختيار الموضوع —
                     </option>
                     {initialTopics.map(
                       (topic) => (

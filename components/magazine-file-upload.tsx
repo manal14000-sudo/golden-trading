@@ -86,7 +86,7 @@ export function MagazineFileUpload({
   function validateFile(file: File) {
     if (kind === "cover") {
       if (!COVER_TYPES.has(file.type)) {
-        return "نوع الغلاف غير مسموح. استخدمي PNG أو JPG أو WEBP.";
+        return "نوع الغلاف غير مسموح. الصيغ المسموحة: PNG أو JPG أو WEBP.";
       }
     } else if (file.type !== "application/pdf") {
       return "الملف يجب أن يكون بصيغة PDF.";

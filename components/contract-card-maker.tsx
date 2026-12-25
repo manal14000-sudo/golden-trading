@@ -150,7 +150,7 @@ export function ContractCardMaker() {
       </label>
 
       {!enabled ? (
-        <small className="cc-note">موقفة. ارفعي صورة العقد بنفسك إذا تبينها.</small>
+        <small className="cc-note">موقفة. يمكن رفع صورة العقد يدويًا عند الحاجة.</small>
       ) : hasUpload ? (
         <small className="cc-note">رفعتِ صورة عقد، فتُحفظ صورتك بدل الصورة التلقائية.</small>
       ) : (
@@ -167,7 +167,7 @@ export function ContractCardMaker() {
           </label>
 
           {!ready ? (
-            <small className="cc-note">اكتبي الرمز والاسترايك وتاريخ الانتهاء وسعر الدخول، وتطلع المعاينة هنا.</small>
+            <small className="cc-note">بعد كتابة الرمز والاسترايك وتاريخ الانتهاء وسعر الدخول تطلع المعاينة هنا.</small>
           ) : (
             <>
               <div className="cc-preview">

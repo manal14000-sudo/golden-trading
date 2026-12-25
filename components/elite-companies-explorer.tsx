@@ -974,7 +974,7 @@ export function EliteCompaniesExplorer({
               )
             }
             className="elite-search"
-            placeholder="ابحثي باسم الشركة أو الرمز مثل NVDA..."
+            placeholder="البحث باسم الشركة أو الرمز مثل NVDA..."
             aria-label="البحث في شركات النخبة"
           />
         </div>
@@ -1057,8 +1057,8 @@ export function EliteCompaniesExplorer({
             </h3>
 
             <p>
-              جرّبي البحث برمز مختلف أو
-              اختاري قطاعًا آخر من
+              يمكنك البحث برمز مختلف أو
+              اختيار قطاع آخر من
               الفلاتر.
             </p>
           </div>

@@ -97,7 +97,7 @@ export function TradingLightImageUpload({
         file.type
       )
     ) {
-      return "نوع الصورة غير مسموح. استخدمي PNG أو JPG أو WEBP.";
+      return "نوع الصورة غير مسموح. الصيغ المسموحة: PNG أو JPG أو WEBP.";
     }
 
     if (

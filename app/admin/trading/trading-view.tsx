@@ -4359,7 +4359,7 @@ export async function AdminTradingView({
                             ? "invalid"
                             : "valid"
                         }`}
-                        title="اضغطي لتغيير صلاحية الدخول"
+                        title="تغيير صلاحية الدخول"
                       >
                         {isEntryInvalid(trade)
                           ? ENTRY_INVALID_LABEL
