@@ -96,14 +96,39 @@ export function CompactViewToggle({ count }: { count: number }) {
   );
 }
 
-// زر داخل البطاقة المختصرة لفتح تفاصيلها أو إخفائها
-export function CardDetailsToggle() {
+// زر داخل البطاقة المختصرة لفتح تفاصيلها أو إخفائها.
+// في عقود الأوبشن المفتوحة يظهر على يسار الزر ⏳ وعدد أيام التداول المتبقية على العقد.
+export function CardDetailsToggle({
+  daysLeft = null,
+}: {
+  daysLeft?: number | null;
+}) {
   const [expanded, setExpanded] = useState(false);
+  const showDays = typeof daysLeft === "number" && daysLeft >= 0;
+  // الألوان: 10 أيام فأكثر أخضر، من 6 إلى 9 برتقالي، 5 فأقل أحمر، ويومان فأقل أحمر غامق مع نبض.
+  const level = !showDays
+    ? ""
+    : (daysLeft as number) <= 2
+      ? "critical"
+      : (daysLeft as number) <= 5
+        ? "danger"
+        : (daysLeft as number) <= 9
+          ? "warn"
+          : "safe";
+  const daysTitle = !showDays
+    ? undefined
+    : daysLeft === 0
+      ? "ينتهي العقد اليوم"
+      : daysLeft === 1
+        ? "متبقي يوم تداول واحد على العقد"
+        : daysLeft === 2
+          ? "متبقي يومان تداول على العقد"
+          : `متبقي ${daysLeft} أيام تداول على العقد`;
 
   return (
     <button
       type="button"
-      className="card-details-toggle"
+      className={`card-details-toggle ${showDays ? "has-days" : ""}`}
       onClick={(event) => {
         const card = (event.currentTarget as HTMLElement).closest(".trade-card");
         const next = !expanded;
@@ -111,7 +136,19 @@ export function CardDetailsToggle() {
         setExpanded(next);
       }}
     >
-      {expanded ? "إخفاء التفاصيل ▴" : "عرض التفاصيل ▾"}
+      <span className="card-details-label">
+        {expanded ? "إخفاء التفاصيل ▴" : "عرض التفاصيل ▾"}
+      </span>
+      {showDays ? (
+        <span
+          className={`card-days-left ${level}`}
+          title={daysTitle}
+          aria-label={daysTitle}
+        >
+          <span className="card-days-icon" aria-hidden="true">⏳</span>
+          <b>{daysLeft === 0 ? "اليوم" : daysLeft}</b>
+        </span>
+      ) : null}
     </button>
   );
 }

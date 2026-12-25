@@ -5795,7 +5795,17 @@ export async function AdminTradingView({
                         trade.created_at
                       )}
                     </div>
-                    <CardDetailsToggle />
+                    <CardDetailsToggle
+                      daysLeft={
+                        trade.asset_type === "option" &&
+                        trade.status !== "closed" &&
+                        trade.status !== "stopped"
+                          ? tradingDaysRemaining(
+                              trade.expiration_date
+                            )
+                          : null
+                      }
+                    />
                   </div>
                 </article>
               );
