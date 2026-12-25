@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { EliteCompanyLogoUpload, EliteCompanySaveButton } from "@/components/elite-company-logo-upload";
 import { EliteCompanyAddButton } from "@/components/elite-company-add-button";
 import { TopMarketCapPanel } from "@/components/top-market-cap-panel";
+import { getStaticCompanyLogo } from "@/lib/company-logos-static";
 
 type EliteCompany = {
   id: string;
@@ -1788,7 +1789,7 @@ export default async function EliteCompaniesPage() {
                           .getPublicUrl(
                             company.logo_path
                           ).data.publicUrl
-                      : null;
+                      : getStaticCompanyLogo(company.symbol)?.src || null;
 
                   return (
                     <article

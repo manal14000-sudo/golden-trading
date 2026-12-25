@@ -3,6 +3,8 @@
 // المصدر: stocktitan.net (ترتيب الشركات بالقيمة السوقية) عند إغلاق 23 ديسمبر 2026،
 // مع استبعاد الشركات غير الأمريكية المدرجة في السوق الأمريكي (TSM و SK hynix).
 
+import { getStaticCompanyLogo } from "@/lib/company-logos-static";
+
 type MarketCapCompany = {
   rank: number;
   symbol: string;
@@ -152,6 +154,13 @@ export function TopMarketCapPanel({ logos = {} }: Props) {
           object-fit: contain;
         }
 
+        .mcap-logo.wide {
+          width: 62px;
+          padding: 0 5px;
+          border-radius: 9px;
+          box-sizing: border-box;
+        }
+
         .mcap-text {
           min-width: 0;
           flex: 1 1 auto;
@@ -236,7 +245,12 @@ export function TopMarketCapPanel({ logos = {} }: Props) {
 
       <div className="mcap-grid">
         {TOP_MARKET_CAP_COMPANIES.map((company) => {
-          const logo = logos[company.symbol];
+          const staticLogo = getStaticCompanyLogo(company.symbol);
+          const uploaded = logos[company.symbol];
+          const logo = uploaded || staticLogo?.src;
+          const wide =
+            !!staticLogo?.wide &&
+            (!uploaded || uploaded === staticLogo.src);
 
           return (
             <div
@@ -245,7 +259,7 @@ export function TopMarketCapPanel({ logos = {} }: Props) {
             >
               <span className="mcap-rank">{company.rank}</span>
 
-              <span className="mcap-logo">
+              <span className={`mcap-logo ${wide ? "wide" : ""}`}>
                 {logo ? (
                   <img src={logo} alt={`شعار ${company.symbol}`} loading="lazy" />
                 ) : (

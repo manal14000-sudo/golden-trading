@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { EliteCompaniesExplorer } from "@/components/elite-companies-explorer";
+import { getStaticCompanyLogo } from "@/lib/company-logos-static";
 
 type EliteCompany = {
   id: string;
@@ -126,7 +127,7 @@ export default async function TraineeEliteCompaniesPage() {
             .from("elite-company-logos")
             .getPublicUrl(company.logo_path)
             .data.publicUrl
-        : null,
+        : getStaticCompanyLogo(company.symbol)?.src || null,
     })
   );
 
