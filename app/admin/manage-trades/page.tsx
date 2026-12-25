@@ -2695,7 +2695,7 @@ export default async function ManageTradesPage({
                   إذا كانت الصفقة ما زالت تحت
                   التجهيز (المسودة لا تُرسل إلى
                   Telegram)، أو زر «نشر الصفقة»
-                  لإظهارها للمتدربات مباشرة.
+                  لإظهارها للمتدربين مباشرة.
                 </p>
 
                 <p className="telegram-note">

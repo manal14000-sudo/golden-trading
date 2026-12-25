@@ -518,7 +518,7 @@ export default async function TraineePreviewPage({
     (
       profile.full_name ||
       user.email ||
-      "المتدربة"
+      "المتدرب"
     )
       .trim()
       .split(" ")[0];
@@ -568,7 +568,7 @@ export default async function TraineePreviewPage({
       name={
         profile.full_name ||
         user.email ||
-        "المتدربة"
+        "المتدرب"
       }
       role="admin"
       previewMode
@@ -944,7 +944,7 @@ export default async function TraineePreviewPage({
 
           <span className="member-active">
             <span className="member-dot" />
-            👁️ معاينة حساب المتدربة
+            👁️ معاينة حساب المتدرب
           </span>
         </div>
 
@@ -964,7 +964,7 @@ export default async function TraineePreviewPage({
             }}
           >
             👁️ المعاينة الحالية تعرض الصفحة
-            الرئيسية للمتدربة. سنراجع بقية
+            الرئيسية للمتدرب. سنراجع بقية
             الأقسام وربط معاينتها واحدًا واحدًا
             أثناء الرتوش.
           </div>

@@ -94,7 +94,7 @@ export default async function TraineeShariaFilterPage() {
       name={
         profile.full_name ||
         user.email ||
-        "المتدربة"
+        "المتدرب"
       }
       role="trainee"
     >

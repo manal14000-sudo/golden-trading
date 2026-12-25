@@ -62,7 +62,7 @@ export function PaymentQrUpload({
       await saveAction(publicUrl);
 
       setUrl(publicUrl);
-      setMessage("✅ تم حفظ الباركود، ويظهر الآن للمتدربات في بيانات السداد.");
+      setMessage("✅ تم حفظ الباركود، ويظهر الآن للمتدربين في بيانات السداد.");
     } catch (error) {
       setMessage("تعذر رفع الصورة: " + (error instanceof Error ? error.message : String(error)));
     } finally {

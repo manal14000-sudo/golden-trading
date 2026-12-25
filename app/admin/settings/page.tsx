@@ -1333,7 +1333,7 @@ export default async function AdminSettingsPage() {
                   }
                 />
                 إظهار قناة Telegram
-                للمتدربات
+                للمتدربين
               </label>
             </div>
           </div>
@@ -1445,7 +1445,7 @@ export default async function AdminSettingsPage() {
                     marketDirectionVisible
                   }
                 />
-                إظهار اتجاه السوق للمتدربات
+                إظهار اتجاه السوق للمتدربين
               </label>
             </div>
 
@@ -1502,7 +1502,7 @@ export default async function AdminSettingsPage() {
 
             <div className="settings-note">
               عند كل حفظ يتم تسجيل تاريخ ووقت
-              التحديث تلقائيًا، حتى تعرف المتدربة
+              التحديث تلقائيًا، حتى يعرف المتدرب
               متى تم تحرير اتجاه السوق.
             </div>
           </div>

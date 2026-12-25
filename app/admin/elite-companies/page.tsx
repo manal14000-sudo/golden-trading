@@ -1584,7 +1584,7 @@ export default async function EliteCompaniesPage() {
 
             <div className="elite-count">
               <span>
-                الظاهرة للمتدربات
+                الظاهرة للمتدربين
               </span>
 
               <strong>
@@ -1743,7 +1743,7 @@ export default async function EliteCompaniesPage() {
             </div>
 
             <label className="elite-field full">
-              ملاحظة للمتدربة
+              ملاحظة للمتدرب
               <textarea
                 name="note"
                 placeholder="مثال: من أكثر الأسهم نشاطًا في الأوبشن، يتميز بسيولة مرتفعة وحركة سريعة، لذلك يحتاج إلى إدارة مخاطرة جيدة."
@@ -2054,7 +2054,7 @@ export default async function EliteCompaniesPage() {
                               </label>
 
                               <label>
-                                ملاحظة المتدربة
+                                ملاحظة المتدرب
                                 <textarea
                                   name="note"
                                   defaultValue={

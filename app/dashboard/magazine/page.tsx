@@ -197,7 +197,7 @@ export default async function TraineeMagazinePage() {
       name={
         profile.full_name ||
         user.email ||
-        "المتدربة"
+        "المتدرب"
       }
       role="trainee"
     >

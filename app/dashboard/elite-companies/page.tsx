@@ -135,7 +135,7 @@ export default async function TraineeEliteCompaniesPage() {
       name={
         profile.full_name ||
         user.email ||
-        "المتدربة"
+        "المتدرب"
       }
       role="trainee"
     >

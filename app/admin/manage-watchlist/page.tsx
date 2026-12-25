@@ -933,7 +933,7 @@ export default async function ManageWatchlistPage() {
           <h2>👀 إدارة المراقبة</h2>
           <p>
             إضافة الشركات التي تحتاج متابعة قبل الدخول،
-            وتحديد الحالة والمستوى المهم والملاحظة التي ستظهر للمتدربات.
+            وتحديد الحالة والمستوى المهم والملاحظة التي ستظهر للمتدربين.
           </p>
         </div>
 
@@ -944,7 +944,7 @@ export default async function ManageWatchlistPage() {
           </div>
 
           <div className="watch-kpi visible">
-            <span>👁️ الظاهرة للمتدربات</span>
+            <span>👁️ الظاهرة للمتدربين</span>
             <strong>{visible}</strong>
           </div>
 
@@ -1056,7 +1056,7 @@ export default async function ManageWatchlistPage() {
               </label>
 
               <label>
-                <span>الظهور للمتدربات</span>
+                <span>الظهور للمتدربين</span>
                 <select
                   name="is_visible"
                   defaultValue="true"
@@ -1123,8 +1123,8 @@ export default async function ManageWatchlistPage() {
                     }`}
                     title={
                       item.is_visible
-                        ? "ظاهرة للمتدربات"
-                        : "مخفية عن المتدربات"
+                        ? "ظاهرة للمتدربين"
+                        : "مخفية عن المتدربين"
                     }
                   />
 

@@ -1571,7 +1571,7 @@ export default async function ManageZonesPage() {
 
               <label>
                 <span>
-                  الظهور للمتدربات
+                  الظهور للمتدربين
                 </span>
                 <select
                   name="is_visible"
@@ -1931,7 +1931,7 @@ export default async function ManageZonesPage() {
 
                           <div className="zone-summary-box">
                             <span>
-                              الظهور للمتدربات
+                              الظهور للمتدربين
                             </span>
                             <strong>
                               {zone.is_visible
@@ -2122,7 +2122,7 @@ export default async function ManageZonesPage() {
 
                             <label>
                               <span>
-                                الظهور للمتدربات
+                                الظهور للمتدربين
                               </span>
                               <select
                                 name="is_visible"

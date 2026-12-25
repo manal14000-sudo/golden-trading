@@ -374,7 +374,7 @@ export default async function TraineeAlertsArchivePage({
       name={
         profile.full_name ||
         user.email ||
-        "المتدربة"
+        "المتدرب"
       }
       role="trainee"
     >

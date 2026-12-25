@@ -408,7 +408,7 @@ export default async function AdminShariaFilterPage() {
 
           <p>
             إدارة رابط موقع الفحص الشرعي
-            الذي سيتم فتحه للمتدربات.
+            الذي سيتم فتحه للمتدربين.
           </p>
         </div>
 

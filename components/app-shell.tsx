@@ -3541,7 +3541,7 @@ export function AppShell({
                 setMenuOpen(false)
               }
             >
-              واجهة المتدربة
+              واجهة المتدرب
             </Link>
 
             <Link
@@ -3792,7 +3792,7 @@ export function AppShell({
               }
             >
               {isAdmin && previewMode
-                ? "👁️ معاينة واجهة المتدربة"
+                ? "👁️ معاينة واجهة المتدرب"
                 : isAdmin
                   ? "المدربة / الإدارة"
                   : "عضو نشط"}

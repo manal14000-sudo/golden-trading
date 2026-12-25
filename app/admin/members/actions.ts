@@ -552,7 +552,7 @@ export async function updateTelegramAccess(
 
     if (!member) {
       throw new Error(
-        "لم يتم العثور على المتدربة."
+        "لم يتم العثور على المتدرب."
       );
     }
 
@@ -654,14 +654,14 @@ export async function updateTelegramAccess(
 
     if (memberError) {
       throw new Error(
-        "تعذر قراءة بيانات Telegram للمتدربة: " +
+        "تعذر قراءة بيانات Telegram للمتدرب: " +
           memberError.message
       );
     }
 
     if (!member) {
       throw new Error(
-        "لم يتم العثور على المتدربة."
+        "لم يتم العثور على المتدرب."
       );
     }
 

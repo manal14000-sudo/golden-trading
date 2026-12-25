@@ -245,7 +245,7 @@ export default async function AdminSubscriptionsPage() {
             </label>
 
             <label>
-              بيانات السداد: التحويل البنكي (تظهر للمتدربة في «عضويتي والاشتراك»)
+              بيانات السداد: التحويل البنكي (تظهر للمتدرب في «عضويتي والاشتراك»)
               <textarea
                 name="bank"
                 defaultValue={bank}
