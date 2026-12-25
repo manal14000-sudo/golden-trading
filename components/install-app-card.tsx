@@ -250,6 +250,7 @@ export function InstallAppCard() {
           type="button"
           onClick={install}
           disabled={installing}
+          data-gt-install
           style={{
             minHeight: 44,
             padding: "0 18px",

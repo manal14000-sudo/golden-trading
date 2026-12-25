@@ -36,7 +36,7 @@
   font-family: inherit; white-space: nowrap;
 }
 .gc-btn:hover { transform: translateY(-2px); }
-.gc-btn-gold { background: linear-gradient(135deg, #b78818, #f2cf6b 55%, #c99a22); color: #15110a; border-color: transparent; box-shadow: 0 8px 24px rgba(216, 170, 25, .25); }
+.gc-btn-gold { background: linear-gradient(135deg, #6f5418, #9c7a33 55%, #76591c); color: #fbf1d6; border-color: rgba(232, 194, 90, .35); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
 .gc-btn-ghost { background: rgba(232, 194, 90, .06); color: var(--gc-gold2); }
 .gc-btn-ghost:hover { background: rgba(232, 194, 90, .12); }
 .gc-btn-sm { padding: 8px 14px; font-size: 13px; }
@@ -108,7 +108,7 @@
 .gc-filter-bar { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .gc-filters { display: flex; gap: 6px; flex-wrap: wrap; }
 .gc-filters button { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--gc-line); background: rgba(16, 18, 23, .8); color: #ddd3b6; cursor: pointer; font: inherit; font-size: 14px; }
-.gc-filters button.on { background: linear-gradient(135deg, #b78818, #f2cf6b); color: #15110a; border-color: transparent; font-weight: 800; }
+.gc-filters button.on { background: linear-gradient(135deg, #6f5418, #9c7a33); color: #fbf1d6; border-color: rgba(232, 194, 90, .35); font-weight: 800; }
 .gc-search { display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--gc-line); background: rgba(16, 18, 23, .9); min-width: 240px; }
 .gc-search span { color: var(--gc-gold); }
 .gc-search input { flex: 1; background: transparent; border: 0; color: var(--gc-text); padding: 10px 0; outline: none; font: inherit; }
@@ -452,3 +452,6 @@ button.gc-pack { cursor: pointer; transition: border-color .2s ease, box-shadow 
   .gc-features { grid-template-columns: 1fr; }
   .gc-tools .gc-btn-sm { padding: 7px 10px; font-size: 12px; }
 }
+
+/* زر «تثبيت التطبيق» العائم بذهبي أهدأ داخل صفحة الدورات فقط */
+body:has(.gc-page) [data-gt-install] { background: linear-gradient(180deg, #9c7a33, #6f5418) !important; color: #fbf1d6 !important; }
