@@ -453,7 +453,7 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
             </span>
             <span>
               <strong>التداول الذهبي</strong>
-              <small>الدورات التدريبية</small>
+              <small>مع المدربة أ. منال النمري</small>
             </span>
           </Link>
           <nav className="gc-nav" aria-label="أقسام الصفحة">
@@ -642,7 +642,7 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
               <span className="gc-eyebrow">منصة التداول الذهبي</span>
               <h2>بعد الدورة: التطبيق على السوق مع المنصة</h2>
               <p>
-                منصة تعليمية لمتابعة التحليلات الفنية للأسهم وعقود الأوبشن في السوق الأمريكي، تربط ما
+                منصة تعليمية لمتابعة التحليلات الفنية للأسهم وعقود الأوبشن في السوق الأمريكي بإشراف أ. منال النمري، تربط ما
                 يُتعلَّم في الدورات بحركة السوق من خلال تنبيهات المناطق السعرية المحتملة ومتابعة كل صفقة حتى الإغلاق.
               </p>
               <div className="gc-platform-actions">
