@@ -369,6 +369,16 @@ function FaqList({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
+// كل قسم في الصفحة يظهر وحده مثل التبويبات
+type Tab = "home" | "courses" | "options" | "platform" | "faq";
+function tabFromHash(h: string): Tab {
+  if (h === "courses") return "courses";
+  if (h === "options" || h === "time-decay" || h === "quiz") return "options";
+  if (h === "platform") return "platform";
+  if (h === "faq") return "faq";
+  return "home";
+}
+
 export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -376,6 +386,7 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
   const [motion, setMotion] = useState(true);
   const [sound, setSound] = useState(false);
   const click = useClickSound(sound);
+  const [tab, setTab] = useState<Tab>("home");
 
   useEffect(() => {
     try {
@@ -387,7 +398,19 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
     }
     const fromHash = () => {
       const h = decodeURIComponent(window.location.hash.replace("#", ""));
-      if (h.startsWith("course-") && courseById(h.slice(7))) setOpenId(h.slice(7));
+      if (h.startsWith("course-") && courseById(h.slice(7))) {
+        setOpenId(h.slice(7));
+        setTab("courses");
+        return;
+      }
+      const t = tabFromHash(h);
+      setTab(t);
+      // بعد عرض القسم: الانتقال لعنصر محدد داخله أو لأعلى الصفحة
+      window.setTimeout(() => {
+        const target = h && h !== t ? document.getElementById(h) : null;
+        if (target) target.scrollIntoView({ block: "start" });
+        else window.scrollTo({ top: 0 });
+      }, 30);
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);
@@ -414,7 +437,7 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [filter, query]);
+  }, [filter, query, tab]);
 
   const open = useCallback(
     (id: string) => {
@@ -457,6 +480,7 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   const toTop = () => {
+    setTab("home");
     window.scrollTo({ top: 0, behavior: motion ? "smooth" : "auto" });
     if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
   };
@@ -477,6 +501,7 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
           <nav className="gc-nav" aria-label="أقسام الصفحة">
             <a
               href="#top"
+              className={tab === "home" ? "on" : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 toTop();
@@ -484,10 +509,10 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
             >
               الرئيسية
             </a>
-            <a href="#courses">الدورات</a>
-            <a href="#options">الأسهم والأوبشن</a>
-            <a href="#platform">المنصة</a>
-            <a href="#faq">الأسئلة الشائعة</a>
+            <a href="#courses" className={tab === "courses" ? "on" : undefined}>الدورات</a>
+            <a href="#options" className={tab === "options" ? "on" : undefined}>الأسهم والأوبشن</a>
+            <a href="#platform" className={tab === "platform" ? "on" : undefined}>المنصة</a>
+            <a href="#faq" className={tab === "faq" ? "on" : undefined}>الأسئلة الشائعة</a>
           </nav>
           <div className="gc-tools">
             <button
@@ -526,6 +551,8 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
       </header>
 
       <main>
+        {tab === "home" ? (
+        <>
         <section className="gc-hero">
           <div className="gc-hero-text">
             <span className="gc-eyebrow">برنامج تدريبي متكامل</span>
@@ -582,7 +609,10 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
             </div>
           ))}
         </section>
+        </>
+        ) : null}
 
+        {tab === "courses" ? (
         <section id="courses" className="gc-section">
           <div className="gc-section-head">
             <div>
@@ -638,7 +668,9 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
           })}
           {!visible.length ? <p className="gc-empty">لا توجد دورة بهذا الاسم. جرّب كلمة أخرى.</p> : null}
         </section>
+        ) : null}
 
+        {tab === "options" ? (
         <section id="options" className="gc-section gc-options">
           <div className="gc-section-head">
             <div>
@@ -662,7 +694,9 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
             <PathQuiz onOpenCourse={open} />
           </div>
         </section>
+        ) : null}
 
+        {tab === "platform" ? (
         <section id="platform" className="gc-section gc-platform gc-reveal">
           <div className="gc-platform-in">
             <div className="gc-platform-text">
@@ -716,7 +750,9 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
             منصة وساطة ولا تدير أموال المشتركين. التنبيهات تعليمية وتحليلية وليست توصية بيع أو شراء.
           </div>
         </section>
+        ) : null}
 
+        {tab === "home" ? (
         <section id="about-trainer" className="gc-section gc-about gc-reveal">
           <div className="gc-about-head">
             <div>
@@ -754,7 +790,9 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
             <a href="#courses" className="gc-btn gc-btn-gold">استكشاف المسارات التدريبية</a>
           </div>
         </section>
+        ) : null}
 
+        {tab === "faq" ? (
         <section id="faq" className="gc-section">
           <div className="gc-section-head">
             <div>
@@ -769,6 +807,7 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
             ولا تغني عن استشارة مستشار مالي مرخص لدراسة ملاءمة أي قرار للظروف الخاصة.
           </p>
         </section>
+        ) : null}
 
         <section className="gc-band gc-reveal">
           <strong>تعلّمٌ منظم. قرارات أكثر وعيًا.</strong>
@@ -791,7 +830,7 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
 
       <button
         type="button"
-        className={`gc-totop ${showTop && !openCourse ? "show" : ""}`}
+        className={`gc-totop ${(showTop || tab !== "home") && !openCourse ? "show" : ""}`}
         onClick={toTop}
         aria-label="الرجوع لأعلى الصفحة"
       >

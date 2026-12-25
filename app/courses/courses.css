@@ -476,3 +476,5 @@ body:has(.gc-page) [data-gt-install-bar] { left: auto !important; right: 16px !i
   body:has(.gc-page) [data-gt-install-bar] { right: 12px !important; }
   body:has(.gc-page) [data-gt-install] { padding: 0 12px !important; }
 }
+
+.gc-nav a.on { border-color: var(--gc-line2); color: var(--gc-gold2); background: rgba(232, 194, 90, .1); }
