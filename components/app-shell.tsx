@@ -11,6 +11,7 @@ import {
 
 import { LogoutButton } from "./logout-button";
 import { TopbarCalendar } from "./topbar-calendar";
+import { AdminNotificationsBell } from "./admin-notifications-bell";
 import { ImageLightbox } from "./image-lightbox";
 import { emitPlatformAlert } from "./ui-effects";
 import { RealtimeAutoRefresh } from "./realtime-auto-refresh";
@@ -3014,6 +3015,9 @@ export function AppShell({
         .gt-topcal {
           margin-right: auto;
           flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          gap: 8px;
         }
 
         .gt-topcal + .gt-logout {
@@ -3874,6 +3878,7 @@ export function AppShell({
           </div>
 
           <div className="gt-topcal">
+            {isAdmin && !previewMode ? <AdminNotificationsBell /> : null}
             <TopbarCalendar isAdmin={isAdmin} />
           </div>
 

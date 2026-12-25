@@ -1,0 +1,224 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
+import { SettingsActionButton } from "@/components/settings-action-button";
+import { approveCourseRequest, rejectCourseRequest } from "./actions";
+
+// تنبيهات المدربة: طلبات التسجيل في الدورات، وطلبات العضوية، والحسابات الجديدة.
+// فتح الصفحة يعلّم التنبيهات كمقروءة، ويبقى الجديد مميزًا في هذه الزيارة.
+
+type NotificationRow = {
+  id: string;
+  kind: string;
+  title: string;
+  body: string | null;
+  link: string | null;
+  read_at: string | null;
+  created_at: string;
+};
+
+type RequestRow = {
+  id: string;
+  package: string | null;
+  created_at: string;
+  profiles: { full_name: string | null; phone: string | null } | null;
+  academy_courses: { title: string; price_basic: number | null; price_gold: number | null; is_free: boolean | null } | null;
+};
+
+const PACKAGE_LABELS: Record<string, string> = {
+  basic: "الباقة الأساسية",
+  gold: "الباقة الذهبية",
+  free: "مجانية",
+};
+
+const KIND_LABELS: Record<string, string> = {
+  course_request: "تسجيل دورة",
+  membership_request: "طلب عضوية",
+  new_signup: "حساب جديد",
+};
+
+function formatDateTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
+    timeZone: "Asia/Riyadh",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+export default async function AdminNotificationsPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: me } = await supabase
+    .from("profiles")
+    .select("full_name, role")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!me || me.role !== "admin") redirect("/dashboard");
+
+  const [{ data: notificationRows, error: notificationsError }, { data: requestRows }] =
+    await Promise.all([
+      supabase
+        .from("admin_notifications")
+        .select("id, kind, title, body, link, read_at, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      supabase
+        .from("academy_course_requests")
+        .select(
+          "id, package, created_at, profiles(full_name, phone), academy_courses(title, price_basic, price_gold, is_free)"
+        )
+        .eq("status", "pending")
+        .order("created_at", { ascending: true }),
+    ]);
+
+  const notifications = (notificationRows || []) as NotificationRow[];
+  const requests = (requestRows || []) as unknown as RequestRow[];
+  const unreadIds = notifications.filter((row) => !row.read_at).map((row) => row.id);
+
+  if (unreadIds.length) {
+    await supabase
+      .from("admin_notifications")
+      .update({ read_at: new Date().toISOString() })
+      .in("id", unreadIds);
+  }
+
+  return (
+    <AppShell name={me.full_name || "المدربة"} role="admin">
+      <style>{`
+        .an-page { display: grid; gap: 20px; }
+        .an-page h1 { margin: 0 0 4px; font-size: 26px; }
+        .an-muted { opacity: .72; line-height: 1.8; margin: 0; }
+        .an-card { padding: 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.02); }
+        .an-card h2 { margin: 0 0 12px; font-size: 19px; }
+        .an-req { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+        .an-req:last-child { border-bottom: 0; }
+        .an-req strong { display: block; font-size: 15px; }
+        .an-req span { display: block; font-size: 13px; opacity: .78; line-height: 1.7; }
+        .an-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .an-btn { border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 900; cursor: pointer; font-family: inherit; }
+        .an-btn.ok { background: linear-gradient(135deg, #43c27c, #24935a); color: #fff; }
+        .an-btn.no { background: transparent; border: 1px solid rgba(227,93,93,.6); color: #ff8f8f; }
+        .an-list { display: grid; gap: 8px; }
+        .an-item { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.015); color: inherit; text-decoration: none; }
+        .an-item.new { border-color: rgba(244,211,94,.55); background: rgba(216,170,25,.08); }
+        .an-item:hover { border-color: rgba(244,211,94,.4); }
+        .an-kind { font-size: 12px; font-weight: 900; padding: 3px 9px; border-radius: 999px; background: rgba(216,170,25,.12); color: #f4d35e; white-space: nowrap; }
+        .an-item b { display: block; font-size: 15px; }
+        .an-item p { margin: 3px 0 0; white-space: pre-line; font-size: 13.5px; line-height: 1.7; opacity: .85; }
+        .an-time { font-size: 12px; opacity: .65; white-space: nowrap; }
+        .an-empty { padding: 14px; text-align: center; opacity: .7; }
+        .an-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #f4d35e; margin-inline-start: 6px; vertical-align: middle; }
+        .gt-shell.gt-theme-light .an-card, .gt-shell.gt-theme-light .an-item { border-color: rgba(0,0,0,.1); background: #fff; }
+        .gt-shell.gt-theme-light .an-item.new { border-color: rgba(184,134,11,.55); background: #fffaf0; }
+        .gt-shell.gt-theme-light .an-kind { color: #8a6400; background: rgba(184,134,11,.1); }
+        .gt-shell.gt-theme-light .an-req { border-color: rgba(0,0,0,.08); }
+        @media (max-width: 640px) {
+          .an-req { grid-template-columns: 1fr; }
+          .an-item { grid-template-columns: 1fr; gap: 6px; }
+        }
+      `}</style>
+
+      <div className="an-page">
+        <div>
+          <h1>🔔 التنبيهات</h1>
+          <p className="an-muted">
+            كل طلب تسجيل في دورة أو طلب عضوية يصل هنا، ويصل إشعارًا على الجوال إذا كانت تنبيهات المنصة مفعّلة عليه.
+          </p>
+        </div>
+
+        <section className="an-card">
+          <h2>🎓 طلبات التسجيل في الدورات ({requests.length})</h2>
+          {requests.length === 0 ? (
+            <div className="an-empty">لا توجد طلبات تسجيل بانتظار السداد.</div>
+          ) : (
+            requests.map((request) => {
+              const course = request.academy_courses;
+              const price =
+                request.package === "gold"
+                  ? course?.price_gold
+                  : request.package === "basic"
+                    ? course?.price_basic
+                    : null;
+              return (
+                <div className="an-req" key={request.id}>
+                  <div>
+                    <strong>
+                      {request.profiles?.full_name || "عضو"} — {course?.title || "دورة"}
+                    </strong>
+                    <span>
+                      {request.package ? PACKAGE_LABELS[request.package] : "بدون باقة"}
+                      {price != null ? ` · ${price} ريال` : ""}
+                      {request.profiles?.phone ? ` · الجوال: ${request.profiles.phone}` : ""}
+                    </span>
+                    <span>وصل الطلب: {formatDateTime(request.created_at)}</span>
+                  </div>
+                  <div className="an-actions">
+                    <form action={approveCourseRequest}>
+                      <input type="hidden" name="request_id" value={request.id} />
+                      <SettingsActionButton className="an-btn ok" pendingText="⏳ جارٍ الفتح...">
+                        🔓 تأكيد السداد وفتح الدورة
+                      </SettingsActionButton>
+                    </form>
+                    <form action={rejectCourseRequest}>
+                      <input type="hidden" name="request_id" value={request.id} />
+                      <SettingsActionButton className="an-btn no" pendingText="⏳...">
+                        رفض
+                      </SettingsActionButton>
+                    </form>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </section>
+
+        <section className="an-card">
+          <h2>آخر التنبيهات</h2>
+          {notificationsError ? (
+            <div className="an-empty">تعذر قراءة التنبيهات حاليًا.</div>
+          ) : notifications.length === 0 ? (
+            <div className="an-empty">لا توجد تنبيهات بعد.</div>
+          ) : (
+            <div className="an-list">
+              {notifications.map((row) => {
+                const isNew = unreadIds.includes(row.id);
+                const content = (
+                  <>
+                    <span className="an-kind">{KIND_LABELS[row.kind] || "تنبيه"}</span>
+                    <div>
+                      <b>
+                        {row.title}
+                        {isNew ? <span className="an-dot" aria-label="جديد" /> : null}
+                      </b>
+                      {row.body ? <p>{row.body}</p> : null}
+                    </div>
+                    <span className="an-time">{formatDateTime(row.created_at)}</span>
+                  </>
+                );
+                return row.link && row.link !== "/admin/notifications" ? (
+                  <Link key={row.id} href={row.link} className={`an-item${isNew ? " new" : ""}`}>
+                    {content}
+                  </Link>
+                ) : (
+                  <div key={row.id} className={`an-item${isNew ? " new" : ""}`}>
+                    {content}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    </AppShell>
+  );
+}

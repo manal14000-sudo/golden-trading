@@ -6,6 +6,11 @@ import { createClient } from "@/lib/supabase/client";
 import type { CourseOfferFields } from "@/lib/academy/course-offer";
 import { AcademyCourseOffer } from "@/components/academy-course-offer";
 import {
+  CourseRequestBox,
+  type CoursePaymentInfo,
+  type CourseRequestInfo,
+} from "@/components/course-request-box";
+import {
   UpcomingCourseBadge,
   UpcomingCourseStyles,
   useScrollToUpcoming,
@@ -89,6 +94,10 @@ type Props = {
   topics: Topic[];
   contentItems: ContentItem[];
   initialProgress: ProgressRow[];
+  courseRequests?: Record<string, CourseRequestInfo>;
+  coursePayment?: CoursePaymentInfo;
+  memberName?: string;
+  justRequestedCourseId?: string | null;
 };
 
 type Tab = "all" | "courses" | "quick" | "recordings" | "bags" | "visuals";
@@ -191,6 +200,10 @@ export function AcademyTraineeClient({
   topics,
   contentItems,
   initialProgress,
+  courseRequests = {},
+  coursePayment = { whatsapp: "", bank: "", qr: "" },
+  memberName = "عضو",
+  justRequestedCourseId = null,
 }: Props) {
   const router = useRouter();
   const refreshTimerRef =
@@ -1786,6 +1799,16 @@ export function AcademyTraineeClient({
                           : "📂 فتح محتوى الدورة"}
                   </button>
                 </div>
+
+                {!course.has_access ? (
+                  <CourseRequestBox
+                    course={course}
+                    request={courseRequests[course.id] || null}
+                    payment={coursePayment}
+                    memberName={memberName}
+                    justRequested={justRequestedCourseId === course.id}
+                  />
+                ) : null}
               </div>
             </article>
           ))}

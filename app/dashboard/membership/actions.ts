@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { isPlanKey } from "@/lib/membership/plans";
+import { isPlanKey, planLabel } from "@/lib/membership/plans";
+import { notifyAdmin } from "@/lib/admin-notify";
 
 // طلب العضوية: يُحفظ في ملف المتدربة، والتفعيل يتم من «إدارة الاشتراكات» بعد السداد.
 function adminDb() {
@@ -45,6 +46,25 @@ export async function requestMembership(formData: FormData) {
     .eq("role", "trainee");
 
   if (error) throw new Error("تعذر حفظ طلب العضوية: " + error.message);
+
+  const { data: member } = await db
+    .from("profiles")
+    .select("full_name, phone")
+    .eq("id", userId)
+    .maybeSingle();
+
+  await notifyAdmin({
+    kind: "membership_request",
+    title: "🪪 طلب عضوية جديد",
+    body: [
+      `${member?.full_name || "عضو"} — ${planLabel(plan)}`,
+      member?.phone ? `الجوال: ${member.phone}` : null,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    link: "/admin/subscriptions",
+    userId,
+  });
 
   revalidatePath("/dashboard/membership");
   revalidatePath("/admin/subscriptions");

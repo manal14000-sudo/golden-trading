@@ -2,14 +2,16 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { AcademyTraineeClient } from "@/components/academy-trainee-client";
+import { SUBSCRIPTION_SETTING_KEYS } from "@/lib/membership/plans";
 
 export default async function AcademyPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ locked?: string }>;
+  searchParams?: Promise<{ locked?: string; requested?: string }>;
 }) {
-  const lockedNotice =
-    (await searchParams)?.locked === "1";
+  const params = await searchParams;
+  const lockedNotice = params?.locked === "1";
+  const justRequestedCourseId = params?.requested || null;
 
   const supabase = await createClient();
 
@@ -67,6 +69,8 @@ export default async function AcademyPage({
     contentItemsResult,
     accessResult,
     progressResult,
+    requestsResult,
+    settingsResult,
   ] = await Promise.all([
     supabase
       .from("academy_courses")
@@ -122,7 +126,45 @@ export default async function AcademyPage({
       .from("academy_progress")
       .select("id,topic_id,content_item_id,progress_status,progress_percent,first_opened_at,last_opened_at,completed_at,updated_at")
       .eq("user_id", user.id),
+
+    // طلبات التسجيل في الدورات (إن لم يكن الجدول جاهزًا تبقى الصفحة تعمل)
+    supabase
+      .from("academy_course_requests")
+      .select("id,course_id,status,package,created_at")
+      .eq("user_id", user.id)
+      .eq("status", "pending"),
+
+    supabase
+      .from("app_settings")
+      .select("setting_key, setting_value")
+      .in("setting_key", [
+        SUBSCRIPTION_SETTING_KEYS.whatsapp,
+        SUBSCRIPTION_SETTING_KEYS.bank,
+        SUBSCRIPTION_SETTING_KEYS.paymentQr,
+      ]),
   ]);
+
+  const courseRequests: Record<
+    string,
+    { id: string; status: string; package: string | null; created_at: string }
+  > = {};
+  for (const row of requestsResult.data || []) {
+    courseRequests[row.course_id] = {
+      id: row.id,
+      status: row.status,
+      package: row.package,
+      created_at: row.created_at,
+    };
+  }
+
+  const settings = new Map(
+    (settingsResult.data || []).map((row) => [row.setting_key, row.setting_value])
+  );
+  const coursePayment = {
+    whatsapp: String(settings.get(SUBSCRIPTION_SETTING_KEYS.whatsapp) || "").trim(),
+    bank: String(settings.get(SUBSCRIPTION_SETTING_KEYS.bank) || "").trim(),
+    qr: String(settings.get(SUBSCRIPTION_SETTING_KEYS.paymentQr) || "").trim(),
+  };
 
   if (coursesResult.error) {
     throw new Error("تعذر قراءة الدورات: " + coursesResult.error.message);
@@ -253,6 +295,10 @@ export default async function AcademyPage({
               : null,
         }))}
         initialProgress={progressResult.data || []}
+        courseRequests={courseRequests}
+        coursePayment={coursePayment}
+        memberName={profile.full_name || user.email || "عضو"}
+        justRequestedCourseId={justRequestedCourseId}
       />
     </AppShell>
   );

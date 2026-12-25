@@ -1,0 +1,85 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+// إجراءات صفحة التنبيهات: فتح الدورة بعد السداد، أو رفض الطلب.
+
+async function adminClient() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: me } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!me || me.role !== "admin") redirect("/dashboard");
+
+  return supabase;
+}
+
+export async function approveCourseRequest(formData: FormData) {
+  const supabase = await adminClient();
+  const requestId = String(formData.get("request_id") || "");
+
+  const { data: request, error: readError } = await supabase
+    .from("academy_course_requests")
+    .select("id, user_id, course_id, status")
+    .eq("id", requestId)
+    .maybeSingle();
+
+  if (readError || !request) throw new Error("لم يتم العثور على الطلب.");
+  if (request.status !== "pending") {
+    revalidatePath("/admin/notifications");
+    return;
+  }
+
+  const now = new Date().toISOString();
+
+  const { error: accessError } = await supabase
+    .from("academy_course_access")
+    .upsert(
+      {
+        user_id: request.user_id,
+        course_id: request.course_id,
+        is_active: true,
+        granted_at: now,
+        expires_at: null,
+      },
+      { onConflict: "user_id,course_id" }
+    );
+
+  if (accessError) throw new Error("تعذر فتح الدورة: " + accessError.message);
+
+  const { error } = await supabase
+    .from("academy_course_requests")
+    .update({ status: "approved", decided_at: now, updated_at: now })
+    .eq("id", request.id);
+
+  if (error) throw new Error("تم فتح الدورة، وتعذر تحديث حالة الطلب: " + error.message);
+
+  revalidatePath("/admin/notifications");
+  revalidatePath("/dashboard/academy");
+}
+
+export async function rejectCourseRequest(formData: FormData) {
+  const supabase = await adminClient();
+  const requestId = String(formData.get("request_id") || "");
+  const now = new Date().toISOString();
+
+  const { error } = await supabase
+    .from("academy_course_requests")
+    .update({ status: "rejected", decided_at: now, updated_at: now })
+    .eq("id", requestId)
+    .eq("status", "pending");
+
+  if (error) throw new Error("تعذر رفض الطلب: " + error.message);
+
+  revalidatePath("/admin/notifications");
+  revalidatePath("/dashboard/academy");
+}

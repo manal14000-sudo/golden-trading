@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { autoApproveNewMember } from "@/lib/membership/auto-approve";
+import { notifyAdmin } from "@/lib/admin-notify";
 
 const ALLOWED_COUNTRY_CODES = [
   "+966", // السعودية
@@ -293,6 +294,19 @@ export async function signup(
     await autoApproveNewMember(
       data.user.id
     );
+
+  // تنبيه المدربة بطلب العضوية الجديد (إذا كان البريد مسجلًا من قبل لا يُرسل تنبيه)
+  if ((data.user.identities?.length ?? 1) > 0) {
+    await notifyAdmin({
+      kind: "new_signup",
+      title: autoApproved
+        ? "🆕 عضو جديد (قُبل تلقائيًا)"
+        : "🆕 طلب عضوية جديد بانتظار القبول",
+      body: `${fullName}\nالجوال: ${normalizedPhone}`,
+      link: "/admin/members",
+      userId: data.user.id,
+    });
+  }
 
   redirect(
     autoApproved
