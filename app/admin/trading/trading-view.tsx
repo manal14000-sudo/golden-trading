@@ -9,6 +9,7 @@ import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import { EarningsSoon } from "@/components/earnings-soon";
 import {
   CardDetailsToggle,
   CompactViewToggle,
@@ -4195,6 +4196,10 @@ export async function AdminTradingView({
                       <small>• عقد لحظي وليس أسبوعيًا أو شهريًا</small>
                     </div>
                   ) : null}
+                  <EarningsSoon
+                    symbol={trade.symbol}
+                    active={trade.status !== "closed" && trade.status !== "stopped"}
+                  />
                   <div className="trade-head">
                     <div className="trade-title-wrap">
                       {companyLogoUrl ? (

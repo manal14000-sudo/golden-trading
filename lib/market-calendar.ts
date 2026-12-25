@@ -166,3 +166,10 @@ export const DEFAULT_EARNINGS: MarketEvent[] = ER.flatMap(([sym, name, when, dat
 export const tickerOf = (t: string) => (t.match(/\b[A-Z]{1,5}(?:\.[A-Z])?\b/) || [""])[0];
 
 export const KIND_NAME: Record<MarketEvent["kind"], string> = { news: "خبر اقتصادي", fed: "الفيدرالي", earnings: "نتائج شركة", other: "موعد" };
+
+/** مواعيد نتائج شركة برمزها من القائمة المتوقعة: [التاريخ، اسم الشركة، متوقع؟] */
+export function defaultEarningsFor(symbol: string) {
+  const sym = symbol.trim().toUpperCase() === "GOOG" ? "GOOGL" : symbol.trim().toUpperCase();
+  const row = ER.find((r) => r[0] === sym);
+  return row ? row[3].map((d) => ({ date: d, name: row[1], expected: !(row[4] || []).includes(d) })) : [];
+}
