@@ -246,7 +246,7 @@ function BudgetCalculator() {
   return (
     <div className="gc-lab-card">
       <div className="gc-lab-head">
-        <span className="gc-chip">مقارنة رأس المال · أ. منال النمري</span>
+        <span className="gc-chip">مقارنة رأس المال</span>
         <h4>ماذا لو كان رأس المال 1,000 ريال؟</h4>
       </div>
       <p className="gc-muted">
