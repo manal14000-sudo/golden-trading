@@ -48,7 +48,7 @@ function CalIcon() {
   );
 }
 
-type Row = { id: string; event_date: string; kind: MarketEvent["kind"]; title: string; detail: string | null; time_note: string | null; expected: boolean | null };
+type Row = { id: string; event_date: string; kind: MarketEvent["kind"]; title: string; detail: string | null; time_note: string | null; expected: boolean | null; stars: number | null };
 
 export function TopbarCalendar({ isAdmin = false }: { isAdmin?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -72,7 +72,7 @@ export function TopbarCalendar({ isAdmin = false }: { isAdmin?: boolean }) {
   function loadRows() {
     createClient()
       .from("market_calendar_events")
-      .select("id,event_date,kind,title,detail,time_note,expected")
+      .select("id,event_date,kind,title,detail,time_note,expected,stars")
       .order("event_date")
       .then(({ data, error }) => {
         setDbOk(!error);
@@ -117,7 +117,7 @@ export function TopbarCalendar({ isAdmin = false }: { isAdmin?: boolean }) {
   }, [open]);
 
   // مواعيد النتائج من الجدول إذا أُضيفت فيه، وإلا القائمة المتوقعة
-  const dbEvents: MarketEvent[] = (rows || []).map((r) => ({ id: r.id, date: r.event_date, kind: r.kind, title: r.title, detail: r.detail, time: r.time_note, expected: !!r.expected, db: true }));
+  const dbEvents: MarketEvent[] = (rows || []).map((r) => ({ id: r.id, date: r.event_date, kind: r.kind, title: r.title, detail: r.detail, time: r.time_note, expected: !!r.expected, stars: r.stars, db: true }));
   const events: MarketEvent[] = [...OFFICIAL_EVENTS, ...(dbEvents.some((e) => e.kind === "earnings") ? [] : DEFAULT_EARNINGS), ...dbEvents];
 
   return (
@@ -149,7 +149,7 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
   const sd = at(sel);
   const sk = kindOf(sd, sel);
   const starts = courses.filter((c) => c.start === sel);
-  const dayEv = events.filter((e) => e.date === sel);
+  const dayEv = events.filter((e) => e.date === sel).sort((a, b) => (b.stars || 0) - (a.stars || 0));
   const [form, setForm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -162,7 +162,7 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
     const timing = String(v.get("timing") || "");
     const time = kind === "earnings" && timing === "amc" ? earningsTime(sel) : kind === "earnings" && timing === "bmo" ? "قبل افتتاح السوق" : String(v.get("time") || "").trim() || null;
     setBusy(true);
-    const { error } = await createClient().from("market_calendar_events").insert({ event_date: sel, kind, title, detail: String(v.get("detail") || "").trim() || null, time_note: time, expected: v.get("expected") === "on" });
+    const { error } = await createClient().from("market_calendar_events").insert({ event_date: sel, kind, title, detail: String(v.get("detail") || "").trim() || null, time_note: time, expected: v.get("expected") === "on", stars: Number(v.get("stars")) || null });
     setBusy(false);
     if (error) return setMsg("تعذّر الحفظ، حاولي مرة ثانية");
     setMsg("أُضيف الموعد");
@@ -215,13 +215,14 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
           const k = kindOf(d, s);
           const ev = events.filter((e) => e.date === s);
           const news = ev.some((e) => e.kind === "news" || e.kind === "fed" || e.kind === "other");
+          const big = ev.some((e) => e.kind !== "earnings" && (e.stars || 0) >= 3);
           const earn = ev.some((e) => e.kind === "earnings");
           const course = courses.some((c) => c.start === s);
           return (
             <button
               key={s}
               type="button"
-              className={`d ${k}${k === "open" && news ? " news" : ""}${k === "open" && earn && !news ? " earn" : ""}${s === t ? " now" : ""}${s === sel ? " sel" : ""}`}
+              className={`d ${k}${k === "open" && big ? " news" : ""}${k === "open" && earn && !big ? " earn" : ""}${s === t ? " now" : ""}${s === sel ? " sel" : ""}`}
               onClick={() => { setSel(s); setForm(false); setMsg(""); }}
               aria-pressed={s === sel}
               aria-label={`${WD.format(d)} ${gFull(d)}، ${hFull(d)}${US_CLOSED[s] ? "، السوق الأمريكي مغلق" : US_EARLY[s] ? "، إغلاق مبكر" : ""}${ev.length ? "، " + ev.map((e) => e.title).join("، ") : ""}${course ? "، بداية دورة" : ""}`}
@@ -258,6 +259,7 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
             <span>
               {e.kind === "earnings" ? "📊 " : e.kind === "fed" ? "🏦 " : "📰 "}
               <b>{e.title}</b>
+              {e.stars ? <em className={`stars s${e.stars}`} title={e.stars >= 3 ? "بالغ الأهمية" : "متوسط الأهمية"} aria-label={e.stars >= 3 ? "بالغ الأهمية" : "متوسط الأهمية"}>{"★".repeat(e.stars)}{"☆".repeat(Math.max(0, 3 - e.stars))}</em> : null}
               {e.expected ? <em className="exp">متوقع</em> : null}
             </span>
             {e.detail ? <small>{e.detail}</small> : null}
@@ -286,6 +288,11 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
                 <option value="bmo">النتائج قبل افتتاح السوق</option>
                 <option value="">وقت آخر أكتبه</option>
               </select>
+              <select name="stars" defaultValue="" aria-label="الأهمية">
+                <option value="">بدون نجوم</option>
+                <option value="3">★★★ بالغ الأهمية</option>
+                <option value="2">★★ متوسط الأهمية</option>
+              </select>
               <input name="time" placeholder="الوقت بتوقيت السعودية (اختياري)" maxLength={60} aria-label="الوقت" />
               <label><input type="checkbox" name="expected" /> موعد متوقع لم تعلنه الشركة بعد</label>
               <div className="row">
@@ -305,9 +312,11 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
         <span><i className="closed" />عطلة السوق</span>
         <span><i className="early" />إغلاق مبكر</span>
         <span><i className="weekend" />نهاية الأسبوع</span>
-        <span><i className="dn" />خبر اقتصادي</span>
+        <span><i className="dn" />خبر اقتصادي (اليوم الملوّن فيه خبر بالغ الأهمية)</span>
         <span><i className="de" />نتائج شركة</span>
         <span><i className="dotk" />دورة</span>
+        <span><b className="st3">★★★</b>بالغ الأهمية</span>
+        <span><b className="st2">★★☆</b>متوسط الأهمية</span>
       </div>
       {courses.length ? (
         <div className="gt-cal-courses">
@@ -323,7 +332,7 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
             ))}
         </div>
       ) : null}
-      <p className="gt-cal-src">مواعيد الأخبار من الجداول الرسمية للفيدرالي ومكتب العمل ومكتب التحليل الاقتصادي الأمريكي، وقد تتغير من مصدرها. مواعيد النتائج المكتوب عليها «متوقع» لم تعلنها الشركة بعد.</p>
+      <p className="gt-cal-src">مواعيد الأخبار من الجداول الرسمية للفيدرالي ووزارة العمل ومكتب إحصاءات العمل ومكتب التحليل الاقتصادي الأمريكي، وقد تتغير من مصدرها. النجوم تبيّن أهمية الخبر. مواعيد النتائج المكتوب عليها «متوقع» لم تعلنها الشركة بعد.</p>
       <div className="gt-cal-acts">
         <button type="button" onClick={() => { setMonth(new Date(today.getFullYear(), today.getMonth(), 1, 12)); setSel(t); }}>اليوم</button>
       </div>
@@ -357,6 +366,7 @@ const CSS = `
 .gt-cal-day .adm{display:flex;gap:6px;margin-top:3px}.gt-cal-day .adm button,.gt-cal-form .row button,.gt-cal-day .addb{font-family:inherit;font-size:12.5px;font-weight:800;border-radius:9px;padding:5px 10px;cursor:pointer;border:1px solid rgba(216,170,25,.45);background:transparent;color:#f4d35e}
 .gt-cal-form{display:grid;gap:6px}.gt-cal-form input,.gt-cal-form select{font-family:inherit;font-size:13.5px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:#121317;color:inherit}.gt-cal-form label{font-size:13px;display:flex;gap:6px;align-items:center}.gt-cal-form .row{display:flex;gap:8px}.gt-cal-day .msg{color:#9fd8c9}
 .gt-cal-key i.dn{width:9px;height:9px;border-radius:50%;background:#5fb4ff}.gt-cal-key i.de{width:9px;height:9px;border-radius:50%;background:#c08bff}
+.gt-cal-day .ev .stars{font-style:normal;margin-inline-start:6px;letter-spacing:1px;font-size:13px}.gt-cal-day .ev .stars.s3{color:#ff8a65}.gt-cal-day .ev .stars.s2{color:#f4d35e}.gt-cal-key b.st3{color:#ff8a65;background:none;padding:0}.gt-cal-key b.st2{color:#f4d35e;background:none;padding:0}
 .gt-cal-src{margin:0;font-size:11.5px;line-height:1.7;color:#8f8a7c}
 .gt-cal-veil.light .gt-cal-grid .d.news{background:#e3f0fc;border-color:#a8cdee;color:#12304f}.gt-cal-veil.light .gt-cal-grid .d.earn{background:#f1eafb;border-color:#d2bdf0;color:#3e2366}.gt-cal-veil.light .gt-cal-grid .dots .n{background:#2f7fc4}.gt-cal-veil.light .gt-cal-grid .dots .e{background:#7a3fa8}.gt-cal-veil.light .gt-cal-grid .dots .c{background:#b8860b;box-shadow:none}
 .gt-cal-veil.light .gt-cal-day .ev{background:#fff}.gt-cal-veil.light .gt-cal-day .ev small,.gt-cal-veil.light .gt-cal-src{color:#5a6268}.gt-cal-veil.light .gt-cal-day .ev .exp{color:#7a3fa8}.gt-cal-veil.light .gt-cal-form input,.gt-cal-veil.light .gt-cal-form select{background:#fff;border-color:#cfd8d6}.gt-cal-veil.light .gt-cal-day .adm button,.gt-cal-veil.light .gt-cal-form .row button,.gt-cal-veil.light .gt-cal-day .addb{color:#8a6400}

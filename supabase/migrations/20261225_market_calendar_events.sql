@@ -7,6 +7,7 @@ create table if not exists public.market_calendar_events (
   detail text,
   time_note text,
   expected boolean not null default false,
+  stars smallint check (stars between 1 and 3),
   created_at timestamptz not null default now()
 );
 
