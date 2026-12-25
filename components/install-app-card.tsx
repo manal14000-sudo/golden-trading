@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { InstallVideoButton } from "@/components/install-video";
 
 /*
   زر «تثبيت التطبيق» الذهبي العائم:
@@ -267,6 +268,7 @@ export function InstallAppCard() {
         >
           {installing ? "جارٍ التثبيت..." : "📲 تثبيت التطبيق"}
         </button>
+        <InstallVideoButton variant="pill" />
         <button
           type="button"
           onClick={dismiss}

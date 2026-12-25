@@ -4,6 +4,7 @@ import Link from "next/link";
 import { login, resendConfirmation, verifySignupCode } from "./actions";
 import LinkErrorNotice from "./link-error-notice";
 import LoginSubmitButton from "./submit-button";
+import { InstallVideoButton } from "@/components/install-video";
 
 type SearchParams = {
   error?: string;
@@ -544,6 +545,8 @@ export default async function LoginPage({
         >
           📚 الدورات التدريبية
         </Link>
+
+        <InstallVideoButton className="signup-link" style={{ marginTop: 10 }} />
 
         <p
           style={{
