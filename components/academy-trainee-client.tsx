@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { CourseOfferFields } from "@/lib/academy/course-offer";
 import { AcademyCourseOffer } from "@/components/academy-course-offer";
+import {
+  UpcomingCourseBadge,
+  UpcomingCourseStyles,
+  useScrollToUpcoming,
+} from "@/components/upcoming-course-mark";
+import { isUpcomingCourse, upcomingFirst } from "@/lib/academy/course-offer";
 
 type Course = CourseOfferFields & {
   id: string;
@@ -226,6 +232,20 @@ export function AcademyTraineeClient({
   useEffect(() => {
     setDisplayCourses(courses);
   }, [courses]);
+
+  const hasUpcomingCourse = displayCourses.some((course) =>
+    isUpcomingCourse(course)
+  );
+
+  useEffect(() => {
+    if (
+      new URLSearchParams(window.location.search).get("upcoming") === "1"
+    ) {
+      setTab("all");
+    }
+  }, []);
+
+  useScrollToUpcoming(hasUpcomingCourse, "gt-academy-upcoming-scrolled");
 
   useEffect(() => {
     setDisplayTopics(topics);
@@ -1703,14 +1723,20 @@ export function AcademyTraineeClient({
         tab === "courses") &&
       displayCourses.length > 0 && (
         <div className="course-grid">
-          {displayCourses.map((course) => (
-            <article className="card" key={course.id}>
+          <UpcomingCourseStyles />
+          {upcomingFirst(displayCourses).map((course) => (
+            <article
+              className={`card${isUpcomingCourse(course) ? " gt-upcoming-card" : ""}`}
+              key={course.id}
+              id={`course-${course.id}`}
+            >
               {course.cover_url ? (
                 <img src={course.cover_url} alt={course.title} className="cover" />
               ) : (
                 <div className="placeholder">🎓</div>
               )}
               <div className="body">
+                {isUpcomingCourse(course) ? <UpcomingCourseBadge /> : null}
                 <h3>{course.title}</h3>
                 <p>{course.description || "دورة تدريبية داخل الأكاديمية."}</p>
                 <div className="chips">

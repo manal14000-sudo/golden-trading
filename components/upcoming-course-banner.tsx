@@ -144,7 +144,7 @@ export function UpcomingCourseBanner({
             <strong>{course.title}</strong>
             {dateLabel ? <span>📅 {dateLabel}</span> : null}
           </div>
-          <Link href={academyHref} className="gt-upc-btn">
+          <Link href={`${academyHref}?upcoming=1`} className="gt-upc-btn">
             التسجيل
           </Link>
           <button
@@ -177,7 +177,7 @@ export function UpcomingCourseBanner({
             {course.schedule ? <p className="gt-upc-sch">{course.schedule}</p> : null}
             <p className="gt-upc-note">التسجيل ما زال متاحًا، ويسعدنا انضمامكم.</p>
             <div className="gt-upc-actions">
-              <Link href={academyHref} className="gt-upc-btn" onClick={closePopup}>
+              <Link href={`${academyHref}?upcoming=1`} className="gt-upc-btn" onClick={closePopup}>
                 التسجيل في الدورة
               </Link>
               <button type="button" className="gt-upc-later" onClick={closePopup}>

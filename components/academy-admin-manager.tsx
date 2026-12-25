@@ -14,6 +14,12 @@ import {
 } from "@/lib/academy/course-offer";
 import { AcademyCourseOfferFields } from "@/components/academy-course-offer-fields";
 import { AcademyCourseOffer } from "@/components/academy-course-offer";
+import {
+  UpcomingCourseBadge,
+  UpcomingCourseStyles,
+  useScrollToUpcoming,
+} from "@/components/upcoming-course-mark";
+import { isUpcomingCourse, upcomingFirst } from "@/lib/academy/course-offer";
 
 type Course = CourseOfferFields & {
   id: string;
@@ -416,6 +422,10 @@ export function AcademyAdminManager({
     | "access"
     | "course_materials"
   >("overview");
+
+  useScrollToUpcoming(
+    initialCourses.some((course) => isUpcomingCourse(course))
+  );
 
   const [toast, setToast] =
     useState<Toast | null>(null);
@@ -4743,10 +4753,12 @@ export function AcademyAdminManager({
               </div>
             ) : (
               <div className="academy-library-grid">
-                {initialCourses.map((course) => (
+                <UpcomingCourseStyles />
+                {upcomingFirst(initialCourses).map((course) => (
                   <article
-                    className="academy-topic-card"
+                    className={`academy-topic-card${isUpcomingCourse(course) ? " gt-upcoming-card" : ""}`}
                     key={course.id}
+                    id={`course-${course.id}`}
                   >
                     {course.cover_url ? (
                       <img
@@ -4759,6 +4771,8 @@ export function AcademyAdminManager({
                         🎓
                       </div>
                     )}
+
+                    {isUpcomingCourse(course) ? <UpcomingCourseBadge /> : null}
 
                     <div className="academy-topic-top">
                       <div>
