@@ -15,6 +15,9 @@ export type CourseDetails = {
   outcome?: string | null;
   quote?: string | null;
   syllabus?: SyllabusSection[];
+  // تاريخ بداية الدورة بصيغة YYYY-MM-DD، وملاحظة المواعيد (الأيام والوقت).
+  start_date?: string | null;
+  schedule?: string | null;
 };
 
 export type CourseOfferFields = {
@@ -44,6 +47,7 @@ export function hasOffer(course: CourseOfferFields) {
     hasPricing(course) ||
       details.days ||
       details.requirement ||
+      details.start_date ||
       details.syllabus?.length
   );
 }
@@ -60,6 +64,42 @@ export function hoursLabel(hours: number) {
   if (hours === 2) return "ساعتان";
   if (hours >= 3 && hours <= 10) return `${hours} ساعات`;
   return `${hours} ساعة`;
+}
+
+// يكتب تاريخ البداية بالهجري (أم القرى) والميلادي:
+// "الأحد 9 شعبان 1448هـ (17 يناير 2027م)".
+export function startDateLabel(isoDate: string | null | undefined) {
+  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+
+  const date = new Date(`${isoDate}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return null;
+
+  try {
+    const weekday = new Intl.DateTimeFormat("ar-SA", {
+      weekday: "long",
+      timeZone: "UTC",
+    }).format(date);
+    const hijri = new Intl.DateTimeFormat(
+      "ar-SA-u-ca-islamic-umalqura-nu-latn",
+      { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }
+    )
+      .format(date)
+      .replace(/\s*هـ\s*$/, "")
+      .trim();
+    const gregorian = new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    })
+      .format(date)
+      .replace(/\s*م\s*$/, "")
+      .trim();
+
+    return `${weekday} ${hijri}هـ (${gregorian}م)`;
+  } catch {
+    return isoDate;
+  }
 }
 
 // "# عنوان المحور" ثم سطر لكل نقطة.
@@ -136,6 +176,8 @@ export function readCourseOfferForm(
     goal: textOrNull(form.get(`${prefix}offer_goal`)),
     outcome: textOrNull(form.get(`${prefix}offer_outcome`)),
     quote: textOrNull(form.get(`${prefix}offer_quote`)),
+    start_date: textOrNull(form.get(`${prefix}offer_start_date`)),
+    schedule: textOrNull(form.get(`${prefix}offer_schedule`)),
     syllabus: textToSyllabus(
       String(form.get(`${prefix}offer_syllabus`) || "")
     ),
