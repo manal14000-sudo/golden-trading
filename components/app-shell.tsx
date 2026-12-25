@@ -3039,14 +3039,14 @@ export function AppShell({
           background: rgba(216,170,25,.16);
         }
 
-        /* لمعتان ذهبيتان على أيقونة التقويم كلما فُتحت المنصة */
+        /* أربع لمعات ذهبية على أيقونة التقويم كلما فُتحت المنصة */
         .gt-topcal-btn {
           position: relative;
           overflow: hidden;
         }
 
         .gt-topcal-btn.shine {
-          animation: gtCalGlow 1.6s ease-in-out 0.6s 2;
+          animation: gtCalGlow 1.6s ease-in-out 0.6s 4;
         }
 
         .gt-topcal-btn.shine::after {
@@ -3056,7 +3056,7 @@ export function AppShell({
           width: 55%;
           transform: skewX(-22deg);
           background: linear-gradient(90deg, transparent, rgba(255,240,190,.95), transparent);
-          animation: gtCalSweep 1.6s ease-in-out 0.6s 2 both;
+          animation: gtCalSweep 1.6s ease-in-out 0.6s 4 both;
           pointer-events: none;
         }
 

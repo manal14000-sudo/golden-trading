@@ -5,9 +5,9 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
-import { US_CLOSED, US_EARLY, OFFICIAL_EVENTS, DEFAULT_EARNINGS, KIND_NAME, marketHours, earlyClose, earningsTime, type MarketEvent } from "@/lib/market-calendar";
+import { US_CLOSED, US_EARLY, OFFICIAL_EVENTS, DEFAULT_EARNINGS, KIND_NAME, marketHours, earlyClose, earningsTime, earningsBefore, tickerOf, type MarketEvent } from "@/lib/market-calendar";
 
-let shone = false; // لمعتان مرة واحدة كلما فُتحت المنصة
+let shone = false; // أربع لمعات كلما فُتحت المنصة
 
 type Course = { title: string; start: string; schedule: string };
 
@@ -65,7 +65,7 @@ export function TopbarCalendar({ isAdmin = false }: { isAdmin?: boolean }) {
     if (shone) return;
     shone = true;
     setShine(true);
-    const t = setTimeout(() => setShine(false), 4200);
+    const t = setTimeout(() => setShine(false), 7600);
     return () => clearTimeout(t);
   }, []);
 
@@ -118,7 +118,11 @@ export function TopbarCalendar({ isAdmin = false }: { isAdmin?: boolean }) {
 
   // مواعيد النتائج من الجدول إذا أُضيفت فيه، وإلا القائمة المتوقعة
   const dbEvents: MarketEvent[] = (rows || []).map((r) => ({ id: r.id, date: r.event_date, kind: r.kind, title: r.title, detail: r.detail, time: r.time_note, expected: !!r.expected, stars: r.stars, db: true }));
-  const events: MarketEvent[] = [...OFFICIAL_EVENTS, ...(dbEvents.some((e) => e.kind === "earnings") ? [] : DEFAULT_EARNINGS), ...dbEvents];
+  // الموعد الذي تضيفه المدربة لشركة يحل محل موعدها المتوقع القريب منه (خلال 40 يومًا)
+  const near = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) <= 40 * 864e5;
+  const dbEarn = dbEvents.filter((e) => e.kind === "earnings");
+  const defaults = DEFAULT_EARNINGS.filter((d) => !dbEarn.some((e) => tickerOf(e.title) && tickerOf(e.title) === tickerOf(d.title) && near(e.date, d.date)));
+  const events: MarketEvent[] = [...OFFICIAL_EVENTS, ...defaults, ...dbEvents];
 
   return (
     <>
@@ -160,7 +164,7 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
     if (!title) return setMsg("اسم الموعد مطلوب");
     const kind = String(v.get("kind")) as MarketEvent["kind"];
     const timing = String(v.get("timing") || "");
-    const time = kind === "earnings" && timing === "amc" ? earningsTime(sel) : kind === "earnings" && timing === "bmo" ? "قبل افتتاح السوق" : String(v.get("time") || "").trim() || null;
+    const time = kind === "earnings" && timing === "amc" ? earningsTime(sel) : kind === "earnings" && timing === "bmo" ? earningsBefore(sel) : String(v.get("time") || "").trim() || null;
     setBusy(true);
     const { error } = await createClient().from("market_calendar_events").insert({ event_date: sel, kind, title, detail: String(v.get("detail") || "").trim() || null, time_note: time, expected: v.get("expected") === "on", stars: Number(v.get("stars")) || null });
     setBusy(false);
