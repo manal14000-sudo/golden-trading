@@ -282,7 +282,13 @@ export function CourseArt({ id }: { id: string }) {
             <text x="140" y="47" textAnchor="end" fill="#cfc3a0" fontSize="6.5" fontFamily="Tahoma">تحقق الهدف الأول</text>
           </g>
           <path className="gc-draw gc-delay" d="M96 98 L108 90 L118 94 L128 80 L144 70" fill="none" stroke={UP} strokeWidth="2" />
-          <text x="40" y="64" textAnchor="middle" fill={G} fontSize="22">🐯</text>
+          <defs>
+            <clipPath id="gc-gtlogo-clip">
+              <circle cx="40" cy="58" r="20" />
+            </clipPath>
+          </defs>
+          <circle cx="40" cy="58" r="21.5" fill="#0d0f13" stroke={G} strokeWidth="1.5" />
+          <image href="/tiger-logo.png" x="20" y="38" width="40" height="40" clipPath="url(#gc-gtlogo-clip)" preserveAspectRatio="xMidYMid slice" />
           <text x="200" y="64" textAnchor="middle" fill={G} fontSize="20">📈</text>
         </Frame>
       );
