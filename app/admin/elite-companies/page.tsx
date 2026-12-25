@@ -1171,6 +1171,20 @@ export default async function EliteCompaniesPage() {
               rgba(255,255,255,.07);
           }
 
+          .elite-logo-wrap:has(img.elite-logo-wide) {
+            width: auto;
+            min-width: 56px;
+            flex: 0 0 auto;
+            padding: 0 6px;
+          }
+
+          .elite-logo-wrap img.elite-logo-wide {
+            width: auto !important;
+            height: auto !important;
+            max-width: 84px !important;
+            max-height: 32px !important;
+          }
+
           .elite-logo-wrap img {
             width: 44px;
             height: 44px;
@@ -1815,6 +1829,13 @@ export default async function EliteCompaniesPage() {
                           {publicLogoUrl ? (
                             <img
                               src={publicLogoUrl}
+                              className={
+                                getStaticCompanyLogo(company.symbol)?.wide &&
+                                publicLogoUrl ===
+                                  getStaticCompanyLogo(company.symbol)?.src
+                                  ? "elite-logo-wide"
+                                  : undefined
+                              }
                               alt={`شعار ${company.symbol}`}
                               loading="lazy"
                             />

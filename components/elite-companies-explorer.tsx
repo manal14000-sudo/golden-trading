@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import { TopMarketCapPanel } from "@/components/top-market-cap-panel";
+import { getStaticCompanyLogo } from "@/lib/company-logos-static";
 
 type EliteCompany = {
   id: string;
@@ -492,6 +493,18 @@ export function EliteCompaniesExplorer({
           padding: 0;
           margin: 0;
           background: transparent;
+        }
+
+        .elite-logo-wrap:has(img.elite-logo-wide) {
+          width: auto;
+          flex: 0 0 auto;
+        }
+
+        .elite-logo-wrap img.elite-logo-wide {
+          width: auto;
+          height: auto;
+          max-width: 84px;
+          max-height: 30px;
         }
 
         .elite-logo-fallback {
@@ -1080,6 +1093,13 @@ export function EliteCompaniesExplorer({
                         <img
                           src={
                             company.logo_url
+                          }
+                          className={
+                            getStaticCompanyLogo(company.symbol)?.wide &&
+                            company.logo_url ===
+                              getStaticCompanyLogo(company.symbol)?.src
+                              ? "elite-logo-wide"
+                              : undefined
                           }
                           alt={`شعار ${company.symbol}`}
                           loading="lazy"
