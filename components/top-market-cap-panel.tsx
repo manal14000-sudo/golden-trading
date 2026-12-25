@@ -33,7 +33,7 @@ export const TOP_MARKET_CAP_COMPANIES: MarketCapCompany[] = [
 ];
 
 // المراكز المتقاربة جدًا والتي تتبادل الترتيب مع حركة السعر
-const CLOSE_RANKS = new Set([2, 3, 4]);
+const CLOSE_RANKS = new Set([1, 2, 3, 4]);
 
 type Props = {
   logos?: Record<string, string | null | undefined>;
@@ -266,7 +266,7 @@ export function TopMarketCapPanel({ logos = {} }: Props) {
       </div>
 
       <div className="mcap-note">
-        ⇅ المراكز من 2 إلى 4 متقاربة جدًا وتتبدل مع حركة السعر.
+        ⇅ المراكز من 1 إلى 4 متقاربة جدًا وتتبدل مع حركة السعر.
       </div>
     </details>
   );
