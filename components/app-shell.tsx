@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { LogoutButton } from "./logout-button";
+import { TopbarCalendar } from "./topbar-calendar";
 import { ImageLightbox } from "./image-lightbox";
 import { emitPlatformAlert } from "./ui-effects";
 import { RealtimeAutoRefresh } from "./realtime-auto-refresh";
@@ -3009,6 +3010,41 @@ export function AppShell({
           flex-shrink: 0;
         }
 
+        /* أيقونة التقويم في الشريط العلوي، قبل زر الخروج */
+        .gt-topcal {
+          margin-right: auto;
+          flex-shrink: 0;
+        }
+
+        .gt-topcal + .gt-logout {
+          margin-right: 0;
+        }
+
+        .gt-topcal-btn {
+          width: 44px;
+          height: 44px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 12px;
+          border: 1px solid rgba(216,170,25,.42);
+          background: rgba(216,170,25,.07);
+          color: #f4d35e;
+          cursor: pointer;
+          transition: transform .15s, background .15s;
+        }
+
+        .gt-topcal-btn:hover {
+          transform: translateY(-1px);
+          background: rgba(216,170,25,.16);
+        }
+
+        .gt-shell.gt-theme-light .gt-topcal-btn {
+          color: #8a6400;
+          border-color: rgba(184,134,11,.4);
+          background: rgba(184,134,11,.06);
+        }
+
         /* سطر حقوق التصميم أسفل القائمة الجانبية */
         .gt-credit {
           margin-top: 14px;
@@ -3797,6 +3833,10 @@ export function AppShell({
                   ? "المدربة / الإدارة"
                   : "عضو نشط"}
             </div>
+          </div>
+
+          <div className="gt-topcal">
+            <TopbarCalendar />
           </div>
 
           <div className="gt-logout">
