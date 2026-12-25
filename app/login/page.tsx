@@ -537,6 +537,14 @@ export default async function LoginPage({
           💎 العضويات والأسعار
         </Link>
 
+        <Link
+          href="/courses"
+          className="signup-link"
+          style={{ marginTop: 10 }}
+        >
+          📚 الدورات التدريبية
+        </Link>
+
         <p
           style={{
             margin: "18px 0 0",
