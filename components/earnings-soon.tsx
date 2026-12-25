@@ -34,9 +34,9 @@ export function EarningsSoon({ symbol, active = true }: { symbol: string; active
       if (gone) return;
       const t = todayRiyadh();
       const defaults = defaultEarningsFor(sym);
-      const name = defaults[0]?.name || sym;
-      const mine: Hit[] = rows.filter((r) => tickerOf(r.title) === sym || (sym === "GOOG" && tickerOf(r.title) === "GOOGL")).map((r) => ({ date: r.event_date, name, expected: !!r.expected }));
-      const all = [...defaults.filter((d) => !mine.some((m) => near(m.date, d.date))), ...mine];
+      const mine: Hit[] = rows.filter((r) => tickerOf(r.title) === sym || (sym === "GOOG" && tickerOf(r.title) === "GOOGL")).map((r) => ({ date: r.event_date, name: defaults[0]?.name || r.title.replace(/^نتائج\s*/, "").replace(/\b[A-Z]{1,5}(?:\.[A-Z])?\b/, "").trim() || sym, expected: !!r.expected }));
+      // بعد نقل المواعيد إلى الجدول يُعتمد الجدول وحده، فما تحذفه المدربة أو تؤجله يختفي من البطاقة
+      const all = rows.length ? mine : [...defaults.filter((d) => !mine.some((m) => near(m.date, d.date))), ...mine];
       const next = all
         .map((h) => ({ h, days: daysBetween(t, h.date) }))
         .filter((x) => x.days >= 0 && x.days <= 7)

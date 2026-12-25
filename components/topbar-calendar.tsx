@@ -121,7 +121,8 @@ export function TopbarCalendar({ isAdmin = false }: { isAdmin?: boolean }) {
   // الموعد الذي تضيفه المدربة لشركة يحل محل موعدها المتوقع القريب منه (خلال 40 يومًا)
   const near = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) <= 40 * 864e5;
   const dbEarn = dbEvents.filter((e) => e.kind === "earnings");
-  const defaults = DEFAULT_EARNINGS.filter((d) => !dbEarn.some((e) => tickerOf(e.title) && tickerOf(e.title) === tickerOf(d.title) && near(e.date, d.date)));
+  // بعد نقل المواعيد إلى الجدول تصير المدربة تتحكم فيها كلها (إضافة وتعديل وحذف)، والقائمة المتوقعة احتياط فقط
+  const defaults = dbEarn.length ? [] : DEFAULT_EARNINGS.filter((d) => !dbEarn.some((e) => tickerOf(e.title) && tickerOf(e.title) === tickerOf(d.title) && near(e.date, d.date)));
   const events: MarketEvent[] = [...OFFICIAL_EVENTS, ...defaults, ...dbEvents];
 
   return (
@@ -155,9 +156,24 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
   const starts = courses.filter((c) => c.start === sel);
   const dayEv = events.filter((e) => e.date === sel).sort((a, b) => (b.stars || 0) - (a.stars || 0));
   const [form, setForm] = useState(false);
+  const [edit, setEdit] = useState<MarketEvent | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
+  async function save(f: HTMLFormElement) {
+    if (!edit?.id) return;
+    const v = new FormData(f);
+    const title = String(v.get("title") || "").trim();
+    const date = String(v.get("date") || "");
+    if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return setMsg("الاسم والتاريخ مطلوبان");
+    setBusy(true);
+    const { error } = await createClient().from("market_calendar_events").update({ event_date: date, title, detail: String(v.get("detail") || "").trim() || null, time_note: String(v.get("time") || "").trim() || null, expected: v.get("expected") === "on", stars: Number(v.get("stars")) || null }).eq("id", edit.id);
+    setBusy(false);
+    if (error) return setMsg("تعذّر الحفظ، حاولي مرة ثانية");
+    setEdit(null);
+    setMsg(date !== sel ? "حُفظ التعديل، والموعد انتقل إلى يومه الجديد" : "حُفظ التعديل");
+    reload();
+  }
   async function add(f: HTMLFormElement) {
     const v = new FormData(f);
     const title = String(v.get("title") || "").trim();
@@ -227,7 +243,7 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
               key={s}
               type="button"
               className={`d ${k}${k === "open" && big ? " news" : ""}${k === "open" && earn && !big ? " earn" : ""}${s === t ? " now" : ""}${s === sel ? " sel" : ""}`}
-              onClick={() => { setSel(s); setForm(false); setMsg(""); }}
+              onClick={() => { setSel(s); setForm(false); setEdit(null); setMsg(""); }}
               aria-pressed={s === sel}
               aria-label={`${WD.format(d)} ${gFull(d)}، ${hFull(d)}${US_CLOSED[s] ? "، السوق الأمريكي مغلق" : US_EARLY[s] ? "، إغلاق مبكر" : ""}${ev.length ? "، " + ev.map((e) => e.title).join("، ") : ""}${course ? "، بداية دورة" : ""}`}
             >
@@ -271,12 +287,32 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
             {admin && e.db ? (
               <span className="adm">
                 {e.expected ? <button type="button" disabled={busy} onClick={() => confirm(e.id!)}>تأكيد الموعد</button> : null}
+                <button type="button" disabled={busy} onClick={() => { setEdit(e); setForm(false); setMsg(""); }}>تعديل</button>
                 <button type="button" disabled={busy} onClick={() => del(e.id!)}>حذف</button>
               </span>
             ) : null}
           </span>
         ))}
-        {admin ? (
+        {admin && edit ? (
+          <form className="gt-cal-form" key={edit.id} onSubmit={(ev) => { ev.preventDefault(); save(ev.currentTarget); }}>
+            <b>تعديل: {edit.title}</b>
+            <label>التاريخ <input type="date" name="date" defaultValue={edit.date} /></label>
+            <input name="title" defaultValue={edit.title} maxLength={80} aria-label="اسم الموعد" />
+            <input name="detail" defaultValue={edit.detail || ""} placeholder="تفاصيل (اختياري)" maxLength={120} aria-label="التفاصيل" />
+            <input name="time" defaultValue={edit.time || ""} placeholder="الوقت بتوقيت السعودية" maxLength={80} aria-label="الوقت" />
+            <select name="stars" defaultValue={edit.stars ? String(edit.stars) : ""} aria-label="الأهمية">
+              <option value="">بدون نجوم</option>
+              <option value="3">★★★ بالغ الأهمية</option>
+              <option value="2">★★ متوسط الأهمية</option>
+            </select>
+            <label><input type="checkbox" name="expected" defaultChecked={!!edit.expected} /> موعد متوقع لم تعلنه الشركة بعد</label>
+            <div className="row">
+              <button type="submit" disabled={busy}>حفظ التعديل</button>
+              <button type="button" onClick={() => setEdit(null)}>إلغاء</button>
+            </div>
+          </form>
+        ) : null}
+        {admin && !edit ? (
           form ? (
             <form className="gt-cal-form" onSubmit={(ev) => { ev.preventDefault(); add(ev.currentTarget); }}>
               <select name="kind" defaultValue="earnings" aria-label="نوع الموعد">
