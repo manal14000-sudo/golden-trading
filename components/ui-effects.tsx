@@ -5,16 +5,13 @@
  * - صوت نقرة خفيف على الأزرار والروابط (يمكن إيقافه من الإعدادات).
  * - صوت ومؤثر بصري عند وصول تنبيه تحقق هدف.
  * - انتقال ناعم عند تغيير الصفحة.
- * - زئير النمر عند المرور على الشعار (أو لمسه في الجوال) مع هزة خفيفة.
  * كل شيء يحترم إعداد "تقليل الحركة" في الجهاز، ولا يغيّر أي بيانات.
  */
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
-  playRoar,
   playSound,
-  preloadRoar,
   soundForAlertType,
   type SoundName,
 } from "@/lib/ui/sound";
@@ -87,71 +84,6 @@ export function UiEffects() {
       document.removeEventListener("click", onClick, {
         capture: true,
       });
-    };
-  }, []);
-
-  // زئير النمر على الشعار
-  useEffect(() => {
-    function roar(tiger: Element, fromGesture: boolean) {
-      if (!playRoar(fromGesture)) {
-        return;
-      }
-
-      tiger.classList.remove("gt-tiger-roar");
-      void (tiger as HTMLElement).offsetWidth;
-      tiger.classList.add("gt-tiger-roar");
-
-      window.setTimeout(
-        () => tiger.classList.remove("gt-tiger-roar"),
-        750
-      );
-    }
-
-    function onOver(event: PointerEvent) {
-      // المرور بالفأرة فقط؛ الجوال يعتمد على اللمس
-      if (event.pointerType === "touch") {
-        return;
-      }
-
-      const target = event.target as Element | null;
-      const tiger = target?.closest?.("[data-tiger]");
-
-      if (!tiger) {
-        return;
-      }
-
-      const from = event.relatedTarget as Node | null;
-
-      if (from && tiger.contains(from)) {
-        return;
-      }
-
-      roar(tiger, false);
-    }
-
-    function onTap(event: MouseEvent) {
-      const target = event.target as Element | null;
-
-      // أول نقرة في الصفحة تفتح الصوت، فنجهّز الزئير من الآن
-      preloadRoar();
-
-      const tiger = target?.closest?.("[data-tiger]");
-
-      if (tiger) {
-        roar(tiger, true);
-      }
-    }
-
-    document.addEventListener("pointerover", onOver, {
-      passive: true,
-    });
-    document.addEventListener("click", onTap, {
-      passive: true,
-    });
-
-    return () => {
-      document.removeEventListener("pointerover", onOver);
-      document.removeEventListener("click", onTap);
     };
   }, []);
 

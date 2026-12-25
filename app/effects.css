@@ -269,9 +269,8 @@ input[type="submit"]:active {
 
 /* ---------- تقليل الحركة ---------- */
 
-/* ---------- شعار النمر: لمعة ذهبية وزئير ---------- */
-/* اللمعة تمر على الشعار كل بضع ثوانٍ، وتصير أسرع وأقوى عند المرور عليه.
-   الزئير نفسه في components/ui-effects.tsx (مرور الفأرة، أو لمسة على الجوال). */
+/* ---------- شعار النمر: لمعة ذهبية ---------- */
+/* اللمعة تمر على الشعار كل بضع ثوانٍ، وتصير أسرع وأقوى عند المرور عليه. */
 .gt-tiger {
   position: relative;
   display: inline-flex;
@@ -280,8 +279,6 @@ input[type="submit"]:active {
   border-radius: 50%;
   overflow: hidden;
   isolation: isolate;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
   --gt-tiger-rest: 0 0 0 rgba(241, 207, 105, 0);
   box-shadow: var(--gt-tiger-rest);
   animation: gtTigerGlow 4.8s ease-in-out 1.2s infinite;
@@ -333,10 +330,6 @@ input[type="submit"]:active {
   }
 }
 
-.gt-tiger.gt-tiger-roar {
-  animation: gtTigerRoar .7s var(--gt-fx-ease) both;
-}
-
 @keyframes gtTigerShine {
   0% { transform: translateX(-120%); }
   26% { transform: translateX(120%); }
@@ -352,15 +345,6 @@ input[type="submit"]:active {
 @keyframes gtTigerGlow {
   0%, 30%, 100% { box-shadow: var(--gt-tiger-rest); }
   14% { box-shadow: 0 0 16px rgba(241, 207, 105, .45); }
-}
-
-@keyframes gtTigerRoar {
-  0% { transform: scale(1); box-shadow: var(--gt-tiger-rest); }
-  18% { transform: scale(1.12) rotate(-4deg); box-shadow: 0 0 24px rgba(241, 207, 105, .7); }
-  34% { transform: scale(1.1) rotate(3deg); }
-  50% { transform: scale(1.11) rotate(-2deg); }
-  70% { transform: scale(1.06) rotate(1deg); }
-  100% { transform: scale(1); box-shadow: var(--gt-tiger-rest); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -380,8 +364,7 @@ input[type="submit"]:active {
 
 @media (prefers-reduced-motion: reduce) {
   .gt-tiger,
-  .gt-tiger::after,
-  .gt-tiger.gt-tiger-roar {
+  .gt-tiger::after {
     animation: none !important;
   }
 
