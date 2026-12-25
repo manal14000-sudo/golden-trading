@@ -191,7 +191,13 @@ export function UpcomingCourseBanner({
       <style>{`
         .gt-upc{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;
           background:linear-gradient(90deg,rgba(216,170,25,.16),rgba(216,170,25,.05));
-          border:1px solid rgba(244,211,94,.45);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+          border:1px solid rgba(244,211,94,.45);box-shadow:0 6px 18px rgba(0,0,0,.18);
+          position:relative;overflow:hidden}
+        .gt-upc::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-50%;pointer-events:none;
+          background:linear-gradient(105deg,transparent 0%,rgba(255,236,160,0) 30%,rgba(255,236,160,.6) 50%,rgba(255,236,160,0) 70%,transparent 100%);
+          animation:gtUpcShine 1.2s ease-in-out .6s 2 both}
+        @keyframes gtUpcShine{0%{left:-50%}100%{left:115%}}
+        @media (prefers-reduced-motion: reduce){.gt-upc::after{display:none}}
         .gt-upc-icon{font-size:24px;flex-shrink:0}
         .gt-upc-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
         .gt-upc-text small{color:#e7d188;font-size:12px;font-weight:800}
