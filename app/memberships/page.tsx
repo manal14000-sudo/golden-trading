@@ -126,6 +126,7 @@ export default function MembershipsPage() {
         </div>
 
         <div className="plans-links">
+          <Link href="/courses">الدورات التدريبية</Link>
           <Link href="/signup">طلب عضوية جديدة</Link>
           <Link href="/login">تسجيل الدخول للأعضاء</Link>
         </div>
