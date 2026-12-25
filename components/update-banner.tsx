@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+
+// الصفحات العامة خارج المنصة: يظهر فيها «يوجد تحديث» فقط
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password", "/memberships", "/courses"];
 
 /*
   شريط «يوجد تحديث للمنصة»:
@@ -18,6 +22,8 @@ export function UpdateBanner({
 }) {
   const [hasUpdate, setHasUpdate] = useState(false);
   const [reloading, setReloading] = useState(false);
+  const pathname = usePathname() || "";
+  const isPublicPage = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
   useEffect(() => {
     if (!currentVersion) return;
@@ -106,7 +112,7 @@ export function UpdateBanner({
         cursor: reloading ? "wait" : "pointer",
       }}
     >
-      <span>✨ يوجد تحديث للمنصة</span>
+      <span>{isPublicPage ? "✨ يوجد تحديث" : "✨ يوجد تحديث للمنصة"}</span>
       <span
         style={{
           padding: "6px 12px",
