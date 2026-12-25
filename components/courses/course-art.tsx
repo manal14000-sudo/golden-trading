@@ -277,9 +277,9 @@ export function CourseArt({ id }: { id: string }) {
           <rect x="88" y="6" width="64" height="110" rx="12" fill="#0d0f13" stroke={G} />
           <rect x="112" y="11" width="16" height="3" rx="1.5" fill={DIM} />
           <g className="gc-notif">
-            <rect x="94" y="24" width="52" height="30" rx="6" fill="rgba(232,194,90,.12)" stroke={G} />
-            <text x="140" y="35" textAnchor="end" fill={G2} fontSize="7" fontWeight="700" fontFamily="Tahoma">🔔 تنبيه جديد</text>
-            <text x="140" y="47" textAnchor="end" fill="#cfc3a0" fontSize="6.5" fontFamily="Tahoma">تحقق الهدف الأول</text>
+            <rect x="92" y="24" width="56" height="30" rx="6" fill="rgba(232,194,90,.12)" stroke={G} />
+            <text x="144" y="35" textAnchor="end" fill={G2} fontSize="7" fontWeight="700" fontFamily="Tahoma">🔔 تنبيه جديد</text>
+            <text x="144" y="47" textAnchor="end" fill="#cfc3a0" fontSize="5.8" fontFamily="Tahoma">تحقق الهدف الأول</text>
           </g>
           <path className="gc-draw gc-delay" d="M96 98 L108 90 L118 94 L128 80 L144 70" fill="none" stroke={UP} strokeWidth="2" />
           <defs>
