@@ -9,6 +9,9 @@ import { UpdateBanner } from "@/components/update-banner";
 import { AppMode } from "@/components/app-mode";
 import { UiEffects } from "@/components/ui-effects";
 
+// لون شريط الحالة في الجوال: ذهبي أغمق وأهدأ
+export const viewport = { themeColor: "#6f5418" };
+
 export const metadata = {
   title: "التداول الذهبي",
   description: "منصة التداول الذهبي",
