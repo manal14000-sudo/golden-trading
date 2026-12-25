@@ -463,3 +463,7 @@ body:has(.gc-page) [data-gt-install] { background: linear-gradient(180deg, #9c7a
 /* زر الرجوع لأعلى الصفحة */
 .gc-totop { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(232, 194, 90, .35); background: linear-gradient(180deg, #9c7a33, #6f5418); color: #fbf1d6; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 10px 26px rgba(0, 0, 0, .45); opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .25s ease, transform .25s ease; }
 .gc-totop.show { opacity: 1; transform: none; pointer-events: auto; }
+
+.gc-faq-video { margin: 12px 0 14px; display: flex; flex-direction: column; gap: 8px; }
+.gc-faq-video figcaption { color: #e8c25a; font-weight: 800; font-size: 14px; }
+.gc-faq-video video { width: min(320px, 100%); aspect-ratio: 9 / 16; border-radius: 14px; border: 1px solid rgba(232, 194, 90, .35); background: #000; object-fit: contain; }

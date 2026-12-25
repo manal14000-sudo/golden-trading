@@ -721,6 +721,7 @@ export type FaqItem = {
   note?: string;
   courses?: string[];
   links?: { label: string; href: string }[];
+  video?: { src: string; poster: string; label: string };
 };
 
 export const FAQ: FaqItem[] = [
@@ -947,6 +948,7 @@ export const FAQ: FaqItem[] = [
       },
     ],
     note: "لا تعتبر التنبيهات توصية بيع أو شراء، ولا ضمانًا لتحقيق الأرباح. الهدف منها تعليمي وتحليلي.",
+    video: { src: "/platform-video.mp4", poster: "/platform-video-poster.jpg", label: "فيديو: جولة سريعة في منصة التداول الذهبي" },
     courses: ["gtintro"],
   },
   {

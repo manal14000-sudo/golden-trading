@@ -318,6 +318,12 @@ function FaqList({ onOpen }: { onOpen: (id: string) => void }) {
             {item.paras.map((p) => (
               <p key={p}>{p}</p>
             ))}
+            {item.video ? (
+              <figure className="gc-faq-video">
+                <figcaption>▶ {item.video.label}</figcaption>
+                <video src={item.video.src} poster={item.video.poster} controls playsInline preload="none" />
+              </figure>
+            ) : null}
             {item.points?.length ? (
               <div className="gc-faq-points">
                 {item.points.map((pt) => (
