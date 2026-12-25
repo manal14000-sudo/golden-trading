@@ -277,6 +277,58 @@ export default async function AcademyAdminPage() {
       })
     );
 
+  // صور أغلفة الدورات: الصور الجاهزة في الموقع تبدأ بـ "/"، والباقي من التخزين.
+  const courseCoverPaths = Array.from(
+    new Set(
+      (coursesResult.data || [])
+        .map((course) => course.cover_image_url)
+        .filter(
+          (path): path is string =>
+            Boolean(path) && !path.startsWith("/")
+        )
+    )
+  );
+
+  const courseCoverUrlMap =
+    new Map<string, string>();
+
+  if (courseCoverPaths.length > 0) {
+    const { data: signedCovers } =
+      await supabase.storage
+        .from("academy-files")
+        .createSignedUrls(
+          courseCoverPaths,
+          60 * 60
+        );
+
+    (signedCovers || []).forEach(
+      (item, index) => {
+        if (
+          item?.signedUrl &&
+          courseCoverPaths[index]
+        ) {
+          courseCoverUrlMap.set(
+            courseCoverPaths[index],
+            item.signedUrl
+          );
+        }
+      }
+    );
+  }
+
+  const coursesWithCovers = (
+    coursesResult.data || []
+  ).map((course) => ({
+    ...course,
+    cover_url: course.cover_image_url
+      ? course.cover_image_url.startsWith("/")
+        ? course.cover_image_url
+        : courseCoverUrlMap.get(
+            course.cover_image_url
+          ) || null
+      : null,
+  }));
+
   return (
     <AppShell
       name={
@@ -289,7 +341,7 @@ export default async function AcademyAdminPage() {
       <AcademyAdminManager
         userId={user.id}
         initialCourses={
-          coursesResult.data || []
+          coursesWithCovers
         }
         initialSections={
           sectionsResult.data || []

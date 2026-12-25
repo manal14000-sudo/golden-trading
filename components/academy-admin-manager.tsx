@@ -20,6 +20,7 @@ type Course = CourseOfferFields & {
   title: string;
   description: string | null;
   cover_image_url: string | null;
+  cover_url?: string | null;
   course_type: string;
   access_type: string;
   status: string;
@@ -3533,6 +3534,26 @@ export function AcademyAdminManager({
       dir="rtl"
     >
       <style>{`
+        .academy-course-cover {
+          display: block;
+          width: 100%;
+          aspect-ratio: 2 / 1;
+          object-fit: cover;
+          border-radius: 12px;
+          margin-bottom: 12px;
+          border: 1px solid rgba(244,211,94,.18);
+          background: #0d0f13;
+        }
+
+        .academy-course-cover.empty {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 34px;
+          color: #f4d35e;
+          background: linear-gradient(135deg,#30270f,#16181c);
+        }
+
         .academy-past-live {
           margin: 0 0 18px;
           padding: 12px;
@@ -4727,6 +4748,18 @@ export function AcademyAdminManager({
                     className="academy-topic-card"
                     key={course.id}
                   >
+                    {course.cover_url ? (
+                      <img
+                        src={course.cover_url}
+                        alt={course.title}
+                        className="academy-course-cover"
+                      />
+                    ) : (
+                      <div className="academy-course-cover empty">
+                        🎓
+                      </div>
+                    )}
+
                     <div className="academy-topic-top">
                       <div>
                         <h4>{course.title}</h4>
