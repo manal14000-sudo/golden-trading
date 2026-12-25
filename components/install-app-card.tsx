@@ -231,6 +231,7 @@ export function InstallAppCard() {
       ) : null}
 
       <div
+        data-gt-install-bar
         style={{
           position: "fixed",
           left: 16,
