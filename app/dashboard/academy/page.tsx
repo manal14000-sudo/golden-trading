@@ -176,7 +176,10 @@ export default async function AcademyPage({
         ...visibleTopics.map((topic) => topic.cover_image_url),
         ...visibleContentItems.map((item) => item.storage_path),
         ...visibleContentItems.map((item) => item.live_image_path),
-      ].filter((path): path is string => Boolean(path))
+      ].filter(
+        (path): path is string =>
+          Boolean(path) && !path.startsWith("/")
+      )
     )
   );
 
@@ -226,7 +229,9 @@ export default async function AcademyPage({
         courses={courses.map((course) => ({
           ...course,
           cover_url: course.cover_image_url
-            ? signedUrlMap.get(course.cover_image_url) || null
+            ? course.cover_image_url.startsWith("/")
+              ? course.cover_image_url
+              : signedUrlMap.get(course.cover_image_url) || null
             : null,
         }))}
         topics={visibleTopics.map((topic) => ({

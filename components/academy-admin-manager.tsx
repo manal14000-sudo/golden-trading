@@ -737,7 +737,12 @@ export function AcademyAdminManager({
   ) {
     const path = (value || "").trim();
 
-    if (!path || /^https?:\/\//i.test(path)) {
+    // الصور الجاهزة في الموقع (/academy-covers/...) ليست في التخزين.
+    if (
+      !path ||
+      /^https?:\/\//i.test(path) ||
+      path.startsWith("/")
+    ) {
       return null;
     }
 
