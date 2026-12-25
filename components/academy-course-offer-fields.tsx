@@ -143,7 +143,7 @@ export function AcademyCourseOfferFields({
             name={name("hours")}
             inputMode="numeric"
             defaultValue={details.hours ?? ""}
-            placeholder="تُحسب 3 ساعات لكل يوم إذا تُركت فارغة"
+            placeholder="تُحسب 5 ساعات لكل يوم إذا تُركت فارغة"
           />
         </label>
 

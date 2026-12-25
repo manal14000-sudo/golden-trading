@@ -166,7 +166,7 @@ export function readCourseOfferForm(
   const days = numberOrNull(form.get(`${prefix}offer_days`));
   const hours =
     numberOrNull(form.get(`${prefix}offer_hours`)) ??
-    (days ? days * 3 : null);
+    (days ? days * 5 : null);
 
   const details: CourseDetails = {
     tag: textOrNull(form.get(`${prefix}offer_tag`)),
