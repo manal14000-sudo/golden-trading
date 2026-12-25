@@ -3039,6 +3039,44 @@ export function AppShell({
           background: rgba(216,170,25,.16);
         }
 
+        /* لمعتان ذهبيتان على أيقونة التقويم كلما فُتحت المنصة */
+        .gt-topcal-btn {
+          position: relative;
+          overflow: hidden;
+        }
+
+        .gt-topcal-btn.shine {
+          animation: gtCalGlow 1.6s ease-in-out 0.6s 2;
+        }
+
+        .gt-topcal-btn.shine::after {
+          content: "";
+          position: absolute;
+          inset: -40% auto -40% -80%;
+          width: 55%;
+          transform: skewX(-22deg);
+          background: linear-gradient(90deg, transparent, rgba(255,240,190,.95), transparent);
+          animation: gtCalSweep 1.6s ease-in-out 0.6s 2 both;
+          pointer-events: none;
+        }
+
+        @keyframes gtCalSweep {
+          from { left: -80%; }
+          to { left: 140%; }
+        }
+
+        @keyframes gtCalGlow {
+          0%, 100% { box-shadow: none; }
+          50% { box-shadow: 0 0 18px rgba(244,211,94,.75); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .gt-topcal-btn.shine,
+          .gt-topcal-btn.shine::after {
+            animation: none;
+          }
+        }
+
         .gt-shell.gt-theme-light .gt-topcal-btn {
           color: #8a6400;
           border-color: rgba(184,134,11,.4);
@@ -3836,7 +3874,7 @@ export function AppShell({
           </div>
 
           <div className="gt-topcal">
-            <TopbarCalendar />
+            <TopbarCalendar isAdmin={isAdmin} />
           </div>
 
           <div className="gt-logout">

@@ -5,25 +5,9 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
+import { US_CLOSED, US_EARLY, OFFICIAL_EVENTS, DEFAULT_EARNINGS, KIND_NAME, marketHours, earlyClose, earningsTime, type MarketEvent } from "@/lib/market-calendar";
 
-// عطلات السوق الأمريكي (NYSE) والإغلاق المبكر الساعة 1 ظهرًا بتوقيت نيويورك، حسب تقويم NYSE الرسمي.
-const US_CLOSED: Record<string, string> = {
-  "2026-12-25": "عيد الميلاد",
-  "2027-01-01": "رأس السنة الميلادية",
-  "2027-01-18": "يوم مارتن لوثر كينغ",
-  "2027-02-15": "يوم الرؤساء",
-  "2027-03-26": "الجمعة العظيمة",
-  "2027-05-31": "يوم الذكرى",
-  "2027-06-18": "عيد جونتينث",
-  "2027-07-05": "عيد الاستقلال",
-  "2027-09-06": "عيد العمال",
-  "2027-11-25": "عيد الشكر",
-  "2027-12-24": "عيد الميلاد",
-};
-const US_EARLY: Record<string, string> = {
-  "2026-12-24": "قبل عيد الميلاد",
-  "2027-11-26": "بعد عيد الشكر",
-};
+let shone = false; // لمعتان مرة واحدة كلما فُتحت المنصة
 
 type Course = { title: string; start: string; schedule: string };
 
@@ -64,13 +48,37 @@ function CalIcon() {
   );
 }
 
-export function TopbarCalendar() {
+type Row = { id: string; event_date: string; kind: MarketEvent["kind"]; title: string; detail: string | null; time_note: string | null; expected: boolean | null };
+
+export function TopbarCalendar({ isAdmin = false }: { isAdmin?: boolean }) {
   const [open, setOpen] = useState(false);
   const [light, setLight] = useState(false);
+  const [shine, setShine] = useState(false);
   const [today, setToday] = useState<Date | null>(null);
   const [month, setMonth] = useState<Date | null>(null);
   const [sel, setSel] = useState("");
   const [courses, setCourses] = useState<Course[] | null>(null);
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [dbOk, setDbOk] = useState(false);
+
+  useEffect(() => {
+    if (shone) return;
+    shone = true;
+    setShine(true);
+    const t = setTimeout(() => setShine(false), 4200);
+    return () => clearTimeout(t);
+  }, []);
+
+  function loadRows() {
+    createClient()
+      .from("market_calendar_events")
+      .select("id,event_date,kind,title,detail,time_note,expected")
+      .order("event_date")
+      .then(({ data, error }) => {
+        setDbOk(!error);
+        setRows(error ? [] : ((data || []) as Row[]));
+      });
+  }
 
   function show() {
     const t = new Date();
@@ -80,6 +88,7 @@ export function TopbarCalendar() {
     setSel(iso(t));
     setLight(!!document.querySelector(".gt-shell.gt-theme-light"));
     setOpen(true);
+    if (rows === null) loadRows();
     if (courses === null) {
       setCourses([]);
       createClient()
@@ -107,16 +116,20 @@ export function TopbarCalendar() {
     return () => removeEventListener("keydown", k);
   }, [open]);
 
+  // مواعيد النتائج من الجدول إذا أُضيفت فيه، وإلا القائمة المتوقعة
+  const dbEvents: MarketEvent[] = (rows || []).map((r) => ({ id: r.id, date: r.event_date, kind: r.kind, title: r.title, detail: r.detail, time: r.time_note, expected: !!r.expected, db: true }));
+  const events: MarketEvent[] = [...OFFICIAL_EVENTS, ...(dbEvents.some((e) => e.kind === "earnings") ? [] : DEFAULT_EARNINGS), ...dbEvents];
+
   return (
     <>
-      <button type="button" className="gt-topcal-btn" onClick={show} aria-label="التقويم الهجري والميلادي" title="التقويم">
+      <button type="button" className={`gt-topcal-btn${shine ? " shine" : ""}`} onClick={show} aria-label="التقويم الهجري والميلادي" title="التقويم">
         <CalIcon />
       </button>
       {open && today && month
         ? createPortal(
             <div className={`gt-cal-veil${light ? " light" : ""}`} onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
               <section className="gt-cal" dir="rtl" role="dialog" aria-modal="true" aria-label="التقويم">
-                <Pop today={today} month={month} setMonth={setMonth} sel={sel} setSel={setSel} courses={courses || []} close={() => setOpen(false)} />
+                <Pop today={today} month={month} setMonth={setMonth} sel={sel} setSel={setSel} courses={courses || []} events={events} admin={isAdmin && dbOk} reload={loadRows} close={() => setOpen(false)} />
               </section>
               <style>{CSS}</style>
             </div>,
@@ -127,7 +140,7 @@ export function TopbarCalendar() {
   );
 }
 
-function Pop({ today, month, setMonth, sel, setSel, courses, close }: { today: Date; month: Date; setMonth: (d: Date) => void; sel: string; setSel: (s: string) => void; courses: Course[]; close: () => void }) {
+function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, reload, close }: { today: Date; month: Date; setMonth: (d: Date) => void; sel: string; setSel: (s: string) => void; courses: Course[]; events: MarketEvent[]; admin: boolean; reload: () => void; close: () => void }) {
   const y = month.getFullYear();
   const m = month.getMonth();
   const off = new Date(y, m, 1).getDay();
@@ -136,6 +149,39 @@ function Pop({ today, month, setMonth, sel, setSel, courses, close }: { today: D
   const sd = at(sel);
   const sk = kindOf(sd, sel);
   const starts = courses.filter((c) => c.start === sel);
+  const dayEv = events.filter((e) => e.date === sel);
+  const [form, setForm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  async function add(f: HTMLFormElement) {
+    const v = new FormData(f);
+    const title = String(v.get("title") || "").trim();
+    if (!title) return setMsg("اسم الموعد مطلوب");
+    const kind = String(v.get("kind")) as MarketEvent["kind"];
+    const timing = String(v.get("timing") || "");
+    const time = kind === "earnings" && timing === "amc" ? earningsTime(sel) : kind === "earnings" && timing === "bmo" ? "قبل افتتاح السوق" : String(v.get("time") || "").trim() || null;
+    setBusy(true);
+    const { error } = await createClient().from("market_calendar_events").insert({ event_date: sel, kind, title, detail: String(v.get("detail") || "").trim() || null, time_note: time, expected: v.get("expected") === "on" });
+    setBusy(false);
+    if (error) return setMsg("تعذّر الحفظ، حاولي مرة ثانية");
+    setMsg("أُضيف الموعد");
+    setForm(false);
+    reload();
+  }
+  async function del(id: string) {
+    setBusy(true);
+    await createClient().from("market_calendar_events").delete().eq("id", id);
+    setBusy(false);
+    reload();
+  }
+  async function confirm(id: string) {
+    setBusy(true);
+    await createClient().from("market_calendar_events").update({ expected: false }).eq("id", id);
+    setBusy(false);
+    reload();
+  }
+
   return (
     <>
       <header className="gt-cal-top">
@@ -167,19 +213,26 @@ function Pop({ today, month, setMonth, sel, setSel, courses, close }: { today: D
         {days.map((d) => {
           const s = iso(d);
           const k = kindOf(d, s);
+          const ev = events.filter((e) => e.date === s);
+          const news = ev.some((e) => e.kind === "news" || e.kind === "fed" || e.kind === "other");
+          const earn = ev.some((e) => e.kind === "earnings");
           const course = courses.some((c) => c.start === s);
           return (
             <button
               key={s}
               type="button"
-              className={`d ${k}${s === t ? " now" : ""}${s === sel ? " sel" : ""}`}
-              onClick={() => setSel(s)}
+              className={`d ${k}${k === "open" && news ? " news" : ""}${k === "open" && earn && !news ? " earn" : ""}${s === t ? " now" : ""}${s === sel ? " sel" : ""}`}
+              onClick={() => { setSel(s); setForm(false); setMsg(""); }}
               aria-pressed={s === sel}
-              aria-label={`${WD.format(d)} ${gFull(d)}، ${hFull(d)}${US_CLOSED[s] ? "، السوق الأمريكي مغلق" : ""}${course ? "، بداية دورة" : ""}`}
+              aria-label={`${WD.format(d)} ${gFull(d)}، ${hFull(d)}${US_CLOSED[s] ? "، السوق الأمريكي مغلق" : US_EARLY[s] ? "، إغلاق مبكر" : ""}${ev.length ? "، " + ev.map((e) => e.title).join("، ") : ""}${course ? "، بداية دورة" : ""}`}
             >
               <b>{d.getDate()}</b>
               <small>{hDay(d)}</small>
-              {course ? <i className="dot" aria-hidden /> : null}
+              <span className="dots" aria-hidden>
+                {news ? <i className="n" /> : null}
+                {earn ? <i className="e" /> : null}
+                {course ? <i className="c" /> : null}
+              </span>
             </button>
           );
         })}
@@ -192,23 +245,69 @@ function Pop({ today, month, setMonth, sel, setSel, courses, close }: { today: D
             : sk === "weekend"
               ? "السوق الأمريكي مغلق: نهاية الأسبوع"
               : sk === "early"
-                ? `إغلاق مبكر الساعة 9 مساءً بتوقيت السعودية (${US_EARLY[sel]})`
-                : "السوق الأمريكي مفتوح من 5:30 مساءً إلى 12 منتصف الليل بتوقيت السعودية"}
+                ? `إغلاق مبكر للسوق الأمريكي (${US_EARLY[sel]}): ${earlyClose(sel)}`
+                : `السوق الأمريكي مفتوح ${marketHours(sel)}`}
         </span>
         {starts.map((c) => (
           <span key={c.title} className="cs">
-            🎓 بداية دورة: {c.title}
-            {c.schedule ? <small> ({c.schedule})</small> : null}
+            🎓 دورة: {c.title} <small>(بداية الدورة{c.schedule ? `، ${c.schedule}` : ""})</small>
           </span>
         ))}
+        {dayEv.map((e, i) => (
+          <span key={(e.id || "o") + i} className={`ev ${e.kind}`}>
+            <span>
+              {e.kind === "earnings" ? "📊 " : e.kind === "fed" ? "🏦 " : "📰 "}
+              <b>{e.title}</b>
+              {e.expected ? <em className="exp">متوقع</em> : null}
+            </span>
+            {e.detail ? <small>{e.detail}</small> : null}
+            {e.time ? <small>🕒 {e.time}</small> : null}
+            {admin && e.db ? (
+              <span className="adm">
+                {e.expected ? <button type="button" disabled={busy} onClick={() => confirm(e.id!)}>تأكيد الموعد</button> : null}
+                <button type="button" disabled={busy} onClick={() => del(e.id!)}>حذف</button>
+              </span>
+            ) : null}
+          </span>
+        ))}
+        {admin ? (
+          form ? (
+            <form className="gt-cal-form" onSubmit={(ev) => { ev.preventDefault(); add(ev.currentTarget); }}>
+              <select name="kind" defaultValue="earnings" aria-label="نوع الموعد">
+                <option value="earnings">نتائج شركة</option>
+                <option value="news">خبر اقتصادي</option>
+                <option value="fed">الفيدرالي</option>
+                <option value="other">موعد آخر</option>
+              </select>
+              <input name="title" placeholder="مثال: نتائج إنفيديا NVDA" maxLength={80} aria-label="اسم الموعد" />
+              <input name="detail" placeholder="تفاصيل (اختياري)" maxLength={120} aria-label="التفاصيل" />
+              <select name="timing" defaultValue="amc" aria-label="توقيت النتائج">
+                <option value="amc">النتائج بعد إغلاق السوق</option>
+                <option value="bmo">النتائج قبل افتتاح السوق</option>
+                <option value="">وقت آخر أكتبه</option>
+              </select>
+              <input name="time" placeholder="الوقت بتوقيت السعودية (اختياري)" maxLength={60} aria-label="الوقت" />
+              <label><input type="checkbox" name="expected" /> موعد متوقع لم تعلنه الشركة بعد</label>
+              <div className="row">
+                <button type="submit" disabled={busy}>حفظ في هذا اليوم</button>
+                <button type="button" onClick={() => setForm(false)}>إلغاء</button>
+              </div>
+            </form>
+          ) : (
+            <button type="button" className="addb" onClick={() => { setForm(true); setMsg(""); }}>+ إضافة موعد في هذا اليوم</button>
+          )
+        ) : null}
+        {msg ? <small className="msg">{msg}</small> : null}
       </div>
       <div className="gt-cal-key">
         <span><b className="g">12</b>ميلادي</span>
         <span><b className="h">12</b>هجري</span>
         <span><i className="closed" />عطلة السوق</span>
-        <span><i className="weekend" />نهاية الأسبوع</span>
         <span><i className="early" />إغلاق مبكر</span>
-        <span><i className="dotk" />بداية دورة</span>
+        <span><i className="weekend" />نهاية الأسبوع</span>
+        <span><i className="dn" />خبر اقتصادي</span>
+        <span><i className="de" />نتائج شركة</span>
+        <span><i className="dotk" />دورة</span>
       </div>
       {courses.length ? (
         <div className="gt-cal-courses">
@@ -218,12 +317,13 @@ function Pop({ today, month, setMonth, sel, setSel, courses, close }: { today: D
             .slice(0, 3)
             .map((c) => (
               <button key={c.title} type="button" onClick={() => { setMonth(new Date(at(c.start).getFullYear(), at(c.start).getMonth(), 1, 12)); setSel(c.start); }}>
-                <b>{c.title}</b>
+                <b>دورة: {c.title}</b>
                 <small>تبدأ {WD.format(at(c.start))} {hFull(at(c.start))}، {gFull(at(c.start))}</small>
               </button>
             ))}
         </div>
       ) : null}
+      <p className="gt-cal-src">مواعيد الأخبار من الجداول الرسمية للفيدرالي ومكتب العمل ومكتب التحليل الاقتصادي الأمريكي، وقد تتغير من مصدرها. مواعيد النتائج المكتوب عليها «متوقع» لم تعلنها الشركة بعد.</p>
       <div className="gt-cal-acts">
         <button type="button" onClick={() => { setMonth(new Date(today.getFullYear(), today.getMonth(), 1, 12)); setSel(t); }}>اليوم</button>
       </div>
@@ -242,7 +342,6 @@ const CSS = `
 .gt-cal-grid .d b{font-size:16px;line-height:1.2}.gt-cal-grid .d small{font-size:11px;opacity:.75}
 .gt-cal-grid .d.weekend{background:#15161a;color:#8f8a7c}.gt-cal-grid .d.closed{background:#5a1d1d;color:#ffd6d6;border-color:#8a2f2f}.gt-cal-grid .d.early{background:#4a3410;color:#ffdca0;border-color:#7a5618}
 .gt-cal-grid .d.now{outline:3px solid #f4d35e;outline-offset:-1px}.gt-cal-grid .d.sel{box-shadow:inset 0 0 0 2px #4fbfc3}
-.gt-cal-grid .dot{position:absolute;bottom:5px;left:6px;width:8px;height:8px;border-radius:50%;background:#f4d35e;box-shadow:0 0 6px #f4d35e}
 .gt-cal-day{display:grid;gap:6px;padding:10px 14px;border-radius:14px;background:#1b1d22;border:1px solid rgba(255,255,255,.08);font-size:14.5px}.gt-cal-day>b{font-size:15px}.gt-cal-day .st{color:#9fd8c9}.gt-cal-day .st.closed,.gt-cal-day .st.weekend{color:#ff9d9d}.gt-cal-day .st.early{color:#ffc56b}.gt-cal-day .cs{color:#f4d35e;font-weight:800}.gt-cal-day .cs small{color:#b9ad8c;font-weight:600}
 .gt-cal-key{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:#c9bf9f}.gt-cal-key span{display:inline-flex;align-items:center;gap:5px}.gt-cal-key b{padding:0 6px;border-radius:5px;font-size:12px}.gt-cal-key b.g{background:#2a2c33;color:#fff}.gt-cal-key b.h{background:#2d2140;color:#d9b8f5}
 .gt-cal-key i{width:13px;height:13px;border-radius:4px}.gt-cal-key i.closed{background:#5a1d1d;border:1px solid #8a2f2f}.gt-cal-key i.weekend{background:#15161a;border:1px solid #444}.gt-cal-key i.early{background:#4a3410;border:1px solid #7a5618}.gt-cal-key i.dotk{width:9px;height:9px;border-radius:50%;background:#f4d35e}
@@ -252,5 +351,14 @@ const CSS = `
 .gt-cal-veil.light .gt-cal-today{background:linear-gradient(135deg,#f7eed6,#fffaf0)}.gt-cal-veil.light .gt-cal-today svg{color:#b8860b}.gt-cal-veil.light .gt-cal-today small{color:#7a3fa8}.gt-cal-veil.light .gt-cal-nav small,.gt-cal-veil.light .gt-cal-key,.gt-cal-veil.light .gt-cal-courses small{color:#5a6268}
 .gt-cal-veil.light .gt-cal-grid .d{background:#f6faf9;color:#17343a;border-color:#dfe9e7}.gt-cal-veil.light .gt-cal-grid .d.weekend{background:#eceff0;color:#6b7a7d}.gt-cal-veil.light .gt-cal-grid .d.closed{background:#fde2e2;color:#9b1c1c;border-color:#f3b5b5}.gt-cal-veil.light .gt-cal-grid .d.early{background:#fff0d6;color:#8a5200;border-color:#f1cf94}.gt-cal-veil.light .gt-cal-grid .dot{background:#b8860b;box-shadow:none}
 .gt-cal-veil.light .gt-cal-day{background:#f6faf9;border-color:#dfe9e7}.gt-cal-veil.light .gt-cal-day .st{color:#1f7a52}.gt-cal-veil.light .gt-cal-day .st.closed,.gt-cal-veil.light .gt-cal-day .st.weekend{color:#b42318}.gt-cal-veil.light .gt-cal-day .st.early{color:#a15c00}.gt-cal-veil.light .gt-cal-key b.g{background:#e9eef5;color:#12304f}.gt-cal-veil.light .gt-cal-key b.h{background:#f1eef7;color:#7a3fa8}
+.gt-cal-grid .d.news{background:#13314a;border-color:#2a5d86;color:#d9ecff}.gt-cal-grid .d.earn{background:#2d2140;border-color:#5b3f86;color:#ead9ff}
+.gt-cal-grid .dots{position:absolute;bottom:4px;left:5px;display:flex;gap:2px}.gt-cal-grid .dots i{width:7px;height:7px;border-radius:50%}.gt-cal-grid .dots .n{background:#5fb4ff}.gt-cal-grid .dots .e{background:#c08bff}.gt-cal-grid .dots .c{background:#f4d35e;box-shadow:0 0 6px #f4d35e}
+.gt-cal-day .ev{display:grid;gap:2px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.04);border-inline-start:3px solid #5fb4ff}.gt-cal-day .ev.earnings{border-color:#c08bff}.gt-cal-day .ev.fed{border-color:#f4d35e}.gt-cal-day .ev small{color:#b9ad8c;font-size:12.5px}.gt-cal-day .ev .exp{font-style:normal;font-size:11px;margin-inline-start:6px;padding:1px 6px;border-radius:6px;background:rgba(192,139,255,.18);color:#d9b8f5}
+.gt-cal-day .adm{display:flex;gap:6px;margin-top:3px}.gt-cal-day .adm button,.gt-cal-form .row button,.gt-cal-day .addb{font-family:inherit;font-size:12.5px;font-weight:800;border-radius:9px;padding:5px 10px;cursor:pointer;border:1px solid rgba(216,170,25,.45);background:transparent;color:#f4d35e}
+.gt-cal-form{display:grid;gap:6px}.gt-cal-form input,.gt-cal-form select{font-family:inherit;font-size:13.5px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:#121317;color:inherit}.gt-cal-form label{font-size:13px;display:flex;gap:6px;align-items:center}.gt-cal-form .row{display:flex;gap:8px}.gt-cal-day .msg{color:#9fd8c9}
+.gt-cal-key i.dn{width:9px;height:9px;border-radius:50%;background:#5fb4ff}.gt-cal-key i.de{width:9px;height:9px;border-radius:50%;background:#c08bff}
+.gt-cal-src{margin:0;font-size:11.5px;line-height:1.7;color:#8f8a7c}
+.gt-cal-veil.light .gt-cal-grid .d.news{background:#e3f0fc;border-color:#a8cdee;color:#12304f}.gt-cal-veil.light .gt-cal-grid .d.earn{background:#f1eafb;border-color:#d2bdf0;color:#3e2366}.gt-cal-veil.light .gt-cal-grid .dots .n{background:#2f7fc4}.gt-cal-veil.light .gt-cal-grid .dots .e{background:#7a3fa8}.gt-cal-veil.light .gt-cal-grid .dots .c{background:#b8860b;box-shadow:none}
+.gt-cal-veil.light .gt-cal-day .ev{background:#fff}.gt-cal-veil.light .gt-cal-day .ev small,.gt-cal-veil.light .gt-cal-src{color:#5a6268}.gt-cal-veil.light .gt-cal-day .ev .exp{color:#7a3fa8}.gt-cal-veil.light .gt-cal-form input,.gt-cal-veil.light .gt-cal-form select{background:#fff;border-color:#cfd8d6}.gt-cal-veil.light .gt-cal-day .adm button,.gt-cal-veil.light .gt-cal-form .row button,.gt-cal-veil.light .gt-cal-day .addb{color:#8a6400}
 @media(max-width:480px){.gt-cal-grid .d{min-height:42px;padding:3px 4px}.gt-cal-grid .d b{font-size:15px}}
 `;
