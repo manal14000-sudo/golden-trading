@@ -478,3 +478,7 @@ body:has(.gc-page) [data-gt-install-bar] { left: auto !important; right: 16px !i
 }
 
 .gc-nav a.on { border-color: var(--gc-line2); color: var(--gc-gold2); background: rgba(232, 194, 90, .1); }
+
+.gc-platform-video { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gc-platform-video figcaption { color: #e8c25a; font-weight: 800; font-size: 14px; }
+.gc-platform-video video { width: min(300px, 100%); aspect-ratio: 9 / 16; border-radius: 16px; border: 1px solid rgba(232, 194, 90, .35); background: #000; object-fit: contain; }

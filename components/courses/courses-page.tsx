@@ -714,27 +714,10 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
                 </button>
               </div>
             </div>
-            <div className="gc-phone" aria-hidden="true">
-              <div className="gc-phone-screen">
-                <div className="gc-phone-bar">
-                  <Image src="/tiger-logo.png" alt="" width={22} height={22} />
-                  <span>التداول الذهبي</span>
-                </div>
-                {[
-                  ["🔔", "تنبيه دخول", "NVDA CALL · منطقة الدخول"],
-                  ["🎯", "تحقق الهدف الأول", "AMD · الهدف الأول"],
-                  ["👀", "شركة تحت المراقبة", "AAPL · ننتظر الاختراق"],
-                ].map(([i, t, s], k) => (
-                  <div key={t} className="gc-alert" style={{ animationDelay: `${k * 1.2}s` }}>
-                    <span>{i}</span>
-                    <div>
-                      <strong>{t}</strong>
-                      <small>{s}</small>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <figure className="gc-platform-video">
+              <figcaption>▶ جولة سريعة في منصة التداول الذهبي</figcaption>
+              <video src="/platform-video.mp4" poster="/platform-video-poster.jpg" controls playsInline preload="none" />
+            </figure>
           </div>
           <div className="gc-features">
             {PLATFORM_FEATURES.map((f) => (
