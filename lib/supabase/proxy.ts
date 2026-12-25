@@ -56,6 +56,7 @@ export async function updateSession(
     p === "/forgot-password" ||
     p === "/reset-password" ||
     p === "/memberships" ||
+    p === "/cal-preview" ||
     p === "/courses" ||
     p.startsWith("/auth/confirm") ||
     p.startsWith("/_next/") ||
