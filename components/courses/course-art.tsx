@@ -289,7 +289,17 @@ export function CourseArt({ id }: { id: string }) {
           </defs>
           <circle cx="40" cy="58" r="21.5" fill="#0d0f13" stroke={G} strokeWidth="1.5" />
           <image href="/tiger-logo.png" x="20" y="38" width="40" height="40" clipPath="url(#gc-gtlogo-clip)" preserveAspectRatio="xMidYMid slice" />
-          <text x="200" y="64" textAnchor="middle" fill={G} fontSize="20">📈</text>
+          <circle cx="200" cy="58" r="21.5" fill="#0d0f13" stroke={G} strokeWidth="1.5" />
+          <g>
+            <line x1="188" y1="60" x2="188" y2="72" stroke={G} strokeWidth="1" />
+            <rect x="185.5" y="63" width="5" height="6" rx="1" fill={G} />
+            <line x1="197" y1="52" x2="197" y2="66" stroke={G} strokeWidth="1" />
+            <rect x="194.5" y="55" width="5" height="8" rx="1" fill={G2} />
+            <line x1="206" y1="42" x2="206" y2="58" stroke={G} strokeWidth="1" />
+            <rect x="203.5" y="45" width="5" height="10" rx="1" fill={G} />
+          </g>
+          <path className="gc-draw gc-delay" d="M184 70 L193 61 L202 53 L213 44" fill="none" stroke={G2} strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M209 43 L214 43 L214 48" fill="none" stroke={G2} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </Frame>
       );
     default:
