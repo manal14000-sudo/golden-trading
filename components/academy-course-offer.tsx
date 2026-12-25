@@ -4,6 +4,7 @@ import {
   durationLabel,
   hasPricing,
   hoursLabel,
+  startDateLabel,
   type CourseOfferFields,
 } from "@/lib/academy/course-offer";
 
@@ -46,6 +47,7 @@ export function AcademyCourseOffer({
 }) {
   const details = course.course_details || {};
   const syllabus = details.syllabus || [];
+  const startLabel = startDateLabel(details.start_date);
   const showOfferHeading =
     !course.is_free &&
     ((course.price_basic_before != null &&
@@ -57,6 +59,14 @@ export function AcademyCourseOffer({
 
   return (
     <div className="aco">
+      {startLabel ? (
+        <div className="aco-start">
+          <small>📅 تبدأ الدورة</small>
+          <b>{startLabel}</b>
+          {details.schedule ? <span>{details.schedule}</span> : null}
+        </div>
+      ) : null}
+
       {details.days || details.requirement ? (
         <div className="aco-facts">
           {details.days ? (
@@ -146,6 +156,13 @@ export function AcademyCourseOffer({
 
       <style>{`
         .aco{display:flex;flex-direction:column;gap:10px;margin-top:10px;text-align:right}
+        .aco-start{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:rgba(216,170,25,.1);border:1px solid rgba(244,211,94,.4)}
+        .aco-start small{color:#e7d188;font-size:11px;font-weight:800}
+        .aco-start b{color:#f4d35e;font-size:14px;line-height:1.6}
+        .aco-start span{color:#d6d8dc;font-size:12px;line-height:1.6}
+        .gt-shell.gt-theme-light .aco-start{background:#fbf3d8;border-color:#e2c766}
+        .gt-shell.gt-theme-light .aco-start b{color:#7a5a00}
+        .gt-shell.gt-theme-light .aco-start span{color:#4a4436}
         .aco-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
         .aco-facts span{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(244,211,94,.14)}
         .aco-facts span.wide{grid-column:1/-1}

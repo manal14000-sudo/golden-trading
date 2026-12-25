@@ -107,6 +107,26 @@ export function AcademyCourseOfferFields({
         </label>
 
         <label className="academy-field">
+          <span>تاريخ بداية الدورة — اختياري</span>
+          <input
+            className="academy-input"
+            type="date"
+            name={name("start_date")}
+            defaultValue={details.start_date || ""}
+          />
+        </label>
+
+        <label className="academy-field">
+          <span>المواعيد — اختياري</span>
+          <input
+            className="academy-input"
+            name={name("schedule")}
+            defaultValue={details.schedule || ""}
+            placeholder="مثال: الأحد والاثنين والثلاثاء، 7 إلى 10 مساءً"
+          />
+        </label>
+
+        <label className="academy-field">
           <span>عدد الأيام</span>
           <input
             className="academy-input"
