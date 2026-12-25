@@ -131,14 +131,16 @@ export default async function ForgotPasswordPage({
 
       <section className="auth-card forgot-card">
         <div className="logo-row">
-          <Image
-            src="/tiger-logo.png"
-            alt="شعار التداول الذهبي"
-            width={68}
-            height={68}
-            className="brand-logo"
-            priority
-          />
+          <span className="gt-tiger" data-tiger>
+            <Image
+              src="/tiger-logo.png"
+              alt="شعار التداول الذهبي"
+              width={68}
+              height={68}
+              className="brand-logo"
+              priority
+            />
+          </span>
 
           <div>
             <h1

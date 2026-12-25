@@ -3507,13 +3507,15 @@ export function AppShell({
         }
       >
         <div className="gt-brand">
-          <img
-            src={platformLogo}
-            width={64}
-            height={64}
-            alt={`شعار ${platformName}`}
-            className="gt-brand-logo"
-          />
+          <span className="gt-tiger" data-tiger>
+            <img
+              src={platformLogo}
+              width={64}
+              height={64}
+              alt={`شعار ${platformName}`}
+              className="gt-brand-logo"
+            />
+          </span>
 
           <div>
             <h1>

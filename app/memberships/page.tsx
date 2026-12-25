@@ -70,7 +70,9 @@ export default function MembershipsPage() {
 
       <div className="plans-wrap">
         <div className="plans-brand">
-          <Image src="/tiger-logo.png" alt="شعار التداول الذهبي" width={56} height={56} priority />
+          <span className="gt-tiger" data-tiger>
+            <Image src="/tiger-logo.png" alt="شعار التداول الذهبي" width={56} height={56} priority />
+          </span>
           <div>
             <h1>التداول الذهبي</h1>
             <small>تعلّم • تداول • احتراف</small>
