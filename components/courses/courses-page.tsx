@@ -443,6 +443,18 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
 
   const openCourse = openId ? courseById(openId) : null;
 
+  const [showTop, setShowTop] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 500);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const toTop = () => {
+    window.scrollTo({ top: 0, behavior: motion ? "smooth" : "auto" });
+    if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
+  };
+
   return (
     <div className={`gc-page ${motion ? "" : "gc-still"}`} dir="rtl">
       <header className="gc-header">
@@ -457,6 +469,15 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
             </span>
           </Link>
           <nav className="gc-nav" aria-label="أقسام الصفحة">
+            <a
+              href="#top"
+              onClick={(e) => {
+                e.preventDefault();
+                toTop();
+              }}
+            >
+              الرئيسية
+            </a>
             <a href="#courses">الدورات</a>
             <a href="#options">الأسهم والأوبشن</a>
             <a href="#platform">المنصة</a>
@@ -761,6 +782,15 @@ export function CoursesPage({ whatsapp }: { whatsapp: string | null }) {
         </div>
         <p>تصميم وتطوير: أ. منال محمود النمري</p>
       </footer>
+
+      <button
+        type="button"
+        className={`gc-totop ${showTop && !openCourse ? "show" : ""}`}
+        onClick={toTop}
+        aria-label="الرجوع لأعلى الصفحة"
+      >
+        ⬆ الرئيسية
+      </button>
 
       {openCourse ? <CourseModal course={openCourse} onClose={close} onOpen={open} whatsapp={whatsapp} /> : null}
     </div>

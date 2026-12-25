@@ -411,8 +411,12 @@ button.gc-pack { cursor: pointer; transition: border-color .2s ease, box-shadow 
 @media (max-width: 1020px) {
   .gc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gc-why { grid-template-columns: repeat(2, 1fr); }
-  .gc-nav { display: none; }
+  .gc-header-in { flex-wrap: wrap; row-gap: 6px; }
   .gc-tools { margin-inline-start: auto; }
+  .gc-nav { order: 3; width: 100%; margin: 0; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .gc-nav::-webkit-scrollbar { display: none; }
+  .gc-section, #time-decay { scroll-margin-top: 120px; }
+  .gc-nav a { flex: none; padding: 5px 12px; font-size: 13px; border-color: var(--gc-line); background: rgba(16, 18, 23, .7); border-radius: 999px; }
 }
 @media (max-width: 760px) {
   .gc-page main { padding: 0 12px; }
@@ -455,3 +459,7 @@ button.gc-pack { cursor: pointer; transition: border-color .2s ease, box-shadow 
 
 /* زر «تثبيت التطبيق» العائم بذهبي أهدأ داخل صفحة الدورات فقط */
 body:has(.gc-page) [data-gt-install] { background: linear-gradient(180deg, #9c7a33, #6f5418) !important; color: #fbf1d6 !important; }
+
+/* زر الرجوع لأعلى الصفحة */
+.gc-totop { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(232, 194, 90, .35); background: linear-gradient(180deg, #9c7a33, #6f5418); color: #fbf1d6; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 10px 26px rgba(0, 0, 0, .45); opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .25s ease, transform .25s ease; }
+.gc-totop.show { opacity: 1; transform: none; pointer-events: auto; }
