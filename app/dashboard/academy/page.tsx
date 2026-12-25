@@ -70,7 +70,7 @@ export default async function AcademyPage({
   ] = await Promise.all([
     supabase
       .from("academy_courses")
-      .select("id,title,description,cover_image_url,course_type,access_type,status,sort_order,created_at")
+      .select("id,title,description,cover_image_url,course_type,access_type,status,sort_order,created_at,price_basic,price_basic_before,price_gold,price_gold_before,is_free,course_details")
       .eq("status", "published")
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false }),

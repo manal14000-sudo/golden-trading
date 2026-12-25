@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import type { CourseOfferFields } from "@/lib/academy/course-offer";
+import { AcademyCourseOffer } from "@/components/academy-course-offer";
 
-type Course = {
+type Course = CourseOfferFields & {
   id: string;
   title: string;
   description: string | null;
@@ -1715,10 +1717,17 @@ export function AcademyTraineeClient({
                   <span className="chip">
                     {course.course_type === "level" ? "مستوى" : course.course_type === "path" ? "مسار" : "دورة"}
                   </span>
+                  {course.course_details?.tag ? (
+                    <span className="chip">
+                      {course.course_details.tag}
+                    </span>
+                  ) : null}
                   <span className={`chip ${course.has_access ? "green" : "locked"}`}>
                     {course.has_access ? "🔓 متاحة" : "🔒 مقفلة"}
                   </span>
                 </div>
+
+                <AcademyCourseOffer course={course} />
 
                 <div className="course-card-actions">
                   <button

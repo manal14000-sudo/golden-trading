@@ -8,8 +8,14 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import {
+  readCourseOfferForm,
+  type CourseOfferFields,
+} from "@/lib/academy/course-offer";
+import { AcademyCourseOfferFields } from "@/components/academy-course-offer-fields";
+import { AcademyCourseOffer } from "@/components/academy-course-offer";
 
-type Course = {
+type Course = CourseOfferFields & {
   id: string;
   title: string;
   description: string | null;
@@ -981,8 +987,12 @@ export function AcademyAdminManager({
 
       const payload: Record<
         string,
-        string | number | null
+        unknown
       > = {
+        ...readCourseOfferForm(
+          form,
+          "edit_"
+        ),
         title,
         description:
           String(
@@ -1364,6 +1374,10 @@ export function AcademyAdminManager({
       const { error } = await supabase
         .from("academy_courses")
         .insert({
+          ...readCourseOfferForm(
+            form,
+            ""
+          ),
           title,
           description:
             String(
@@ -3514,6 +3528,60 @@ export function AcademyAdminManager({
       dir="rtl"
     >
       <style>{`
+        .academy-past-live {
+          margin: 0 0 18px;
+          padding: 12px;
+          border: 1px solid rgba(244,211,94,.22);
+          border-radius: 14px;
+          background: rgba(216,170,25,.035);
+        }
+
+        .academy-past-live-head {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+          margin-bottom: 10px;
+        }
+
+        .academy-past-live-head strong {
+          color: #f4d35e;
+        }
+
+        .academy-past-live-head small,
+        .academy-past-live-row small {
+          color: #aeb1b9;
+          font-size: 12px;
+        }
+
+        .academy-past-live-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 9px 0;
+          border-top: 1px solid rgba(255,255,255,.06);
+        }
+
+        .academy-past-live-row > div:first-child {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+          min-width: 0;
+        }
+
+        .academy-past-live-actions {
+          display: flex;
+          gap: 6px;
+          flex-shrink: 0;
+        }
+
+        @media (max-width: 600px) {
+          .academy-past-live-row {
+            flex-direction: column;
+            align-items: stretch;
+          }
+        }
+
         .academy-admin-page {
           width: 100%;
           box-sizing: border-box;
@@ -4690,6 +4758,11 @@ export function AcademyAdminManager({
                       </span>
                     </div>
 
+                    <AcademyCourseOffer
+                      course={course}
+                      compact
+                    />
+
                     <div className="academy-mini-actions">
                       {course.status !==
                       "published" ? (
@@ -4880,6 +4953,11 @@ export function AcademyAdminManager({
                               }
                             />
                           </label>
+
+                          <AcademyCourseOfferFields
+                            prefix="edit_"
+                            course={course}
+                          />
 
                           <div className="academy-field full">
                             <FilePicker
@@ -5843,148 +5921,6 @@ export function AcademyAdminManager({
 
       {tab === "live" ? (
         <>
-          <form
-            className="academy-card"
-            onSubmit={createQuickLive}
-          >
-            <h2>📅 جدولة لقاء مباشر</h2>
-            <p className="academy-card-lead">
-              يُحفظ رابط Zoom أو YouTube ويُحدد
-              موعد اللقاء. الرابط يبقى محفوظًا،
-              ولن يظهر كـ «مباشر الآن» حتى الضغط على
-              زر التفعيل.
-            </p>
-
-            <div className="academy-grid">
-              <label className="academy-field">
-                <span>نوع اللقاء *</span>
-                <select
-                  className="academy-select"
-                  name="live_kind"
-                  defaultValue="trade_review"
-                >
-                  <option value="trade_review">
-                    مراجعة صفقات
-                  </option>
-                  <option value="educational">
-                    لقاء تعليمي
-                  </option>
-                  <option value="course">
-                    دورة
-                  </option>
-                  <option value="workshop">
-                    ورشة
-                  </option>
-                  <option value="qa">
-                    أسئلة وأجوبة
-                  </option>
-                  <option value="other">
-                    لقاء آخر
-                  </option>
-                </select>
-              </label>
-
-              <label className="academy-field">
-                <span>عنوان اللقاء *</span>
-                <input
-                  className="academy-input"
-                  name="title"
-                  placeholder="مثال: مراجعة صفقات الأسبوع"
-                  required
-                />
-              </label>
-
-              <label className="academy-field">
-                <span>تاريخ ووقت اللقاء *</span>
-                <input
-                  className="academy-input"
-                  name="scheduled_at"
-                  type="datetime-local"
-                  required
-                />
-              </label>
-
-              <label className="academy-field">
-                <span>كود / كلمة مرور Zoom — اختياري</span>
-                <input
-                  className="academy-input"
-                  name="meeting_code"
-                  placeholder="اختياري"
-                />
-              </label>
-
-              <label className="academy-field">
-                <span>حالة اللقاء</span>
-                <select
-                  className="academy-select"
-                  name="status"
-                  defaultValue="draft"
-                >
-                  <option value="draft">
-                    📝 مسودة
-                  </option>
-                  <option value="published">
-                    🚀 منشور
-                  </option>
-                </select>
-              </label>
-
-              <label className="academy-field full">
-                <span>رابط Zoom أو YouTube *</span>
-                <input
-                  className="academy-input"
-                  name="external_url"
-                  type="url"
-                  placeholder="https://..."
-                  required
-                />
-              </label>
-
-              <label className="academy-field full">
-                <span>
-                  الهدف العام / أهداف اللقاء — اختياري
-                </span>
-                <textarea
-                  className="academy-textarea"
-                  name="description"
-                  placeholder="مثال: يهدف اللقاء إلى مراجعة الصفقات المفتوحة، توضيح نقاط القوة والأخطاء، ومناقشة إدارة المخاطر."
-                  rows={4}
-                />
-                <p className="academy-inline-note">
-                  باختصار: ما موضوع اللقاء وما الذي سيستفيده الأعضاء منه. ويمكن كتابة أكثر من هدف في أسطر منفصلة.
-                </p>
-              </label>
-
-              <div className="academy-field full">
-                <FilePicker
-                  label="🖼️ صورة أهداف اللقاء / البرنامج — اختياري"
-                  accept="image/*"
-                  selection={liveImage}
-                  onChange={setLiveImage}
-                  hint="يمكن رفع صورة مصممة مسبقًا لأهداف اللقاء أو البرنامج. ستظهر للأعضاء ويمكنهم الضغط عليها لعرضها بحجم كبير."
-                />
-              </div>
-            </div>
-
-            <p className="academy-inline-note">
-              💡 تحديد الموعد لا يفتح الرابط
-              تلقائيًا. عندما يحين الوقت ويصير كل شيء
-              جاهزًا يُضغط «🔴 تفعيل اللقاء الآن».
-            </p>
-
-            <div className="academy-actions">
-              <button
-                type="submit"
-                className="academy-primary"
-                disabled={isSaving}
-              >
-                {isSaving
-                  ? "جاري حفظ اللقاء..."
-                  : "📅 حفظ وجدولة اللقاء"}
-              </button>
-            </div>
-          </form>
-
           <div className="academy-card">
             <h3>📡 إدارة اللقاءات</h3>
             <p className="academy-card-lead">
@@ -5994,13 +5930,111 @@ export function AcademyAdminManager({
               يُضغط «إنهاء اللقاء».
             </p>
 
+            {endedLiveItems.length > 0 ? (
+              <div className="academy-past-live">
+                <div className="academy-past-live-head">
+                  <strong>
+                    ✅ اللقاءات السابقة ({endedLiveItems.length})
+                  </strong>
+                  <small>
+                    من هنا يمكن تعديل أي لقاء سابق أو حذفه.
+                    الحذف نهائي ويختفي اللقاء من صفحة الأعضاء.
+                  </small>
+                </div>
+
+                {[...endedLiveItems]
+                  .sort((a, b) =>
+                    String(b.scheduled_at || "").localeCompare(
+                      String(a.scheduled_at || "")
+                    )
+                  )
+                  .map((item) => {
+                    const topic =
+                      topicMap.get(item.topic_id);
+
+                    return (
+                      <div
+                        className="academy-past-live-row"
+                        key={item.id}
+                      >
+                        <div>
+                          <strong>
+                            {topic?.title ||
+                              item.title ||
+                              "لقاء مباشر"}
+                          </strong>
+                          <small>
+                            📅 {formatLiveDate(
+                              item.scheduled_at
+                            )}
+                            {item.status !== "published"
+                              ? " • غير ظاهر للأعضاء"
+                              : ""}
+                          </small>
+                        </div>
+
+                        <div className="academy-past-live-actions">
+                          <button
+                            type="button"
+                            className="academy-secondary"
+                            disabled={isSaving}
+                            onClick={() => {
+                              setEditingLiveItemId(item.id);
+                              setEditingCourseId(null);
+                              setEditingTopicId(null);
+                              setEditingContentItemId(null);
+                              setEditLiveImage({
+                                file: null,
+                                previewUrl: null,
+                              });
+                              window.setTimeout(() => {
+                                document
+                                  .getElementById(
+                                    `live-card-${item.id}`
+                                  )
+                                  ?.scrollIntoView({
+                                    behavior: "smooth",
+                                    block: "start",
+                                  });
+                              }, 60);
+                            }}
+                          >
+                            ✏️ تعديل
+                          </button>
+
+                          <button
+                            type="button"
+                            className="academy-danger"
+                            disabled={isSaving}
+                            onClick={() =>
+                              deleteTopic(
+                                item.topic_id,
+                                "اللقاء"
+                              )
+                            }
+                          >
+                            🗑 حذف
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            ) : null}
+
             {liveItemsAll.length === 0 ? (
               <div className="academy-empty">
                 لا توجد لقاءات مجدولة حتى الآن.
               </div>
             ) : (
               <div className="academy-library-grid">
-                {liveItemsAll.map((item) => {
+                {[...liveItemsAll]
+                  .sort(
+                    (a, b) =>
+                      Number(a.live_state === "ended") -
+                      Number(b.live_state === "ended")
+                  )
+                  .map((item) => {
                   const topic =
                     topicMap.get(item.topic_id);
 
@@ -6009,6 +6043,7 @@ export function AcademyAdminManager({
 
                   return (
                     <article
+                      id={`live-card-${item.id}`}
                       className={`academy-topic-card academy-live-card ${
                         state === "live"
                           ? "is-live"
@@ -6547,6 +6582,148 @@ export function AcademyAdminManager({
               </div>
             </div>
           </div>
+          <form
+            className="academy-card"
+            onSubmit={createQuickLive}
+          >
+            <h2>📅 جدولة لقاء مباشر</h2>
+            <p className="academy-card-lead">
+              يُحفظ رابط Zoom أو YouTube ويُحدد
+              موعد اللقاء. الرابط يبقى محفوظًا،
+              ولن يظهر كـ «مباشر الآن» حتى الضغط على
+              زر التفعيل.
+            </p>
+
+            <div className="academy-grid">
+              <label className="academy-field">
+                <span>نوع اللقاء *</span>
+                <select
+                  className="academy-select"
+                  name="live_kind"
+                  defaultValue="trade_review"
+                >
+                  <option value="trade_review">
+                    مراجعة صفقات
+                  </option>
+                  <option value="educational">
+                    لقاء تعليمي
+                  </option>
+                  <option value="course">
+                    دورة
+                  </option>
+                  <option value="workshop">
+                    ورشة
+                  </option>
+                  <option value="qa">
+                    أسئلة وأجوبة
+                  </option>
+                  <option value="other">
+                    لقاء آخر
+                  </option>
+                </select>
+              </label>
+
+              <label className="academy-field">
+                <span>عنوان اللقاء *</span>
+                <input
+                  className="academy-input"
+                  name="title"
+                  placeholder="مثال: مراجعة صفقات الأسبوع"
+                  required
+                />
+              </label>
+
+              <label className="academy-field">
+                <span>تاريخ ووقت اللقاء *</span>
+                <input
+                  className="academy-input"
+                  name="scheduled_at"
+                  type="datetime-local"
+                  required
+                />
+              </label>
+
+              <label className="academy-field">
+                <span>كود / كلمة مرور Zoom — اختياري</span>
+                <input
+                  className="academy-input"
+                  name="meeting_code"
+                  placeholder="اختياري"
+                />
+              </label>
+
+              <label className="academy-field">
+                <span>حالة اللقاء</span>
+                <select
+                  className="academy-select"
+                  name="status"
+                  defaultValue="draft"
+                >
+                  <option value="draft">
+                    📝 مسودة
+                  </option>
+                  <option value="published">
+                    🚀 منشور
+                  </option>
+                </select>
+              </label>
+
+              <label className="academy-field full">
+                <span>رابط Zoom أو YouTube *</span>
+                <input
+                  className="academy-input"
+                  name="external_url"
+                  type="url"
+                  placeholder="https://..."
+                  required
+                />
+              </label>
+
+              <label className="academy-field full">
+                <span>
+                  الهدف العام / أهداف اللقاء — اختياري
+                </span>
+                <textarea
+                  className="academy-textarea"
+                  name="description"
+                  placeholder="مثال: يهدف اللقاء إلى مراجعة الصفقات المفتوحة، توضيح نقاط القوة والأخطاء، ومناقشة إدارة المخاطر."
+                  rows={4}
+                />
+                <p className="academy-inline-note">
+                  باختصار: ما موضوع اللقاء وما الذي سيستفيده الأعضاء منه. ويمكن كتابة أكثر من هدف في أسطر منفصلة.
+                </p>
+              </label>
+
+              <div className="academy-field full">
+                <FilePicker
+                  label="🖼️ صورة أهداف اللقاء / البرنامج — اختياري"
+                  accept="image/*"
+                  selection={liveImage}
+                  onChange={setLiveImage}
+                  hint="يمكن رفع صورة مصممة مسبقًا لأهداف اللقاء أو البرنامج. ستظهر للأعضاء ويمكنهم الضغط عليها لعرضها بحجم كبير."
+                />
+              </div>
+            </div>
+
+            <p className="academy-inline-note">
+              💡 تحديد الموعد لا يفتح الرابط
+              تلقائيًا. عندما يحين الوقت ويصير كل شيء
+              جاهزًا يُضغط «🔴 تفعيل اللقاء الآن».
+            </p>
+
+            <div className="academy-actions">
+              <button
+                type="submit"
+                className="academy-primary"
+                disabled={isSaving}
+              >
+                {isSaving
+                  ? "جاري حفظ اللقاء..."
+                  : "📅 حفظ وجدولة اللقاء"}
+              </button>
+            </div>
+          </form>
+
         </>
       ) : null}
 
@@ -6821,6 +6998,8 @@ export function AcademyAdminManager({
                 يمكن كتابة الهدف العام، ثم الأهداف الرئيسية أو ما سيتعلمه الأعضاء خلال الدورة.
               </p>
             </label>
+
+            <AcademyCourseOfferFields prefix="" />
           </div>
 
           {uploadStatus ? (

@@ -61,7 +61,13 @@ export default async function AcademyAdminPage() {
         status,
         sort_order,
         created_at,
-        updated_at
+        updated_at,
+        price_basic,
+        price_basic_before,
+        price_gold,
+        price_gold_before,
+        is_free,
+        course_details
       `)
       .order("sort_order", {
         ascending: true,
