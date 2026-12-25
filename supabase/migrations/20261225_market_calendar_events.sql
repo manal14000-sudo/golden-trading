@@ -22,3 +22,5 @@ create policy "market calendar admin write" on public.market_calendar_events
   for all to authenticated
   using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'))
   with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+
+grant select, insert, update, delete on public.market_calendar_events to authenticated;
