@@ -117,7 +117,7 @@ function TimeDecay() {
         </div>
         <div>
           <span>ما فقده العقد بسبب الوقت</span>
-          <b className="gc-neg">−{fmt(lost * 100)} $</b>
+          <b className={lost * 100 >= 0.5 ? "gc-neg" : ""}>{lost * 100 >= 0.5 ? `−${fmt(lost * 100)}` : "0"} $</b>
           <small>{fmt((lost / start) * 100)}% من قيمته</small>
         </div>
       </div>

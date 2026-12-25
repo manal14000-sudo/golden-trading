@@ -69,10 +69,10 @@ export function CourseArt({ id }: { id: string }) {
             <line className="gc-draw gc-delay" x1="40" x2="176" y1="47" y2="47" stroke={G2} strokeDasharray="4 4" />
             <rect x="34" y="92" width="150" height="12" rx="3" fill="rgba(232,194,90,.08)" />
             <path className="gc-draw gc-delay2" d="M36 100 l12 -4 l12 3 l12 -6 l12 4 l12 -5 l12 3 l12 -6 l12 4 l12 -3" fill="none" stroke={UP} strokeWidth="1.4" />
-            <g className="gc-bell" transform="translate(196 52)">
+            <g transform="translate(196 52)"><g className="gc-bell">
               <path d="M-9 6 h18 l-3 -4 v-6 a6 6 0 0 0 -12 0 v6 z" fill={G} />
               <circle cx="0" cy="9" r="2" fill={G} />
-            </g>
+            </g></g>
           </ChartWindow>
         </Frame>
       );
@@ -120,10 +120,10 @@ export function CourseArt({ id }: { id: string }) {
           <line className="gc-draw" x1="24" x2="170" y1="96" y2="56" stroke={G} strokeWidth="1.6" />
           <line className="gc-draw" x1="24" x2="170" y1="74" y2="34" stroke={G} strokeWidth="1.6" />
           <path className="gc-draw gc-delay" d="M28 90 L48 74 L62 86 L84 66 L98 78 L120 58 L134 68 L156 48 L170 56 L196 22" fill="none" stroke={G2} strokeWidth="2" strokeLinejoin="round" />
-          <g className="gc-pop" transform="translate(196 22)">
+          <g transform="translate(196 22)"><g className="gc-pop">
             <circle r="6" fill="none" stroke={UP} strokeWidth="2" />
             <circle r="2" fill={UP} />
-          </g>
+          </g></g>
         </Frame>
       );
     case "ta3":
@@ -156,10 +156,10 @@ export function CourseArt({ id }: { id: string }) {
           <path d="M20 60 L70 60" stroke={G} strokeWidth="2" strokeDasharray="3 4" />
           <g className="gc-pop"><rect x="164" y="12" width="48" height="20" rx="6" fill="rgba(62,207,142,.15)" stroke={UP} /><text x="188" y="26" textAnchor="middle" fill={UP} fontSize="10" fontWeight="700" fontFamily="Tahoma">CALL</text></g>
           <g className="gc-pop gc-delay"><rect x="164" y="88" width="48" height="20" rx="6" fill="rgba(255,107,107,.15)" stroke={DOWN} /><text x="188" y="102" textAnchor="middle" fill={DOWN} fontSize="10" fontWeight="700" fontFamily="Tahoma">PUT</text></g>
-          <g className="gc-hourglass" transform="translate(36 30)">
+          <g transform="translate(36 30)"><g className="gc-hourglass">
             <path d="M-8 -12 h16 M-8 12 h16 M-6 -12 C -6 -2, 6 2, 6 12 M6 -12 C 6 -2, -6 2, -6 12" stroke={G2} strokeWidth="1.6" fill="none" />
             <path className="gc-sand" d="M-4 -9 h8 l-4 7 z" fill={G} />
-          </g>
+          </g></g>
         </Frame>
       );
     case "candles":
@@ -249,10 +249,10 @@ export function CourseArt({ id }: { id: string }) {
         <Frame label="ملاحقة السعر بدون خطة">
           <path className="gc-draw" d="M24 80 L60 70 L90 40 L110 30 L130 48 L160 70 L190 92 L216 100" fill="none" stroke={G2} strokeWidth="2" />
           <g className="gc-pop gc-delay"><circle cx="110" cy="30" r="5" fill={DOWN} /><text x="110" y="18" textAnchor="middle" fill={DOWN} fontSize="8" fontFamily="Tahoma">شراء متأخر</text></g>
-          <g transform="translate(196 34)" className="gc-warn">
+          <g transform="translate(196 34)"><g className="gc-warn">
             <path d="M0 -16 L16 12 H-16 Z" fill="rgba(255,107,107,.15)" stroke={DOWN} strokeWidth="1.6" />
             <text y="8" textAnchor="middle" fill={DOWN} fontSize="14" fontWeight="700">!</text>
-          </g>
+          </g></g>
         </Frame>
       );
     case "risk":
