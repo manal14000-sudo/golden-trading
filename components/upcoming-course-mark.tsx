@@ -1,0 +1,54 @@
+"use client";
+
+import { useEffect } from "react";
+
+// شارة «الدورة القادمة» وإطار ذهبي بأربع لمعات للدورات اللي لها تاريخ بداية قادم.
+export function UpcomingCourseBadge() {
+  return <span className="gt-upcoming-badge">⭐ الدورة القادمة · التسجيل متاح</span>;
+}
+
+// ينزل بالصفحة بهدوء إلى أول دورة قادمة: عند القدوم من شريط «دوراتنا القادمة»،
+// ومرة واحدة في كل جلسة عند فتح الأكاديمية.
+export function useScrollToUpcoming(enabled: boolean, onceKey?: string) {
+  useEffect(() => {
+    if (!enabled) return;
+    const fromBanner =
+      new URLSearchParams(window.location.search).get("upcoming") === "1";
+    let seen = false;
+    if (onceKey) {
+      try {
+        seen = sessionStorage.getItem(onceKey) === "1";
+        sessionStorage.setItem(onceKey, "1");
+      } catch {}
+    }
+    if (!fromBanner && (seen || !onceKey)) return;
+
+    const timer = window.setTimeout(() => {
+      const card = document.querySelector(".gt-upcoming-card");
+      card?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [enabled, onceKey]);
+}
+
+export function UpcomingCourseStyles() {
+  return (
+    <style>{`
+      .gt-upcoming-card{position:relative;overflow:hidden;
+        border:2px solid #f4d35e !important;
+        box-shadow:0 0 0 3px rgba(244,211,94,.18),0 0 26px rgba(244,211,94,.35) !important;
+        background:linear-gradient(180deg,rgba(216,170,25,.12),rgba(216,170,25,.02)) !important}
+      .gt-upcoming-card::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-60%;
+        pointer-events:none;z-index:3;
+        background:linear-gradient(105deg,transparent 0%,rgba(255,236,160,0) 30%,rgba(255,236,160,.55) 50%,rgba(255,236,160,0) 70%,transparent 100%);
+        animation:gtUpcomingShine 1.1s ease-in-out .5s 4 both}
+      @keyframes gtUpcomingShine{0%{left:-60%}100%{left:120%}}
+      .gt-upcoming-badge{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;
+        margin:0 0 8px;padding:6px 12px;border-radius:999px;
+        background:linear-gradient(90deg,#d8aa19,#f4d35e);color:#111;font-weight:1000;font-size:13px;
+        box-shadow:0 4px 14px rgba(216,170,25,.35)}
+      @media (prefers-reduced-motion: reduce){.gt-upcoming-card::after{animation:none;display:none}}
+      .gt-shell.gt-theme-light .gt-upcoming-card{background:linear-gradient(180deg,#fff6d6,#fffdf6) !important;border-color:#d8aa19 !important}
+    `}</style>
+  );
+}

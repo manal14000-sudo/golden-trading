@@ -200,3 +200,31 @@ export function readCourseOfferForm(
     course_details: details,
   };
 }
+
+// الدورة القادمة: لها تاريخ بداية اليوم أو بعده (بتوقيت الرياض).
+export function riyadhTodayISO() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Riyadh",
+  }).format(new Date());
+}
+
+export function isUpcomingCourse(
+  course: CourseOfferFields,
+  today = riyadhTodayISO()
+) {
+  const start = course.course_details?.start_date || "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(start) && start >= today;
+}
+
+// الدورات القادمة أولًا (الأقرب فالأقرب)، ثم البقية بترتيبها.
+export function upcomingFirst<T extends CourseOfferFields>(courses: T[]) {
+  const today = riyadhTodayISO();
+  const upcoming = courses
+    .filter((c) => isUpcomingCourse(c, today))
+    .sort((a, b) =>
+      String(a.course_details?.start_date).localeCompare(
+        String(b.course_details?.start_date)
+      )
+    );
+  return [...upcoming, ...courses.filter((c) => !isUpcomingCourse(c, today))];
+}
