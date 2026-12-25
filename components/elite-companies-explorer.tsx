@@ -2,6 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { TopMarketCapPanel } from "@/components/top-market-cap-panel";
 
 type EliteCompany = {
   id: string;
@@ -949,6 +950,15 @@ export function EliteCompaniesExplorer({
           </strong>
         </div>
       </div>
+
+      <TopMarketCapPanel
+        logos={Object.fromEntries(
+          companies.map((company) => [
+            company.symbol.toUpperCase(),
+            company.logo_url,
+          ])
+        )}
+      />
 
       <div className="elite-tools">
         <div className="elite-search-wrap">

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { EliteCompanyLogoUpload, EliteCompanySaveButton } from "@/components/elite-company-logo-upload";
 import { EliteCompanyAddButton } from "@/components/elite-company-add-button";
+import { TopMarketCapPanel } from "@/components/top-market-cap-panel";
 
 type EliteCompany = {
   id: string;
@@ -1592,6 +1593,20 @@ export default async function EliteCompaniesPage() {
             </div>
           </div>
         </div>
+
+        <TopMarketCapPanel
+          logos={Object.fromEntries(
+            companies.map((company) => [
+              company.symbol.toUpperCase(),
+              company.logo_path
+                ? supabase.storage
+                    .from("elite-company-logos")
+                    .getPublicUrl(company.logo_path)
+                    .data.publicUrl
+                : null,
+            ])
+          )}
+        />
 
         <div className="elite-panel">
           <h3>
