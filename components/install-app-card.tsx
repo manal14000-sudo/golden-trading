@@ -48,6 +48,22 @@ function detectDevice(): Device {
   return "desktop";
 }
 
+/*
+  هل الصفحة مفتوحة من داخل تطبيق آخر (تليجرام، إنستقرام…) لا من متصفح؟
+  هذه النوافذ لا تسمح بالتثبيت. متصفح تليجرام على بعض الآيفونات يطابق Safari
+  تمامًا فلا يمكن تمييزه، ولذلك تذكر خطوات الآيفون نفسها هذه الحالة.
+*/
+function isInAppBrowser() {
+  const ua = window.navigator.userAgent;
+  const w = window as Window & { TelegramWebviewProxy?: unknown; TelegramWebview?: unknown };
+  const ios = /iphone|ipad|ipod/i.test(ua);
+  return (
+    Boolean(w.TelegramWebviewProxy || w.TelegramWebview) ||
+    /Telegram|Instagram|FBA[NV]|FB_IAB|WhatsApp|Snapchat|TikTok|musical_ly|BytedanceWebview|\bLine\/|Twitter|; wv\)/i.test(ua) ||
+    (ios && !/safari\//i.test(ua))
+  );
+}
+
 function wasDismissedRecently() {
   try {
     const at = Number(window.localStorage.getItem(DISMISS_KEY));
@@ -85,7 +101,7 @@ function stepsFor(device: Device) {
   switch (device) {
     case "ios":
       return [
-        <>فتح المنصة في Safari والضغط على زر المشاركة <ShareIcon /></>,
+        <>فتح المنصة في Safari والضغط على زر المشاركة <ShareIcon /> (من داخل تليجرام: فتح الرابط في Safari أولًا)</>,
         <>اختيار «إضافة إلى الشاشة الرئيسية» <PlusSquareIcon /></>,
         <>فتح التطبيق من الأيقونة وتفعيل التنبيهات 🔔</>,
       ];
@@ -115,6 +131,8 @@ export function InstallAppCard() {
   const [, setHasPrompt] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
   const [installing, setInstalling] = useState(false);
+  const [inApp, setInApp] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const w = window as InstallWindow;
@@ -122,6 +140,7 @@ export function InstallAppCard() {
     if (isStandaloneApp() || wasDismissedRecently() || w.__gtInstalled) return;
 
     setDevice(detectDevice());
+    setInApp(isInAppBrowser());
     setHasPrompt(Boolean(w.__gtInstallPrompt));
     setVisible(true);
 
@@ -190,7 +209,58 @@ export function InstallAppCard() {
     }
   }
 
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.origin);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   if (!visible) return null;
+
+  if (inApp) {
+    const browser = device === "ios" ? "Safari" : "Chrome";
+    return (
+      <div
+        role="region"
+        aria-label="فتح المنصة في المتصفح"
+        data-gt-inapp
+        style={{
+          position: "fixed",
+          left: 16,
+          right: 16,
+          bottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
+          zIndex: 9998,
+          maxWidth: 380,
+          padding: "12px 14px",
+          borderRadius: 16,
+          background: "#15171b",
+          border: "1px solid rgba(244,211,94,.55)",
+          boxShadow: "0 14px 34px rgba(0,0,0,.45)",
+          color: "#fff",
+          direction: "rtl",
+          boxSizing: "border-box",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <b style={{ fontSize: 15, fontWeight: 900, color: "#f4d35e" }}>للتثبيت: فتح الرابط في المتصفح أولًا</b>
+          <button type="button" onClick={dismiss} aria-label="إخفاء التنبيه لمدة أسبوع"
+            style={{ border: "none", background: "transparent", color: "#9aa0a8", fontSize: 16, cursor: "pointer", width: 40, height: 40 }}>
+            ✕
+          </button>
+        </div>
+        <p style={{ margin: "2px 0 10px", fontSize: 13, lineHeight: 1.9 }}>
+          المنصة مفتوحة الآن من داخل تطبيق آخر، ولا يمكن التثبيت منه. من قائمة ⋯ أو ⋮ أعلى الشاشة يتم اختيار «فتح في {browser}»، أو نسخ الرابط ولصقه في {browser}.
+        </p>
+        <button type="button" onClick={copyLink}
+          style={{ minHeight: 44, width: "100%", borderRadius: 999, border: "none", background: "linear-gradient(180deg, #f4d35e, #c99a12)", color: "#111", fontFamily: "inherit", fontSize: 14, fontWeight: 900, cursor: "pointer" }}>
+          {copied ? "تم نسخ الرابط ✓" : "نسخ الرابط"}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <>
