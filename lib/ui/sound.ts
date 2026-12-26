@@ -7,7 +7,8 @@ export type SoundName =
   | "click"
   | "target"
   | "allTargets"
-  | "alert";
+  | "alert"
+  | "bell";
 
 export type SoundPrefs = {
   enabled: boolean;
@@ -212,6 +213,14 @@ const SOUNDS: Record<SoundName, Tone[]> = {
     { freq: 2093, start: 0.55, duration: 0.5, gain: 0.03, type: "triangle" },
   ],
 
+  // جرس طلب جديد للمدربة: «رن رن» — رنّتان، كل رنّة ضربات سريعة متتالية
+  bell: [0, 0.55].flatMap((ring) =>
+    [0, 0.07, 0.14, 0.21, 0.28].flatMap((hit, i) => [
+      { freq: i % 2 ? 1568 : 1318.5, start: ring + hit, duration: 0.16, gain: 0.13 },
+      { freq: (i % 2 ? 1568 : 1318.5) * 2.76, start: ring + hit, duration: 0.09, gain: 0.025 },
+    ])
+  ),
+
   // تنبيه عام: نغمة واحدة واضحة
   alert: [
     { freq: 988, start: 0, duration: 0.22, gain: 0.13 },
@@ -244,6 +253,48 @@ export function playSound(name: SoundName) {
   }
 
   playTones(SOUNDS[name], prefs.volume);
+}
+
+/*
+ * تشغيل الصوت فورًا إن سمح المتصفح، وإلا عند أول لمسة أو نقرة في الصفحة
+ * (المتصفحات تمنع الصوت قبل أي تفاعل مع الصفحة).
+ */
+export function playSoundWhenAllowed(name: SoundName) {
+  const ctx = getContext();
+  if (!ctx) return;
+
+  if (ctx.state === "running") {
+    playSound(name);
+    return;
+  }
+
+  let done = false;
+  const events = ["pointerdown", "keydown", "touchstart"] as const;
+
+  const cleanup = () => {
+    events.forEach((type) => window.removeEventListener(type, onGesture, true));
+  };
+
+  const play = () => {
+    if (done) return;
+    done = true;
+    cleanup();
+    playSound(name);
+  };
+
+  function onGesture() {
+    getContext()?.resume().catch(() => {});
+    play();
+  }
+
+  ctx
+    .resume()
+    .then(() => {
+      if (ctx.state === "running") play();
+    })
+    .catch(() => {});
+
+  events.forEach((type) => window.addEventListener(type, onGesture, { capture: true, once: true }));
 }
 
 /* تحديد نوع الصوت من نوع التنبيه */

@@ -4,9 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { playSoundWhenAllowed } from "@/lib/ui/sound";
 
 // جرس تنبيهات المدربة في الشريط العلوي: عدد الطلبات الجديدة (تسجيل دورة، طلب عضوية، حساب جديد)،
 // ويتحدث فورًا عند وصول طلب.
+// يلمع باستمرار ما دام فيه طلب جديد لين تُفتح صفحة التنبيهات،
+// ويرن «رن رن» عند فتح المنصة وفيه طلب جديد، وعند وصول طلب والمنصة مفتوحة.
+
+let rangOnOpen = false; // رنّة واحدة عند فتح المنصة
 
 function BellIcon() {
   return (
@@ -22,19 +27,27 @@ export function AdminNotificationsBell() {
   const [count, setCount] = useState(0);
   const [ring, setRing] = useState(false);
 
+  const onInbox = pathname === "/admin/notifications";
+
   useEffect(() => {
     const supabase = createClient();
     let active = true;
 
-    const load = async () => {
+    const load = async (ringIfNew = false) => {
       const { count: unread, error } = await supabase
         .from("admin_notifications")
         .select("id", { count: "exact", head: true })
         .is("read_at", null);
-      if (active && !error) setCount(unread || 0);
+      if (!active || error) return;
+      const total = unread || 0;
+      setCount(total);
+      if (ringIfNew && total > 0 && !rangOnOpen && pathname !== "/admin/notifications") {
+        rangOnOpen = true;
+        playSoundWhenAllowed("bell");
+      }
     };
 
-    load();
+    load(true);
 
     const channel = supabase
       .channel("gt-admin-notifications")
@@ -45,6 +58,7 @@ export function AdminNotificationsBell() {
           if (payload.eventType === "INSERT") {
             setRing(true);
             window.setTimeout(() => setRing(false), 6000);
+            playSoundWhenAllowed("bell");
           }
           load();
         }
@@ -62,7 +76,7 @@ export function AdminNotificationsBell() {
   return (
     <Link
       href="/admin/notifications"
-      className={`gt-topcal-btn gt-bell${ring ? " ring" : ""}`}
+      className={`gt-topcal-btn gt-bell${ring ? " ring" : ""}${count > 0 && !onInbox ? " glow" : ""}`}
       aria-label={label}
       title={label}
     >
@@ -74,7 +88,25 @@ export function AdminNotificationsBell() {
           position: absolute; top: -6px; left: -6px; min-width: 20px; height: 20px; padding: 0 5px;
           border-radius: 999px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 900;
           display: inline-flex; align-items: center; justify-content: center; line-height: 1;
-          box-shadow: 0 0 0 2px rgba(10,11,14,.9);
+          box-shadow: 0 0 0 2px rgba(10,11,14,.9); z-index: 2;
+        }
+        .gt-bell.glow { animation: gtBellGlow 1.8s ease-in-out infinite; border-color: rgba(244,211,94,.85); }
+        .gt-bell.glow::after {
+          content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+          background: linear-gradient(110deg, transparent 30%, rgba(255,240,190,.9) 50%, transparent 70%) no-repeat;
+          background-size: 250% 100%; animation: gtBellSweep 1.8s ease-in-out infinite;
+        }
+        @keyframes gtBellGlow {
+          0%, 100% { box-shadow: 0 0 0 rgba(244,211,94,0); }
+          50% { box-shadow: 0 0 18px rgba(244,211,94,.8); }
+        }
+        @keyframes gtBellSweep {
+          from { background-position: 130% 0; }
+          to { background-position: -130% 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .gt-bell.glow, .gt-bell.glow::after { animation: none; }
+          .gt-bell.glow { box-shadow: 0 0 12px rgba(244,211,94,.7); }
         }
         .gt-bell.ring svg { animation: gtBellRing 1s ease-in-out 3; transform-origin: 50% 10%; }
         @keyframes gtBellRing {
