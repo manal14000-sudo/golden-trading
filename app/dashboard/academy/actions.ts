@@ -39,18 +39,19 @@ async function currentTrainee() {
 
   if (!profile || profile.role !== "trainee") redirect("/login");
 
-  return { user, profile };
+  return { supabase, user, profile };
 }
 
 export async function requestCourseRegistration(formData: FormData) {
-  const { user, profile } = await currentTrainee();
+  const { supabase, user, profile } = await currentTrainee();
   const courseId = String(formData.get("course_id") || "");
   const requestedPackage = String(formData.get("package") || "");
 
   const db = adminDb();
   if (!db || !courseId) throw new Error("تعذر إرسال طلب التسجيل حاليًا.");
 
-  const { data: course, error: courseError } = await db
+  // الدورة تُقرأ بصلاحية العضو نفسه (الدورات المنشورة فقط)
+  const { data: course, error: courseError } = await supabase
     .from("academy_courses")
     .select("id, title, status, is_free, price_basic, price_gold")
     .eq("id", courseId)

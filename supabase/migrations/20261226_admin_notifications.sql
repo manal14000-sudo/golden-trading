@@ -74,3 +74,7 @@ do $$ begin
     alter publication supabase_realtime add table public.admin_notifications;
   end if;
 end $$;
+
+-- صلاحيات الجدولين (الحماية الفعلية من سياسات RLS أعلاه)
+grant select, insert, update, delete on public.academy_course_requests to authenticated, service_role;
+grant select, insert, update, delete on public.admin_notifications to authenticated, service_role;
