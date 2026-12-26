@@ -96,10 +96,11 @@ export default async function AdminNotificationsPage() {
     <AppShell name={me.full_name || "المدربة"} role="admin">
       <style>{`
         .an-page { display: grid; gap: 20px; }
-        .an-page h1 { margin: 0 0 4px; font-size: 26px; }
+        .gt-page-content .an-page h1 { margin: 0 0 4px; font-size: 26px !important; line-height: 1.4 !important; }
+        .gt-page-content .an-page h2 { font-size: 18px !important; line-height: 1.5 !important; }
         .an-muted { opacity: .72; line-height: 1.8; margin: 0; }
         .an-card { padding: 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.02); }
-        .an-card h2 { margin: 0 0 12px; font-size: 19px; }
+        .an-card h2 { margin: 0 0 12px; }
         .an-req { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
         .an-req:last-child { border-bottom: 0; }
         .an-req strong { display: block; font-size: 15px; }
