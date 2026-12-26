@@ -15,6 +15,7 @@ import { AdminNotificationsBell } from "./admin-notifications-bell";
 import { ImageLightbox } from "./image-lightbox";
 import { emitPlatformAlert } from "./ui-effects";
 import { RealtimeAutoRefresh } from "./realtime-auto-refresh";
+import { InstallAppButton } from "./install-app-button";
 
 type Props = {
   name: string;
@@ -3795,6 +3796,8 @@ export function AppShell({
             <span>تواصل عبر واتساب</span>
           </a>
         ) : null}
+
+        <InstallAppButton />
 
         <div className="gt-credit">
           تصميم وتطوير: أ. منال محمود النمري © 2026
