@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { accessFor, readEnforced } from "@/lib/membership/access";
+import { isPaidActive } from "@/lib/membership/lock";
 import {
   NextResponse,
   type NextRequest,
@@ -87,13 +88,20 @@ export async function updateSession(
   ) {
     const { data: memberProfile } = await supabase
       .from("profiles")
-      .select("membership_type, role")
+      .select("membership_type, role, subscription_end_date")
       .eq("id", user.id)
       .maybeSingle();
 
+    // بعد بدء القفل: غير المشترك (أو المنتهية عضويته) تنفتح له الدورات فقط
+    const lockActive =
+      memberProfile?.role !== "admin" &&
+      !isPaidActive(memberProfile?.membership_type, memberProfile?.subscription_end_date)
+        ? await readEnforced(supabase)
+        : false;
+
     if (
-      memberProfile?.membership_type === "courses" &&
-      memberProfile.role !== "admin"
+      memberProfile?.role !== "admin" &&
+      (memberProfile?.membership_type === "courses" || lockActive)
     ) {
       const url = request.nextUrl.clone();
 

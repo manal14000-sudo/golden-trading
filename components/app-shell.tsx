@@ -17,6 +17,8 @@ import { emitPlatformAlert } from "./ui-effects";
 import { RealtimeAutoRefresh } from "./realtime-auto-refresh";
 import { InstallAppButton } from "./install-app-button";
 import { CoverReplay } from "./cover-replay";
+import { FreePeriodNotice } from "./free-period-notice";
+import { LOCK_FROM_KEY, isLockActive, isPaidActive } from "@/lib/membership/lock";
 
 type Props = {
   name: string;
@@ -684,6 +686,13 @@ export function AppShell({
   const [accessEnforced, setAccessEnforced] =
     useState(false);
 
+  // عضوية مدفوعة وسارية (للقفل ونافذة انتهاء الفترة المجانية)
+  const [paidActive, setPaidActive] =
+    useState(true);
+
+  const [memberLoaded, setMemberLoaded] =
+    useState(false);
+
   const [whatsappNumber, setWhatsappNumber] =
     useState("");
 
@@ -752,6 +761,7 @@ export function AppShell({
           "telegram_channel_visible",
           "membership_access_enforced",
           "subscription_whatsapp",
+          LOCK_FROM_KEY,
         ]);
 
       if (
@@ -789,7 +799,10 @@ export function AppShell({
         ) !== "false";
 
       setAccessEnforced(
-        settingsMap.get("membership_access_enforced") === "true"
+        isLockActive(
+          settingsMap.get("membership_access_enforced"),
+          settingsMap.get(LOCK_FROM_KEY)
+        )
       );
 
       setWhatsappNumber(
@@ -819,7 +832,7 @@ export function AppShell({
         } = await supabase
           .from("profiles")
           .select(
-            "membership_type, ui_theme"
+            "membership_type, ui_theme, subscription_end_date"
           )
           .eq("id", currentUser.id)
           .maybeSingle();
@@ -852,6 +865,15 @@ export function AppShell({
                 ? value
                 : null
             );
+
+            setPaidActive(
+              isPaidActive(
+                value,
+                memberProfile?.subscription_end_date
+              )
+            );
+
+            setMemberLoaded(true);
           }
         }
       }
@@ -1553,8 +1575,11 @@ export function AppShell({
   }
 
   // عضوية الدورات فقط: الأكاديمية والإعدادات مفتوحة، وباقي الأقسام مقفلة
+  const unpaidLocked =
+    !isAdmin && accessEnforced && memberLoaded && !paidActive;
+
   const coursesOnly =
-    !isAdmin && membershipType === "courses";
+    !isAdmin && (membershipType === "courses" || unpaidLocked);
 
   // صلاحيات العضويات (عند تشغيلها): الفضية بدون الأوبشن، والذهبية بدون الأسهم
   function membershipLockedSection(item: NavItem): "options" | "stocks" | null {
@@ -1578,7 +1603,9 @@ export function AppShell({
     const section = membershipLockedSection(item);
     return section
       ? `/dashboard/membership?locked=${section}`
-      : "/dashboard/academy?locked=1";
+      : unpaidLocked
+        ? "/dashboard/membership?locked=member"
+        : "/dashboard/academy?locked=1";
   }
 
   function lockedTitle(item: NavItem) {
@@ -1587,7 +1614,9 @@ export function AppShell({
       ? "🔒 قسم الأوبشن متاح في العضوية الذهبية أو الماسية"
       : section === "stocks"
         ? "🔒 قسم الأسهم متاح في العضوية الفضية أو الماسية"
-        : "🔒 غير متاح في عضوية الدورات";
+        : unpaidLocked
+          ? "🔒 يتطلب عضوية مفعّلة — اختيار العضوية المناسبة من صفحة الاشتراك"
+          : "🔒 غير متاح في عضوية الدورات";
   }
 
   return (
@@ -3800,6 +3829,9 @@ export function AppShell({
 
         <InstallAppButton />
         <CoverReplay />
+        {!isAdmin && memberLoaded && !paidActive && membershipType !== "courses" ? (
+          <FreePeriodNotice />
+        ) : null}
 
         <div className="gt-credit">
           تصميم وتطوير: أ. منال محمود النمري © 2026

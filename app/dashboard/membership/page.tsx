@@ -180,8 +180,14 @@ export default async function MembershipPage({
 
         {params.locked ? (
           <div className="membership-locked">
-            🔒 {params.locked === "options" ? "قسم الأوبشن" : "قسم الأسهم"} غير متاح في العضوية الحالية. القسم
-            متاح في {params.locked === "options" ? "العضوية الذهبية أو الماسية" : "العضوية الفضية أو الماسية"}.
+            {params.locked === "member" ? (
+              <>🔒 هذا القسم متاح للمشتركين. اختيار العضوية المناسبة من الأسفل وسدادها لتفعيل الأقسام.</>
+            ) : (
+              <>
+                🔒 {params.locked === "options" ? "قسم الأوبشن" : "قسم الأسهم"} غير متاح في العضوية الحالية. القسم
+                متاح في {params.locked === "options" ? "العضوية الذهبية أو الماسية" : "العضوية الفضية أو الماسية"}.
+              </>
+            )}
           </div>
         ) : null}
 

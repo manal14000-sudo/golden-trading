@@ -1,4 +1,5 @@
 import { SUBSCRIPTION_SETTING_KEYS } from "@/lib/membership/plans";
+import { LOCK_FROM_KEY, isLockActive } from "@/lib/membership/lock";
 
 // صلاحيات الأقسام حسب العضوية:
 // الفضية = الأسهم فقط، الذهبية = الأوبشن فقط، الماسية/غير محددة/الإدارة = الكل.
@@ -41,10 +42,11 @@ type Db = { from: (table: string) => any };
 export async function readEnforced(db: Db) {
   const { data } = await db
     .from("app_settings")
-    .select("setting_value")
-    .eq("setting_key", SUBSCRIPTION_SETTING_KEYS.enforce)
-    .maybeSingle();
-  return String(data?.setting_value || "") === "true";
+    .select("setting_key, setting_value")
+    .in("setting_key", [SUBSCRIPTION_SETTING_KEYS.enforce, LOCK_FROM_KEY]);
+  const rows = (data || []) as { setting_key: string; setting_value: unknown }[];
+  const get = (key: string) => rows.find((row) => row.setting_key === key)?.setting_value;
+  return isLockActive(get(SUBSCRIPTION_SETTING_KEYS.enforce), get(LOCK_FROM_KEY));
 }
 
 export async function loadAssetAccess(db: Db, userId: string): Promise<AssetAccess> {
