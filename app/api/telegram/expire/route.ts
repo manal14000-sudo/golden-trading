@@ -4,6 +4,8 @@ import {
 } from "next/server";
 
 import { createClient } from "@supabase/supabase-js";
+import { readEnforced } from "@/lib/membership/access";
+import { isPaidActive } from "@/lib/membership/lock";
 
 async function telegramRequest(
   method: string,
@@ -135,8 +137,16 @@ export async function GET(
      * - لديهن Telegram User ID
      * - انتهى وقت التجربة
      */
+    /*
+     * ربط التليجرام بالعضوية:
+     * - قبل بدء القفل: لا يُخرَج أحد.
+     * - بعد بدء القفل: يُخرَج كل من ليس لديه عضوية مدفوعة سارية
+     *   (العضويات الدائمة والسارية تبقى).
+     */
+    const lockActive = await readEnforced(supabase);
+
     const {
-      data: expiredMembers,
+      data: activeMembers,
       error: loadError,
     } = await supabase
       .from("profiles")
@@ -144,7 +154,9 @@ export async function GET(
         id,
         telegram_user_id,
         telegram_invite_link,
-        telegram_expires_at
+        telegram_expires_at,
+        membership_type,
+        subscription_end_date
       `)
       .eq("role", "trainee")
       .eq(
@@ -160,15 +172,17 @@ export async function GET(
         "is",
         null
       )
-      .not(
-        "telegram_expires_at",
-        "is",
-        null
-      )
-      .lte(
-        "telegram_expires_at",
-        now
-      );
+      ;
+
+    const expiredMembers = lockActive
+      ? (activeMembers || []).filter(
+          (member) =>
+            !isPaidActive(
+              member.membership_type,
+              member.subscription_end_date
+            )
+        )
+      : [];
 
     if (loadError) {
       throw new Error(
