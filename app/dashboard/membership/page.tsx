@@ -148,6 +148,13 @@ export default async function MembershipPage({
         .membership-qr { display: grid; justify-items: start; gap: 6px; }
         .membership-qr img { width: 200px; max-width: 100%; border-radius: 12px; background: #fff; padding: 8px; }
         .membership-qr span { font-size: 13px; opacity: .8; }
+        .membership-refund {
+          display: flex; gap: 10px; align-items: flex-start;
+          padding: 12px 14px; border-radius: 12px;
+          border: 1px solid rgba(227,93,93,.55); background: rgba(227,93,93,.09);
+          color: #ffb3b3; font-weight: 800; line-height: 1.8;
+        }
+        .membership-refund b { color: #ff8f8f; }
         .membership-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
         .wa-button {
           display: inline-flex; align-items: center; gap: 8px;
@@ -209,6 +216,13 @@ export default async function MembershipPage({
               <li>تُفعِّل الإدارة العضوية لمدة {requestedPlan.durationDays} يومًا من يوم التفعيل.</li>
             </ol>
 
+            <div className="membership-refund">
+              <span aria-hidden="true">⚠️</span>
+              <span>
+                <b>رسوم الاشتراك غير قابلة للاسترداد.</b> يُرجى التأكد من اختيار العضوية المناسبة قبل التحويل.
+              </span>
+            </div>
+
             {bank ? (
               <div className="membership-bank">{bank}</div>
             ) : (
@@ -242,6 +256,13 @@ export default async function MembershipPage({
               <li>تحويل مبلغ الاشتراك إلى الحساب البنكي الموضح.</li>
               <li>إرسال إيصال التحويل عبر واتساب، وتُفعِّل الإدارة العضوية.</li>
             </ol>
+
+            <div className="membership-refund">
+              <span aria-hidden="true">⚠️</span>
+              <span>
+                <b>رسوم الاشتراك غير قابلة للاسترداد.</b> يُرجى التأكد من اختيار العضوية المناسبة قبل التحويل.
+              </span>
+            </div>
 
             {bank ? (
               <div className="membership-bank">{bank}</div>

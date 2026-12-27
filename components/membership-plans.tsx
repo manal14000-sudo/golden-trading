@@ -25,6 +25,7 @@ export function MembershipPlanCards({
   requestedPlan?: string | null;
 }) {
   return (
+    <>
     <div className="plans-grid">
       {plans.map((plan) => {
         const discount = planDiscount(plan);
@@ -83,6 +84,8 @@ export function MembershipPlanCards({
         );
       })}
     </div>
+    <p className="plans-refund-note">⚠️ رسوم الاشتراك غير قابلة للاسترداد.</p>
+    </>
   );
 }
 
@@ -133,6 +136,7 @@ export function MembershipCompareTable({ highlight }: { highlight?: PlanKey | nu
 }
 
 export const MEMBERSHIP_PLANS_CSS = `
+.plans-refund-note { margin: 10px 0 0; text-align: center; font-size: 13.5px; font-weight: 800; color: #ff9a9a; }
 .plans-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .plan {
   position: relative;
