@@ -16,6 +16,7 @@ import { ImageLightbox } from "./image-lightbox";
 import { emitPlatformAlert } from "./ui-effects";
 import { RealtimeAutoRefresh } from "./realtime-auto-refresh";
 import { InstallAppButton } from "./install-app-button";
+import { CoverReplay } from "./cover-replay";
 
 type Props = {
   name: string;
@@ -3798,6 +3799,7 @@ export function AppShell({
         ) : null}
 
         <InstallAppButton />
+        <CoverReplay />
 
         <div className="gt-credit">
           تصميم وتطوير: أ. منال محمود النمري © 2026
