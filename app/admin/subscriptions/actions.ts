@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { endOfRiyadhDay, riyadhToday } from "@/lib/membership/auto-approve";
+import { riyadhToday } from "@/lib/membership/auto-approve";
 import { DEFAULT_PLANS, SUBSCRIPTION_SETTING_KEYS, isPlanKey } from "@/lib/membership/plans";
+import { computePeriod } from "@/lib/membership/billing";
 
 async function checkAdmin() {
   const supabase = await createClient();
@@ -20,12 +21,6 @@ async function checkAdmin() {
   return supabase;
 }
 
-function addDays(date: string, days: number) {
-  const base = new Date(`${date}T12:00:00+03:00`);
-  base.setUTCDate(base.getUTCDate() + days);
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(base);
-}
-
 function revalidateAll() {
   revalidatePath("/admin/subscriptions");
   revalidatePath("/admin/members");
@@ -33,17 +28,31 @@ function revalidateAll() {
   revalidatePath("/dashboard");
 }
 
-// تفعيل العضوية المطلوبة: تبدأ اليوم ولمدة الخطة (30 يومًا افتراضيًا)
+// تفعيل العضوية بعد السداد: تُحسب الفترة من تاريخ السداد ووقته (قاعدة الساعة 8 مساءً)،
+// وتُسجَّل الدفعة في سجل المدفوعات.
 export async function activateMembership(formData: FormData) {
   const supabase = await checkAdmin();
   const memberId = String(formData.get("member_id") || "");
   const plan = String(formData.get("plan") || "");
+  const paidDate = String(formData.get("paid_date") || "").trim() || riyadhToday();
+  const paidTime = String(formData.get("paid_time") || "").trim() || "12:00";
+  const amountRaw = String(formData.get("amount") || "").trim();
+  const note = String(formData.get("note") || "").trim() || null;
 
   if (!memberId || !isPlanKey(plan)) throw new Error("بيانات التفعيل غير مكتملة.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(paidDate)) throw new Error("تاريخ السداد غير صحيح.");
+
+  const { data: member } = await supabase
+    .from("profiles")
+    .select("full_name, membership_type, subscription_end_date")
+    .eq("id", memberId)
+    .eq("role", "trainee")
+    .maybeSingle();
+  if (!member) throw new Error("المتدرب غير موجود.");
 
   const { data: planRow } = await supabase
     .from("membership_plans")
-    .select("duration_days")
+    .select("price, duration_days")
     .eq("plan_key", plan)
     .maybeSingle();
 
@@ -52,24 +61,44 @@ export async function activateMembership(formData: FormData) {
       ? Number(planRow?.duration_days)
       : DEFAULT_PLANS.find((item) => item.key === plan)?.durationDays || 30;
 
-  const start = riyadhToday();
-  const end = addDays(start, days);
+  // التجديد المبكر لنفس العضوية يبدأ بعد نهاية الحالية
+  const currentEnd =
+    member.membership_type === plan && member.subscription_end_date ? member.subscription_end_date : null;
+  const period = computePeriod(paidDate, paidTime, currentEnd, days);
+
+  const defaultAmount =
+    Number(planRow?.price) > 0 ? Number(planRow?.price) : DEFAULT_PLANS.find((item) => item.key === plan)?.offerPrice || 0;
+  const amount = amountRaw ? Number(amountRaw) : defaultAmount;
+  if (!Number.isFinite(amount) || amount < 0) throw new Error("المبلغ غير صحيح.");
 
   const { error } = await supabase
     .from("profiles")
     .update({
       membership_type: plan,
       membership_status: "approved",
-      subscription_start_date: start,
-      subscription_end_date: endOfRiyadhDay(end),
+      subscription_start_date: period.startIso,
+      subscription_end_date: period.endIso,
       requested_membership: null,
       membership_requested_at: null,
+      payment_reported_at: null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", memberId)
     .eq("role", "trainee");
 
   if (error) throw new Error("تعذر تفعيل العضوية: " + error.message);
+
+  const { error: payError } = await supabase.from("membership_payments").insert({
+    user_id: memberId,
+    full_name: member.full_name,
+    plan,
+    amount,
+    paid_at: paidDate,
+    period_start: period.start,
+    period_end: period.end,
+    note: note ? `${note} — وقت السداد ${paidTime}` : `وقت السداد ${paidTime}`,
+  });
+  if (payError) throw new Error("فُعّلت العضوية، لكن تعذر تسجيل الدفعة: " + payError.message);
 
   revalidateAll();
 }
@@ -84,6 +113,7 @@ export async function rejectMembershipRequest(formData: FormData) {
     .update({
       requested_membership: null,
       membership_requested_at: null,
+      payment_reported_at: null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", memberId)

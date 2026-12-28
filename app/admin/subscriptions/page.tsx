@@ -11,6 +11,8 @@ import {
 } from "@/lib/membership/plans";
 import { activateMembership, rejectMembershipRequest, savePaymentQr, saveSubscriptionSettings } from "./actions";
 import { PaymentQrUpload } from "@/components/payment-qr-upload";
+import { daysLeft, isPermanent } from "@/lib/membership/billing";
+import { DEFAULT_LOCK_FROM, LOCK_FROM_KEY, isLockActive, isPaidActive } from "@/lib/membership/lock";
 
 // إدارة الاشتراكات: طلبات العضوية، والتفعيل بعد السداد، وإعدادات الدفع والصلاحيات
 
@@ -23,7 +25,28 @@ type Member = {
   subscription_end_date: string | null;
   requested_membership: string | null;
   membership_requested_at: string | null;
+  payment_reported_at?: string | null;
 };
+
+type Payment = {
+  id: number;
+  full_name: string | null;
+  plan: string | null;
+  amount: number;
+  paid_at: string;
+  period_start: string | null;
+  period_end: string | null;
+  note: string | null;
+};
+
+function riyadhNow() {
+  const now = new Date();
+  const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(now);
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
+  return { date, time };
+}
+
+const WA_GROUP: Record<string, string> = { silver: "مجموعة الأسهم", gold: "مجموعة الأوبشن", diamond: "مجموعتا الأسهم والأوبشن" };
 
 function formatDateTime(value: string | null | undefined) {
   if (!value) return "—";
@@ -60,21 +83,31 @@ export default async function AdminSubscriptionsPage() {
   const { data: me } = await supabase.from("profiles").select("full_name, role").eq("id", user.id).maybeSingle();
   if (!me || me.role !== "admin") redirect("/dashboard");
 
-  const [{ data: requestRows }, { data: allRows }, { data: planRows }, { data: settingRows }] = await Promise.all([
+  const [{ data: requestRows }, { data: allRows }, { data: planRows }, { data: settingRows }, { data: paymentRows }] = await Promise.all([
     supabase
       .from("profiles")
       .select(
-        "id, full_name, phone, contact_phone, membership_type, subscription_end_date, requested_membership, membership_requested_at"
+        "id, full_name, phone, contact_phone, membership_type, subscription_end_date, requested_membership, membership_requested_at, payment_reported_at"
       )
       .eq("role", "trainee")
       .not("requested_membership", "is", null)
       .order("membership_requested_at", { ascending: true }),
-    supabase.from("profiles").select("membership_type, subscription_end_date").eq("role", "trainee"),
+    supabase
+      .from("profiles")
+      .select("id, full_name, phone, contact_phone, membership_type, subscription_end_date, requested_membership, membership_requested_at")
+      .eq("role", "trainee")
+      .order("full_name", { ascending: true }),
     supabase.from("membership_plans").select("plan_key, price, duration_days, is_active"),
     supabase
       .from("app_settings")
       .select("setting_key, setting_value")
-      .in("setting_key", Object.values(SUBSCRIPTION_SETTING_KEYS)),
+      .in("setting_key", [...Object.values(SUBSCRIPTION_SETTING_KEYS), LOCK_FROM_KEY]),
+    supabase
+      .from("membership_payments")
+      .select("id, full_name, plan, amount, paid_at, period_start, period_end, note")
+      .order("paid_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(80),
   ]);
 
   const requests = (requestRows || []) as Member[];
@@ -84,12 +117,56 @@ export default async function AdminSubscriptionsPage() {
   const bank = String(settings.get(SUBSCRIPTION_SETTING_KEYS.bank) || "");
   const paymentQr = String(settings.get(SUBSCRIPTION_SETTING_KEYS.paymentQr) || "");
   const enforced = String(settings.get(SUBSCRIPTION_SETTING_KEYS.enforce) || "") === "true";
+  const lockFrom = String(settings.get(LOCK_FROM_KEY) || "") || DEFAULT_LOCK_FROM;
+  const lockActive = isLockActive(settings.get(SUBSCRIPTION_SETTING_KEYS.enforce), settings.get(LOCK_FROM_KEY));
+  const trainees = (allRows || []) as Member[];
+  const payments = (paymentRows || []) as Payment[];
+  const nowParts = riyadhNow();
+  const monthKey = nowParts.date.slice(0, 7);
+  const monthTotal = payments.filter((p) => String(p.paid_at).startsWith(monthKey)).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const reported = requests.filter((m) => m.payment_reported_at).length;
 
   const counts = new Map<string, number>();
-  for (const row of allRows || []) {
-    const key = row.membership_type || "none";
+  for (const row of trainees) {
+    const key = isPaidActive(row.membership_type, row.subscription_end_date) ? String(row.membership_type) : "none";
     counts.set(key, (counts.get(key) || 0) + 1);
   }
+
+  const expiring = trainees
+    .filter((m) => isPaidActive(m.membership_type, m.subscription_end_date) && !isPermanent(m.subscription_end_date))
+    .map((m) => ({ m, left: daysLeft(m.subscription_end_date) ?? 999 }))
+    .filter((x) => x.left <= 7)
+    .sort((a, b) => a.left - b.left);
+
+  // انتهت عضويتهم خلال آخر 45 يومًا: لإزالتهم من مجموعات الواتساب
+  const ended = trainees
+    .filter((m) => ["silver", "gold", "diamond"].includes(String(m.membership_type)) && m.subscription_end_date && !isPaidActive(m.membership_type, m.subscription_end_date))
+    .filter((m) => Date.now() - new Date(String(m.subscription_end_date)).getTime() < 45 * 86400000)
+    .sort((a, b) => String(b.subscription_end_date).localeCompare(String(a.subscription_end_date)));
+
+  const activationFields = (plan: string | null) => {
+    const planInfo = plans.find((item) => item.key === plan);
+    return (
+      <>
+        <label>
+          تاريخ السداد
+          <input type="date" name="paid_date" defaultValue={nowParts.date} required />
+        </label>
+        <label>
+          وقت السداد
+          <input type="time" name="paid_time" defaultValue={nowParts.time} required />
+        </label>
+        <label>
+          المبلغ (ريال)
+          <input type="number" name="amount" min="0" step="1" defaultValue={planInfo ? planInfo.offerPrice : ""} />
+        </label>
+        <label className="wide">
+          ملاحظة (اختياري)
+          <input type="text" name="note" placeholder="مثال: عرض خاص" />
+        </label>
+      </>
+    );
+  };
 
   return (
     <AppShell name={me.full_name || "المدربة"} role="admin">
@@ -97,7 +174,7 @@ export default async function AdminSubscriptionsPage() {
         .subs-page { display: grid; gap: 20px; }
         .subs-page h1 { margin: 0 0 4px; font-size: 26px; }
         .subs-muted { opacity: .72; line-height: 1.8; margin: 0; }
-        .subs-counts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+        .subs-counts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
         .subs-counts > div { padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(216,170,25,.25); background: rgba(216,170,25,.05); }
         .subs-counts span { display: block; font-size: 13px; opacity: .75; }
         .subs-counts strong { font-size: 22px; }
@@ -130,6 +207,20 @@ export default async function AdminSubscriptionsPage() {
         .subs-status { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 900; }
         .subs-status.on { background: rgba(85,205,140,.15); color: #7fe3a8; }
         .subs-status.off { background: rgba(255,255,255,.08); }
+        .subs-paid-flag { display: block; margin-top: 4px; color: #7fe3a8; font-weight: 900; font-size: 12.5px; }
+        .subs-lock { padding: 12px 14px; border-radius: 12px; font-weight: 800; border: 1px solid rgba(216,170,25,.4); background: rgba(216,170,25,.06); }
+        .subs-lock.on { border-color: rgba(227,93,93,.5); background: rgba(227,93,93,.08); }
+        .subs-activate summary { list-style: none; display: inline-block; }
+        .subs-activate summary::-webkit-details-marker { display: none; }
+        .subs-activate[open] { flex-basis: 100%; }
+        .subs-mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; margin-top: 10px; }
+        .subs-mini label { display: grid; gap: 4px; font-weight: 800; font-size: 13px; }
+        .subs-mini label.wide { grid-column: 1 / -1; }
+        .subs-mini input, .subs-mini select {
+          width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; font-family: inherit; font-size: 14px;
+          border: 1px solid rgba(255,255,255,.15); background: rgba(0,0,0,.25); color: inherit;
+        }
+        .subs-note { font-size: 12.5px; opacity: .8; }
         @media (max-width: 820px) {
           .subs-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .subs-table thead { display: none; }
@@ -142,8 +233,8 @@ export default async function AdminSubscriptionsPage() {
         <div>
           <h1>💳 إدارة الاشتراكات</h1>
           <p className="subs-muted">
-            طلبات العضوية من «عضويتي والاشتراك». بعد استلام التحويل والإيصال على واتساب، يُضغط «تفعيل» فتبدأ العضوية من
-            اليوم لمدة 30 يومًا.
+            بعد التأكد من التحويل يُكتب تاريخ السداد ووقته والمبلغ ثم «تفعيل». الاشتراك 30 يومًا من تاريخ السداد، ومن يسدد
+            من الساعة 8 مساءً فما بعد يبدأ اشتراكه من اليوم التالي. كل تفعيل يُسجَّل في سجل المدفوعات.
           </p>
         </div>
 
@@ -151,6 +242,7 @@ export default async function AdminSubscriptionsPage() {
           <div>
             <span>طلبات بانتظار التفعيل</span>
             <strong>{requests.length}</strong>
+            {reported ? <small className="subs-paid-flag">💰 {reported} أبلغ بالسداد</small> : null}
           </div>
           <div>
             <span>🥈 الفضية</span>
@@ -165,9 +257,19 @@ export default async function AdminSubscriptionsPage() {
             <strong>{counts.get("diamond") || 0}</strong>
           </div>
           <div>
-            <span>بدون عضوية محددة</span>
+            <span>بدون عضوية سارية</span>
             <strong>{counts.get("none") || 0}</strong>
           </div>
+          <div>
+            <span>مدفوعات هذا الشهر</span>
+            <strong>{riyalText(monthTotal)}</strong>
+          </div>
+        </div>
+
+        <div className={`subs-lock ${lockActive ? "on" : ""}`}>
+          {lockActive
+            ? "🔒 القفل مفعّل: غير المشتركين تنفتح لهم الدورات وصفحة الاشتراك فقط."
+            : `⏳ المنصة مفتوحة للجميع حاليًا، ويبدأ القفل تلقائيًا ${formatDateTime(lockFrom)}.`}
         </div>
 
         <div className="subs-card">
@@ -184,6 +286,7 @@ export default async function AdminSubscriptionsPage() {
                   <th>العضوية المطلوبة</th>
                   <th>المبلغ</th>
                   <th>وقت الطلب</th>
+                  <th>السداد</th>
                   <th>الإجراء</th>
                 </tr>
               </thead>
@@ -210,15 +313,24 @@ export default async function AdminSubscriptionsPage() {
                       <td>{plan ? riyalText(plan.offerPrice) : "—"}</td>
                       <td>{formatDateTime(member.membership_requested_at)}</td>
                       <td>
+                        {member.payment_reported_at ? (
+                          <span className="subs-status on">💰 أبلغ {formatDateTime(member.payment_reported_at)}</span>
+                        ) : (
+                          <span className="subs-status off">لم يُبلغ</span>
+                        )}
+                      </td>
+                      <td>
                         <div className="subs-actions">
                           {isPlanKey(member.requested_membership) ? (
-                            <form action={activateMembership}>
-                              <input type="hidden" name="member_id" value={member.id} />
-                              <input type="hidden" name="plan" value={member.requested_membership} />
-                              <button type="submit" className="subs-btn ok">
-                                ✅ تفعيل
-                              </button>
-                            </form>
+                            <details className="subs-activate">
+                              <summary className="subs-btn ok">✅ تفعيل</summary>
+                              <form action={activateMembership} className="subs-mini">
+                                <input type="hidden" name="member_id" value={member.id} />
+                                <input type="hidden" name="plan" value={member.requested_membership} />
+                                {activationFields(member.requested_membership)}
+                                <button type="submit" className="subs-btn ok">تأكيد التفعيل</button>
+                              </form>
+                            </details>
                           ) : null}
                           <form action={rejectMembershipRequest}>
                             <input type="hidden" name="member_id" value={member.id} />
@@ -231,6 +343,110 @@ export default async function AdminSubscriptionsPage() {
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <div className="subs-card">
+          <h2>➕ تفعيل أو تجديد يدوي</h2>
+          <p className="subs-muted">لمن سدّد بدون طلب من المنصة، أو للتجديد. التجديد قبل انتهاء نفس العضوية يبدأ بعد نهايتها.</p>
+          <form action={activateMembership} className="subs-mini">
+            <label className="wide">
+              المتدرب
+              <select name="member_id" required defaultValue="">
+                <option value="" disabled>اختيار المتدرب…</option>
+                {trainees.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {(m.full_name || "—") + (m.phone || m.contact_phone ? ` — ${m.phone || m.contact_phone}` : "")}
+                    {isPaidActive(m.membership_type, m.subscription_end_date) ? ` (${planLabel(m.membership_type)})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              العضوية
+              <select name="plan" required defaultValue="gold">
+                {plans.map((plan) => (
+                  <option key={plan.key} value={plan.key}>
+                    {plan.icon} {plan.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {activationFields(null)}
+            <button type="submit" className="subs-btn ok">✅ تفعيل</button>
+          </form>
+        </div>
+
+        <div className="subs-card">
+          <h2>⏰ تنتهي خلال 7 أيام</h2>
+          {expiring.length === 0 ? (
+            <div className="subs-empty">لا توجد عضويات تنتهي قريبًا.</div>
+          ) : (
+            <table className="subs-table">
+              <thead>
+                <tr><th>الاسم</th><th>الجوال</th><th>العضوية</th><th>تنتهي</th><th>المتبقي</th></tr>
+              </thead>
+              <tbody>
+                {expiring.map(({ m, left }) => (
+                  <tr key={m.id}>
+                    <td>{m.full_name || "—"}</td>
+                    <td><bdi dir="ltr">{m.phone || m.contact_phone || "—"}</bdi></td>
+                    <td>{planLabel(m.membership_type)}</td>
+                    <td>{formatDate(m.subscription_end_date)}</td>
+                    <td><b>{left === 1 ? "آخر يوم" : `${left} أيام`}</b></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <div className="subs-card">
+          <h2>📤 انتهت عضويتهم — للإزالة من مجموعات الواتساب</h2>
+          {ended.length === 0 ? (
+            <div className="subs-empty">لا يوجد أحد حاليًا.</div>
+          ) : (
+            <table className="subs-table">
+              <thead>
+                <tr><th>الاسم</th><th>الجوال</th><th>العضوية</th><th>انتهت</th><th>يُزال من</th></tr>
+              </thead>
+              <tbody>
+                {ended.map((m) => (
+                  <tr key={m.id}>
+                    <td>{m.full_name || "—"}</td>
+                    <td><bdi dir="ltr">{m.phone || m.contact_phone || "—"}</bdi></td>
+                    <td>{planLabel(m.membership_type)}</td>
+                    <td>{formatDate(m.subscription_end_date)}</td>
+                    <td>{WA_GROUP[String(m.membership_type)] || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <div className="subs-card">
+          <h2>🧾 سجل المدفوعات</h2>
+          {payments.length === 0 ? (
+            <div className="subs-empty">لا توجد مدفوعات مسجلة.</div>
+          ) : (
+            <table className="subs-table">
+              <thead>
+                <tr><th>الاسم</th><th>العضوية</th><th>المبلغ</th><th>تاريخ السداد</th><th>الفترة</th><th>ملاحظة</th></tr>
+              </thead>
+              <tbody>
+                {payments.map((p) => (
+                  <tr key={p.id}>
+                    <td>{p.full_name || "—"}</td>
+                    <td>{planLabel(p.plan)}</td>
+                    <td><b>{riyalText(Number(p.amount || 0))}</b></td>
+                    <td>{formatDate(p.paid_at)}</td>
+                    <td>{p.period_start ? `${formatDate(p.period_start)} ← ${formatDate(p.period_end)}` : "—"}</td>
+                    <td className="subs-note">{p.note || "—"}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           )}
@@ -256,11 +472,11 @@ export default async function AdminSubscriptionsPage() {
             <label className="subs-check">
               <input type="checkbox" name="enforce" defaultChecked={enforced} />
               <span>
-                تطبيق صلاحيات العضويات{" "}
+                قفل الآن (قبل الموعد التلقائي){" "}
                 <span className={`subs-status ${enforced ? "on" : "off"}`}>{enforced ? "مفعّل" : "متوقف"}</span>
                 <small>
-                  عند التفعيل: الفضية تفتح الأسهم فقط، والذهبية تفتح الأوبشن فقط، والماسية تفتح الكل. المتدربون والمتدربات بدون
-                  عضوية محددة يبقون على كل الأقسام. يُرجى مراجعة عضويات المتدربين والمتدربات الحالية قبل التفعيل.
+                  يبدأ القفل تلقائيًا في موعده، وهذا الخيار يقفل فورًا قبله. بعد القفل: الفضية الأسهم، والذهبية الأوبشن،
+                  والماسية الكل، ومن ليس لديه عضوية سارية تنفتح له الدورات وصفحة الاشتراك فقط.
                 </small>
               </span>
             </label>

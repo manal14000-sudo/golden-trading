@@ -18,6 +18,7 @@ import { RealtimeAutoRefresh } from "./realtime-auto-refresh";
 import { InstallAppButton } from "./install-app-button";
 import { CoverReplay } from "./cover-replay";
 import { FreePeriodNotice } from "./free-period-notice";
+import { RenewalReminder } from "./renewal-reminder";
 import { LOCK_FROM_KEY, isLockActive, isPaidActive } from "@/lib/membership/lock";
 
 type Props = {
@@ -693,6 +694,9 @@ export function AppShell({
   const [memberLoaded, setMemberLoaded] =
     useState(false);
 
+  const [subscriptionEnd, setSubscriptionEnd] =
+    useState<string | null>(null);
+
   const [whatsappNumber, setWhatsappNumber] =
     useState("");
 
@@ -871,6 +875,12 @@ export function AppShell({
                 value,
                 memberProfile?.subscription_end_date
               )
+            );
+
+            setSubscriptionEnd(
+              memberProfile?.subscription_end_date
+                ? String(memberProfile.subscription_end_date)
+                : null
             );
 
             setMemberLoaded(true);
@@ -3831,6 +3841,9 @@ export function AppShell({
         <CoverReplay />
         {!isAdmin && memberLoaded && !paidActive && membershipType !== "courses" ? (
           <FreePeriodNotice />
+        ) : null}
+        {!isAdmin && memberLoaded && paidActive ? (
+          <RenewalReminder endDate={subscriptionEnd} />
         ) : null}
 
         <div className="gt-credit">

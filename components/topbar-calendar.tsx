@@ -279,7 +279,7 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
             <span>
               {e.kind === "earnings" ? "📊 " : e.kind === "fed" ? "🏦 " : "📰 "}
               <b>{e.title}</b>
-              {e.stars ? <em className={`stars s${e.stars}`} title={e.stars >= 3 ? "بالغ الأهمية" : "متوسط الأهمية"} aria-label={e.stars >= 3 ? "بالغ الأهمية" : "متوسط الأهمية"}>{"★".repeat(e.stars)}{"☆".repeat(Math.max(0, 3 - e.stars))}</em> : null}
+              {e.stars ? <em className={`stars s${e.stars}`} title={e.stars >= 3 ? "بالغ الأهمية" : "متوسط الأهمية"} aria-label={e.stars >= 3 ? "بالغ الأهمية" : "متوسط الأهمية"}>{"★".repeat(Math.min(3, e.stars))}</em> : null}
               {e.expected ? <em className="exp">متوقع</em> : null}
             </span>
             {e.detail ? <small>{e.detail}</small> : null}
@@ -356,7 +356,7 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
         <span><i className="de" />نتائج شركة</span>
         <span><i className="dotk" />دورة</span>
         <span><b className="st3">★★★</b>بالغ الأهمية</span>
-        <span><b className="st2">★★☆</b>متوسط الأهمية</span>
+        <span><b className="st2">★★</b>متوسط الأهمية</span>
       </div>
       {courses.length ? (
         <div className="gt-cal-courses">
@@ -406,7 +406,7 @@ const CSS = `
 .gt-cal-day .adm{display:flex;gap:6px;margin-top:3px}.gt-cal-day .adm button,.gt-cal-form .row button,.gt-cal-day .addb{font-family:inherit;font-size:12.5px;font-weight:800;border-radius:9px;padding:5px 10px;cursor:pointer;border:1px solid rgba(216,170,25,.45);background:transparent;color:#f4d35e}
 .gt-cal-form{display:grid;gap:6px}.gt-cal-form input,.gt-cal-form select{font-family:inherit;font-size:13.5px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:#121317;color:inherit}.gt-cal-form label{font-size:13px;display:flex;gap:6px;align-items:center}.gt-cal-form .row{display:flex;gap:8px}.gt-cal-day .msg{color:#9fd8c9}
 .gt-cal-key i.dn{width:9px;height:9px;border-radius:50%;background:#5fb4ff}.gt-cal-key i.de{width:9px;height:9px;border-radius:50%;background:#c08bff}
-.gt-cal-day .ev .stars{font-style:normal;margin-inline-start:6px;letter-spacing:1px;font-size:13px}.gt-cal-day .ev .stars.s3{color:#ff8a65}.gt-cal-day .ev .stars.s2{color:#f4d35e}.gt-cal-key b.st3{color:#ff8a65;background:none;padding:0}.gt-cal-key b.st2{color:#f4d35e;background:none;padding:0}
+.gt-cal-day .ev .stars{font-style:normal;margin-inline-start:6px;letter-spacing:1px;font-size:13px}.gt-cal-day .ev .stars.s3{color:#ff6b6b}.gt-cal-day .ev .stars.s2{color:#ff6b6b}.gt-cal-key b.st3{color:#ff6b6b;background:none;padding:0}.gt-cal-key b.st2{color:#ff6b6b;background:none;padding:0}
 .gt-cal-src{margin:0;font-size:11.5px;line-height:1.7;color:#8f8a7c}
 .gt-cal-veil.light .gt-cal-grid .d.news{background:#e3f0fc;border-color:#a8cdee;color:#12304f}.gt-cal-veil.light .gt-cal-grid .d.earn{background:#f1eafb;border-color:#d2bdf0;color:#3e2366}.gt-cal-veil.light .gt-cal-grid .dots .n{background:#2f7fc4}.gt-cal-veil.light .gt-cal-grid .dots .e{background:#7a3fa8}.gt-cal-veil.light .gt-cal-grid .dots .c{background:#b8860b;box-shadow:none}
 .gt-cal-veil.light .gt-cal-day .ev{background:#fff}.gt-cal-veil.light .gt-cal-day .ev small,.gt-cal-veil.light .gt-cal-src{color:#5a6268}.gt-cal-veil.light .gt-cal-day .ev .exp{color:#7a3fa8}.gt-cal-veil.light .gt-cal-form input,.gt-cal-veil.light .gt-cal-form select{background:#fff;border-color:#cfd8d6}.gt-cal-veil.light .gt-cal-day .adm button,.gt-cal-veil.light .gt-cal-form .row button,.gt-cal-veil.light .gt-cal-day .addb{color:#8a6400}
