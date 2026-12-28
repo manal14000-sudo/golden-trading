@@ -82,6 +82,7 @@ export async function activateMembership(formData: FormData) {
       membership_requested_at: null,
       payment_reported_at: null,
       payment_receipt_path: null,
+      membership_trial: false,
       updated_at: new Date().toISOString(),
     })
     .eq("id", memberId)
@@ -188,4 +189,38 @@ export async function saveSubscriptionSettings(formData: FormData) {
   revalidateAll();
   revalidatePath("/dashboard/trading");
   revalidatePath("/dashboard/stocks");
+}
+
+// عضوية تجريبية 🎁: تفتح العضوية المختارة لعدد أيام، بدون دفعة، وتنتهي تلقائيًا
+export async function grantTrialMembership(formData: FormData) {
+  const supabase = await checkAdmin();
+  const memberId = String(formData.get("member_id") || "");
+  const plan = String(formData.get("plan") || "");
+  const days = Math.round(Number(formData.get("days") || 0));
+
+  if (!memberId || !isPlanKey(plan)) throw new Error("بيانات العضوية التجريبية غير مكتملة.");
+  if (!Number.isFinite(days) || days < 1 || days > 90) throw new Error("عدد الأيام من 1 إلى 90.");
+
+  const start = riyadhToday();
+  const period = computePeriod(start, "00:00", null, days);
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      membership_type: plan,
+      membership_status: "approved",
+      membership_trial: true,
+      subscription_start_date: period.startIso,
+      subscription_end_date: period.endIso,
+      requested_membership: null,
+      membership_requested_at: null,
+      payment_reported_at: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", memberId)
+    .eq("role", "trainee");
+
+  if (error) throw new Error("تعذر منح العضوية التجريبية: " + error.message);
+
+  revalidateAll();
 }

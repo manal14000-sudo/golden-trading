@@ -5,11 +5,12 @@ import { SettingsActionButton } from "@/components/settings-action-button";
 import {
   SUBSCRIPTION_SETTING_KEYS,
   isPlanKey,
+  memberLabel,
   mergePlans,
   planLabel,
   riyalText,
 } from "@/lib/membership/plans";
-import { activateMembership, rejectMembershipRequest, savePaymentQr, saveSubscriptionSettings } from "./actions";
+import { activateMembership, grantTrialMembership, rejectMembershipRequest, savePaymentQr, saveSubscriptionSettings } from "./actions";
 import { PaymentQrUpload } from "@/components/payment-qr-upload";
 import { daysLeft, isPermanent } from "@/lib/membership/billing";
 import { receiptsDb, signedReceiptUrls } from "@/lib/payments/receipts";
@@ -28,6 +29,7 @@ type Member = {
   membership_requested_at: string | null;
   payment_reported_at?: string | null;
   payment_receipt_path?: string | null;
+  membership_trial?: boolean | null;
 };
 
 type Payment = {
@@ -97,7 +99,7 @@ export default async function AdminSubscriptionsPage() {
       .order("membership_requested_at", { ascending: true }),
     supabase
       .from("profiles")
-      .select("id, full_name, phone, contact_phone, membership_type, subscription_end_date, requested_membership, membership_requested_at")
+      .select("id, full_name, phone, contact_phone, membership_type, subscription_end_date, requested_membership, membership_requested_at, membership_trial")
       .eq("role", "trainee")
       .order("full_name", { ascending: true }),
     supabase.from("membership_plans").select("plan_key, price, duration_days, is_active"),
@@ -135,7 +137,13 @@ export default async function AdminSubscriptionsPage() {
 
   const counts = new Map<string, number>();
   for (const row of trainees) {
-    const key = isPaidActive(row.membership_type, row.subscription_end_date) ? String(row.membership_type) : "none";
+    const key = !isPaidActive(row.membership_type, row.subscription_end_date)
+      ? "none"
+      : isPermanent(row.subscription_end_date)
+        ? "permanent"
+        : row.membership_trial
+          ? "trial"
+          : String(row.membership_type);
     counts.set(key, (counts.get(key) || 0) + 1);
   }
 
@@ -183,7 +191,7 @@ export default async function AdminSubscriptionsPage() {
         .gt-page-content .subs-page h2 { font-size: 18px !important; line-height: 1.5 !important; margin: 0 0 12px !important; }
         .subs-page h1 { margin: 0 0 4px; font-size: 26px; }
         .subs-muted { opacity: .72; line-height: 1.8; margin: 0; }
-        .subs-counts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+        .subs-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
         .subs-counts > div { padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(216,170,25,.25); background: rgba(216,170,25,.05); }
         .subs-counts span { display: block; font-size: 13px; opacity: .75; }
         .subs-counts strong { font-size: 22px; }
@@ -267,6 +275,14 @@ export default async function AdminSubscriptionsPage() {
             <strong>{counts.get("diamond") || 0}</strong>
           </div>
           <div>
+            <span>🏆 دائمة</span>
+            <strong>{counts.get("permanent") || 0}</strong>
+          </div>
+          <div>
+            <span>🎁 تجريبية</span>
+            <strong>{counts.get("trial") || 0}</strong>
+          </div>
+          <div>
             <span>بدون عضوية سارية</span>
             <strong>{counts.get("none") || 0}</strong>
           </div>
@@ -310,7 +326,7 @@ export default async function AdminSubscriptionsPage() {
                         <bdi dir="ltr">{member.phone || member.contact_phone || "—"}</bdi>
                       </td>
                       <td>
-                        {planLabel(member.membership_type)}
+                        {memberLabel(member.membership_type, member.subscription_end_date, member.membership_trial)}
                         {member.subscription_end_date ? (
                           <div className="subs-muted" style={{ fontSize: 12 }}>
                             تنتهي {formatDate(member.subscription_end_date)}
@@ -376,7 +392,7 @@ export default async function AdminSubscriptionsPage() {
                 {trainees.map((m) => (
                   <option key={m.id} value={m.id}>
                     {(m.full_name || "—") + (m.phone || m.contact_phone ? ` — ${m.phone || m.contact_phone}` : "")}
-                    {isPaidActive(m.membership_type, m.subscription_end_date) ? ` (${planLabel(m.membership_type)})` : ""}
+                    {isPaidActive(m.membership_type, m.subscription_end_date) ? ` (${memberLabel(m.membership_type, m.subscription_end_date, m.membership_trial)})` : ""}
                   </option>
                 ))}
               </select>
@@ -397,6 +413,39 @@ export default async function AdminSubscriptionsPage() {
         </div>
 
         <div className="subs-card">
+          <h2>🎁 منح عضوية تجريبية</h2>
+          <p className="subs-muted">تفتح العضوية المختارة من اليوم لعدد الأيام المحدد بدون رسوم، وتنتهي تلقائيًا. لا تُحسب ضمن المسددين.</p>
+          <form action={grantTrialMembership} className="subs-mini">
+            <label className="wide">
+              المتدرب
+              <select name="member_id" required defaultValue="">
+                <option value="" disabled>اختيار المتدرب…</option>
+                {trainees.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {(m.full_name || "—") + (m.phone || m.contact_phone ? ` — ${m.phone || m.contact_phone}` : "")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              العضوية
+              <select name="plan" required defaultValue="diamond">
+                {plans.map((plan) => (
+                  <option key={plan.key} value={plan.key}>
+                    {plan.icon} {plan.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              عدد الأيام
+              <input type="number" name="days" min="1" max="90" defaultValue={3} required />
+            </label>
+            <button type="submit" className="subs-btn ok">🎁 منح</button>
+          </form>
+        </div>
+
+        <div className="subs-card">
           <h2>⏰ تنتهي خلال 7 أيام</h2>
           {expiring.length === 0 ? (
             <div className="subs-empty">لا توجد عضويات تنتهي قريبًا.</div>
@@ -410,7 +459,7 @@ export default async function AdminSubscriptionsPage() {
                   <tr key={m.id}>
                     <td>{m.full_name || "—"}</td>
                     <td><bdi dir="ltr">{m.phone || m.contact_phone || "—"}</bdi></td>
-                    <td>{planLabel(m.membership_type)}</td>
+                    <td>{memberLabel(m.membership_type, m.subscription_end_date, m.membership_trial)}</td>
                     <td>{formatDate(m.subscription_end_date)}</td>
                     <td><b>{left === 1 ? "آخر يوم" : `${left} أيام`}</b></td>
                   </tr>
@@ -434,7 +483,7 @@ export default async function AdminSubscriptionsPage() {
                   <tr key={m.id}>
                     <td>{m.full_name || "—"}</td>
                     <td><bdi dir="ltr">{m.phone || m.contact_phone || "—"}</bdi></td>
-                    <td>{planLabel(m.membership_type)}</td>
+                    <td>{memberLabel(m.membership_type, m.subscription_end_date, m.membership_trial)}</td>
                     <td>{formatDate(m.subscription_end_date)}</td>
                     <td>{WA_GROUP[String(m.membership_type)] || "—"}</td>
                   </tr>

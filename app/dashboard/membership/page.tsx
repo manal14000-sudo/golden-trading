@@ -10,6 +10,7 @@ import {
   SUBSCRIPTION_SETTING_KEYS,
   isPlanKey,
   mergePlans,
+  memberLabel,
   planLabel,
   riyalText,
   usdText,
@@ -55,7 +56,7 @@ export default async function MembershipPage({
     supabase
       .from("profiles")
       .select(
-        "full_name, role, membership_type, membership_status, subscription_start_date, subscription_end_date, requested_membership, membership_requested_at, payment_reported_at"
+        "full_name, role, membership_type, membership_status, subscription_start_date, subscription_end_date, requested_membership, membership_requested_at, payment_reported_at, membership_trial"
       )
       .eq("id", user.id)
       .maybeSingle(),
@@ -207,7 +208,7 @@ export default async function MembershipPage({
         <div className="membership-status">
           <div>
             <span>العضوية الحالية</span>
-            <strong>{planLabel(current)}</strong>
+            <strong>{memberLabel(current, profile.subscription_end_date, profile.membership_trial)}</strong>
           </div>
           <div>
             <span>تنتهي في</span>
