@@ -172,10 +172,10 @@ export default async function AdminReportsPage({
   if (payFrom) paymentsQuery = paymentsQuery.gte("paid_at", payFrom);
   if (payTo) paymentsQuery = paymentsQuery.lte("paid_at", payTo);
   const [{ data: memberRows }, { data: periodPayments }] = await Promise.all([
-    supabase.from("profiles").select("membership_type, subscription_end_date").eq("role", "trainee"),
+    supabase.from("profiles").select("membership_type, subscription_end_date, membership_trial").eq("role", "trainee"),
     paymentsQuery,
   ]);
-  const subs = { silver: 0, gold: 0, diamond: 0, permanent: 0, expiring: 0, unpaid: 0 };
+  const subs = { silver: 0, gold: 0, diamond: 0, permanent: 0, trial: 0, expiring: 0, unpaid: 0 };
   for (const row of memberRows || []) {
     const type = String(row.membership_type || "");
     if (!isPaidActive(row.membership_type, row.subscription_end_date)) {
@@ -184,6 +184,10 @@ export default async function AdminReportsPage({
     }
     if (isPermanent(row.subscription_end_date)) {
       subs.permanent += 1;
+      continue;
+    }
+    if (row.membership_trial) {
+      subs.trial += 1;
       continue;
     }
     if (type === "silver" || type === "gold" || type === "diamond") subs[type] += 1;
@@ -299,7 +303,7 @@ export default async function AdminReportsPage({
             <div className="report-kpi"><span>💎 الماسية — الأسهم والأوبشن</span><strong>{subs.diamond}</strong></div>
             <div className="report-kpi success"><span>مدفوعات الفترة</span><strong>{payAmount.toLocaleString("en-US")} ريال</strong><small className="report-sub">{payRows.length} عملية سداد</small></div>
             <div className="report-kpi danger"><span>تنتهي خلال 7 أيام</span><strong>{subs.expiring}</strong></div>
-            <div className="report-kpi blue"><span>عضويات دائمة (بدون رسوم)</span><strong>{subs.permanent}</strong></div>
+            <div className="report-kpi blue"><span>🏆 دائمة · 🎁 تجريبية (بدون رسوم)</span><strong>{subs.permanent} · {subs.trial}</strong></div>
             <div className="report-kpi"><span>بدون عضوية سارية</span><strong>{subs.unpaid}</strong></div>
           </div>
           <div className="reports-summary">

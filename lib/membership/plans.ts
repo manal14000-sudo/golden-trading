@@ -84,6 +84,17 @@ export function planLabel(key: string | null | undefined) {
   return "— غير محددة";
 }
 
+// اسم العضوية كما يُعرض: الدائمة 🏆 (تنتهي 2099 فما بعد)، والتجريبية 🎁
+export function memberLabel(
+  key: string | null | undefined,
+  endDate?: string | null,
+  trial?: boolean | null
+) {
+  if (endDate && new Date(endDate).getUTCFullYear() >= 2099) return "🏆 عضوية دائمة";
+  const base = planLabel(key);
+  return trial ? `🎁 تجريبية — ${base}` : base;
+}
+
 export type FeatureCell = boolean | string;
 
 export const PLAN_FEATURES: { label: string; values: [FeatureCell, FeatureCell, FeatureCell] }[] = [

@@ -697,6 +697,9 @@ export function AppShell({
   const [subscriptionEnd, setSubscriptionEnd] =
     useState<string | null>(null);
 
+  const [membershipTrial, setMembershipTrial] =
+    useState(false);
+
   const [whatsappNumber, setWhatsappNumber] =
     useState("");
 
@@ -836,7 +839,7 @@ export function AppShell({
         } = await supabase
           .from("profiles")
           .select(
-            "membership_type, ui_theme, subscription_end_date"
+            "membership_type, ui_theme, subscription_end_date, membership_trial"
           )
           .eq("id", currentUser.id)
           .maybeSingle();
@@ -876,6 +879,8 @@ export function AppShell({
                 memberProfile?.subscription_end_date
               )
             );
+
+            setMembershipTrial(!!memberProfile?.membership_trial);
 
             setSubscriptionEnd(
               memberProfile?.subscription_end_date
@@ -1539,7 +1544,12 @@ export function AppShell({
     router.prefetch(href);
   }
 
+  const permanentMember =
+    !!subscriptionEnd && new Date(subscriptionEnd).getUTCFullYear() >= 2099;
+
   function membershipTypeLabel() {
+    if (permanentMember) return "🏆 عضوية دائمة";
+    if (membershipTrial && paidActive) return "🎁 عضوية تجريبية";
     switch (membershipType) {
       case "silver":
         return "🥈 العضوية الفضية";
@@ -1555,6 +1565,8 @@ export function AppShell({
   }
 
   function membershipTypeDescription() {
+    if (permanentMember) return "حساب نشط — عضوية دائمة لكل الأقسام.";
+    if (membershipTrial && paidActive) return "حساب نشط — عضوية تجريبية مؤقتة.";
     switch (membershipType) {
       case "silver":
         return "حساب نشط — عضوية فضية.";
