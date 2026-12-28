@@ -8,6 +8,7 @@ import { createClient as createAdminClient } from "@supabase/supabase-js";
 export type AdminNotificationKind =
   | "course_request"
   | "membership_request"
+  | "membership_paid"
   | "new_signup";
 
 export type AdminNotificationInput = {

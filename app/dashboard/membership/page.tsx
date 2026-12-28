@@ -14,7 +14,7 @@ import {
   riyalText,
   usdText,
 } from "@/lib/membership/plans";
-import { cancelMembershipRequest, requestMembership } from "./actions";
+import { cancelMembershipRequest, reportPayment, requestMembership } from "./actions";
 
 // «عضويتي والاشتراك»: العضوية الحالية، واختيار عضوية، وبيانات السداد والتواصل
 
@@ -39,7 +39,7 @@ function whatsappLink(number: string, text: string) {
 export default async function MembershipPage({
   searchParams,
 }: {
-  searchParams: Promise<{ requested?: string; locked?: string }>;
+  searchParams: Promise<{ requested?: string; locked?: string; paid?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await createClient();
@@ -54,7 +54,7 @@ export default async function MembershipPage({
     supabase
       .from("profiles")
       .select(
-        "full_name, role, membership_type, membership_status, subscription_start_date, subscription_end_date, requested_membership, membership_requested_at"
+        "full_name, role, membership_type, membership_status, subscription_start_date, subscription_end_date, requested_membership, membership_requested_at, payment_reported_at"
       )
       .eq("id", user.id)
       .maybeSingle(),
@@ -161,6 +161,14 @@ export default async function MembershipPage({
           padding: 11px 18px; border-radius: 12px; text-decoration: none;
           background: #25d366; color: #fff; font-weight: 900;
         }
+        .paid-button {
+          padding: 11px 18px; border-radius: 12px; cursor: pointer; font-family: inherit;
+          border: 0; background: linear-gradient(135deg, #f4d35e, #d8aa19); color: #111; font-weight: 1000;
+        }
+        .paid-note {
+          padding: 12px 14px; border-radius: 12px; font-weight: 800; line-height: 1.8;
+          border: 1px solid rgba(85,205,140,.5); background: rgba(85,205,140,.09); color: #a6f0c6;
+        }
         .cancel-request {
           padding: 10px 14px; border-radius: 12px; cursor: pointer; font-family: inherit;
           background: transparent; border: 1px solid rgba(227,93,93,.6); color: #ff8f8f; font-weight: 800;
@@ -219,7 +227,7 @@ export default async function MembershipPage({
             <ol className="membership-steps">
               <li>تحويل مبلغ الاشتراك إلى الحساب البنكي الموضح.</li>
               <li>إرسال إيصال التحويل عبر واتساب من الزر بالأسفل.</li>
-              <li>تُفعِّل الإدارة العضوية لمدة {requestedPlan.durationDays} يومًا من يوم التفعيل.</li>
+              <li>الضغط على «✅ تم السداد» لإبلاغ الإدارة، وتُفعَّل العضوية لمدة {requestedPlan.durationDays} يومًا من تاريخ السداد.</li>
             </ol>
 
             <div className="membership-refund">
@@ -246,12 +254,27 @@ export default async function MembershipPage({
                 <span className="membership-missing">رقم واتساب الإدارة يُضاف قريبًا.</span>
               )}
 
+              {profile.payment_reported_at ? null : (
+                <form action={reportPayment}>
+                  <button type="submit" className="paid-button">
+                    ✅ تم السداد
+                  </button>
+                </form>
+              )}
+
               <form action={cancelMembershipRequest}>
                 <button type="submit" className="cancel-request">
                   إلغاء الطلب
                 </button>
               </form>
             </div>
+
+            {profile.payment_reported_at ? (
+              <div className="paid-note">
+                ✅ {params.paid ? "تم إبلاغ الإدارة بالسداد." : "سبق إبلاغ الإدارة بالسداد."} تُفعَّل العضوية بعد
+                التأكد من التحويل، ويمكن إرسال الإيصال عبر واتساب لتسريع التفعيل.
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="membership-request" id="payment-details">

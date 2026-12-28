@@ -81,6 +81,7 @@ export async function cancelMembershipRequest() {
     .update({
       requested_membership: null,
       membership_requested_at: null,
+      payment_reported_at: null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", userId)
@@ -91,4 +92,47 @@ export async function cancelMembershipRequest() {
   revalidatePath("/dashboard/membership");
   revalidatePath("/admin/subscriptions");
   redirect("/dashboard/membership");
+}
+
+// «تم السداد»: يُبلغ المشترك الإدارة بأنه حوّل المبلغ، فيصل للمدربة تنبيه
+// ويظهر في «إدارة الاشتراكات» لتفعيله بعد التأكد من التحويل.
+export async function reportPayment() {
+  const userId = await currentUserId();
+  const db = adminDb();
+  if (!db) throw new Error("تعذر إرسال البلاغ حاليًا.");
+
+  const { data: member } = await db
+    .from("profiles")
+    .select("full_name, phone, requested_membership")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (!member?.requested_membership) {
+    throw new Error("يرجى اختيار العضوية أولًا.");
+  }
+
+  const { error } = await db
+    .from("profiles")
+    .update({ payment_reported_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("id", userId)
+    .eq("role", "trainee");
+
+  if (error) throw new Error("تعذر إرسال البلاغ: " + error.message);
+
+  await notifyAdmin({
+    kind: "membership_paid",
+    title: "💰 تم السداد — بانتظار التفعيل",
+    body: [
+      `${member.full_name || "عضو"} — ${planLabel(member.requested_membership)}`,
+      member.phone ? `الجوال: ${member.phone}` : null,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    link: "/admin/subscriptions",
+    userId,
+  });
+
+  revalidatePath("/dashboard/membership");
+  revalidatePath("/admin/subscriptions");
+  redirect("/dashboard/membership?paid=1");
 }
