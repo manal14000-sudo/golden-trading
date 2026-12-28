@@ -14,6 +14,7 @@ import { activateMembership, grantTrialMembership, rejectMembershipRequest, save
 import { PaymentQrUpload } from "@/components/payment-qr-upload";
 import { daysLeft, isPermanent } from "@/lib/membership/billing";
 import { receiptsDb, signedReceiptUrls } from "@/lib/payments/receipts";
+import { whatsappLink } from "@/lib/phone";
 import { DEFAULT_LOCK_FROM, LOCK_FROM_KEY, isLockActive, isPaidActive } from "@/lib/membership/lock";
 
 // إدارة الاشتراكات: طلبات العضوية، والتفعيل بعد السداد، وإعدادات الدفع والصلاحيات
@@ -238,6 +239,8 @@ export default async function AdminSubscriptionsPage() {
           border: 1px solid rgba(255,255,255,.15); background: rgba(0,0,0,.25); color: inherit;
         }
         .subs-note { font-size: 12.5px; opacity: .8; }
+        .subs-btn.wa { display: inline-flex; align-items: center; text-decoration: none; background: #25d366; color: #fff; }
+        .subs-wa-link { color: #5fe39a; font-weight: 900; text-decoration: none; }
         .subs-receipt { display: inline-block; margin-top: 4px; color: #f4d35e; font-weight: 900; text-decoration: none; }
         @media (max-width: 820px) {
           .subs-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -354,6 +357,19 @@ export default async function AdminSubscriptionsPage() {
                       </td>
                       <td>
                         <div className="subs-actions">
+                          {whatsappLink(member.phone || member.contact_phone) ? (
+                            <a
+                              className="subs-btn wa"
+                              href={whatsappLink(
+                                member.phone || member.contact_phone,
+                                `السلام عليكم ${member.full_name || ""}، بخصوص طلب ${planLabel(member.requested_membership)} في منصة التداول الذهبي.`
+                              )!}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              💬 واتساب
+                            </a>
+                          ) : null}
                           {isPlanKey(member.requested_membership) ? (
                             <details className="subs-activate">
                               <summary className="subs-btn ok">✅ تفعيل</summary>
@@ -458,7 +474,15 @@ export default async function AdminSubscriptionsPage() {
                 {expiring.map(({ m, left }) => (
                   <tr key={m.id}>
                     <td>{m.full_name || "—"}</td>
-                    <td><bdi dir="ltr">{m.phone || m.contact_phone || "—"}</bdi></td>
+                    <td>
+                      {whatsappLink(m.phone || m.contact_phone) ? (
+                        <a className="subs-wa-link" href={whatsappLink(m.phone || m.contact_phone)!} target="_blank" rel="noopener noreferrer">
+                          💬 <bdi dir="ltr">{m.phone || m.contact_phone}</bdi>
+                        </a>
+                      ) : (
+                        <bdi dir="ltr">{m.phone || m.contact_phone || "—"}</bdi>
+                      )}
+                    </td>
                     <td>{memberLabel(m.membership_type, m.subscription_end_date, m.membership_trial)}</td>
                     <td>{formatDate(m.subscription_end_date)}</td>
                     <td><b>{left === 1 ? "آخر يوم" : `${left} أيام`}</b></td>
@@ -482,7 +506,15 @@ export default async function AdminSubscriptionsPage() {
                 {ended.map((m) => (
                   <tr key={m.id}>
                     <td>{m.full_name || "—"}</td>
-                    <td><bdi dir="ltr">{m.phone || m.contact_phone || "—"}</bdi></td>
+                    <td>
+                      {whatsappLink(m.phone || m.contact_phone) ? (
+                        <a className="subs-wa-link" href={whatsappLink(m.phone || m.contact_phone)!} target="_blank" rel="noopener noreferrer">
+                          💬 <bdi dir="ltr">{m.phone || m.contact_phone}</bdi>
+                        </a>
+                      ) : (
+                        <bdi dir="ltr">{m.phone || m.contact_phone || "—"}</bdi>
+                      )}
+                    </td>
                     <td>{memberLabel(m.membership_type, m.subscription_end_date, m.membership_trial)}</td>
                     <td>{formatDate(m.subscription_end_date)}</td>
                     <td>{WA_GROUP[String(m.membership_type)] || "—"}</td>
