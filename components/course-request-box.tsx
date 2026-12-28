@@ -4,8 +4,10 @@ import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
   cancelCourseRequest,
+  reportCoursePayment,
   requestCourseRegistration,
 } from "@/app/dashboard/academy/actions";
+import { ReceiptUploadForm } from "@/components/receipt-upload-form";
 
 // طلب التسجيل في دورة مقفلة من داخل الأكاديمية.
 // بعد الطلب تظهر بيانات السداد وزر إرسال الإيصال، وتصل للمدربة تنبيه.
@@ -15,6 +17,7 @@ export type CourseRequestInfo = {
   status: string;
   package: string | null;
   created_at: string;
+  payment_reported_at?: string | null;
 };
 
 export type CoursePaymentInfo = {
@@ -140,6 +143,17 @@ export function CourseRequestBox({
         <img className="crb-qr" src={payment.qr} alt="باركود السداد" />
       ) : null}
 
+      {!course.is_free && !pending.payment_reported_at ? (
+        <div className="crb-paybox">
+          <b>بعد التحويل: إرفاق صورة الإيصال ثم «تم السداد».</b>
+          <ReceiptUploadForm action={reportCoursePayment} hidden={{ request_id: pending.id }} />
+        </div>
+      ) : null}
+
+      {!course.is_free && pending.payment_reported_at ? (
+        <div className="crb-paid">✅ وصل الإيصال للإدارة، وتُفتح الدورة بعد التأكد من التحويل.</div>
+      ) : null}
+
       <div className="crb-actions">
         {waLink ? (
           <a className="crb-wa" href={waLink} target="_blank" rel="noopener noreferrer">
@@ -172,6 +186,8 @@ const styles = `
   .crb-qr{width:150px;max-width:100%;border-radius:10px;background:#fff;padding:6px;justify-self:center}
   .crb-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .crb-wa{flex:1 1 200px;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:6px 12px;border-radius:10px;background:#1f9d55;color:#fff;font-weight:900;text-decoration:none}
+  .crb-paybox{display:grid;gap:6px;padding:9px 10px;border-radius:10px;border:1px solid rgba(244,211,94,.45);background:rgba(216,170,25,.07);color:#f4e7bd;font-size:.86rem}
+  .crb-paid{padding:9px 10px;border-radius:10px;border:1px solid rgba(85,205,140,.5);background:rgba(85,205,140,.09);color:#a6f0c6;font-weight:800;font-size:.88rem}
   .crb-cancel{min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#d9d2bf;font-weight:800;cursor:pointer}
   .gt-shell.gt-theme-light .crb-pkg{color:#5b4300;background:rgba(184,134,11,.05)}
   .gt-shell.gt-theme-light .crb-pkg.on{color:#8a6400;background:rgba(184,134,11,.14)}

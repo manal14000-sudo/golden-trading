@@ -73,6 +73,14 @@ self.addEventListener("push", (event) => {
     },
   };
 
+  // تنبيه سداد: يبقى ظاهرًا حتى يُضغط، باهتزاز طويل مميز
+  if (data.urgent) {
+    options.requireInteraction = true;
+    options.renotify = true;
+    options.tag = "gt-payment-" + Date.now();
+    options.vibrate = [500, 150, 500, 150, 900];
+  }
+
   const badgeCount =
     Number.isFinite(
       Number(data.badgeCount)

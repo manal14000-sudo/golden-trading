@@ -8,7 +8,8 @@ export type SoundName =
   | "target"
   | "allTargets"
   | "alert"
-  | "bell";
+  | "bell"
+  | "payment";
 
 export type SoundPrefs = {
   enabled: boolean;
@@ -220,6 +221,15 @@ const SOUNDS: Record<SoundName, Tone[]> = {
       { freq: (i % 2 ? 1568 : 1318.5) * 2.76, start: ring + hit, duration: 0.09, gain: 0.025 },
     ])
   ),
+
+  // تنبيه سداد للمدربة: «كاشير» قوي — ثلاث نغمات صاعدة مع رنين، تتكرر مرتين
+  payment: [0, 0.75].flatMap((rep) => [
+    { freq: 1046.5, start: rep, duration: 0.14, gain: 0.22, type: "square" as const },
+    { freq: 1318.5, start: rep + 0.12, duration: 0.14, gain: 0.22, type: "square" as const },
+    { freq: 1568, start: rep + 0.24, duration: 0.18, gain: 0.22, type: "square" as const },
+    { freq: 2093, start: rep + 0.38, duration: 0.32, gain: 0.2 },
+    { freq: 4186, start: rep + 0.38, duration: 0.28, gain: 0.05 },
+  ]),
 
   // تنبيه عام: نغمة واحدة واضحة
   alert: [

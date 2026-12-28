@@ -9,6 +9,7 @@ export type AdminNotificationKind =
   | "course_request"
   | "membership_request"
   | "membership_paid"
+  | "course_paid"
   | "new_signup";
 
 export type AdminNotificationInput = {
@@ -62,10 +63,12 @@ async function pushToAdmins(db: AdminDb, input: AdminNotificationInput) {
 
   webpush.setVapidDetails(subject, publicKey, privateKey);
 
+  const urgent = input.kind === "membership_paid" || input.kind === "course_paid";
   const payload = JSON.stringify({
     title: input.title,
     body: input.body || "",
     url: input.link || "/admin/notifications",
+    urgent,
   });
 
   const expired: number[] = [];

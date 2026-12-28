@@ -15,6 +15,7 @@ import {
   usdText,
 } from "@/lib/membership/plans";
 import { cancelMembershipRequest, reportPayment, requestMembership } from "./actions";
+import { ReceiptUploadForm } from "@/components/receipt-upload-form";
 
 // «عضويتي والاشتراك»: العضوية الحالية، واختيار عضوية، وبيانات السداد والتواصل
 
@@ -165,6 +166,10 @@ export default async function MembershipPage({
           padding: 11px 18px; border-radius: 12px; cursor: pointer; font-family: inherit;
           border: 0; background: linear-gradient(135deg, #f4d35e, #d8aa19); color: #111; font-weight: 1000;
         }
+        .paid-box {
+          display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px;
+          border: 1px solid rgba(244,211,94,.55); background: rgba(244,211,94,.07);
+        }
         .paid-note {
           padding: 12px 14px; border-radius: 12px; font-weight: 800; line-height: 1.8;
           border: 1px solid rgba(85,205,140,.5); background: rgba(85,205,140,.09); color: #a6f0c6;
@@ -227,7 +232,7 @@ export default async function MembershipPage({
             <ol className="membership-steps">
               <li>تحويل مبلغ الاشتراك إلى الحساب البنكي الموضح.</li>
               <li>إرسال إيصال التحويل عبر واتساب من الزر بالأسفل.</li>
-              <li>الضغط على «✅ تم السداد» لإبلاغ الإدارة، وتُفعَّل العضوية لمدة {requestedPlan.durationDays} يومًا من تاريخ السداد.</li>
+              <li>إرفاق صورة الإيصال والضغط على «✅ تم السداد»، وتُفعَّل العضوية لمدة {requestedPlan.durationDays} يومًا من تاريخ السداد.</li>
             </ol>
 
             <div className="membership-refund">
@@ -254,14 +259,6 @@ export default async function MembershipPage({
                 <span className="membership-missing">رقم واتساب الإدارة يُضاف قريبًا.</span>
               )}
 
-              {profile.payment_reported_at ? null : (
-                <form action={reportPayment}>
-                  <button type="submit" className="paid-button">
-                    ✅ تم السداد
-                  </button>
-                </form>
-              )}
-
               <form action={cancelMembershipRequest}>
                 <button type="submit" className="cancel-request">
                   إلغاء الطلب
@@ -269,10 +266,17 @@ export default async function MembershipPage({
               </form>
             </div>
 
+            {profile.payment_reported_at ? null : (
+              <div className="paid-box">
+                <b>بعد التحويل: إرفاق صورة الإيصال هنا ثم «تم السداد»، فيصل التنبيه للإدارة مباشرة.</b>
+                <ReceiptUploadForm action={reportPayment} />
+              </div>
+            )}
+
             {profile.payment_reported_at ? (
               <div className="paid-note">
-                ✅ {params.paid ? "تم إبلاغ الإدارة بالسداد." : "سبق إبلاغ الإدارة بالسداد."} تُفعَّل العضوية بعد
-                التأكد من التحويل، ويمكن إرسال الإيصال عبر واتساب لتسريع التفعيل.
+                ✅ {params.paid ? "تم إبلاغ الإدارة بالسداد." : "سبق إبلاغ الإدارة بالسداد."} الإيصال وصل، وتُفعَّل
+                العضوية بعد التأكد من التحويل.
               </div>
             ) : null}
           </div>

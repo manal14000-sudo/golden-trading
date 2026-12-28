@@ -373,9 +373,11 @@ function Pop({ today, month, setMonth, sel, setSel, courses, events, admin, relo
         </div>
       ) : null}
       <p className="gt-cal-src">مواعيد الأخبار من الجداول الرسمية للفيدرالي ووزارة العمل ومكتب إحصاءات العمل ومكتب التحليل الاقتصادي الأمريكي، وقد تتغير من مصدرها. النجوم تبيّن أهمية الخبر. مواعيد النتائج المكتوب عليها «متوقع» لم تعلنها الشركة بعد.</p>
-      <div className="gt-cal-acts">
-        <button type="button" onClick={() => { setMonth(new Date(today.getFullYear(), today.getMonth(), 1, 12)); setSel(t); }}>اليوم</button>
-      </div>
+      {sel !== t || month.getFullYear() !== today.getFullYear() || month.getMonth() !== today.getMonth() ? (
+        <div className="gt-cal-acts">
+          <button type="button" onClick={() => { setMonth(new Date(today.getFullYear(), today.getMonth(), 1, 12)); setSel(t); }}>↩︎ العودة إلى اليوم</button>
+        </div>
+      ) : null}
     </>
   );
 }
