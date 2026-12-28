@@ -2351,9 +2351,44 @@ export async function AdminTradingView({
           }
 
           .expiry-value.expiry-danger {
-            color: #ff9ca3 !important;
-            background: rgba(185,45,55,.12);
-            border: 1px solid rgba(255,110,120,.32);
+            color: #ff7a85 !important;
+            background: rgba(210,40,55,.18);
+            border: 1px solid rgba(255,90,100,.45);
+          }
+
+          .expiry-value.expiry-danger {
+            animation: expiryPulse 2.6s ease-in-out infinite;
+          }
+
+          .gt-shell.gt-theme-light .expiry-value.expiry-danger {
+            animation-name: expiryPulseLight;
+          }
+
+          @keyframes expiryPulse {
+            0%, 100% {
+              box-shadow: 0 0 0 0 rgba(255, 60, 75, 0);
+              border-color: rgba(255, 90, 100, 0.45);
+            }
+            50% {
+              box-shadow: 0 0 16px 3px rgba(255, 60, 75, 0.5);
+              border-color: rgba(255, 85, 95, 0.95);
+            }
+          }
+
+          @keyframes expiryPulseLight {
+            0%, 100% {
+              box-shadow: 0 0 0 0 rgba(200, 30, 45, 0);
+            }
+            50% {
+              box-shadow: 0 0 14px 3px rgba(200, 30, 45, 0.38);
+              border-color: #d94a5a;
+            }
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .expiry-value.expiry-danger {
+              animation: none;
+            }
           }
 
           .expiry-value.expiry-muted {
