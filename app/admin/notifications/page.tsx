@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signedReceiptUrls } from "@/lib/payments/receipts";
+import { whatsappLink } from "@/lib/phone";
 import { AppShell } from "@/components/app-shell";
 import { SettingsActionButton } from "@/components/settings-action-button";
 import { approveCourseRequest, rejectCourseRequest } from "./actions";
@@ -111,7 +112,8 @@ export default async function AdminNotificationsPage() {
         .an-req:last-child { border-bottom: 0; }
         .an-req strong { display: block; font-size: 15px; }
         .an-req span { display: block; font-size: 13px; opacity: .78; line-height: 1.7; }
-        .an-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .an-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .an-btn.wa { display: inline-flex; align-items: center; text-decoration: none; background: #25d366 !important; color: #fff !important; border-color: #25d366 !important; }
         .an-req .an-paid { color: #7fe3a8; font-weight: 900; opacity: 1; }
         .an-kind.paid { background: rgba(85,205,140,.18) !important; color: #7fe3a8 !important; border-color: rgba(85,205,140,.55) !important; }
         .an-req .an-paid a { color: #f4d35e; text-decoration: none; }
@@ -184,6 +186,20 @@ export default async function AdminNotificationsPage() {
                     ) : null}
                   </div>
                   <div className="an-actions">
+                    {whatsappLink(request.profiles?.phone) ? (
+                      <a
+                        className="an-btn wa"
+                        href={whatsappLink(
+                          request.profiles?.phone,
+                          `السلام عليكم ${request.profiles?.full_name || ""}، بخصوص طلب التسجيل في دورة «${course?.title || ""}» في منصة التداول الذهبي.`
+                        )!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="تواصل عبر واتساب"
+                      >
+                        💬 واتساب
+                      </a>
+                    ) : null}
                     <form action={approveCourseRequest}>
                       <input type="hidden" name="request_id" value={request.id} />
                       <SettingsActionButton className="an-btn ok" pendingText="⏳ جارٍ الفتح...">
