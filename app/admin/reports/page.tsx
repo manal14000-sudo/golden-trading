@@ -168,7 +168,7 @@ export default async function AdminReportsPage({
   const riyadhDay = (value: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(value);
   const payFrom = periodStart ? riyadhDay(periodStart) : null;
   const payTo = periodEndExclusive ? riyadhDay(new Date(periodEndExclusive.getTime() - 1)) : null;
-  let paymentsQuery = (receiptsDb() || supabase).from("membership_payments").select("plan, amount, paid_at");
+  let paymentsQuery = (receiptsDb() || supabase).from("membership_payments").select("user_id, plan, amount, paid_at");
   if (payFrom) paymentsQuery = paymentsQuery.gte("paid_at", payFrom);
   if (payTo) paymentsQuery = paymentsQuery.lte("paid_at", payTo);
   const [{ data: memberRows }, { data: periodPayments }] = await Promise.all([
@@ -191,8 +191,15 @@ export default async function AdminReportsPage({
     if (left !== null && left <= 7) subs.expiring += 1;
   }
   const paidTotal = subs.silver + subs.gold + subs.diamond;
-  const payRows = (periodPayments || []) as { plan: string | null; amount: number; paid_at: string }[];
+  const registeredTotal = (memberRows || []).length;
+  const paidRate = registeredTotal ? Math.round((paidTotal / registeredTotal) * 100) : 0;
+  const payRows = (periodPayments || []) as { user_id: string | null; plan: string | null; amount: number; paid_at: string }[];
   const payByPlan = { silver: 0, gold: 0, diamond: 0 } as Record<string, number>;
+  const newByPlan: Record<string, Set<string>> = { silver: new Set(), gold: new Set(), diamond: new Set() };
+  for (const row of payRows) {
+    if (row.plan && row.plan in newByPlan) newByPlan[row.plan].add(row.user_id || `${row.paid_at}-${row.amount}`);
+  }
+  const newTotal = newByPlan.silver.size + newByPlan.gold.size + newByPlan.diamond.size;
   let payAmount = 0;
   for (const row of payRows) {
     payAmount += Number(row.amount || 0);
@@ -281,6 +288,27 @@ export default async function AdminReportsPage({
           <p className="reports-filter-note">إذا أدخلتِ نطاقًا زمنيًا «من / إلى» فسيتم استخدامه بدل اختيار الشهر. «حققت أهدافًا» تحسب الصفقات اللي تحقق فيها هدف خلال الفترة حتى لو انفتحت قبلها، و«وقف خسارة» و«مغلقة» بتاريخ الإغلاق.</p>
         </div>
 
+        <div className="reports-card">
+          <h3>💳 تقرير الاشتراكات</h3>
+          <div className="reports-kpis">
+            <div className="report-kpi gold"><span>من المسجلين ({registeredTotal})</span><strong>{paidTotal} سدّدوا</strong><small className="report-sub">{paidRate}% · {subs.unpaid} لم يسددوا</small></div>
+            <div className="report-kpi success"><span>اشتركوا في الفترة</span><strong>{newTotal}</strong><small className="report-sub">🥈 فضية {newByPlan.silver.size} · 👑 ذهبية {newByPlan.gold.size} · 💎 ماسية {newByPlan.diamond.size}</small></div>
+            <div className="report-kpi gold"><span>المشتركون المسددون (عضوية سارية)</span><strong>{paidTotal}</strong></div>
+            <div className="report-kpi"><span>🥈 الفضية — الأسهم</span><strong>{subs.silver}</strong></div>
+            <div className="report-kpi"><span>👑 الذهبية — الأوبشن</span><strong>{subs.gold}</strong></div>
+            <div className="report-kpi"><span>💎 الماسية — الأسهم والأوبشن</span><strong>{subs.diamond}</strong></div>
+            <div className="report-kpi success"><span>مدفوعات الفترة</span><strong>{payAmount.toLocaleString("en-US")} ريال</strong><small className="report-sub">{payRows.length} عملية سداد</small></div>
+            <div className="report-kpi danger"><span>تنتهي خلال 7 أيام</span><strong>{subs.expiring}</strong></div>
+            <div className="report-kpi blue"><span>عضويات دائمة (بدون رسوم)</span><strong>{subs.permanent}</strong></div>
+            <div className="report-kpi"><span>بدون عضوية سارية</span><strong>{subs.unpaid}</strong></div>
+          </div>
+          <div className="reports-summary">
+            <div className="report-summary-box"><span>مدفوعات الفضية</span><strong>{payByPlan.silver.toLocaleString("en-US")} ريال</strong></div>
+            <div className="report-summary-box"><span>مدفوعات الذهبية</span><strong>{payByPlan.gold.toLocaleString("en-US")} ريال</strong></div>
+            <div className="report-summary-box"><span>مدفوعات الماسية</span><strong>{payByPlan.diamond.toLocaleString("en-US")} ريال</strong></div>
+          </div>
+        </div>
+
         <div className="reports-kpis">
           <div className="report-kpi gold"><span>صفقات فُتحت في الفترة</span><strong>{totalTrades}</strong><StatSplit stock={stats.stock.opened} option={stats.option.opened} /></div>
           <div className="report-kpi success"><span>حققت أهدافًا</span><strong>{successfulTrades}</strong><StatSplit stock={stats.stock.hitTarget} option={stats.option.hitTarget} color="#69e58c" /></div>
@@ -321,24 +349,6 @@ export default async function AdminReportsPage({
           </div>
         </div>
 
-        <div className="reports-card">
-          <h3>💳 تقرير الاشتراكات</h3>
-          <div className="reports-kpis">
-            <div className="report-kpi gold"><span>المشتركون المسددون (عضوية سارية)</span><strong>{paidTotal}</strong></div>
-            <div className="report-kpi"><span>🥈 الفضية — الأسهم</span><strong>{subs.silver}</strong></div>
-            <div className="report-kpi"><span>👑 الذهبية — الأوبشن</span><strong>{subs.gold}</strong></div>
-            <div className="report-kpi"><span>💎 الماسية — الأسهم والأوبشن</span><strong>{subs.diamond}</strong></div>
-            <div className="report-kpi success"><span>مدفوعات الفترة</span><strong>{payAmount.toLocaleString("en-US")} ريال</strong><small className="report-sub">{payRows.length} عملية سداد</small></div>
-            <div className="report-kpi danger"><span>تنتهي خلال 7 أيام</span><strong>{subs.expiring}</strong></div>
-            <div className="report-kpi blue"><span>عضويات دائمة (بدون رسوم)</span><strong>{subs.permanent}</strong></div>
-            <div className="report-kpi"><span>بدون عضوية سارية</span><strong>{subs.unpaid}</strong></div>
-          </div>
-          <div className="reports-summary">
-            <div className="report-summary-box"><span>مدفوعات الفضية</span><strong>{payByPlan.silver.toLocaleString("en-US")} ريال</strong></div>
-            <div className="report-summary-box"><span>مدفوعات الذهبية</span><strong>{payByPlan.gold.toLocaleString("en-US")} ريال</strong></div>
-            <div className="report-summary-box"><span>مدفوعات الماسية</span><strong>{payByPlan.diamond.toLocaleString("en-US")} ريال</strong></div>
-          </div>
-        </div>
       </section>
     </AppShell>
   );
