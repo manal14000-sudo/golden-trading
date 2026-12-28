@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { signedReceiptUrls } from "@/lib/payments/receipts";
 import { AppShell } from "@/components/app-shell";
 import { SettingsActionButton } from "@/components/settings-action-button";
 import { approveCourseRequest, rejectCourseRequest } from "./actions";
@@ -22,6 +23,8 @@ type RequestRow = {
   id: string;
   package: string | null;
   created_at: string;
+  payment_reported_at: string | null;
+  receipt_path: string | null;
   profiles: { full_name: string | null; phone: string | null } | null;
   academy_courses: { title: string; price_basic: number | null; price_gold: number | null; is_free: boolean | null } | null;
 };
@@ -36,6 +39,8 @@ const KIND_LABELS: Record<string, string> = {
   course_request: "تسجيل دورة",
   membership_request: "طلب عضوية",
   new_signup: "حساب جديد",
+  membership_paid: "💰 سداد عضوية",
+  course_paid: "💰 سداد دورة",
 };
 
 function formatDateTime(value: string) {
@@ -75,7 +80,7 @@ export default async function AdminNotificationsPage() {
       supabase
         .from("academy_course_requests")
         .select(
-          "id, package, created_at, profiles(full_name, phone), academy_courses(title, price_basic, price_gold, is_free)"
+          "id, package, created_at, payment_reported_at, receipt_path, profiles(full_name, phone), academy_courses(title, price_basic, price_gold, is_free)"
         )
         .eq("status", "pending")
         .order("created_at", { ascending: true }),
@@ -83,6 +88,7 @@ export default async function AdminNotificationsPage() {
 
   const notifications = (notificationRows || []) as NotificationRow[];
   const requests = (requestRows || []) as unknown as RequestRow[];
+  const receiptUrls = await signedReceiptUrls(requests.map((request) => request.receipt_path));
   const unreadIds = notifications.filter((row) => !row.read_at).map((row) => row.id);
 
   if (unreadIds.length) {
@@ -106,6 +112,9 @@ export default async function AdminNotificationsPage() {
         .an-req strong { display: block; font-size: 15px; }
         .an-req span { display: block; font-size: 13px; opacity: .78; line-height: 1.7; }
         .an-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .an-req .an-paid { color: #7fe3a8; font-weight: 900; opacity: 1; }
+        .an-kind.paid { background: rgba(85,205,140,.18) !important; color: #7fe3a8 !important; border-color: rgba(85,205,140,.55) !important; }
+        .an-req .an-paid a { color: #f4d35e; text-decoration: none; }
         .an-btn { border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 900; cursor: pointer; font-family: inherit; }
         .an-btn.ok { background: linear-gradient(135deg, #43c27c, #24935a); color: #fff; }
         .an-btn.no { background: transparent; border: 1px solid rgba(227,93,93,.6); color: #ff8f8f; }
@@ -162,6 +171,17 @@ export default async function AdminNotificationsPage() {
                       {request.profiles?.phone ? ` · الجوال: ${request.profiles.phone}` : ""}
                     </span>
                     <span>وصل الطلب: {formatDateTime(request.created_at)}</span>
+                    {request.payment_reported_at ? (
+                      <span className="an-paid">
+                        💰 أبلغ بالسداد {formatDateTime(request.payment_reported_at)}
+                        {request.receipt_path && receiptUrls.get(request.receipt_path) ? (
+                          <>
+                            {" · "}
+                            <a href={receiptUrls.get(request.receipt_path)} target="_blank" rel="noopener noreferrer">📎 عرض الإيصال</a>
+                          </>
+                        ) : null}
+                      </span>
+                    ) : null}
                   </div>
                   <div className="an-actions">
                     <form action={approveCourseRequest}>
@@ -195,7 +215,7 @@ export default async function AdminNotificationsPage() {
                 const isNew = unreadIds.includes(row.id);
                 const content = (
                   <>
-                    <span className="an-kind">{KIND_LABELS[row.kind] || "تنبيه"}</span>
+                    <span className={`an-kind${row.kind === "membership_paid" || row.kind === "course_paid" ? " paid" : ""}`}>{KIND_LABELS[row.kind] || "تنبيه"}</span>
                     <div>
                       <b>
                         {row.title}

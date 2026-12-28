@@ -6,6 +6,7 @@ import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { isPlanKey, planLabel } from "@/lib/membership/plans";
 import { notifyAdmin } from "@/lib/admin-notify";
+import { uploadReceipt } from "@/lib/payments/receipts";
 
 // طلب العضوية: يُحفظ في ملف المتدربة، والتفعيل يتم من «إدارة الاشتراكات» بعد السداد.
 function adminDb() {
@@ -96,7 +97,7 @@ export async function cancelMembershipRequest() {
 
 // «تم السداد»: يُبلغ المشترك الإدارة بأنه حوّل المبلغ، فيصل للمدربة تنبيه
 // ويظهر في «إدارة الاشتراكات» لتفعيله بعد التأكد من التحويل.
-export async function reportPayment() {
+export async function reportPayment(formData: FormData) {
   const userId = await currentUserId();
   const db = adminDb();
   if (!db) throw new Error("تعذر إرسال البلاغ حاليًا.");
@@ -111,9 +112,15 @@ export async function reportPayment() {
     throw new Error("يرجى اختيار العضوية أولًا.");
   }
 
+  const receiptPath = await uploadReceipt(formData.get("receipt"), "membership", userId);
+
   const { error } = await db
     .from("profiles")
-    .update({ payment_reported_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .update({
+      payment_reported_at: new Date().toISOString(),
+      payment_receipt_path: receiptPath,
+      updated_at: new Date().toISOString(),
+    })
     .eq("id", userId)
     .eq("role", "trainee");
 
@@ -125,6 +132,7 @@ export async function reportPayment() {
     body: [
       `${member.full_name || "عضو"} — ${planLabel(member.requested_membership)}`,
       member.phone ? `الجوال: ${member.phone}` : null,
+      "📎 الإيصال مرفق في إدارة الاشتراكات",
     ]
       .filter(Boolean)
       .join("\n"),

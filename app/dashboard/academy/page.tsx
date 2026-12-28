@@ -130,7 +130,7 @@ export default async function AcademyPage({
     // طلبات التسجيل في الدورات (إن لم يكن الجدول جاهزًا تبقى الصفحة تعمل)
     supabase
       .from("academy_course_requests")
-      .select("id,course_id,status,package,created_at")
+      .select("id,course_id,status,package,created_at,payment_reported_at")
       .eq("user_id", user.id)
       .eq("status", "pending"),
 

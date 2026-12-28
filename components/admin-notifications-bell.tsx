@@ -58,7 +58,9 @@ export function AdminNotificationsBell() {
           if (payload.eventType === "INSERT") {
             setRing(true);
             window.setTimeout(() => setRing(false), 6000);
-            playSoundWhenAllowed("bell");
+            const kind = String((payload.new as { kind?: string } | null)?.kind || "");
+            // السداد بصوت «كاشير» مميز، والطلبات بجرس «رن رن»
+            playSoundWhenAllowed(kind === "membership_paid" || kind === "course_paid" ? "payment" : "bell");
           }
           load();
         }

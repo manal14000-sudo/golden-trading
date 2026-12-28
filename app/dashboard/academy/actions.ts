@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { notifyAdmin } from "@/lib/admin-notify";
+import { uploadReceipt } from "@/lib/payments/receipts";
 
 // طلب التسجيل في دورة من الأكاديمية: يُحفظ الطلب، ويصل للمدربة تنبيه،
 // وتُفتح الدورة بعد تأكيد السداد من صفحة التنبيهات.
@@ -131,4 +132,53 @@ export async function cancelCourseRequest(formData: FormData) {
   revalidatePath("/dashboard/academy");
   revalidatePath("/admin/notifications");
   redirect("/dashboard/academy");
+}
+
+// «تم السداد» لدورة: رفع الإيصال وإبلاغ المدربة بتنبيه سداد مميز
+export async function reportCoursePayment(formData: FormData) {
+  const { user, profile } = await currentTrainee();
+  const requestId = String(formData.get("request_id") || "");
+  const db = adminDb();
+  if (!db || !requestId) throw new Error("تعذر إرسال الإيصال حاليًا.");
+
+  const { data: request } = await db
+    .from("academy_course_requests")
+    .select("id, course_id, package, status, academy_courses(title)")
+    .eq("id", requestId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!request || request.status !== "pending") throw new Error("طلب التسجيل غير موجود.");
+
+  const receiptPath = await uploadReceipt(formData.get("receipt"), "course", user.id);
+
+  const { error } = await db
+    .from("academy_course_requests")
+    .update({ payment_reported_at: new Date().toISOString(), receipt_path: receiptPath })
+    .eq("id", requestId)
+    .eq("user_id", user.id);
+
+  if (error) throw new Error("تعذر حفظ الإيصال: " + error.message);
+
+  const course = request.academy_courses as unknown as { title?: string } | null;
+
+  await notifyAdmin({
+    kind: "course_paid",
+    title: "💰 سداد رسوم دورة — بانتظار التأكيد",
+    body: [
+      `${profile.full_name || user.email || "عضو"} — ${course?.title || "دورة"}`,
+      request.package ? PACKAGE_LABELS[request.package] : null,
+      profile.phone ? `الجوال: ${profile.phone}` : null,
+      "📎 الإيصال مرفق في صفحة التنبيهات",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    link: "/admin/notifications",
+    userId: user.id,
+    courseRequestId: requestId,
+  });
+
+  revalidatePath("/dashboard/academy");
+  revalidatePath("/admin/notifications");
+  redirect(`/dashboard/academy?paid=${request.course_id}#course-${request.course_id}`);
 }

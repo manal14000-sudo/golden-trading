@@ -44,7 +44,7 @@ export async function activateMembership(formData: FormData) {
 
   const { data: member } = await supabase
     .from("profiles")
-    .select("full_name, membership_type, subscription_end_date")
+    .select("full_name, membership_type, subscription_end_date, payment_receipt_path")
     .eq("id", memberId)
     .eq("role", "trainee")
     .maybeSingle();
@@ -81,6 +81,7 @@ export async function activateMembership(formData: FormData) {
       requested_membership: null,
       membership_requested_at: null,
       payment_reported_at: null,
+      payment_receipt_path: null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", memberId)
@@ -97,6 +98,7 @@ export async function activateMembership(formData: FormData) {
     period_start: period.start,
     period_end: period.end,
     note: note ? `${note} — وقت السداد ${paidTime}` : `وقت السداد ${paidTime}`,
+    receipt_path: member.payment_receipt_path || null,
   });
   if (payError) throw new Error("فُعّلت العضوية، لكن تعذر تسجيل الدفعة: " + payError.message);
 

@@ -12,6 +12,7 @@ import {
 import { activateMembership, rejectMembershipRequest, savePaymentQr, saveSubscriptionSettings } from "./actions";
 import { PaymentQrUpload } from "@/components/payment-qr-upload";
 import { daysLeft, isPermanent } from "@/lib/membership/billing";
+import { signedReceiptUrls } from "@/lib/payments/receipts";
 import { DEFAULT_LOCK_FROM, LOCK_FROM_KEY, isLockActive, isPaidActive } from "@/lib/membership/lock";
 
 // إدارة الاشتراكات: طلبات العضوية، والتفعيل بعد السداد، وإعدادات الدفع والصلاحيات
@@ -26,6 +27,7 @@ type Member = {
   requested_membership: string | null;
   membership_requested_at: string | null;
   payment_reported_at?: string | null;
+  payment_receipt_path?: string | null;
 };
 
 type Payment = {
@@ -37,6 +39,7 @@ type Payment = {
   period_start: string | null;
   period_end: string | null;
   note: string | null;
+  receipt_path?: string | null;
 };
 
 function riyadhNow() {
@@ -87,7 +90,7 @@ export default async function AdminSubscriptionsPage() {
     supabase
       .from("profiles")
       .select(
-        "id, full_name, phone, contact_phone, membership_type, subscription_end_date, requested_membership, membership_requested_at, payment_reported_at"
+        "id, full_name, phone, contact_phone, membership_type, subscription_end_date, requested_membership, membership_requested_at, payment_reported_at, payment_receipt_path"
       )
       .eq("role", "trainee")
       .not("requested_membership", "is", null)
@@ -104,7 +107,7 @@ export default async function AdminSubscriptionsPage() {
       .in("setting_key", [...Object.values(SUBSCRIPTION_SETTING_KEYS), LOCK_FROM_KEY]),
     supabase
       .from("membership_payments")
-      .select("id, full_name, plan, amount, paid_at, period_start, period_end, note")
+      .select("id, full_name, plan, amount, paid_at, period_start, period_end, note, receipt_path")
       .order("paid_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(80),
@@ -125,6 +128,10 @@ export default async function AdminSubscriptionsPage() {
   const monthKey = nowParts.date.slice(0, 7);
   const monthTotal = payments.filter((p) => String(p.paid_at).startsWith(monthKey)).reduce((sum, p) => sum + Number(p.amount || 0), 0);
   const reported = requests.filter((m) => m.payment_reported_at).length;
+  const receiptUrls = await signedReceiptUrls([
+    ...requests.map((m) => m.payment_receipt_path),
+    ...payments.map((p) => p.receipt_path),
+  ]);
 
   const counts = new Map<string, number>();
   for (const row of trainees) {
@@ -221,6 +228,7 @@ export default async function AdminSubscriptionsPage() {
           border: 1px solid rgba(255,255,255,.15); background: rgba(0,0,0,.25); color: inherit;
         }
         .subs-note { font-size: 12.5px; opacity: .8; }
+        .subs-receipt { display: inline-block; margin-top: 4px; color: #f4d35e; font-weight: 900; text-decoration: none; }
         @media (max-width: 820px) {
           .subs-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .subs-table thead { display: none; }
@@ -314,7 +322,14 @@ export default async function AdminSubscriptionsPage() {
                       <td>{formatDateTime(member.membership_requested_at)}</td>
                       <td>
                         {member.payment_reported_at ? (
-                          <span className="subs-status on">💰 أبلغ {formatDateTime(member.payment_reported_at)}</span>
+                          <>
+                            <span className="subs-status on">💰 أبلغ {formatDateTime(member.payment_reported_at)}</span>
+                            {member.payment_receipt_path && receiptUrls.get(member.payment_receipt_path) ? (
+                              <a className="subs-receipt" href={receiptUrls.get(member.payment_receipt_path)} target="_blank" rel="noopener noreferrer">
+                                📎 عرض الإيصال
+                              </a>
+                            ) : null}
+                          </>
                         ) : (
                           <span className="subs-status off">لم يُبلغ</span>
                         )}
@@ -434,7 +449,7 @@ export default async function AdminSubscriptionsPage() {
           ) : (
             <table className="subs-table">
               <thead>
-                <tr><th>الاسم</th><th>العضوية</th><th>المبلغ</th><th>تاريخ السداد</th><th>الفترة</th><th>ملاحظة</th></tr>
+                <tr><th>الاسم</th><th>العضوية</th><th>المبلغ</th><th>تاريخ السداد</th><th>الفترة</th><th>الإيصال</th><th>ملاحظة</th></tr>
               </thead>
               <tbody>
                 {payments.map((p) => (
@@ -444,6 +459,11 @@ export default async function AdminSubscriptionsPage() {
                     <td><b>{riyalText(Number(p.amount || 0))}</b></td>
                     <td>{formatDate(p.paid_at)}</td>
                     <td>{p.period_start ? `${formatDate(p.period_start)} ← ${formatDate(p.period_end)}` : "—"}</td>
+                    <td>
+                      {p.receipt_path && receiptUrls.get(p.receipt_path) ? (
+                        <a className="subs-receipt" href={receiptUrls.get(p.receipt_path)} target="_blank" rel="noopener noreferrer">📎 عرض</a>
+                      ) : "—"}
+                    </td>
                     <td className="subs-note">{p.note || "—"}</td>
                   </tr>
                 ))}
