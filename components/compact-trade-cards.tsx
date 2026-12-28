@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // تصغير بطاقات الصفقات: عند كثرة الصفقات (أكثر من 3) تظهر البطاقات مختصرة تلقائيًا،
 // ويمكن التبديل بين «عرض مختصر» و«عرض كامل»، ويُحفظ الاختيار على نفس الجهاز.
@@ -104,6 +104,19 @@ export function CardDetailsToggle({
   daysLeft?: number | null;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // حالة الزر تتبع البطاقة نفسها، لأن فتح بطاقة يفتح معها بقية بطاقات نفس الصف.
+  useEffect(() => {
+    const card = buttonRef.current?.closest(".trade-card");
+    if (!card) return;
+    const sync = () => setExpanded(card.classList.contains("expanded"));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(card, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
+
   const showDays = typeof daysLeft === "number" && daysLeft >= 0;
   // الألوان: 10 أيام فأكثر أخضر، من 6 إلى 9 برتقالي، 5 فأقل أحمر، ويومان فأقل أحمر غامق مع نبض.
   const level = !showDays
@@ -129,10 +142,24 @@ export function CardDetailsToggle({
     <button
       type="button"
       className={`card-details-toggle ${showDays ? "has-days" : ""}`}
+      ref={buttonRef}
       onClick={(event) => {
-        const card = (event.currentTarget as HTMLElement).closest(".trade-card");
-        const next = !expanded;
-        card?.classList.toggle("expanded", next);
+        const card = (event.currentTarget as HTMLElement).closest<HTMLElement>(".trade-card");
+        if (!card) return;
+        const next = !card.classList.contains("expanded");
+        // بطاقات نفس الصف (نفس الارتفاع العلوي في الشبكة) تنفتح وتنقفل معًا.
+        const grid = card.closest(".trades-grid") ?? card.parentElement;
+        const top = card.getBoundingClientRect().top;
+        const rowCards = grid
+          ? Array.from(grid.querySelectorAll<HTMLElement>(".trade-card")).filter(
+              (other) =>
+                other.querySelector(".card-details-toggle") &&
+                Math.abs(other.getBoundingClientRect().top - top) < 6
+            )
+          : [card];
+        (rowCards.length ? rowCards : [card]).forEach((other) =>
+          other.classList.toggle("expanded", next)
+        );
         setExpanded(next);
       }}
     >
