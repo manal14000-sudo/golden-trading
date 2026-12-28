@@ -1,3 +1,4 @@
+import { receiptsDb } from "@/lib/payments/receipts";
 import { daysLeft, isPermanent } from "@/lib/membership/billing";
 import { isPaidActive } from "@/lib/membership/lock";
 import Link from "next/link";
@@ -167,7 +168,7 @@ export default async function AdminReportsPage({
   const riyadhDay = (value: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(value);
   const payFrom = periodStart ? riyadhDay(periodStart) : null;
   const payTo = periodEndExclusive ? riyadhDay(new Date(periodEndExclusive.getTime() - 1)) : null;
-  let paymentsQuery = supabase.from("membership_payments").select("plan, amount, paid_at");
+  let paymentsQuery = (receiptsDb() || supabase).from("membership_payments").select("plan, amount, paid_at");
   if (payFrom) paymentsQuery = paymentsQuery.gte("paid_at", payFrom);
   if (payTo) paymentsQuery = paymentsQuery.lte("paid_at", payTo);
   const [{ data: memberRows }, { data: periodPayments }] = await Promise.all([

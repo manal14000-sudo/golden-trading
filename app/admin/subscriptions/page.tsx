@@ -12,7 +12,7 @@ import {
 import { activateMembership, rejectMembershipRequest, savePaymentQr, saveSubscriptionSettings } from "./actions";
 import { PaymentQrUpload } from "@/components/payment-qr-upload";
 import { daysLeft, isPermanent } from "@/lib/membership/billing";
-import { signedReceiptUrls } from "@/lib/payments/receipts";
+import { receiptsDb, signedReceiptUrls } from "@/lib/payments/receipts";
 import { DEFAULT_LOCK_FROM, LOCK_FROM_KEY, isLockActive, isPaidActive } from "@/lib/membership/lock";
 
 // إدارة الاشتراكات: طلبات العضوية، والتفعيل بعد السداد، وإعدادات الدفع والصلاحيات
@@ -105,7 +105,7 @@ export default async function AdminSubscriptionsPage() {
       .from("app_settings")
       .select("setting_key, setting_value")
       .in("setting_key", [...Object.values(SUBSCRIPTION_SETTING_KEYS), LOCK_FROM_KEY]),
-    supabase
+    (receiptsDb() || supabase)
       .from("membership_payments")
       .select("id, full_name, plan, amount, paid_at, period_start, period_end, note, receipt_path")
       .order("paid_at", { ascending: false })
@@ -179,6 +179,8 @@ export default async function AdminSubscriptionsPage() {
     <AppShell name={me.full_name || "المدربة"} role="admin">
       <style>{`
         .subs-page { display: grid; gap: 20px; }
+        .gt-page-content .subs-page h1 { font-size: 26px !important; line-height: 1.4 !important; }
+        .gt-page-content .subs-page h2 { font-size: 18px !important; line-height: 1.5 !important; margin: 0 0 12px !important; }
         .subs-page h1 { margin: 0 0 4px; font-size: 26px; }
         .subs-muted { opacity: .72; line-height: 1.8; margin: 0; }
         .subs-counts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
