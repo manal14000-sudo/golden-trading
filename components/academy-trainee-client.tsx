@@ -219,6 +219,12 @@ export function AcademyTraineeClient({
     useRef<HTMLDivElement | null>(null);
 
   const [tab, setTab] = useState<Tab>("all");
+  // وميض ذهبي خفيف على أزرار الأقسام لمدة دقيقتين عند فتح الصفحة، ليلفت الانتباه إلى أنواع المحتوى.
+  const [tabsGlow, setTabsGlow] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setTabsGlow(false), 120000);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [displayCourses, setDisplayCourses] =
@@ -955,6 +961,12 @@ export function AcademyTraineeClient({
           white-space:nowrap;
         }
         .tab:hover,.tab.active{border-color:#f4d35e;color:#171208;background:linear-gradient(135deg,#b88a12,#f4d35e)}
+        .tab.tab-glow{animation:academyTabGlow 2.8s ease-in-out infinite}
+        @keyframes academyTabGlow{
+          0%,100%{box-shadow:0 0 0 0 rgba(244,211,94,0);border-color:#383b42}
+          50%{box-shadow:0 0 14px 2px rgba(244,211,94,.32);border-color:rgba(244,211,94,.8)}
+        }
+        @media (prefers-reduced-motion: reduce){.tab.tab-glow{animation:none}}
         .gold-btn{width:100%;margin-top:12px;border:1px solid rgba(244,211,94,.36);background:#211c10;color:#f4d35e;transition:transform .12s ease,filter .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}.gold-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.12);border-color:#f4d35e;background:#2c2512}.gold-btn:active:not(:disabled){transform:scale(.97)}
         .gold-btn.loading{background:linear-gradient(135deg,#8a6a0f,#f4d35e)!important;color:#171208!important;border-color:#f4d35e!important;box-shadow:0 0 0 3px rgba(244,211,94,.09)}
         .gold-btn:disabled{opacity:.62;cursor:not-allowed}
@@ -1377,11 +1389,15 @@ export function AcademyTraineeClient({
           ["recordings","التسجيلات"],
           ["bags","الحقائب"],
           ["visuals","الملخصات"],
-        ].map(([key,label]) => (
+        ].map(([key,label], index) => (
           <button
             key={key}
-            className={`tab ${tab === key ? "active" : ""}`}
-            onClick={() => changeTab(key as Tab)}
+            className={`tab ${tab === key ? "active" : ""} ${tabsGlow && tab !== key ? "tab-glow" : ""}`}
+            style={tabsGlow ? { animationDelay: `${index * 0.35}s` } : undefined}
+            onClick={() => {
+              setTabsGlow(false);
+              changeTab(key as Tab);
+            }}
           >
             {label}
           </button>
