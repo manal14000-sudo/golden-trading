@@ -1,3 +1,6 @@
+import { receiptsDb } from "@/lib/payments/receipts";
+import { daysLeft, isPermanent } from "@/lib/membership/billing";
+import { isPaidActive } from "@/lib/membership/lock";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -161,6 +164,48 @@ export default async function AdminReportsPage({
   ];
   const chartMax = Math.max(1, ...chartItems.map((item) => item.count));
 
+  // تقرير الاشتراكات: المشتركون المسددون حسب العضوية، ومدفوعات الفترة
+  const riyadhDay = (value: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(value);
+  const payFrom = periodStart ? riyadhDay(periodStart) : null;
+  const payTo = periodEndExclusive ? riyadhDay(new Date(periodEndExclusive.getTime() - 1)) : null;
+  let paymentsQuery = (receiptsDb() || supabase).from("membership_payments").select("user_id, plan, amount, paid_at");
+  if (payFrom) paymentsQuery = paymentsQuery.gte("paid_at", payFrom);
+  if (payTo) paymentsQuery = paymentsQuery.lte("paid_at", payTo);
+  const [{ data: memberRows }, { data: periodPayments }] = await Promise.all([
+    supabase.from("profiles").select("membership_type, subscription_end_date").eq("role", "trainee"),
+    paymentsQuery,
+  ]);
+  const subs = { silver: 0, gold: 0, diamond: 0, permanent: 0, expiring: 0, unpaid: 0 };
+  for (const row of memberRows || []) {
+    const type = String(row.membership_type || "");
+    if (!isPaidActive(row.membership_type, row.subscription_end_date)) {
+      subs.unpaid += 1;
+      continue;
+    }
+    if (isPermanent(row.subscription_end_date)) {
+      subs.permanent += 1;
+      continue;
+    }
+    if (type === "silver" || type === "gold" || type === "diamond") subs[type] += 1;
+    const left = daysLeft(row.subscription_end_date);
+    if (left !== null && left <= 7) subs.expiring += 1;
+  }
+  const paidTotal = subs.silver + subs.gold + subs.diamond;
+  const registeredTotal = (memberRows || []).length;
+  const paidRate = registeredTotal ? Math.round((paidTotal / registeredTotal) * 100) : 0;
+  const payRows = (periodPayments || []) as { user_id: string | null; plan: string | null; amount: number; paid_at: string }[];
+  const payByPlan = { silver: 0, gold: 0, diamond: 0 } as Record<string, number>;
+  const newByPlan: Record<string, Set<string>> = { silver: new Set(), gold: new Set(), diamond: new Set() };
+  for (const row of payRows) {
+    if (row.plan && row.plan in newByPlan) newByPlan[row.plan].add(row.user_id || `${row.paid_at}-${row.amount}`);
+  }
+  const newTotal = newByPlan.silver.size + newByPlan.gold.size + newByPlan.diamond.size;
+  let payAmount = 0;
+  for (const row of payRows) {
+    payAmount += Number(row.amount || 0);
+    if (row.plan && row.plan in payByPlan) payByPlan[row.plan] += Number(row.amount || 0);
+  }
+
   return (
     <AppShell
       name={profile.full_name || user.email || "الإدارة"}
@@ -190,6 +235,7 @@ export default async function AdminReportsPage({
           .report-kpi.danger strong { color:#ff8a92; }
           .report-kpi.gold strong { color:#f4d35e; }
           .report-kpi.blue strong { color:#8ab8ff; }
+          .report-sub { display:block; color:#a9adb5; font-size:12px; font-weight:700; }
           .reports-chart { display:grid; gap:15px; }
           .report-chart-row { display:grid; grid-template-columns:125px minmax(0,1fr) 42px; gap:10px; align-items:center; }
           .report-chart-label { color:#cfd2d8; font-size:12px; font-weight:800; }
@@ -223,15 +269,15 @@ export default async function AdminReportsPage({
           <form method="get" className="reports-filter-grid">
             <label className="reports-field">
               الشهر
-              <input name="month" type="month" defaultValue={selectedMonth} className="reports-input" />
+              <input name="month" type="month" dir="ltr" lang="en-GB" defaultValue={selectedMonth} className="reports-input" />
             </label>
             <label className="reports-field">
               من تاريخ
-              <input name="from" type="date" defaultValue={fromValue} className="reports-input" />
+              <input name="from" type="date" dir="ltr" lang="en-GB" defaultValue={fromValue} className="reports-input" />
             </label>
             <label className="reports-field">
               إلى تاريخ
-              <input name="to" type="date" defaultValue={toValue} className="reports-input" />
+              <input name="to" type="date" dir="ltr" lang="en-GB" defaultValue={toValue} className="reports-input" />
             </label>
             <div className="reports-actions">
               <button type="submit" className="reports-button">تطبيق الفلتر</button>
@@ -242,6 +288,27 @@ export default async function AdminReportsPage({
           <p className="reports-filter-note">إذا أدخلتِ نطاقًا زمنيًا «من / إلى» فسيتم استخدامه بدل اختيار الشهر. «حققت أهدافًا» تحسب الصفقات اللي تحقق فيها هدف خلال الفترة حتى لو انفتحت قبلها، و«وقف خسارة» و«مغلقة» بتاريخ الإغلاق.</p>
         </div>
 
+        <div className="reports-card">
+          <h3>💳 تقرير الاشتراكات</h3>
+          <div className="reports-kpis">
+            <div className="report-kpi gold"><span>من المسجلين ({registeredTotal})</span><strong>{paidTotal} سدّدوا</strong><small className="report-sub">{paidRate}% · {subs.unpaid} لم يسددوا</small></div>
+            <div className="report-kpi success"><span>اشتركوا في الفترة</span><strong>{newTotal}</strong><small className="report-sub">🥈 فضية {newByPlan.silver.size} · 👑 ذهبية {newByPlan.gold.size} · 💎 ماسية {newByPlan.diamond.size}</small></div>
+            <div className="report-kpi gold"><span>المشتركون المسددون (عضوية سارية)</span><strong>{paidTotal}</strong></div>
+            <div className="report-kpi"><span>🥈 الفضية — الأسهم</span><strong>{subs.silver}</strong></div>
+            <div className="report-kpi"><span>👑 الذهبية — الأوبشن</span><strong>{subs.gold}</strong></div>
+            <div className="report-kpi"><span>💎 الماسية — الأسهم والأوبشن</span><strong>{subs.diamond}</strong></div>
+            <div className="report-kpi success"><span>مدفوعات الفترة</span><strong>{payAmount.toLocaleString("en-US")} ريال</strong><small className="report-sub">{payRows.length} عملية سداد</small></div>
+            <div className="report-kpi danger"><span>تنتهي خلال 7 أيام</span><strong>{subs.expiring}</strong></div>
+            <div className="report-kpi blue"><span>عضويات دائمة (بدون رسوم)</span><strong>{subs.permanent}</strong></div>
+            <div className="report-kpi"><span>بدون عضوية سارية</span><strong>{subs.unpaid}</strong></div>
+          </div>
+          <div className="reports-summary">
+            <div className="report-summary-box"><span>مدفوعات الفضية</span><strong>{payByPlan.silver.toLocaleString("en-US")} ريال</strong></div>
+            <div className="report-summary-box"><span>مدفوعات الذهبية</span><strong>{payByPlan.gold.toLocaleString("en-US")} ريال</strong></div>
+            <div className="report-summary-box"><span>مدفوعات الماسية</span><strong>{payByPlan.diamond.toLocaleString("en-US")} ريال</strong></div>
+          </div>
+        </div>
+
         <div className="reports-kpis">
           <div className="report-kpi gold"><span>صفقات فُتحت في الفترة</span><strong>{totalTrades}</strong><StatSplit stock={stats.stock.opened} option={stats.option.opened} /></div>
           <div className="report-kpi success"><span>حققت أهدافًا</span><strong>{successfulTrades}</strong><StatSplit stock={stats.stock.hitTarget} option={stats.option.hitTarget} color="#69e58c" /></div>
@@ -250,7 +317,7 @@ export default async function AdminReportsPage({
           <div className="report-kpi gold"><span>نسبة تحقق الأهداف</span><strong>{targetRate}%</strong><StatSplit stock={stats.stock.targetRate} option={stats.option.targetRate} suffix="%" /></div>
           <div className="report-kpi"><span>صفقات مغلقة</span><strong>{closedTrades}</strong><StatSplit stock={stats.stock.closed} option={stats.option.closed} color="#ffffff" /></div>
           <div className="report-kpi blue"><span>شركات المراقبة المضافة</span><strong>{watchData?.length || 0}</strong></div>
-          <div className="report-kpi success"><span>الأعضاء النشطون</span><strong>{activeMembers ?? 0}</strong></div>
+          <div className="report-kpi success"><span>الأعضاء المسجلون</span><strong>{activeMembers ?? 0}</strong></div>
         </div>
 
         <div className="reports-card">
@@ -281,6 +348,7 @@ export default async function AdminReportsPage({
             <div className="report-summary-box"><span>الفترة المعروضة</span><strong style={{ fontSize:13 }}>{periodLabel}</strong></div>
           </div>
         </div>
+
       </section>
     </AppShell>
   );
