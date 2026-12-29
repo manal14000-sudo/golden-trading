@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AgendaCard } from "@/components/market-agenda";
 import { StatSplit } from "@/components/stat-split";
 import { loadHomeTradeStats } from "@/lib/trading/home-stats";
 import {
@@ -2810,50 +2811,7 @@ export default async function DashboardPage() {
         </div>
 
         <div className="dashboard-grid">
-          <div className="summary-card favorites-card">
-            <div className="summary-card-head">
-              <h3>⭐ المفضلة</h3>
-              <a
-                className="view-all"
-                href="/dashboard/favorites"
-              >
-                عرض الكل
-              </a>
-            </div>
-
-            {favoritePreview.length === 0 ? (
-              <div className="empty-mini">
-                لا توجد عناصر مفضلة حاليًا.
-              </div>
-            ) : (
-              favoritePreview.map((item) => (
-                <div
-                  className="mini-row"
-                  key={item.id}
-                >
-                  <span className="mini-symbol">
-                    {item.symbol}
-                  </span>
-
-                  <span
-                    className={`mini-value trainee-watch-bias ${
-                      item.option_bias === "call"
-                        ? "trade-call"
-                        : item.option_bias === "put"
-                          ? "trade-put"
-                          : ""
-                    }`}
-                  >
-                    {item.option_bias === "call"
-                      ? "CALL"
-                      : item.option_bias === "put"
-                        ? "PUT"
-                        : "تحت المراقبة"}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
+          <AgendaCard />
 
           <div className="summary-card watch-card">
             <div className="summary-card-head">
