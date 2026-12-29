@@ -688,6 +688,8 @@ export function AppShell({
   const [accessEnforced, setAccessEnforced] =
     useState(false);
 
+  const [lockFrom, setLockFrom] = useState("");
+
   // عضوية مدفوعة وسارية (للقفل ونافذة انتهاء الفترة المجانية)
   const [paidActive, setPaidActive] =
     useState(true);
@@ -805,6 +807,8 @@ export function AppShell({
         settingsMap.get(
           "telegram_channel_visible"
         ) !== "false";
+
+      setLockFrom(String(settingsMap.get(LOCK_FROM_KEY) || ""));
 
       setAccessEnforced(
         isLockActive(
@@ -3854,7 +3858,7 @@ export function AppShell({
         <CoverReplay />
         <EconomicNewsPopup />
         {!isAdmin && memberLoaded && !paidActive && membershipType !== "courses" ? (
-          <FreePeriodNotice />
+          <FreePeriodNotice lockActive={accessEnforced} lockFrom={lockFrom} />
         ) : null}
         {!isAdmin && memberLoaded && paidActive ? (
           <RenewalReminder endDate={subscriptionEnd} />
