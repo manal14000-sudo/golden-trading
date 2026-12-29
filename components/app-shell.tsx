@@ -629,6 +629,26 @@ function getPlatformAlertTargetPrice(
   return String(Number(rawTargetPrice));
 }
 
+// تاريخ اليوم تحت الترحيب (بتوقيت السعودية)، يُحسب في المتصفح ويتجدد كل دقيقة
+function TopbarDate() {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+      timeZone: "Asia/Riyadh",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    const tick = () => setText(fmt.format(new Date()));
+    tick();
+    const t = window.setInterval(tick, 60000);
+    return () => window.clearInterval(t);
+  }, []);
+  if (!text) return null;
+  return <div className="gt-user-date">📅 {text}</div>;
+}
+
 export function AppShell({
   name,
   role,
@@ -2226,6 +2246,17 @@ export function AppShell({
         .gt-user strong {
           font-size: 16px !important;
           font-weight: 700 !important;
+        }
+
+        .gt-user-date {
+          margin-top: 2px;
+          font-size: 11.5px;
+          color: #c9b26a;
+          white-space: nowrap;
+        }
+
+        .gt-shell.gt-theme-light .gt-user-date {
+          color: #5b6b6e;
         }
 
         .gt-user-role {
@@ -3965,6 +3996,7 @@ export function AppShell({
                   ? "المدربة / الإدارة"
                   : "عضو نشط"}
             </div>
+            <TopbarDate />
           </div>
 
           <div className="gt-topcal">
