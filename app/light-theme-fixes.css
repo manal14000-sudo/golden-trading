@@ -213,3 +213,98 @@ body:has(.gt-theme-light) .gt-pns-later { color: #52525b !important; }
   border-color: #e0c56a !important;
   color: #7a5c0e !important;
 }
+
+/* =====================================================================
+   الإضاءات والحواف المتوهجة في الوضع النهاري
+   الألوان الفاتحة (ذهبي فاتح / أخضر فاتح) تختفي على الخلفية البيضاء،
+   فنستخدم هنا ألوانًا أغمق وتوهجًا أقوى ليبقى التنبيه ملفتًا.
+   ===================================================================== */
+
+/* 1) الدورة القادمة في الأكاديمية: حافة خضراء غامقة، وحمراء قبل البدء بثلاثة أيام */
+.gt-shell.gt-theme-light .gt-upcoming-card:is(#gt-x, .gt-upcoming-card) {
+  border: 3px solid #047857 !important;
+  box-shadow: 0 0 0 4px rgba(4,120,87,.18), 0 0 22px rgba(4,120,87,.45) !important;
+}
+.gt-shell.gt-theme-light .gt-upcoming-card.gt-upcoming-soon:is(#gt-x, .gt-upcoming-card) {
+  border-color: #be123c !important;
+  box-shadow: 0 0 0 4px rgba(190,18,60,.16), 0 0 22px rgba(190,18,60,.45) !important;
+}
+.gt-shell.gt-theme-light .gt-upcoming-card::after {
+  background: linear-gradient(105deg, transparent 0%, rgba(4,120,87,0) 30%, rgba(4,120,87,.14) 50%, rgba(4,120,87,0) 70%, transparent 100%) !important;
+}
+.gt-shell.gt-theme-light .gt-upcoming-soon::after {
+  background: linear-gradient(105deg, transparent 0%, rgba(190,18,60,0) 30%, rgba(190,18,60,.12) 50%, rgba(190,18,60,0) 70%, transparent 100%) !important;
+}
+
+/* 2) أيقونة التقويم في الشريط العلوي: لمعات ذهبية غامقة واضحة */
+.gt-shell.gt-theme-light .gt-topcal-btn.shine {
+  animation-name: gtLightGoldGlow !important;
+  border-color: #b8860b !important;
+}
+.gt-shell.gt-theme-light .gt-topcal-btn.shine::after {
+  background: linear-gradient(90deg, transparent, rgba(184,134,11,.55), transparent) !important;
+}
+
+/* 3) تبويبات الأكاديمية المتوهجة */
+.gt-shell.gt-theme-light .tab.tab-glow {
+  animation-name: gtLightTabGlow !important;
+}
+@keyframes gtLightTabGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(184,134,11,0); border-color: #d6c28a; }
+  50% { box-shadow: 0 0 14px 3px rgba(184,134,11,.55); border-color: #b8860b; }
+}
+
+/* 4) جرس الإشعارات عند وجود جديد */
+.gt-shell.gt-theme-light .gt-bell.glow {
+  animation-name: gtLightGoldGlow !important;
+  border-color: #b8860b !important;
+}
+.gt-shell.gt-theme-light .gt-bell.glow::after {
+  background: linear-gradient(110deg, transparent 30%, rgba(184,134,11,.45) 50%, transparent 70%) no-repeat !important;
+  background-size: 250% 100% !important;
+}
+
+/* 5) لوحة نتائج الشركات: يوم اليوم */
+body:has(.gt-theme-light) .eb-day.is-today {
+  border-color: #b8860b !important;
+  border-width: 2px !important;
+  animation-name: gtLightGoldGlow !important;
+}
+body:has(.gt-theme-light) .eb-day.is-today::after {
+  background: linear-gradient(115deg, transparent 35%, rgba(184,134,11,.12) 50%, transparent 65%) !important;
+  background-size: 250% 100% !important;
+}
+
+/* 6) لمعة بطاقة الصفقة قبل إعلان النتائج، ولمعة شريط الدورة القادمة */
+.gt-shell.gt-theme-light .trade-card.gt-earn-shine::after {
+  background: linear-gradient(90deg, transparent, rgba(184,134,11,.35), transparent) !important;
+}
+.gt-shell.gt-theme-light .gt-upc {
+  border-color: #b8860b !important;
+  box-shadow: 0 0 0 3px rgba(184,134,11,.12), 0 6px 18px rgba(184,134,11,.18) !important;
+}
+.gt-shell.gt-theme-light .gt-upc::after {
+  background: linear-gradient(105deg, transparent 0%, rgba(184,134,11,0) 30%, rgba(184,134,11,.30) 50%, rgba(184,134,11,0) 70%, transparent 100%) !important;
+}
+
+/* 7) العقد القريب من الانتهاء: نبض أحمر أوضح */
+.gt-shell.gt-theme-light .expiry-value.expiry-danger {
+  border-color: #be123c !important;
+}
+
+/* 8) مؤثر تحقق الهدف (الحلقات) */
+body:has(.gt-theme-light) .gt-fx-ring {
+  border-width: 3px;
+  border-color: #b8860b;
+  box-shadow: 0 0 24px rgba(184,134,11,.55);
+}
+body:has(.gt-theme-light) .gt-fx-ring-2 {
+  border-color: #047857;
+  box-shadow: 0 0 24px rgba(4,120,87,.5);
+}
+
+/* توهج ذهبي غامق مشترك */
+@keyframes gtLightGoldGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(184,134,11,0); }
+  50% { box-shadow: 0 0 0 3px rgba(184,134,11,.22), 0 0 18px rgba(184,134,11,.65); }
+}
