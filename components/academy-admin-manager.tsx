@@ -21,6 +21,7 @@ import {
 } from "@/components/upcoming-course-mark";
 import { isStartingSoon, isUpcomingCourse, upcomingFirst } from "@/lib/academy/course-offer";
 import { CourseCardToggle, CourseViewToggle } from "@/components/course-cards-view";
+import { groupCourses } from "@/lib/academy/course-groups";
 
 type Course = CourseOfferFields & {
   id: string;
@@ -4755,9 +4756,12 @@ export function AcademyAdminManager({
             ) : (
               <>
               <CourseViewToggle gridSelector=".academy-courses-grid" />
+              <UpcomingCourseStyles />
+              {groupCourses(initialCourses).map((group) => (
+              <section className="gt-course-group" key={group.key}>
+              <h3 className="gt-course-group-title">{group.title}</h3>
               <div className="academy-library-grid academy-courses-grid">
-                <UpcomingCourseStyles />
-                {upcomingFirst(initialCourses).map((course) => (
+                {group.courses.map((course) => (
                   <article
                     className={`academy-topic-card${isUpcomingCourse(course) ? " gt-upcoming-card" : ""}${isStartingSoon(course) ? " gt-upcoming-soon" : ""}`}
                     key={course.id}
@@ -4795,6 +4799,10 @@ export function AcademyAdminManager({
                           ? "مسار"
                           : "دورة تدريبية"}
                       </span>
+
+                      {course.course_details?.tag ? (
+                        <span className="academy-badge gt-level-chip">{course.course_details.tag}</span>
+                      ) : null}
 
                       <span
                         className={`academy-badge ${
@@ -5060,6 +5068,8 @@ export function AcademyAdminManager({
                   </article>
                 ))}
               </div>
+              </section>
+              ))}
               </>
             )}
           </div>

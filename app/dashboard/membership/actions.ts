@@ -93,6 +93,7 @@ export async function cancelMembershipRequest() {
 
   revalidatePath("/dashboard/membership");
   revalidatePath("/admin/subscriptions");
+  revalidatePath("/dashboard");
   redirect("/dashboard/membership");
 }
 

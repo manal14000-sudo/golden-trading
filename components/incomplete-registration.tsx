@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { SUBSCRIPTION_SETTING_KEYS, isPlanKey, mergePlans, riyalText } from "@/lib/membership/plans";
-import { reportPayment } from "@/app/dashboard/membership/actions";
-import { reportCoursePayment } from "@/app/dashboard/academy/actions";
+import { cancelMembershipRequest, reportPayment } from "@/app/dashboard/membership/actions";
+import { cancelCourseRequest, reportCoursePayment } from "@/app/dashboard/academy/actions";
+import { IncompleteBannerShell } from "@/components/incomplete-banner-shell";
 import { PaymentNextStep } from "@/components/payment-next-step";
 
 type CourseReq = {
@@ -65,7 +66,13 @@ export async function IncompleteRegistration({ userId }: { userId: string }) {
 
   return (
     <>
-      <div className="gt-incomplete" role="status">
+      <IncompleteBannerShell
+        storageKey={`gt-incomplete-hide-${items.map((i) => i.key).join("-")}`}
+        cancels={[
+          ...(plan ? [{ key: "m", label: plan.name, action: cancelMembershipRequest }] : []),
+          ...courses.map((c) => ({ key: c.id, label: c.academy_courses?.title || "الدورة", action: cancelCourseRequest, hidden: { request_id: c.id } })),
+        ]}
+      >
         <span className="gt-incomplete-icon" aria-hidden="true">⚠️</span>
         <div className="gt-incomplete-text">
           <b>التسجيل غير مكتمل — بانتظار السداد</b>
@@ -78,7 +85,7 @@ export async function IncompleteRegistration({ userId }: { userId: string }) {
             </Link>
           ))}
         </div>
-      </div>
+      </IncompleteBannerShell>
 
       {plan ? (
         <PaymentNextStep
@@ -104,8 +111,14 @@ export async function IncompleteRegistration({ userId }: { userId: string }) {
       ) : null}
 
       <style>{`
-.gt-incomplete{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;margin-bottom:12px;border-radius:14px;border:1px solid rgba(245,158,11,.6);background:linear-gradient(135deg,rgba(120,70,10,.45),rgba(60,35,5,.55));color:#fff;direction:rtl}
+.gt-incomplete{position:relative;padding-left:48px !important;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;margin-bottom:12px;border-radius:14px;border:1px solid rgba(245,158,11,.6);background:linear-gradient(135deg,rgba(120,70,10,.45),rgba(60,35,5,.55));color:#fff;direction:rtl}
 .gt-incomplete-icon{font-size:24px}
+.gt-incomplete-x{position:absolute;top:8px;left:8px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;font-size:13px;cursor:pointer}
+.gt-incomplete-cancels{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%;justify-content:flex-end}
+.gt-incomplete-cancel{background:none;border:1px solid rgba(255,140,140,.55);color:#ffc4c4;border-radius:9px;padding:5px 10px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.gt-incomplete-confirm{display:flex;gap:6px;align-items:center;font-size:12.5px;color:#ffd0d0}
+.gt-incomplete-cancel-yes{border:0;border-radius:9px;padding:5px 10px;background:#e11d48;color:#fff;font-weight:900;font-family:inherit;cursor:pointer}
+.gt-incomplete-cancel-no{border:1px solid rgba(255,255,255,.3);background:none;color:#fff;border-radius:9px;padding:5px 10px;font-family:inherit;cursor:pointer}
 .gt-incomplete-text{flex:1 1 260px;display:flex;flex-direction:column;gap:2px}
 .gt-incomplete-text b{font-size:15.5px;color:#ffd38a}
 .gt-incomplete-text span{font-size:13px;color:#eee;line-height:1.7}
