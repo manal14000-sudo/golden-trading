@@ -32,7 +32,7 @@ export default async function DashboardPage() {
     error: profileError,
   } = await supabase
     .from("profiles")
-    .select("full_name, role, subscription_status, membership_status, telegram_access_enabled, telegram_invite_link, telegram_joined_at, telegram_trial_days")
+    .select("full_name, role, subscription_status, membership_status, telegram_access_enabled, telegram_invite_link, telegram_joined_at, telegram_trial_days, membership_type, subscription_end_date")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -1140,6 +1140,16 @@ export default async function DashboardPage() {
             : null,
       })
     );
+
+  // صلاحية قناة التليجرام مرتبطة بالاشتراك: تنتهي مع نهاية العضوية لا بعد أيام من الدخول.
+  const telegramEndLabel = (() => {
+    const end = (profile as { subscription_end_date?: string | null }).subscription_end_date;
+    const type = String((profile as { membership_type?: string | null }).membership_type || "");
+    if (!end || !["silver", "gold", "diamond"].includes(type)) return null;
+    const d = new Date(end);
+    if (!Number.isFinite(d.getTime()) || d.getUTCFullYear() >= 2099) return null;
+    return new Intl.DateTimeFormat("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" }).format(d);
+  })();
 
   return (
     <AppShell
@@ -2726,8 +2736,8 @@ export default async function DashboardPage() {
               <strong>الانضمام لقناة التنبيهات على تليجرام</strong>
               <small>
                 رابطك الخاص لمرة واحدة — تصلك فيه العقود والتنبيهات أولًا بأول
-                {profile.telegram_trial_days
-                  ? ` (مدة الوصول ${profile.telegram_trial_days} يومًا تبدأ من دخولك القناة)`
+                {telegramEndLabel
+                  ? ` (صلاحية القناة مرتبطة باشتراكك، وتنتهي مع انتهائه في ${telegramEndLabel})`
                   : ""}
                 .
               </small>
@@ -2741,7 +2751,7 @@ export default async function DashboardPage() {
         !profile.telegram_joined_at ? (
           <TelegramJoinPopup
             link={profile.telegram_invite_link}
-            days={profile.telegram_trial_days}
+            endLabel={telegramEndLabel}
           />
         ) : null}
 

@@ -7,10 +7,10 @@ const SEEN_KEY = "gt_telegram_join_popup_v1";
 
 export function TelegramJoinPopup({
   link,
-  days,
+  endLabel,
 }: {
   link: string;
-  days?: number | null;
+  endLabel?: string | null;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -76,7 +76,7 @@ export function TelegramJoinPopup({
         <p style={{ margin: "0 0 18px", fontSize: 15, lineHeight: 1.9, opacity: 0.9 }}>
           قناة التنبيهات على تليجرام تصلك فيها العقود والتحديثات أولًا بأول.
           رابطك الخاص جاهز للانضمام الآن
-          {days ? ` (مدة الوصول ${days} يومًا تبدأ من دخولك القناة)` : ""}.
+          {endLabel ? ` (صلاحية القناة مرتبطة باشتراكك، وتنتهي مع انتهائه في ${endLabel})` : ""}.
         </p>
         <a
           href={link}
