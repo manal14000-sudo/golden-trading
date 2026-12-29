@@ -45,15 +45,15 @@ export function StatSplit({
   return (
     <div style={{ display: "flex", gap: 6, width: "100%" }}>
       <div style={box}>
-        <em style={label}>{labels[0]}</em>
-        <b style={{ ...value, color: colors?.[0] ?? color }}>
+        <em className="stat-split-label" style={label}>{labels[0]}</em>
+        <b className="stat-split-value" style={{ ...value, color: colors?.[0] ?? color }}>
           {stock}
           {suffix}
         </b>
       </div>
       <div style={box}>
-        <em style={label}>{labels[1]}</em>
-        <b style={{ ...value, color: colors?.[1] ?? color }}>
+        <em className="stat-split-label" style={label}>{labels[1]}</em>
+        <b className="stat-split-value" style={{ ...value, color: colors?.[1] ?? color }}>
           {option}
           {suffix}
         </b>

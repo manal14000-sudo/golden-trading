@@ -129,3 +129,58 @@
 .gt-shell.gt-theme-light .trading-page .trade-update-alert-title {
   color: #17343a !important;
 }
+
+/* ===== مراجعة التباين في الوضع النهاري (ديسمبر 2026) =====
+   أي نص فاتح على خلفية فاتحة يُغمَّق حتى يكون واضحًا. */
+
+/* كود العقد (الرياض جلوبال / سهم): كان أبيض على أخضر فاتح */
+.gt-shell.gt-theme-light .contract-code-badge {
+  color: #0f3b2b !important;
+  background: #e7f6ee !important;
+  border-color: #9fd8b8 !important;
+}
+.gt-shell.gt-theme-light .contract-code-badge > span:first-child {
+  color: #7a5c0e !important;
+}
+
+/* أزرار ذهبية فاتحة على خلفية كريمية */
+.gt-shell.gt-theme-light .card-details-label,
+.gt-shell.gt-theme-light .compact-view-toggle > button[aria-pressed="false"],
+.gt-shell.gt-theme-light .gt-course-view-toggle > button[aria-pressed="false"],
+.gt-shell.gt-theme-light .card-details-toggle {
+  color: #7a5c0e !important;
+}
+
+/* حالة الدخول (غير صالحة للدخول) */
+.gt-shell.gt-theme-light .entry-status-badge {
+  color: #a3192a !important;
+  background: #ffe9ec !important;
+  border-color: #f2a7b1 !important;
+}
+
+/* مؤشرات الأداء */
+.gt-shell.gt-theme-light .trade-kpi > strong { color: #7a5c0e !important; }
+.gt-shell.gt-theme-light .trade-kpi-note { color: #4b5563 !important; }
+.gt-shell.gt-theme-light .stat-split-label { color: #4b5563 !important; }
+.gt-shell.gt-theme-light .stat-split-value { filter: brightness(.62) saturate(1.4); }
+
+/* بطاقة تيليجرام */
+.gt-shell.gt-theme-light .telegram-join-text strong { color: #0b3a57 !important; }
+.gt-shell.gt-theme-light .telegram-join-button { background: #0a74b5 !important; color: #fff !important; }
+
+/* التسجيل غير المكتمل ونافذة السداد */
+.gt-shell.gt-theme-light .gt-incomplete-cancel { color: #b91c1c !important; border-color: #f0a3a3 !important; }
+.gt-shell.gt-theme-light .gt-incomplete-text span { color: #3f3f46 !important; }
+body:has(.gt-theme-light) .gt-pns-status { color: #8a4b00 !important; background: #fff1dc !important; }
+body:has(.gt-theme-light) .gt-pns-iban span { color: #7a5c0e !important; }
+body:has(.gt-theme-light) .gt-pns-qr span,
+body:has(.gt-theme-light) .gt-pns-later { color: #52525b !important; }
+
+/* صفحة العضوية */
+.gt-shell.gt-theme-light .membership-refund,
+.gt-shell.gt-theme-light .membership-refund b,
+.gt-shell.gt-theme-light .membership-refund span { color: #a3192a !important; }
+.gt-shell.gt-theme-light .wa-button { background: #128c4a !important; color: #fff !important; }
+.gt-shell.gt-theme-light .plan-badge,
+.gt-shell.gt-theme-light .plan-cta { color: #1a1404 !important; }
+.gt-shell.gt-theme-light .cell-text { color: #1f2937 !important; }
