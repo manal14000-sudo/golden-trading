@@ -2,7 +2,7 @@
 
 // أيقونة التقويم في الشريط العلوي: الشهر بالتاريخين الميلادي والهجري،
 // مع أيام إغلاق السوق الأمريكي وبداية دورات الأكاديمية.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import { US_CLOSED, US_EARLY, OFFICIAL_EVENTS, DEFAULT_EARNINGS, KIND_NAME, marketHours, earlyClose, earningsTime, earningsBefore, tickerOf, type MarketEvent } from "@/lib/market-calendar";
@@ -108,6 +108,23 @@ export function TopbarCalendar({ isAdmin = false }: { isAdmin?: boolean }) {
         );
     }
   }
+
+  // فتح التقويم من نافذة «أهم الأخبار» على يوم الخبر
+  const showRef = useRef(show);
+  showRef.current = show;
+  useEffect(() => {
+    const h = (e: Event) => {
+      showRef.current();
+      const d = (e as CustomEvent<{ date?: string }>).detail?.date;
+      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        const t = at(d);
+        setMonth(new Date(t.getFullYear(), t.getMonth(), 1, 12));
+        setSel(d);
+      }
+    };
+    addEventListener("gt-open-calendar", h);
+    return () => removeEventListener("gt-open-calendar", h);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
