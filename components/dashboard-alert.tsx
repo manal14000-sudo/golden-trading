@@ -615,6 +615,44 @@ export function DashboardAlert({
       ? recentAlerts
       : recentAlerts.slice(0, 1);
 
+  /*
+    إغلاق كل التنبيهات الظاهرة الآن مرة واحدة.
+    التنبيهات الجديدة بعد ذلك تظهر عادي.
+  */
+  async function dismissAllAlerts() {
+    const ids = visibleAlerts
+      .map((alert) => String(alert.id || "").trim())
+      .filter(Boolean);
+    if (!ids.length) return;
+
+    setDismissedIds((current) => {
+      const next = new Set(current);
+      ids.forEach((id) => next.add(id));
+      saveDismissedAlertIds(next);
+      return next;
+    });
+    setAlertsExpanded(false);
+
+    try {
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+      );
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+      const now = new Date().toISOString();
+      const { error } = await supabase.from("user_alert_dismissals").upsert(
+        ids.map((id) => ({ user_id: user.id, alert_id: id, dismissed_at: now })),
+        { onConflict: "user_id,alert_id" }
+      );
+      if (error) console.error("DASHBOARD ALERT DISMISS ALL SAVE ERROR:", error);
+    } catch (error) {
+      console.error("DASHBOARD ALERT DISMISS ALL ERROR:", error);
+    }
+  }
+
   async function dismissAlert(
     alertId: string
   ) {
@@ -720,7 +758,7 @@ export function DashboardAlert({
   return (
     <div className="platform-alert-stack">
       {displayedAlerts.map(
-        (alert) => (
+        (alert, index) => (
           <div
             key={alert.id}
             className="platform-alert-banner"
@@ -771,6 +809,17 @@ export function DashboardAlert({
             </div>
 
             <div className="platform-alert-side">
+              {index === 0 && visibleAlerts.length > 1 ? (
+                <button
+                  type="button"
+                  className="platform-alert-close-all"
+                  onClick={dismissAllAlerts}
+                  title="إغلاق كل التنبيهات الحالية، والتنبيهات الجديدة تظهر عادي"
+                >
+                  ✕ إغلاق جميع التنبيهات ({visibleAlerts.length})
+                </button>
+              ) : null}
+
               <span className="platform-alert-date">
                 {formatAlertDate(alert)}
               </span>
@@ -820,7 +869,7 @@ export function DashboardAlert({
           </button>
 
           <span className="platform-alert-count">
-            {recentAlerts.length} تنبيهات حديثة
+            {visibleAlerts.length} تنبيهات حديثة
           </span>
         </div>
       ) : null}
@@ -829,6 +878,26 @@ export function DashboardAlert({
         .platform-alert-stack {
           display: grid;
           gap: 9px;
+        }
+
+        .platform-alert-close-all {
+          align-self: flex-end;
+          min-height: 30px;
+          padding: 4px 12px;
+          border-radius: 999px;
+          border: 1px solid rgba(255, 140, 140, .6);
+          background: rgba(255, 80, 80, .14);
+          color: #ffd0d0;
+          font-family: inherit;
+          font-size: 12.5px;
+          font-weight: 900;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+
+        .platform-alert-close-all:hover {
+          background: rgba(255, 80, 80, .28);
+          color: #fff;
         }
 
         .platform-alert-banner {
