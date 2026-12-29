@@ -184,3 +184,32 @@ body:has(.gt-theme-light) .gt-pns-later { color: #52525b !important; }
 .gt-shell.gt-theme-light .plan-badge,
 .gt-shell.gt-theme-light .plan-cta { color: #1a1404 !important; }
 .gt-shell.gt-theme-light .cell-text { color: #1f2937 !important; }
+
+/* الأهداف المتحققة في جدول الصفقات: شارة خضراء مملوءة واضحة
+   (:is(#gt-x, …) يرفع الأولوية فوق قواعد الخلفية البيضاء العامة) */
+.gt-shell.gt-theme-light .gt-page-content .open-trades-table td .home-target-hit:is(#gt-x, .home-target-hit) {
+  color: #ffffff !important;
+  background: #16a34a !important;
+  border: 1px solid #15803d !important;
+  box-shadow: 0 1px 4px rgba(22,163,74,.35);
+}
+
+/* بطاقة «الأصوات والمؤثرات» بنفس ألوان الصفحة في الوضع النهاري */
+.gt-shell.gt-theme-light .gt-sound-card {
+  background: #ffffff !important;
+  border-color: #cfe7e7 !important;
+  box-shadow: 0 6px 18px rgba(15,74,82,.07);
+}
+.gt-shell.gt-theme-light .gt-sound-card h3 { color: #12676f !important; }
+.gt-shell.gt-theme-light .gt-sound-card p { color: #4b5563 !important; }
+.gt-shell.gt-theme-light .gt-sound-row {
+  color: #1f2937 !important;
+  border-top-color: #e3eeee !important;
+}
+.gt-shell.gt-theme-light .gt-sound-switch,
+.gt-shell.gt-theme-light .gt-sound-row input[type="range"] { accent-color: #b8901a; }
+.gt-shell.gt-theme-light .gt-sound-tests button {
+  background: #fff8e1 !important;
+  border-color: #e0c56a !important;
+  color: #7a5c0e !important;
+}

@@ -13,6 +13,8 @@ type MarketCapCompany = {
 };
 
 export const MARKET_CAP_AS_OF = "إغلاق 23 ديسمبر 2026";
+// تاريخ اللقطة نفسه بصيغة ISO — يُستخدم لتذكير الإدارة بالمراجعة كل أسبوعين.
+export const MARKET_CAP_AS_OF_ISO = "2026-12-23";
 
 export const TOP_MARKET_CAP_COMPANIES: MarketCapCompany[] = [
   { rank: 1, symbol: "AAPL", name: "أبل", cap: "4.98 تريليون" },
