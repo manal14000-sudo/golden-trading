@@ -84,7 +84,8 @@ export async function updateSession(
     p.startsWith("/dashboard") &&
     !p.startsWith("/dashboard/academy") &&
     !p.startsWith("/dashboard/settings") &&
-    !p.startsWith("/dashboard/membership")
+    !p.startsWith("/dashboard/membership") &&
+    !p.startsWith("/dashboard/sites")
   ) {
     const { data: memberProfile } = await supabase
       .from("profiles")
