@@ -1,4 +1,4 @@
-// قسم «مواقع الأسهم»: مواقع مهمة للأسهم والأوبشن في مربعات، وكل مربع يفتح الموقع في تبويب جديد.
+// قسم «مواقع تهمك»: مواقع مهمة للأسهم والأوبشن في مربعات، وكل مربع يفتح الموقع في تبويب جديد.
 // لإضافة موقع أو حذفه: عدّلي القائمة SITES أدناه.
 
 type Site = { name: string; url: string; desc: string; mark: string; bg: string; fg?: string };
@@ -17,7 +17,7 @@ export function StockSites() {
   return (
     <section className="gt-sites">
       <div className="gt-sites-hero">
-        <h1>🌐 مواقع الأسهم</h1>
+        <h1>🌐 مواقع تهمك</h1>
         <p>مواقع مهمة لمتابعة الأسهم والأوبشن والأخبار ومواعيد نتائج الشركات. الضغط على المربع يفتح الموقع في تبويب جديد.</p>
       </div>
       <div className="gt-sites-grid">

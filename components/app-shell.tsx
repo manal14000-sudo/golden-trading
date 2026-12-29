@@ -393,7 +393,7 @@ const adminItems: NavItem[] = [
     key: "admin-sites",
     href: "/admin/sites",
     icon: "🌐",
-    label: "مواقع الأسهم",
+    label: "مواقع تهمك",
   },
   {
     key: "admin-archive",
@@ -492,7 +492,7 @@ const traineeItems: NavItem[] = [
     key: "trainee-sites",
     href: "/dashboard/sites",
     icon: "🌐",
-    label: "مواقع الأسهم",
+    label: "مواقع تهمك",
   },
   {
     key: "trainee-archive",
