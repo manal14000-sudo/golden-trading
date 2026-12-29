@@ -99,6 +99,12 @@ export function CourseCardToggle({ cardSelector }: { cardSelector: string }) {
 }
 
 const COURSE_COMPACT_CSS = `
+.gt-course-group{margin-top:16px}
+.gt-course-group-title{margin:0 0 2px !important;font-size:17px !important;line-height:1.5 !important;color:#f4d35e;display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid rgba(244,211,94,.25)}
+body:has(.gt-theme-light) .gt-course-group-title{color:#8a6d16}
+/* المستوى أو نوع الدورة (المستوى الأول، دورة مستقلة...) بارز دائمًا */
+.gt-level-chip{background:linear-gradient(135deg,#b88a12,#f4d35e) !important;color:#171208 !important;border-color:#f4d35e !important;font-weight:900 !important;font-size:12.5px !important}
+.gt-compact-courses .gt-level-chip{font-size:13px !important;padding:3px 10px !important}
 .gt-course-toggle{display:none;width:100%;margin-top:8px;min-height:34px;border-radius:10px;border:1px solid rgba(244,211,94,.45);background:rgba(216,170,25,.08);color:#f4d35e;font-weight:900;font-family:inherit;font-size:13px;cursor:pointer}
 .gt-compact-courses .gt-course-toggle{display:block}
 .gt-compact-courses{grid-template-columns:repeat(auto-fill,minmax(190px,1fr)) !important;align-items:start}

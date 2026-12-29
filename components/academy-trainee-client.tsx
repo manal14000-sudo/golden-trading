@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { CourseOfferFields } from "@/lib/academy/course-offer";
 import { AcademyCourseOffer } from "@/components/academy-course-offer";
 import { CourseCardToggle, CourseViewToggle } from "@/components/course-cards-view";
+import { groupCourses } from "@/lib/academy/course-groups";
 import {
   CourseRequestBox,
   type CoursePaymentInfo,
@@ -1754,9 +1755,12 @@ export function AcademyTraineeClient({
       displayCourses.length > 0 && (
         <>
         <CourseViewToggle gridSelector=".course-grid" />
+        <UpcomingCourseStyles />
+        {groupCourses(displayCourses).map((group) => (
+        <section className="gt-course-group" key={group.key}>
+        <h3 className="gt-course-group-title">{group.title}</h3>
         <div className="course-grid">
-          <UpcomingCourseStyles />
-          {upcomingFirst(displayCourses).map((course) => (
+          {group.courses.map((course) => (
             <article
               className={`card${isUpcomingCourse(course) ? " gt-upcoming-card" : ""}${isStartingSoon(course) ? " gt-upcoming-soon" : ""}`}
               key={course.id}
@@ -1776,7 +1780,7 @@ export function AcademyTraineeClient({
                     {course.course_type === "level" ? "مستوى" : course.course_type === "path" ? "مسار" : "دورة"}
                   </span>
                   {course.course_details?.tag ? (
-                    <span className="chip">
+                    <span className="chip gt-level-chip">
                       {course.course_details.tag}
                     </span>
                   ) : null}
@@ -1833,6 +1837,8 @@ export function AcademyTraineeClient({
             </article>
           ))}
         </div>
+        </section>
+        ))}
         </>
       )}
 

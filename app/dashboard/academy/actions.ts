@@ -132,6 +132,7 @@ export async function cancelCourseRequest(formData: FormData) {
 
   revalidatePath("/dashboard/academy");
   revalidatePath("/admin/notifications");
+  revalidatePath("/dashboard");
   redirect("/dashboard/academy");
 }
 
