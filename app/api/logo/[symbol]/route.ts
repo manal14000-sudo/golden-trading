@@ -22,14 +22,22 @@ export async function GET(_req: Request, { params }: { params: Promise<{ symbol:
     ctx.drawImage(img, 0, 0);
     const data = ctx.getImageData(0, 0, w, h).data;
 
-    // حدود الشعار: البكسلات غير الشفافة، مع تجاهل الخلفية البيضاء المعتمة إن وُجدت
+    // خلفية الصورة: شفافة أو بيضاء معتمة (نعرفها من الزوايا الأربع)
+    const corner = (x: number, y: number) => {
+      const i = (y * w + x) * 4;
+      return { a: data[i + 3], white: data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240 };
+    };
+    const corners = [corner(0, 0), corner(w - 1, 0), corner(0, h - 1), corner(w - 1, h - 1)];
+    const whiteBg = corners.every((c) => c.a > 250 && c.white);
+    const transparentBg = corners.every((c) => c.a <= 24);
+    const isBg = (i: number) =>
+      data[i + 3] <= 24 || (whiteBg && data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240);
+
+    // حدود الشعار بعد استبعاد الخلفية
     let minX = w, minY = h, maxX = -1, maxY = -1;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4;
-        const a = data[i + 3];
-        const nearWhite = data[i] > 245 && data[i + 1] > 245 && data[i + 2] > 245;
-        if (a > 24 && !(nearWhite && a > 250 && (x === 0 || y === 0 || x === w - 1 || y === h - 1))) {
+        if (!isBg((y * w + x) * 4)) {
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
           if (y < minY) minY = y;
@@ -56,7 +64,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ symbol:
         count++;
       }
     }
-    if (count && lumSum / count > 215) {
+    if (transparentBg && count && lumSum / count > 215) {
       const img2 = ctx.getImageData(0, 0, w, h);
       const d = img2.data;
       for (let i = 0; i < d.length; i += 4) {

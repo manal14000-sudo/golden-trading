@@ -78,7 +78,7 @@ function useEliteLogos() {
 }
 
 function Logo({ sym, elite }: { sym: string; elite?: string }) {
-  const sources = [elite, `${STORAGE}logo-library/${sym}.png`, `/api/logo/${sym}`].filter(Boolean) as string[];
+  const sources = [elite, `${STORAGE}logo-library/${sym}.png`, `/api/logo/${sym}?v=3`].filter(Boolean) as string[];
   const [i, setI] = useState(0);
   if (i >= sources.length) return null;
   return (
