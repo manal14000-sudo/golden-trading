@@ -47,6 +47,28 @@ export async function GET(_req: Request, { params }: { params: Promise<{ symbol:
     const cw = maxX - minX + 1;
     const ch = maxY - minY + 1;
 
+    // الشعارات البيضاء لا تظهر على الخلفية الفاتحة: نلوّنها بلون داكن مع الإبقاء على شكلها
+    let lumSum = 0;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] > 24) {
+        lumSum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+        count++;
+      }
+    }
+    if (count && lumSum / count > 215) {
+      const img2 = ctx.getImageData(0, 0, w, h);
+      const d = img2.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] > 0) {
+          d[i] = 30;
+          d[i + 1] = 41;
+          d[i + 2] = 59;
+        }
+      }
+      ctx.putImageData(img2, 0, 0);
+    }
+
     const out = createCanvas(cw, ch);
     out.getContext("2d").drawImage(src, minX, minY, cw, ch, 0, 0, cw, ch);
     const png = await out.encode("png");
