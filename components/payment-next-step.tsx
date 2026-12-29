@@ -46,9 +46,13 @@ export function PaymentNextStep({
     }, 50);
   };
 
+  // الآيبان فقط (بدون مسافات) لِلصقه مباشرة في تطبيق البنك
+  const ibanMatch = bank.toUpperCase().match(/SA\s*\d{2}(?:[\s-]*[0-9A-Z]){20}/);
+  const iban = ibanMatch ? ibanMatch[0].replace(/[\s-]/g, "") : "";
+
   const copyBank = async () => {
     try {
-      await navigator.clipboard.writeText(bank);
+      await navigator.clipboard.writeText(iban || bank);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -92,8 +96,14 @@ export function PaymentNextStep({
         {bank ? (
           <div className="gt-pns-bank">
             <pre>{bank}</pre>
+            {iban ? (
+              <div className="gt-pns-iban">
+                <span>الآيبان</span>
+                <bdi dir="ltr">{iban.replace(/(.{4})/g, "$1 ").trim()}</bdi>
+              </div>
+            ) : null}
             <button type="button" onClick={copyBank}>
-              {copied ? "✅ تم النسخ" : "📋 نسخ بيانات الحساب"}
+              {copied ? "✅ تم نسخ الآيبان" : iban ? "📋 نسخ الآيبان" : "📋 نسخ بيانات الحساب"}
             </button>
           </div>
         ) : (
@@ -134,6 +144,10 @@ export function PaymentNextStep({
 .gt-pns-steps li span{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:#f4d35e;color:#111;font-weight:1000;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
 .gt-pns-bank{border:1px solid #33353b;background:#16171b;border-radius:12px;padding:10px;margin-bottom:10px}
 .gt-pns-bank pre{margin:0 0 8px;white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.8;text-align:right;direction:rtl;color:#fff}
+.gt-pns-iban{display:flex;flex-direction:column;gap:2px;align-items:center;margin:0 0 8px;padding:8px;border-radius:10px;background:rgba(244,211,94,.08);border:1px dashed rgba(244,211,94,.5)}
+.gt-pns-iban span{font-size:11.5px;color:#d9c27a;font-weight:900}
+.gt-pns-iban bdi{font-size:15px;font-weight:900;letter-spacing:.5px;color:#fff}
+body:has(.gt-theme-light) .gt-pns-iban bdi{color:#111}
 .gt-pns-bank button{border:1px solid rgba(244,211,94,.5);background:#1f1a0c;color:#f4d35e;border-radius:10px;padding:6px 12px;font-family:inherit;font-weight:900;cursor:pointer}
 .gt-pns-missing{color:#ffb4b4;font-size:13px;margin-bottom:10px}
 .gt-pns-qr{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:10px}
