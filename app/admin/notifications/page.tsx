@@ -121,12 +121,12 @@ export default async function AdminNotificationsPage({
         .an-req:last-child { border-bottom: 0; }
         .an-req strong { display: block; font-size: 15px; }
         .an-req span { display: block; font-size: 13px; opacity: .78; line-height: 1.7; }
-        .an-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .an-actions { display: flex; flex-direction: row; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
         .an-btn.wa { display: inline-flex; align-items: center; text-decoration: none; background: #25d366 !important; color: #fff !important; border-color: #25d366 !important; }
         .an-req .an-paid { color: #7fe3a8; font-weight: 900; opacity: 1; }
         .an-kind.paid { background: rgba(85,205,140,.18) !important; color: #7fe3a8 !important; border-color: rgba(85,205,140,.55) !important; }
         .an-req .an-paid a { color: #f4d35e; text-decoration: none; }
-        .an-btn { border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 900; cursor: pointer; font-family: inherit; }
+        .an-btn { border: 0; border-radius: 9px; padding: 6px 10px; font-size: 13px; font-weight: 900; cursor: pointer; font-family: inherit; line-height: 1.4; }
         .an-btn.ok { background: linear-gradient(135deg, #43c27c, #24935a); color: #fff; }
         .an-btn.no { background: transparent; border: 1px solid rgba(227,93,93,.6); color: #ff8f8f; }
         .an-list { display: grid; gap: 8px; }
@@ -139,8 +139,8 @@ export default async function AdminNotificationsPage({
         .an-tabs a.on { border-color: #f4d35e; background: linear-gradient(135deg,#b88a12,#f4d35e); color: #171208; }
         .an-archive-all { border-color: rgba(244,211,94,.45); color: #f4d35e; }
         .an-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: stretch; }
-        .an-actions { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
-        .an-actions form { margin: 0; }
+        .an-row-acts { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+        .an-row-acts form, .an-actions form { margin: 0; }
         .an-act { min-width: 38px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: inherit; cursor: pointer; font-family: inherit; font-size: 14px; }
         .an-act:hover { border-color: rgba(244,211,94,.5); }
         .an-act.danger { border-color: rgba(255,107,107,.6); color: #ff9a9a; font-weight: 900; }
