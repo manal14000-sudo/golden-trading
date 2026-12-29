@@ -130,6 +130,8 @@ export default async function AdminNotificationsPage({
         .an-btn.ok { background: linear-gradient(135deg, #43c27c, #24935a); color: #fff; }
         .an-btn.no { background: transparent; border: 1px solid rgba(227,93,93,.6); color: #ff8f8f; }
         .an-list { display: grid; gap: 8px; }
+        .an-group { display: grid; gap: 8px; margin-bottom: 12px; }
+        .an-group-title { margin: 4px 0 0; font-size: 15px !important; line-height: 1.5 !important; }
         .an-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
         .an-head h2 { margin: 0 !important; }
         .an-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -177,7 +179,16 @@ export default async function AdminNotificationsPage({
           {requests.length === 0 ? (
             <div className="an-empty">لا توجد طلبات تسجيل بانتظار السداد.</div>
           ) : (
-            requests.map((request) => {
+            ([
+              ["💰 سدد وبانتظار التأكيد", requests.filter((r) => r.payment_reported_at)],
+              ["⏳ طلب بدون سداد", requests.filter((r) => !r.payment_reported_at)],
+            ] as [string, RequestRow[]][]).map(([groupTitle, list]) =>
+              list.length ? (
+                <div key={groupTitle} className="an-group">
+                  <h3 className="an-group-title">
+                    {groupTitle} ({list.length})
+                  </h3>
+                  {list.map((request) => {
               const course = request.academy_courses;
               const price =
                 request.package === "gold"
@@ -239,7 +250,10 @@ export default async function AdminNotificationsPage({
                   </div>
                 </div>
               );
-            })
+            })}
+                </div>
+              ) : null
+            )
           )}
         </section>
 

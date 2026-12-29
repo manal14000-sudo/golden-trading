@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -198,6 +199,7 @@ export default async function AdminSubscriptionsPage() {
         .subs-counts strong { font-size: 22px; }
         .subs-card { padding: 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.02); }
         .subs-card h2 { margin: 0 0 12px; font-size: 19px; }
+        .subs-group-row td { background: rgba(244,211,94,.08); color: #f4d35e; font-weight: 900; font-size: 14px; padding: 8px 10px !important; }
         .subs-table { width: 100%; border-collapse: collapse; }
         .subs-table th, .subs-table td { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,.07); text-align: right; font-size: 14px; vertical-align: middle; }
         .subs-table th { color: #f4d35e; font-weight: 900; }
@@ -320,10 +322,23 @@ export default async function AdminSubscriptionsPage() {
                 </tr>
               </thead>
               <tbody>
-                {requests.map((member) => {
+                {[...requests]
+                  .sort((a, b) => Number(!!b.payment_reported_at) - Number(!!a.payment_reported_at))
+                  .map((member, index, sorted) => {
                   const plan = plans.find((item) => item.key === member.requested_membership);
+                  const groupStart = index === 0 || !!sorted[index - 1].payment_reported_at !== !!member.payment_reported_at;
                   return (
-                    <tr key={member.id}>
+                    <Fragment key={member.id}>
+                    {groupStart ? (
+                      <tr className="subs-group-row">
+                        <td colSpan={8}>
+                          {member.payment_reported_at
+                            ? `💰 سدد وبانتظار التأكيد (${requests.filter((m) => m.payment_reported_at).length})`
+                            : `⏳ طلب بدون سداد (${requests.filter((m) => !m.payment_reported_at).length})`}
+                        </td>
+                      </tr>
+                    ) : null}
+                    <tr>
                       <td>{member.full_name || "—"}</td>
                       <td>
                         <bdi dir="ltr">{member.phone || member.contact_phone || "—"}</bdi>
@@ -390,6 +405,7 @@ export default async function AdminSubscriptionsPage() {
                         </div>
                       </td>
                     </tr>
+                    </Fragment>
                   );
                 })}
               </tbody>

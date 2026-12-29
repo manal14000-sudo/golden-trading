@@ -219,23 +219,31 @@ export default async function MembershipPage({
           </div>
           <div>
             <span>طلب العضوية</span>
-            <strong>{requestedPlan ? `${requestedPlan.icon} ${requestedPlan.name} — بانتظار التفعيل` : "لا يوجد"}</strong>
+            <strong>
+              {requestedPlan
+                ? `${requestedPlan.icon} ${requestedPlan.name} — ${profile.payment_reported_at ? "سدد وبانتظار التأكيد" : "غير مكتمل - بانتظار السداد"}`
+                : "لا يوجد"}
+            </strong>
           </div>
         </div>
 
-        {requestedPlan && params.requested && !profile.payment_reported_at ? (
+        {requestedPlan && !profile.payment_reported_at ? (
           <PaymentNextStep
-            planName={requestedPlan.fullName}
+            itemName={`${requestedPlan.fullName}`}
             amount={`${riyalText(requestedPlan.offerPrice)} شهريًا`}
             bank={bank}
             qr={paymentQr}
+            whatsapp={whatsapp}
+            action={reportPayment}
+            sessionKey={`gt-pay-membership-${requestedPlan.key}-${profile.membership_requested_at || ""}`}
+            forceOpen={!!params.requested}
           />
         ) : null}
 
         {requestedPlan ? (
           <div className="membership-request">
             <h2>
-              {params.requested ? "✅ تم إرسال طلبك: " : "طلبك الحالي: "}
+              {profile.payment_reported_at ? "✅ سدد وبانتظار التأكيد: " : "⏳ التسجيل غير مكتمل - بانتظار السداد: "}
               {requestedPlan.fullName} — {riyalText(requestedPlan.offerPrice)} (<bdi dir="ltr">{usdText(requestedPlan.offerPrice)}</bdi>)
               شهريًا
             </h2>

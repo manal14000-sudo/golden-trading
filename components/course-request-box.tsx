@@ -126,19 +126,27 @@ export function CourseRequestBox({
 
   return (
     <div className="crb crb-pending" role="status">
-      {justRequested && !course.is_free && !pending.payment_reported_at ? (
+      {!course.is_free && !pending.payment_reported_at ? (
         <PaymentNextStep
-          title="تم استلام طلب التسجيل في الدورة"
-          activates="الدورة"
-          planName={`📚 ${course.title}${pkgLabel ? ` — ${pkgLabel}` : ""}`}
+          itemName={`📚 ${course.title}${pkgLabel ? ` — ${pkgLabel}` : ""}`}
           amount={price != null ? `${price} ريال` : ""}
           bank={payment.bank}
           qr={payment.qr}
-          targetId={`course-receipt-${pending.id}`}
+          whatsapp={payment.whatsapp}
+          action={reportCoursePayment}
+          hidden={{ request_id: pending.id }}
+          sessionKey={`gt-pay-course-${pending.id}`}
+          forceOpen={!!justRequested}
         />
       ) : null}
       <strong>
-        {justRequested ? "✅ وصل طلب التسجيل للإدارة" : "⏳ طلب التسجيل قيد المراجعة"}
+        {course.is_free
+          ? justRequested
+            ? "✅ وصل طلب الحجز للإدارة"
+            : "⏳ طلب الحجز قيد المراجعة"
+          : pending.payment_reported_at
+            ? "✅ سدد وبانتظار التأكيد"
+            : "⏳ التسجيل غير مكتمل - بانتظار السداد"}
       </strong>
       <p>
         {course.is_free
@@ -148,6 +156,10 @@ export function CourseRequestBox({
 
       {!course.is_free && payment.bank ? (
         <pre className="crb-bank">{payment.bank}</pre>
+      ) : null}
+
+      {!course.is_free && !payment.bank ? (
+        <div className="crb-missing">⚠️ بيانات الحساب البنكي غير متوفرة حاليًا. يرجى التواصل مع الإدارة لمعرفة طريقة السداد.</div>
       ) : null}
 
       {!course.is_free && payment.qr ? (
@@ -198,6 +210,7 @@ const styles = `
   .crb-qr{width:150px;max-width:100%;border-radius:10px;background:#fff;padding:6px;justify-self:center}
   .crb-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .crb-wa{flex:1 1 200px;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:6px 12px;border-radius:10px;background:#1f9d55;color:#fff;font-weight:900;text-decoration:none}
+  .crb-missing{padding:9px 10px;border-radius:10px;border:1px solid rgba(255,120,120,.45);background:rgba(255,80,80,.08);color:#ffc4c4;font-size:.86rem;line-height:1.7}
   .crb-paybox{display:grid;gap:6px;padding:9px 10px;border-radius:10px;border:1px solid rgba(244,211,94,.45);background:rgba(216,170,25,.07);color:#f4e7bd;font-size:.86rem}
   .crb-paid{padding:9px 10px;border-radius:10px;border:1px solid rgba(85,205,140,.5);background:rgba(85,205,140,.09);color:#a6f0c6;font-weight:800;font-size:.88rem}
   .crb-cancel{min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#d9d2bf;font-weight:800;cursor:pointer}
