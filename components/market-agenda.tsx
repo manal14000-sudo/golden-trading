@@ -215,7 +215,7 @@ export function AgendaDialog({ onClose, initialTab = "week" }: { onClose: () => 
 }
 
 /** بطاقة الصفحة الرئيسية: أقرب المواعيد خلال 7 أيام، وزر يفتح النافذة الكاملة */
-export function AgendaCard({ preview }: { preview?: { agenda: Agenda; today: string } } = {}) {
+export function AgendaCard({ preview, admin = false }: { preview?: { agenda: Agenda; today: string }; admin?: boolean } = {}) {
   const loaded = useAgenda();
   const agenda = preview?.agenda || loaded;
   const [open, setOpen] = useState(false);
@@ -271,10 +271,10 @@ export function AgendaCard({ preview }: { preview?: { agenda: Agenda; today: str
   }
 
   return (
-    <div className="summary-card agenda-card">
-      <div className="summary-card-head">
+    <div className={admin ? "admin-summary-card agenda-card" : "summary-card agenda-card"}>
+      <div className={admin ? "admin-summary-head" : "summary-card-head"}>
         <h3>📌 أهم المواعيد</h3>
-        <button type="button" className="view-all agc-all" onClick={() => setOpen(true)}>
+        <button type="button" className={admin ? "admin-view-all agc-all" : "view-all agc-all"} onClick={() => setOpen(true)}>
           عرض الكل
         </button>
       </div>
