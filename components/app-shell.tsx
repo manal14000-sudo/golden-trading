@@ -2269,8 +2269,9 @@ export function AppShell({
           .page-title,
           [class*="page-title"]
         ) {
-          font-size: clamp(34px,3.4vw,42px) !important;
-          line-height: 1.3 !important;
+          /* عناوين الصفحات بحجم معتدل في كل المنصة */
+          font-size: clamp(24px,2.2vw,28px) !important;
+          line-height: 1.35 !important;
           font-weight: 700 !important;
         }
 
@@ -2279,8 +2280,8 @@ export function AppShell({
           h2,
           [class*="section-title"]
         ) {
-          font-size: clamp(26px,2.5vw,32px) !important;
-          line-height: 1.4 !important;
+          font-size: clamp(19px,1.7vw,22px) !important;
+          line-height: 1.45 !important;
           font-weight: 700 !important;
         }
 

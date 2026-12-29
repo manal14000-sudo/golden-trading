@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { IncompleteRegistration } from "@/components/incomplete-registration";
 import { AgendaCard } from "@/components/market-agenda";
 import { StatSplit } from "@/components/stat-split";
 import { loadHomeTradeStats } from "@/lib/trading/home-stats";
@@ -2743,6 +2744,8 @@ export default async function DashboardPage() {
             days={profile.telegram_trial_days}
           />
         ) : null}
+
+        <IncompleteRegistration userId={user.id} />
 
         <DashboardAlert
           initialAlerts={

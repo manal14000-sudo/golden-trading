@@ -146,7 +146,7 @@ export default async function AcademyPage({
 
   const courseRequests: Record<
     string,
-    { id: string; status: string; package: string | null; created_at: string }
+    { id: string; status: string; package: string | null; created_at: string; payment_reported_at: string | null }
   > = {};
   for (const row of requestsResult.data || []) {
     courseRequests[row.course_id] = {
@@ -154,6 +154,8 @@ export default async function AcademyPage({
       status: row.status,
       package: row.package,
       created_at: row.created_at,
+      // كان ناقصًا: بدونه تعود صفحة الدورة كأن المتدرب لم يسدد ويظهر نموذج الإيصال مرة أخرى
+      payment_reported_at: row.payment_reported_at || null,
     };
   }
 
