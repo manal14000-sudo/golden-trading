@@ -3,12 +3,30 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { DEFAULT_LOCK_FROM } from "@/lib/membership/lock";
 
-// نافذة «انتهت الفترة المجانية» لغير المشتركين.
+// نافذة الفترة المجانية لغير المشتركين.
+// قبل موعد القفل: «تبقى يومان على انتهاء الفترة المجانية» مع تاريخ القفل وخيارات العضوية الثلاث.
+// بعد موعد القفل: «انتهت الفترة المجانية».
 // تظهر مرة في كل جلسة فتح للمنصة، وتُغلق بزر ✕ أو بالضغط خارجها.
 const SESSION_KEY = "gt-free-period-notice";
 
-export function FreePeriodNotice() {
+const riyadhDate = (ms: number) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+const LOCK_DAY_FMT = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+function countdown(lockFrom: string) {
+  const at = Date.parse(lockFrom || DEFAULT_LOCK_FROM);
+  if (!Number.isFinite(at)) return null;
+  const today = Date.parse(riyadhDate(Date.now()) + "T00:00:00Z");
+  const lockDay = Date.parse(riyadhDate(at) + "T00:00:00Z");
+  const days = Math.round((lockDay - today) / 864e5);
+  if (days <= 0) return null;
+  const left = days === 1 ? "تبقى يوم واحد على انتهاء الفترة المجانية" : days === 2 ? "تبقى يومان على انتهاء الفترة المجانية" : `تبقى ${days} أيام على انتهاء الفترة المجانية`;
+  return { left, lockDay: LOCK_DAY_FMT.format(new Date(at)) };
+}
+
+export function FreePeriodNotice({ lockActive = true, lockFrom = "" }: { lockActive?: boolean; lockFrom?: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -34,6 +52,8 @@ export function FreePeriodNotice() {
 
   if (!open) return null;
 
+  const soon = lockActive ? null : countdown(lockFrom);
+
   return (
     <div className="gt-fp-overlay" role="dialog" aria-modal="true" aria-labelledby="gt-fp-title" onClick={close}>
       <div className="gt-fp-card" onClick={(event) => event.stopPropagation()}>
@@ -41,21 +61,33 @@ export function FreePeriodNotice() {
           ✕
         </button>
 
-        <div className="gt-fp-icon" aria-hidden="true">💎</div>
+        <div className="gt-fp-icon" aria-hidden="true">{soon ? "⏳" : "💎"}</div>
 
-        <h2 id="gt-fp-title">انتهت الفترة المجانية</h2>
+        {soon ? (
+          <>
+            <h2 id="gt-fp-title">{soon.left}</h2>
+            <p>
+              ابتداءً من <b className="gt-fp-date">{soon.lockDay}</b> تُقفل أقسام منصة التداول الذهبي لغير المشتركين، ويبقى قسم الدورات التدريبية متاحًا.
+              <br />
+              للاستمرار، يمكن اختيار إحدى العضويات التالية:
+            </p>
+          </>
+        ) : (
+          <>
+            <h2 id="gt-fp-title">انتهت الفترة المجانية</h2>
+            <p>
+              انتهت الفترة المجانية في منصة التداول الذهبي، ويلزم تجديد العضوية.
+              <br />
+              اختيار العضوية المناسبة للتمتع بمزايا منصة التداول الذهبي.
+            </p>
+          </>
+        )}
 
-        <p>
-          انتهت الفترة المجانية في منصة التداول الذهبي، ويلزم تجديد العضوية.
-          <br />
-          اختيار العضوية المناسبة للتمتع بمزايا منصة التداول الذهبي.
-        </p>
-
-        <ul className="gt-fp-plans">
-          <li>🥈 <b>الفضية</b> — الأسهم</li>
-          <li>🥇 <b>الذهبية</b> — الأوبشن</li>
-          <li>💎 <b>الماسية</b> — الأسهم والأوبشن</li>
-        </ul>
+        <ol className="gt-fp-plans">
+          <li><span className="n">1</span>🥈 <b>العضوية الفضية</b> — الأسهم</li>
+          <li><span className="n">2</span>👑 <b>العضوية الذهبية</b> — الأوبشن</li>
+          <li><span className="n">3</span>💎 <b>العضوية الماسية</b> — الأسهم والأوبشن</li>
+        </ol>
 
         <Link href="/dashboard/membership" className="gt-fp-go" onClick={close}>
           💎 اختيار العضوية والسداد
@@ -100,6 +132,9 @@ export function FreePeriodNotice() {
           font-size: 14px;
         }
         .gt-fp-plans b { color: #f4d35e; }
+        .gt-fp-plans li { display: flex; align-items: center; gap: 8px; justify-content: flex-start; text-align: right; padding: 4px 2px; }
+        .gt-fp-plans .n { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #f4d35e; color: #111; font-weight: 1000; font-size: 13px; }
+        .gt-fp-date { color: #f4d35e; white-space: nowrap; }
         .gt-fp-go {
           display: block; padding: 13px 16px; border-radius: 14px;
           background: linear-gradient(135deg, #f4d35e, #d8aa19);
