@@ -11,6 +11,7 @@ import {
 
 import { LogoutButton } from "./logout-button";
 import { TopbarCalendar } from "./topbar-calendar";
+import { TopbarEarnings } from "./earnings-board";
 import { EconomicNewsPopup } from "./economic-news-popup";
 import { MarketDirectionReminder } from "./market-direction-reminder";
 import { AdminNotificationsBell } from "./admin-notifications-bell";
@@ -246,6 +247,7 @@ function resolveActiveItem(
           ["admin-favorites", "/admin/favorites"],
           ["admin-elite", "/admin/elite-companies"],
           ["admin-sharia", "/admin/sharia-filter"],
+          ["admin-sites", "/admin/sites"],
           ["admin-archive", "/admin/archive"],
           ["admin-attachments", "/admin/attachments"],
           ["admin-reports", "/admin/reports"],
@@ -263,6 +265,7 @@ function resolveActiveItem(
           ["trainee-favorites", "/dashboard/favorites"],
           ["trainee-elite", "/dashboard/elite-companies"],
           ["trainee-sharia", "/dashboard/sharia-filter"],
+          ["trainee-sites", "/dashboard/sites"],
           ["trainee-attachments", "/dashboard/attachments"],
           ["trainee-archive", "/dashboard/archive"],
           ["trainee-settings", "/dashboard/settings"],
@@ -386,6 +389,12 @@ const adminItems: NavItem[] = [
     label: "فلتر شرعية الأسهم",
   },
   {
+    key: "admin-sites",
+    href: "/admin/sites",
+    icon: "🌐",
+    label: "مواقع الأسهم",
+  },
+  {
     key: "admin-archive",
     href: "/admin/archive",
     icon: "🗂️",
@@ -477,6 +486,12 @@ const traineeItems: NavItem[] = [
     href: "/dashboard/sharia-filter",
     icon: "☪️",
     label: "فلتر شرعية الأسهم",
+  },
+  {
+    key: "trainee-sites",
+    href: "/dashboard/sites",
+    icon: "🌐",
+    label: "مواقع الأسهم",
   },
   {
     key: "trainee-archive",
@@ -1622,6 +1637,7 @@ export function AppShell({
       (coursesOnly &&
         item.key !== "trainee-academy" &&
         item.key !== "trainee-settings" &&
+        item.key !== "trainee-sites" &&
         item.key !== "trainee-membership") ||
       membershipLockedSection(item) !== null
     );
@@ -3950,6 +3966,7 @@ export function AppShell({
           <div className="gt-topcal">
             {isAdmin && !previewMode ? <AdminNotificationsBell /> : null}
             <TopbarCalendar isAdmin={isAdmin} />
+            <TopbarEarnings />
           </div>
 
           <div className="gt-logout">
