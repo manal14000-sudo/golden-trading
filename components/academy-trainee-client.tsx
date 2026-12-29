@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { CourseOfferFields } from "@/lib/academy/course-offer";
 import { AcademyCourseOffer } from "@/components/academy-course-offer";
+import { CourseCardToggle, CourseViewToggle } from "@/components/course-cards-view";
 import {
   CourseRequestBox,
   type CoursePaymentInfo,
@@ -15,7 +16,7 @@ import {
   UpcomingCourseStyles,
   useScrollToUpcoming,
 } from "@/components/upcoming-course-mark";
-import { isUpcomingCourse, upcomingFirst } from "@/lib/academy/course-offer";
+import { isStartingSoon, isUpcomingCourse, upcomingFirst } from "@/lib/academy/course-offer";
 
 type Course = CourseOfferFields & {
   id: string;
@@ -1751,11 +1752,13 @@ export function AcademyTraineeClient({
       {(tab === "all" ||
         tab === "courses") &&
       displayCourses.length > 0 && (
+        <>
+        <CourseViewToggle gridSelector=".course-grid" />
         <div className="course-grid">
           <UpcomingCourseStyles />
           {upcomingFirst(displayCourses).map((course) => (
             <article
-              className={`card${isUpcomingCourse(course) ? " gt-upcoming-card" : ""}`}
+              className={`card${isUpcomingCourse(course) ? " gt-upcoming-card" : ""}${isStartingSoon(course) ? " gt-upcoming-soon" : ""}`}
               key={course.id}
               id={`course-${course.id}`}
             >
@@ -1825,10 +1828,12 @@ export function AcademyTraineeClient({
                     justRequested={justRequestedCourseId === course.id}
                   />
                 ) : null}
+                <CourseCardToggle cardSelector=".card" />
               </div>
             </article>
           ))}
         </div>
+        </>
       )}
 
       {selectedCourse &&

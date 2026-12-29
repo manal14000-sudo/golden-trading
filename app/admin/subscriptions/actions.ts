@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { riyadhToday } from "@/lib/membership/auto-approve";
 import { DEFAULT_PLANS, SUBSCRIPTION_SETTING_KEYS, isPlanKey } from "@/lib/membership/plans";
 import { computePeriod } from "@/lib/membership/billing";
+import { fmtDate, notifyMember } from "@/lib/notifications/member";
 
 async function checkAdmin() {
   const supabase = await createClient();
@@ -103,6 +104,15 @@ export async function activateMembership(formData: FormData) {
   });
   if (payError) throw new Error("فُعّلت العضوية، لكن تعذر تسجيل الدفعة: " + payError.message);
 
+  const planName = DEFAULT_PLANS.find((item) => item.key === plan)?.fullName || "العضوية";
+  await notifyMember(
+    memberId,
+    "membership_activated",
+    currentEnd ? `تم تجديد ${planName}` : `تم تفعيل ${planName}`,
+    `من ${fmtDate(period.startIso)} إلى ${fmtDate(period.endIso)} الساعة 11:59 مساءً.`,
+    "/dashboard/membership"
+  );
+
   revalidateAll();
 }
 
@@ -123,6 +133,8 @@ export async function rejectMembershipRequest(formData: FormData) {
     .eq("role", "trainee");
 
   if (error) throw new Error("تعذر رفض الطلب: " + error.message);
+
+  await notifyMember(memberId, "membership_rejected", "تم إلغاء طلب العضوية", "للاستفسار يمكن التواصل مع الإدارة عبر واتساب.", "/dashboard/membership");
 
   revalidateAll();
 }
@@ -221,6 +233,15 @@ export async function grantTrialMembership(formData: FormData) {
     .eq("role", "trainee");
 
   if (error) throw new Error("تعذر منح العضوية التجريبية: " + error.message);
+
+  const planName = DEFAULT_PLANS.find((item) => item.key === plan)?.fullName || "العضوية";
+  await notifyMember(
+    memberId,
+    "membership_trial",
+    `🎁 تم منحك ${planName} التجريبية`,
+    `لمدة ${days} يومًا، حتى ${fmtDate(period.endIso)} الساعة 11:59 مساءً.`,
+    "/dashboard"
+  );
 
   revalidateAll();
 }

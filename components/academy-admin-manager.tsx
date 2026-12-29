@@ -19,7 +19,8 @@ import {
   UpcomingCourseStyles,
   useScrollToUpcoming,
 } from "@/components/upcoming-course-mark";
-import { isUpcomingCourse, upcomingFirst } from "@/lib/academy/course-offer";
+import { isStartingSoon, isUpcomingCourse, upcomingFirst } from "@/lib/academy/course-offer";
+import { CourseCardToggle, CourseViewToggle } from "@/components/course-cards-view";
 
 type Course = CourseOfferFields & {
   id: string;
@@ -4752,11 +4753,13 @@ export function AcademyAdminManager({
                 لا توجد دورات أو مستويات حتى الآن.
               </div>
             ) : (
-              <div className="academy-library-grid">
+              <>
+              <CourseViewToggle gridSelector=".academy-courses-grid" />
+              <div className="academy-library-grid academy-courses-grid">
                 <UpcomingCourseStyles />
                 {upcomingFirst(initialCourses).map((course) => (
                   <article
-                    className={`academy-topic-card${isUpcomingCourse(course) ? " gt-upcoming-card" : ""}`}
+                    className={`academy-topic-card${isUpcomingCourse(course) ? " gt-upcoming-card" : ""}${isStartingSoon(course) ? " gt-upcoming-soon" : ""}`}
                     key={course.id}
                     id={`course-${course.id}`}
                   >
@@ -4814,6 +4817,8 @@ export function AcademyAdminManager({
                       course={course}
                       compact
                     />
+
+                    <CourseCardToggle cardSelector=".academy-topic-card" />
 
                     <div className="academy-mini-actions">
                       {course.status !==
@@ -5055,6 +5060,7 @@ export function AcademyAdminManager({
                   </article>
                 ))}
               </div>
+              </>
             )}
           </div>
 

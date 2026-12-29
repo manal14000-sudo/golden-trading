@@ -16,6 +16,7 @@ import { EconomicNewsPopup } from "./economic-news-popup";
 import { MarketDirectionReminder } from "./market-direction-reminder";
 import { CalendarReviewReminder } from "./calendar-review-reminder";
 import { AdminNotificationsBell } from "./admin-notifications-bell";
+import { MemberNotificationsBell } from "./member-notifications-bell";
 import { ImageLightbox } from "./image-lightbox";
 import { emitPlatformAlert } from "./ui-effects";
 import { RealtimeAutoRefresh } from "./realtime-auto-refresh";
@@ -3968,6 +3969,7 @@ export function AppShell({
 
           <div className="gt-topcal">
             {isAdmin && !previewMode ? <AdminNotificationsBell /> : null}
+            {!isAdmin ? <MemberNotificationsBell subscriptionEnd={subscriptionEnd} paidActive={paidActive} /> : null}
             <TopbarCalendar isAdmin={isAdmin} />
             <TopbarEarnings />
           </div>

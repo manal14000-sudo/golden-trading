@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notifyMember } from "@/lib/notifications/member";
 import { redirect } from "next/navigation";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -177,6 +178,8 @@ export async function reportCoursePayment(formData: FormData) {
     userId: user.id,
     courseRequestId: requestId,
   });
+
+  await notifyMember(user.id, "payment_received", "💰 وصل إيصال سداد الدورة", "تم استلام الإيصال، وتُفتح الدورة بعد التأكد من التحويل.", `/dashboard/academy#course-${request.course_id}`);
 
   revalidatePath("/dashboard/academy");
   revalidatePath("/admin/notifications");
