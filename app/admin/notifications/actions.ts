@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { notifyMember } from "@/lib/notifications/member";
 
 // إجراءات صفحة التنبيهات: فتح الدورة بعد السداد، أو رفض الطلب.
 
@@ -63,6 +64,15 @@ export async function approveCourseRequest(formData: FormData) {
 
   if (error) throw new Error("تم فتح الدورة، وتعذر تحديث حالة الطلب: " + error.message);
 
+  const { data: courseRow } = await supabase.from("academy_courses").select("title").eq("id", request.course_id).maybeSingle();
+  await notifyMember(
+    request.user_id,
+    "course_opened",
+    `🔓 تم فتح دورة «${courseRow?.title || "الدورة"}»`,
+    "تم تأكيد السداد، والدورة متاحة الآن في الأكاديمية.",
+    `/dashboard/academy#course-${request.course_id}`
+  );
+
   revalidatePath("/admin/notifications");
   revalidatePath("/dashboard/academy");
 }
@@ -72,13 +82,20 @@ export async function rejectCourseRequest(formData: FormData) {
   const requestId = String(formData.get("request_id") || "");
   const now = new Date().toISOString();
 
-  const { error } = await supabase
+  const { data: rejected, error } = await supabase
     .from("academy_course_requests")
     .update({ status: "rejected", decided_at: now, updated_at: now })
     .eq("id", requestId)
-    .eq("status", "pending");
+    .eq("status", "pending")
+    .select("user_id, academy_courses(title)")
+    .maybeSingle();
 
   if (error) throw new Error("تعذر رفض الطلب: " + error.message);
+
+  if (rejected?.user_id) {
+    const title = (rejected as unknown as { academy_courses: { title: string | null } | null }).academy_courses?.title || "الدورة";
+    await notifyMember(rejected.user_id, "course_rejected", `تم إلغاء طلب التسجيل في «${title}»`, "للاستفسار يمكن التواصل مع الإدارة عبر واتساب.", "/dashboard/academy");
+  }
 
   revalidatePath("/admin/notifications");
   revalidatePath("/dashboard/academy");

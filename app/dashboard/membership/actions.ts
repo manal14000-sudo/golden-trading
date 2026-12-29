@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notifyMember } from "@/lib/notifications/member";
 import { redirect } from "next/navigation";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -139,6 +140,8 @@ export async function reportPayment(formData: FormData) {
     link: "/admin/subscriptions",
     userId,
   });
+
+  await notifyMember(userId, "payment_received", "💰 وصل إيصال السداد", "تم استلام الإيصال، وتُفعَّل العضوية بعد التأكد من التحويل.", "/dashboard/membership");
 
   revalidatePath("/dashboard/membership");
   revalidatePath("/admin/subscriptions");
