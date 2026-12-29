@@ -28,7 +28,7 @@ export function NotificationRowActions({
 }) {
   const [confirm, setConfirm] = useState(false);
   return (
-    <div className="an-actions" onClick={(e) => e.stopPropagation()}>
+    <div className="an-row-acts" onClick={(e) => e.stopPropagation()}>
       <form action={archived ? restoreAction : archiveAction}>
         <input type="hidden" name="id" value={id} />
         <Btn className="an-act" title={archived ? "إرجاع من الأرشيف" : "أرشفة"}>{archived ? "↩️" : "📁"}</Btn>
