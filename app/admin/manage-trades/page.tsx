@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { US_CLOSED } from "@/lib/market-calendar";
 import { formatExpectedProfit } from "@/lib/format/percent";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -482,7 +483,9 @@ export default async function ManageTradesPage({
 
       if (
         day !== 0 &&
-        day !== 6
+        day !== 6 &&
+      // أيام إغلاق السوق الأمريكي (الإجازات الرسمية) لا تُحتسب من أيام التداول
+      !US_CLOSED[cursor.toISOString().slice(0, 10)]
       ) {
         count += 1;
       }

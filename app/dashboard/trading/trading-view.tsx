@@ -1,4 +1,5 @@
 import { ContractCodeBadge } from "@/components/contract-code-badge";
+import { US_CLOSED } from "@/lib/market-calendar";
 import {
   ENTRY_INVALID_LABEL,
   ENTRY_VALID_LABEL,
@@ -380,7 +381,9 @@ function tradingDaysRemaining(
     // Monday-Friday only.
     if (
       day !== 0 &&
-      day !== 6
+      day !== 6 &&
+      // أيام إغلاق السوق الأمريكي (الإجازات الرسمية) لا تُحتسب من أيام التداول
+      !US_CLOSED[cursor.toISOString().slice(0, 10)]
     ) {
       count += 1;
     }

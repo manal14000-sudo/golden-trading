@@ -12,6 +12,7 @@ import {
 import { LogoutButton } from "./logout-button";
 import { TopbarCalendar } from "./topbar-calendar";
 import { EconomicNewsPopup } from "./economic-news-popup";
+import { MarketDirectionReminder } from "./market-direction-reminder";
 import { AdminNotificationsBell } from "./admin-notifications-bell";
 import { ImageLightbox } from "./image-lightbox";
 import { emitPlatformAlert } from "./ui-effects";
@@ -3857,6 +3858,7 @@ export function AppShell({
         <InstallAppButton />
         <CoverReplay />
         <EconomicNewsPopup />
+        {isAdmin ? <MarketDirectionReminder /> : null}
         {!isAdmin && memberLoaded && !paidActive && membershipType !== "courses" ? (
           <FreePeriodNotice lockActive={accessEnforced} lockFrom={lockFrom} />
         ) : null}

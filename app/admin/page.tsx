@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AgendaCard } from "@/components/market-agenda";
 import { UpcomingCourseBanner } from "@/components/upcoming-course-banner";
 import { StatSplit } from "@/components/stat-split";
 import { loadHomeTradeStats } from "@/lib/trading/home-stats";
@@ -2523,70 +2524,7 @@ export default async function AdminPage() {
         <TestPushButton />
 
         <div className="admin-summary-grid">
-          <div className="admin-summary-card">
-            <div className="admin-summary-head">
-              <h3>
-                ⭐ المفضلة
-              </h3>
-
-              <Link
-                className="admin-view-all"
-                href="/admin/favorites"
-              >
-                عرض الكل
-              </Link>
-            </div>
-
-            {favoritePreview.length ===
-            0 ? (
-              <div className="admin-empty">
-                لا توجد عناصر مفضلة
-                حاليًا.
-              </div>
-            ) : (
-              favoritePreview.map(
-                (item) => (
-                  <div
-                    className="admin-mini-row"
-                    key={item.id}
-                  >
-                    <span className="admin-mini-symbol">
-                      {item.symbol}
-                    </span>
-
-                    <span
-                      className={`admin-mini-value admin-watch-bias ${
-                        item.option_bias === "call"
-                          ? "trade-call"
-                          : item.option_bias === "put"
-                            ? "trade-put"
-                            : ""
-                      }`}
-                      style={{
-                        fontSize: "20px",
-                        fontWeight: 1000,
-                        lineHeight: 1.25,
-                        color:
-                          item.option_bias === "call"
-                            ? "#4ade80"
-                            : item.option_bias === "put"
-                              ? "#ff5c6c"
-                              : undefined,
-                      }}
-                    >
-                      {item.option_bias ===
-                      "call"
-                        ? "CALL"
-                        : item.option_bias ===
-                            "put"
-                          ? "PUT"
-                          : "👀 مراقبة"}
-                    </span>
-                  </div>
-                )
-              )
-            )}
-          </div>
+          <AgendaCard admin />
 
           <div className="admin-summary-card">
             <div className="admin-summary-head">
