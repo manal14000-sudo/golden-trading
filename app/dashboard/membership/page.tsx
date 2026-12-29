@@ -17,6 +17,7 @@ import {
 } from "@/lib/membership/plans";
 import { cancelMembershipRequest, reportPayment, requestMembership } from "./actions";
 import { ReceiptUploadForm } from "@/components/receipt-upload-form";
+import { PaymentNextStep } from "@/components/payment-next-step";
 
 // «عضويتي والاشتراك»: العضوية الحالية، واختيار عضوية، وبيانات السداد والتواصل
 
@@ -222,6 +223,15 @@ export default async function MembershipPage({
           </div>
         </div>
 
+        {requestedPlan && params.requested && !profile.payment_reported_at ? (
+          <PaymentNextStep
+            planName={requestedPlan.fullName}
+            amount={`${riyalText(requestedPlan.offerPrice)} شهريًا`}
+            bank={bank}
+            qr={paymentQr}
+          />
+        ) : null}
+
         {requestedPlan ? (
           <div className="membership-request">
             <h2>
@@ -268,7 +278,7 @@ export default async function MembershipPage({
             </div>
 
             {profile.payment_reported_at ? null : (
-              <div className="paid-box">
+              <div className="paid-box" id="receipt-upload">
                 <b>بعد التحويل: إرفاق صورة الإيصال هنا ثم «تم السداد»، فيصل التنبيه للإدارة مباشرة.</b>
                 <ReceiptUploadForm action={reportPayment} />
               </div>

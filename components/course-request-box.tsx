@@ -8,6 +8,7 @@ import {
   requestCourseRegistration,
 } from "@/app/dashboard/academy/actions";
 import { ReceiptUploadForm } from "@/components/receipt-upload-form";
+import { PaymentNextStep } from "@/components/payment-next-step";
 
 // طلب التسجيل في دورة مقفلة من داخل الأكاديمية.
 // بعد الطلب تظهر بيانات السداد وزر إرسال الإيصال، وتصل للمدربة تنبيه.
@@ -125,6 +126,17 @@ export function CourseRequestBox({
 
   return (
     <div className="crb crb-pending" role="status">
+      {justRequested && !course.is_free && !pending.payment_reported_at ? (
+        <PaymentNextStep
+          title="تم استلام طلب التسجيل في الدورة"
+          activates="الدورة"
+          planName={`📚 ${course.title}${pkgLabel ? ` — ${pkgLabel}` : ""}`}
+          amount={price != null ? `${price} ريال` : ""}
+          bank={payment.bank}
+          qr={payment.qr}
+          targetId={`course-receipt-${pending.id}`}
+        />
+      ) : null}
       <strong>
         {justRequested ? "✅ وصل طلب التسجيل للإدارة" : "⏳ طلب التسجيل قيد المراجعة"}
       </strong>
@@ -144,7 +156,7 @@ export function CourseRequestBox({
       ) : null}
 
       {!course.is_free && !pending.payment_reported_at ? (
-        <div className="crb-paybox">
+        <div className="crb-paybox" id={`course-receipt-${pending.id}`}>
           <b>بعد التحويل: إرفاق صورة الإيصال ثم «تم السداد».</b>
           <ReceiptUploadForm action={reportCoursePayment} hidden={{ request_id: pending.id }} />
         </div>
