@@ -15,6 +15,7 @@ import { TopbarEarnings } from "./earnings-board";
 import { EconomicNewsPopup } from "./economic-news-popup";
 import { MarketDirectionReminder } from "./market-direction-reminder";
 import { CalendarReviewReminder } from "./calendar-review-reminder";
+import { EliteReviewReminder } from "./elite-review-reminder";
 import { AdminNotificationsBell } from "./admin-notifications-bell";
 import { MemberNotificationsBell } from "./member-notifications-bell";
 import { ImageLightbox } from "./image-lightbox";
@@ -3910,6 +3911,7 @@ export function AppShell({
         <EconomicNewsPopup />
         {isAdmin ? <MarketDirectionReminder /> : null}
         {isAdmin ? <CalendarReviewReminder /> : null}
+        {isAdmin ? <EliteReviewReminder /> : null}
         {!isAdmin && memberLoaded && !paidActive && membershipType !== "courses" ? (
           <FreePeriodNotice lockActive={accessEnforced} lockFrom={lockFrom} account={name} />
         ) : null}
