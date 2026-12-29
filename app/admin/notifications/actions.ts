@@ -83,3 +83,34 @@ export async function rejectCourseRequest(formData: FormData) {
   revalidatePath("/admin/notifications");
   revalidatePath("/dashboard/academy");
 }
+
+// أرشفة تنبيه أو حذفه أو إرجاعه من الأرشيف.
+export async function archiveNotification(formData: FormData) {
+  const supabase = await adminClient();
+  const id = String(formData.get("id") || "");
+  if (!id) return;
+  await supabase.from("admin_notifications").update({ archived_at: new Date().toISOString() }).eq("id", id);
+  revalidatePath("/admin/notifications");
+}
+
+export async function restoreNotification(formData: FormData) {
+  const supabase = await adminClient();
+  const id = String(formData.get("id") || "");
+  if (!id) return;
+  await supabase.from("admin_notifications").update({ archived_at: null }).eq("id", id);
+  revalidatePath("/admin/notifications");
+}
+
+export async function deleteNotification(formData: FormData) {
+  const supabase = await adminClient();
+  const id = String(formData.get("id") || "");
+  if (!id) return;
+  await supabase.from("admin_notifications").delete().eq("id", id);
+  revalidatePath("/admin/notifications");
+}
+
+export async function archiveAllNotifications() {
+  const supabase = await adminClient();
+  await supabase.from("admin_notifications").update({ archived_at: new Date().toISOString() }).is("archived_at", null);
+  revalidatePath("/admin/notifications");
+}

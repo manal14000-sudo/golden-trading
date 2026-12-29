@@ -5,7 +5,8 @@ import { signedReceiptUrls } from "@/lib/payments/receipts";
 import { whatsappLink } from "@/lib/phone";
 import { AppShell } from "@/components/app-shell";
 import { SettingsActionButton } from "@/components/settings-action-button";
-import { approveCourseRequest, rejectCourseRequest } from "./actions";
+import { archiveAllNotifications, archiveNotification, deleteNotification, restoreNotification, approveCourseRequest, rejectCourseRequest } from "./actions";
+import { NotificationRowActions } from "@/components/notification-row-actions";
 
 // تنبيهات المدربة: طلبات التسجيل في الدورات، وطلبات العضوية، والحسابات الجديدة.
 // فتح الصفحة يعلّم التنبيهات كمقروءة، ويبقى الجديد مميزًا في هذه الزيارة.
@@ -18,6 +19,7 @@ type NotificationRow = {
   link: string | null;
   read_at: string | null;
   created_at: string;
+  archived_at?: string | null;
 };
 
 type RequestRow = {
@@ -57,7 +59,12 @@ function formatDateTime(value: string) {
   }).format(date);
 }
 
-export default async function AdminNotificationsPage() {
+export default async function AdminNotificationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const showArchive = (await searchParams).view === "archive";
   const supabase = await createClient();
   const {
     data: { user },
@@ -75,9 +82,9 @@ export default async function AdminNotificationsPage() {
     await Promise.all([
       supabase
         .from("admin_notifications")
-        .select("id, kind, title, body, link, read_at, created_at")
+        .select("id, kind, title, body, link, read_at, created_at, archived_at")
         .order("created_at", { ascending: false })
-        .limit(100),
+        .limit(300),
       supabase
         .from("academy_course_requests")
         .select(
@@ -87,10 +94,12 @@ export default async function AdminNotificationsPage() {
         .order("created_at", { ascending: true }),
     ]);
 
-  const notifications = (notificationRows || []) as NotificationRow[];
+  const allNotifications = (notificationRows || []) as NotificationRow[];
+  const archivedCount = allNotifications.filter((row) => row.archived_at).length;
+  const notifications = allNotifications.filter((row) => (showArchive ? !!row.archived_at : !row.archived_at));
   const requests = (requestRows || []) as unknown as RequestRow[];
   const receiptUrls = await signedReceiptUrls(requests.map((request) => request.receipt_path));
-  const unreadIds = notifications.filter((row) => !row.read_at).map((row) => row.id);
+  const unreadIds = allNotifications.filter((row) => !row.read_at && !row.archived_at).map((row) => row.id);
 
   if (unreadIds.length) {
     await supabase
@@ -121,6 +130,21 @@ export default async function AdminNotificationsPage() {
         .an-btn.ok { background: linear-gradient(135deg, #43c27c, #24935a); color: #fff; }
         .an-btn.no { background: transparent; border: 1px solid rgba(227,93,93,.6); color: #ff8f8f; }
         .an-list { display: grid; gap: 8px; }
+        .an-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        .an-head h2 { margin: 0 !important; }
+        .an-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .an-tabs a, .an-archive-all { font-size: 13px; font-weight: 900; padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); color: inherit; text-decoration: none; background: transparent; font-family: inherit; cursor: pointer; }
+        .an-tabs a.on { border-color: #f4d35e; background: linear-gradient(135deg,#b88a12,#f4d35e); color: #171208; }
+        .an-archive-all { border-color: rgba(244,211,94,.45); color: #f4d35e; }
+        .an-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: stretch; }
+        .an-actions { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+        .an-actions form { margin: 0; }
+        .an-act { min-width: 38px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: inherit; cursor: pointer; font-family: inherit; font-size: 14px; }
+        .an-act:hover { border-color: rgba(244,211,94,.5); }
+        .an-act.danger { border-color: rgba(255,107,107,.6); color: #ff9a9a; font-weight: 900; }
+        .an-confirm { display: flex; gap: 4px; align-items: center; font-size: 12px; }
+        .an-confirm span { color: #ff9a9a; white-space: nowrap; }
+        .an-time small { display: block; margin-top: 3px; opacity: .8; }
         .an-item { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.015); color: inherit; text-decoration: none; }
         .an-item.new { border-color: rgba(244,211,94,.55); background: rgba(216,170,25,.08); }
         .an-item:hover { border-color: rgba(244,211,94,.4); }
@@ -220,11 +244,26 @@ export default async function AdminNotificationsPage() {
         </section>
 
         <section className="an-card">
-          <h2>آخر التنبيهات</h2>
+          <div className="an-head">
+            <h2>{showArchive ? "📁 أرشيف التنبيهات" : "آخر التنبيهات"}</h2>
+            <div className="an-tabs">
+              <Link href="/admin/notifications" className={showArchive ? "" : "on"}>
+                الحالية
+              </Link>
+              <Link href="/admin/notifications?view=archive" className={showArchive ? "on" : ""}>
+                📁 الأرشيف ({archivedCount})
+              </Link>
+              {!showArchive && notifications.length > 1 ? (
+                <form action={archiveAllNotifications}>
+                  <button type="submit" className="an-archive-all">📁 أرشفة الكل</button>
+                </form>
+              ) : null}
+            </div>
+          </div>
           {notificationsError ? (
             <div className="an-empty">تعذر قراءة التنبيهات حاليًا.</div>
           ) : notifications.length === 0 ? (
-            <div className="an-empty">لا توجد تنبيهات بعد.</div>
+            <div className="an-empty">{showArchive ? "الأرشيف فارغ." : "لا توجد تنبيهات حالية."}</div>
           ) : (
             <div className="an-list">
               {notifications.map((row) => {
@@ -239,16 +278,31 @@ export default async function AdminNotificationsPage() {
                       </b>
                       {row.body ? <p>{row.body}</p> : null}
                     </div>
-                    <span className="an-time">{formatDateTime(row.created_at)}</span>
+                    <span className="an-time">
+                      {formatDateTime(row.created_at)}
+                      {row.archived_at ? <small>أُرشف: {formatDateTime(row.archived_at)}</small> : null}
+                    </span>
                   </>
                 );
-                return row.link && row.link !== "/admin/notifications" ? (
-                  <Link key={row.id} href={row.link} className={`an-item${isNew ? " new" : ""}`}>
-                    {content}
-                  </Link>
-                ) : (
-                  <div key={row.id} className={`an-item${isNew ? " new" : ""}`}>
-                    {content}
+                const actions = (
+                  <NotificationRowActions
+                    id={row.id}
+                    archived={!!row.archived_at}
+                    archiveAction={archiveNotification}
+                    restoreAction={restoreNotification}
+                    deleteAction={deleteNotification}
+                  />
+                );
+                return (
+                  <div key={row.id} className="an-row">
+                    {row.link && row.link !== "/admin/notifications" ? (
+                      <Link href={row.link} className={`an-item${isNew ? " new" : ""}`}>
+                        {content}
+                      </Link>
+                    ) : (
+                      <div className={`an-item${isNew ? " new" : ""}`}>{content}</div>
+                    )}
+                    {actions}
                   </div>
                 );
               })}
