@@ -46,7 +46,7 @@ export function earningsWeeks(agenda: Agenda, tab: TabKey, today: string): Week[
   return tab === "month" ? monthWeeks(agenda, y, m - 1) : monthWeeks(agenda, m === 12 ? y + 1 : y, m === 12 ? 0 : m);
 }
 
-// شعارات الشركات: أولًا شعار قائمة النخبة، ثم مكتبة الشعارات في المنصة، ثم مصدر عام بالرمز.
+// شعارات الشركات: أولًا شعار قائمة النخبة، ثم مكتبة الشعارات في المنصة، ثم شعار عام بالرمز مقصوص الحواف (api/logo).
 // إذا لم يتوفر شعار يظهر الرمز فقط.
 const STORAGE = (process.env.NEXT_PUBLIC_SUPABASE_URL || "") + "/storage/v1/object/public/elite-company-logos/";
 let eliteLogos: Promise<Record<string, string>> | null = null;
@@ -78,7 +78,7 @@ function useEliteLogos() {
 }
 
 function Logo({ sym, elite }: { sym: string; elite?: string }) {
-  const sources = [elite, `${STORAGE}logo-library/${sym}.png`, `https://financialmodelingprep.com/image-stock/${sym.replace(".", "-")}.png`].filter(Boolean) as string[];
+  const sources = [elite, `${STORAGE}logo-library/${sym}.png`, `/api/logo/${sym}?v=3`].filter(Boolean) as string[];
   const [i, setI] = useState(0);
   if (i >= sources.length) return null;
   return (
@@ -284,9 +284,9 @@ export const EARNINGS_CSS = `
 .eb-half{display:flex;flex-direction:column;gap:5px;min-width:0}
 .eb-half-head{font-size:11px;font-weight:900;color:#999;text-align:center;padding:3px 0;border-bottom:1px solid #26282e;margin-bottom:2px;white-space:nowrap}
 .eb-tile{border:1px solid #2e3138;background:#181a1f;border-radius:9px;padding:5px 4px;text-align:center;min-width:0}
-.eb-logo-box{display:flex;align-items:center;justify-content:center;height:30px;margin:1px auto 3px;background:#eef0f3;border-radius:7px;width:min(100%,64px);overflow:hidden}
+.eb-logo-box{display:flex;align-items:center;justify-content:center;height:46px;margin:1px auto 4px;background:#f4f5f7;border-radius:8px;width:100%;overflow:hidden;padding:3px;box-sizing:border-box}
 .eb-logo-box:empty{display:none}
-.eb-logo{max-height:26px;max-width:58px;object-fit:contain;filter:drop-shadow(0 0 .7px rgba(0,0,0,.85)) drop-shadow(0 0 .7px rgba(0,0,0,.85))}
+.eb-logo{width:100%;height:100%;object-fit:contain;image-rendering:auto;filter:drop-shadow(0 0 .6px rgba(0,0,0,.7))}
 .eb-tile b{display:block;font-size:13px;color:#fff;direction:ltr;letter-spacing:.3px}
 .eb-tile small{display:block;font-size:10px;color:#a8a8a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .eb-tile.open{border:2px solid #f4d35e;background:rgba(244,211,94,.1);box-shadow:0 0 10px rgba(244,211,94,.3)}
