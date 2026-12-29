@@ -216,6 +216,14 @@ export function isUpcomingCourse(
   return /^\d{4}-\d{2}-\d{2}$/.test(start) && start >= today;
 }
 
+// الدورة القادمة التي تبدأ خلال 3 أيام أو أقل (إطارها أحمر بدل الأخضر)
+export function isStartingSoon(course: CourseOfferFields, today = riyadhTodayISO(), days = 3) {
+  if (!isUpcomingCourse(course, today)) return false;
+  const start = String(course.course_details?.start_date);
+  const diff = Math.round((Date.parse(start + "T12:00:00Z") - Date.parse(today + "T12:00:00Z")) / 864e5);
+  return diff <= days;
+}
+
 // الدورات القادمة أولًا (الأقرب فالأقرب)، ثم البقية بترتيبها.
 export function upcomingFirst<T extends CourseOfferFields>(courses: T[]) {
   const today = riyadhTodayISO();
