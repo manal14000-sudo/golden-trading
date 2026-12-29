@@ -3878,7 +3878,7 @@ export function AppShell({
         {isAdmin ? <MarketDirectionReminder /> : null}
         {isAdmin ? <CalendarReviewReminder /> : null}
         {!isAdmin && memberLoaded && !paidActive && membershipType !== "courses" ? (
-          <FreePeriodNotice lockActive={accessEnforced} lockFrom={lockFrom} />
+          <FreePeriodNotice lockActive={accessEnforced} lockFrom={lockFrom} account={name} />
         ) : null}
         {!isAdmin && memberLoaded && paidActive ? (
           <RenewalReminder endDate={subscriptionEnd} />

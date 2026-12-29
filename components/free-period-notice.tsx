@@ -26,7 +26,10 @@ function countdown(lockFrom: string) {
   return { left, lockDay: LOCK_DAY_FMT.format(new Date(at)) };
 }
 
-export function FreePeriodNotice({ lockActive = true, lockFrom = "" }: { lockActive?: boolean; lockFrom?: string }) {
+export function FreePeriodNotice({ lockActive = true, lockFrom = "", account = "" }: { lockActive?: boolean; lockFrom?: string; account?: string }) {
+  // تظهر مرة في كل جلسة لكل حساب، فتسجيل الدخول بحساب آخر في نفس المتصفح يُظهرها له.
+  // ويمكن إظهارها دائمًا بإضافة ?notice=1 إلى الرابط.
+  const key = `${SESSION_KEY}:${account}`;
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -34,16 +37,17 @@ export function FreePeriodNotice({ lockActive = true, lockFrom = "" }: { lockAct
     if (pathname?.startsWith("/dashboard/membership")) return;
     let seen = false;
     try {
-      seen = window.sessionStorage.getItem(SESSION_KEY) === "1";
+      const force = new URLSearchParams(window.location.search).get("notice") === "1";
+      seen = !force && window.sessionStorage.getItem(key) === "1";
     } catch {
       seen = false;
     }
     if (!seen) setOpen(true);
-  }, [pathname]);
+  }, [pathname, key]);
 
   function close() {
     try {
-      window.sessionStorage.setItem(SESSION_KEY, "1");
+      window.sessionStorage.setItem(key, "1");
     } catch {
       // التخزين غير متاح: تُغلق النافذة لهذه الصفحة فقط
     }
