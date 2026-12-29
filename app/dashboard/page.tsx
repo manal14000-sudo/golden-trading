@@ -1384,8 +1384,9 @@ export default async function DashboardPage() {
         }
 
         .summary-card {
-          min-height: 280px;
-          height: 280px;
+          /* الارتفاع حسب المحتوى: إذا قلّ الكلام صغرت البطاقات وارتفع ما تحتها */
+          min-height: 0;
+          height: auto;
           padding: 15px;
           overflow: hidden;
           display: flex;
@@ -1514,6 +1515,7 @@ export default async function DashboardPage() {
         .latest-note {
           flex: 1 1 auto;
           min-height: 0;
+          max-height: 190px;
           margin-top: 7px;
           padding: 8px 10px;
           box-sizing: border-box;
@@ -1552,13 +1554,17 @@ export default async function DashboardPage() {
         }
 
         .dashboard-grid > .member-live-card {
-          height: 280px;
-          min-height: 280px !important;
+          height: auto;
+          min-height: 0 !important;
           overflow: hidden;
           display: flex !important;
           flex-direction: column !important;
           position: relative !important;
           padding-bottom: 12px !important;
+        }
+
+        .dashboard-grid > .member-live-card:has(.member-live-image-button) {
+          min-height: 250px !important;
         }
 
         .dashboard-grid
@@ -2297,8 +2303,8 @@ export default async function DashboardPage() {
         .watch-card,
         .latest-card,
         .dashboard-grid > .member-live-card {
-          height: 280px !important;
-          min-height: 280px !important;
+          height: auto !important;
+          min-height: 0 !important;
           box-sizing: border-box;
         }
 
@@ -2606,7 +2612,7 @@ export default async function DashboardPage() {
           .latest-card,
           .dashboard-grid > .member-live-card {
             height: auto !important;
-            min-height: 230px !important;
+            min-height: 0 !important;
           }
 
           .dashboard-grid

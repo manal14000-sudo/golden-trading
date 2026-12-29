@@ -1454,7 +1454,8 @@ export default async function AdminPage() {
           }
 
           .admin-summary-card {
-            min-height: 280px;
+            /* الارتفاع حسب المحتوى: إذا قلّ الكلام صغرت البطاقات وارتفع ما تحتها */
+            min-height: 0;
             height: auto;
             padding: 15px;
             overflow: hidden;
@@ -1469,7 +1470,7 @@ export default async function AdminPage() {
 
           .admin-summary-card.latest,
           .admin-summary-card.zoom {
-            min-height: 310px;
+            min-height: 0;
           }
 
           .admin-summary-head {
@@ -1601,7 +1602,8 @@ export default async function AdminPage() {
 
           .admin-latest-note {
             margin-top: 8px;
-            height: 190px;
+            height: auto;
+            max-height: 190px;
             padding: 8px 10px;
             box-sizing: border-box;
             overflow-y: auto;
@@ -2102,7 +2104,7 @@ export default async function AdminPage() {
             .admin-summary-card.latest,
             .admin-summary-card.zoom {
               height: auto;
-              min-height: 300px;
+              min-height: 0;
             }
           }
 
@@ -2313,7 +2315,8 @@ export default async function AdminPage() {
             }
 
             .admin-latest-note {
-              height: 165px;
+              height: auto;
+              max-height: 165px;
             }
 
             .admin-summary-card,
