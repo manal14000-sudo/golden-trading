@@ -11,6 +11,7 @@ import {
 
 import { LogoutButton } from "./logout-button";
 import { TopbarCalendar } from "./topbar-calendar";
+import { EconomicNewsPopup } from "./economic-news-popup";
 import { AdminNotificationsBell } from "./admin-notifications-bell";
 import { ImageLightbox } from "./image-lightbox";
 import { emitPlatformAlert } from "./ui-effects";
@@ -3851,6 +3852,7 @@ export function AppShell({
 
         <InstallAppButton />
         <CoverReplay />
+        <EconomicNewsPopup />
         {!isAdmin && memberLoaded && !paidActive && membershipType !== "courses" ? (
           <FreePeriodNotice />
         ) : null}
