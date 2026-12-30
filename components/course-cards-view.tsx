@@ -120,6 +120,11 @@ body:has(.gt-theme-light) .gt-course-group-title{color:#8a6d16}
 .gt-compact-courses > .academy-topic-card:not(.gt-course-expanded) .academy-topic-top p,
 .gt-compact-courses > .academy-topic-card:not(.gt-course-expanded) .academy-mini-actions,
 .gt-compact-courses > .academy-topic-card:not(.gt-course-expanded) .academy-edit-panel{display:none !important}
-.gt-compact-courses > .gt-course-expanded{grid-column:auto}
+.gt-compact-courses > .gt-course-expanded{grid-column:1/-1}
+.gt-compact-courses > .card.gt-course-expanded{display:grid;grid-template-columns:minmax(220px,320px) 1fr;align-items:start;gap:0;max-width:1100px}
+.gt-compact-courses > .card.gt-course-expanded > .cover,.gt-compact-courses > .card.gt-course-expanded > .placeholder{height:auto !important;aspect-ratio:16/10;width:calc(100% - 16px);object-fit:cover;border-radius:12px;margin:16px 16px 16px 0}
+.gt-compact-courses > .card.gt-course-expanded > .body{padding:16px 20px !important}
+.gt-compact-courses > .academy-topic-card.gt-course-expanded{max-width:none}
+@media (max-width:640px){.gt-compact-courses > .card.gt-course-expanded{grid-template-columns:1fr}.gt-compact-courses > .card.gt-course-expanded > .cover,.gt-compact-courses > .card.gt-course-expanded > .placeholder{height:160px !important;min-height:0}}
 body:has(.gt-theme-light) .gt-course-toggle{color:#8a6d16;background:#fff8dc}
 `;
