@@ -341,15 +341,15 @@ export const AGENDA_CSS = `
 .ag-btn{display:block;width:min(320px,100%);margin:14px auto 0;min-height:40px;border-radius:10px;border:1px solid rgba(244,211,94,.4);background:#211c10;color:#f4d35e;font-weight:900;font-family:inherit;cursor:pointer}
 .ag-note{color:#888;font-size:11.5px;margin-top:8px;text-align:center}
 @media (max-width:560px){.ag-modal{padding:16px 12px 12px}.ag-days{grid-template-columns:1fr}.ag-cos{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}}
-body:has(.gt-theme-light) .ag-modal{background:#fffdf6;color:#222;border-color:#e2c766}
+body:has(.gt-theme-light) .ag-modal{background:linear-gradient(180deg,#e2f1ef,#d3e8e6);color:#222;border-color:#c9a94a}
 body:has(.gt-theme-light) .ag-modal h2{color:#8a6d16}
 body:has(.gt-theme-light) .ag-sub,body:has(.gt-theme-light) .ag-day-head span,body:has(.gt-theme-light) .ag-closure small{color:#555}
 body:has(.gt-theme-light) .ag-x{background:#f3f3f3;color:#333;border-color:#ddd}
 body:has(.gt-theme-light) .ag-tabs button{background:#fff;color:#333;border-color:#ddd}
-body:has(.gt-theme-light) .ag-day{background:#fff;border-color:#e6e6e6;border-top-color:var(--wd)}
-body:has(.gt-theme-light) .ag-news.s2{background:#fafafa;border-color:#e6e6e6}
+body:has(.gt-theme-light) .ag-day{background:#f7fbfa;border-color:#c4dcd9;border-top-color:var(--wd);box-shadow:0 2px 8px rgba(15,74,82,.07)}
+body:has(.gt-theme-light) .ag-news.s2{background:#fff;border-color:#d5e3e1;box-shadow:0 1px 3px rgba(15,74,82,.08)}
 body:has(.gt-theme-light) .ag-news small{color:#8a6d16}
-body:has(.gt-theme-light) .ag-co .ring{background:#f7f7f7;border-color:#d5d5d5}
+body:has(.gt-theme-light) .ag-co .ring{background:#fff;border-color:#c4dcd9;box-shadow:0 1px 3px rgba(15,74,82,.1)}
 body:has(.gt-theme-light) .ag-co .sym{color:#111}
 body:has(.gt-theme-light) .ag-co .ring i{background:#fff;border-color:#ddd}
 body:has(.gt-theme-light) .ag-co small{color:#555}
