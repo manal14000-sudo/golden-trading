@@ -12,6 +12,7 @@ import {
 import { LogoutButton } from "./logout-button";
 import { TopbarCalendar } from "./topbar-calendar";
 import { TopbarEarnings } from "./earnings-board";
+import { NewCorner, NewTag } from "./new-tag";
 import { EconomicNewsPopup } from "./economic-news-popup";
 import { MarketDirectionReminder } from "./market-direction-reminder";
 import { CalendarReviewReminder } from "./calendar-review-reminder";
@@ -3811,6 +3812,7 @@ export function AppShell({
 
                 <span className="gt-nav-text">
                   {item.label}
+                  {item.key === "admin-sites" || item.key === "trainee-sites" ? <NewTag /> : null}
                 </span>
 
                 {locked ? (
@@ -4004,8 +4006,8 @@ export function AppShell({
           <div className="gt-topcal">
             {isAdmin && !previewMode ? <AdminNotificationsBell /> : null}
             {!isAdmin ? <MemberNotificationsBell subscriptionEnd={subscriptionEnd} paidActive={paidActive} /> : null}
-            <TopbarCalendar isAdmin={isAdmin} />
-            <TopbarEarnings />
+            <NewCorner><TopbarCalendar isAdmin={isAdmin} /></NewCorner>
+            <NewCorner><TopbarEarnings /></NewCorner>
           </div>
 
           <div className="gt-logout">
