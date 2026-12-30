@@ -1,3 +1,4 @@
+import { ENTERED_HIDE_AFTER_MS, loadEnteredTimes } from "@/lib/watchlist/entered-filter";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -194,6 +195,9 @@ export default async function ManageWatchlistPage() {
 
   const items =
     (itemsData || []) as WatchlistItem[];
+
+  // الشركات التي دخلنا فيها صفقة: مخفية عن المتدربين بعد 15 دقيقة من الدخول
+  const enteredTimes = await loadEnteredTimes(supabase, items);
 
   const {
     data: favoriteRows,
@@ -1211,6 +1215,13 @@ export default async function ManageWatchlistPage() {
                           : "neutral"
                     }`}
                   >
+                    {enteredTimes.has(item) ? (
+                      <strong style={{ display: "block", marginBottom: 6, color: "#60a5fa" }}>
+                        🔵 تم الدخول — {Date.now() - (enteredTimes.get(item) || 0) >= ENTERED_HIDE_AFTER_MS
+                          ? "مخفية الآن عن المتدربين"
+                          : "تختفي عن المتدربين بعد 15 دقيقة من الدخول"}
+                      </strong>
+                    ) : null}
                     <strong>
                       {item.watch_status === "near_support"
                         ? "🟢 قرب منطقة الدعم"

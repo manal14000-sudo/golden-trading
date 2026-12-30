@@ -1,5 +1,6 @@
 "use server";
 
+import { ensureWatermarkedContract, watermarkContractImage, WATERMARK_SUFFIX } from "@/lib/trading/contract-watermark-server";
 import { US_CLOSED } from "@/lib/market-calendar";
 import { redirect } from "next/navigation";
 import { formatExpectedProfit } from "@/lib/format/percent";
@@ -1936,11 +1937,14 @@ async function uploadAutoContractImage(
   card: ContractCardData
 ): Promise<string | null> {
   try {
-    const png = renderContractCardPng(withCurrentClock(card));
+    const raw = renderContractCardPng(withCurrentClock(card));
 
-    if (!png) return null;
+    if (!raw) return null;
 
-    const path = `${userId}/contracts/${Date.now()}-auto-${card.symbol.replace(/[^A-Z0-9]/g, "")}.png`;
+    // شعار التداول الذهبي في منتصف صورة العقد
+    const png = (await watermarkContractImage(raw)) || raw;
+
+    const path = `${userId}/contracts/${Date.now()}-auto-${card.symbol.replace(/[^A-Z0-9]/g, "")}${png === raw ? ".png" : WATERMARK_SUFFIX}`;
 
     const { error } = await supabase.storage
       .from("trade-charts")
@@ -2115,6 +2119,11 @@ async function createTradeInternal(
     throw new Error(
       "مسار صورة العقد غير صالح."
     );
+  }
+
+  // صورة عقد مرفوعة: نضع عليها شعار التداول الذهبي في المنتصف
+  if (contractImagePath && assetType === "option") {
+    contractImagePath = await ensureWatermarkedContract(supabase, contractImagePath);
   }
 
   // لا توجد صورة عقد مرفوعة؟ نرسم صورة العقد التلقائية من بيانات الصفقة ونرفعها
@@ -2665,7 +2674,7 @@ export async function updateTrade(
     existingTrade.contract_image_path ||
     null;
 
-  const newContractPath =
+  let newContractPath =
     String(
       formData.get(
         "contract_image_path"
@@ -2679,6 +2688,7 @@ export async function updateTrade(
 
   if (
     contractWasReplaced &&
+    newContractPath &&
     !newContractPath.startsWith(
       `${user.id}/`
     )
@@ -2686,6 +2696,11 @@ export async function updateTrade(
     throw new Error(
       "مسار صورة العقد الجديدة غير صالح."
     );
+  }
+
+  // صورة عقد جديدة: نضع عليها شعار التداول الذهبي في المنتصف
+  if (contractWasReplaced) {
+    newContractPath = await ensureWatermarkedContract(supabase, newContractPath);
   }
 
   const expectedSuccessRate =
