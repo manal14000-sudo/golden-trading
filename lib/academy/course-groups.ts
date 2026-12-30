@@ -4,8 +4,9 @@ import { upcomingFirst, type CourseOfferFields } from "@/lib/academy/course-offe
 type GroupableCourse = CourseOfferFields;
 
 export const COURSE_GROUPS: { key: string; title: string }[] = [
-  { key: "levels", title: "📊 مستويات التحليل الفني: الأول ← الثاني ← الثالث" },
+  // الدورات المتكاملة (ومنها دورة الأوبشن) أولًا لتكون أول ما يراه المتدرب
   { key: "full", title: "💎 الدورات المتكاملة" },
+  { key: "levels", title: "📊 مستويات التحليل الفني: الأول ← الثاني ← الثالث" },
   { key: "special", title: "🎯 الدورات التخصصية" },
   { key: "platforms", title: "🖥️ منصات التحليل والتداول (TradingView وتكرتشارت)" },
   { key: "free", title: "🎁 الدورات المجانية" },
