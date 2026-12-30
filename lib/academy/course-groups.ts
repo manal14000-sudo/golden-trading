@@ -7,8 +7,8 @@ export const COURSE_GROUPS: { key: string; title: string }[] = [
   // الدورات المتكاملة (ومنها دورة الأوبشن) أولًا لتكون أول ما يراه المتدرب
   { key: "full", title: "💎 الدورات المتكاملة" },
   { key: "levels", title: "📊 مستويات التحليل الفني: الأول ← الثاني ← الثالث" },
-  { key: "special", title: "🎯 الدورات التخصصية" },
   { key: "platforms", title: "🖥️ منصات التحليل والتداول (TradingView وتكرتشارت)" },
+  { key: "special", title: "🎯 الدورات التخصصية" },
   { key: "free", title: "🎁 الدورات المجانية" },
   { key: "other", title: "📚 دورات أخرى" },
 ];
