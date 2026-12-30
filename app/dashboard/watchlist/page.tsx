@@ -1,3 +1,4 @@
+import { hideEnteredWatchlist } from "@/lib/watchlist/entered-filter";
 import { revalidatePath } from "next/cache";
 import { loadAssetAccess } from "@/lib/membership/access";
 import { redirect } from "next/navigation";
@@ -229,12 +230,14 @@ export default async function TraineeWatchlistPage() {
   // صلاحيات العضويات: الفضية ترى مراقبة الأسهم فقط، والذهبية مراقبة الأوبشن فقط
   const assetAccess = await loadAssetAccess(supabase, user.id);
 
-  const items = (
-    (itemsData || []) as WatchlistItem[]
-  ).filter((item) =>
-    (item.asset_type || "option") === "stock"
-      ? assetAccess.stocks
-      : assetAccess.options
+  // الشركات التي دخلنا فيها تختفي من المراقبة بعد 15 دقيقة من الدخول
+  const items = await hideEnteredWatchlist(
+    supabase,
+    ((itemsData || []) as WatchlistItem[]).filter((item) =>
+      (item.asset_type || "option") === "stock"
+        ? assetAccess.stocks
+        : assetAccess.options
+    )
   );
 
   const {

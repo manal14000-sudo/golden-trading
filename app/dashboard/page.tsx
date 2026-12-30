@@ -1,3 +1,4 @@
+import { hideEnteredWatchlist } from "@/lib/watchlist/entered-filter";
 import { redirect } from "next/navigation";
 import { IncompleteRegistration } from "@/components/incomplete-registration";
 import { AgendaCard } from "@/components/market-agenda";
@@ -295,10 +296,14 @@ export default async function DashboardPage() {
     homeAccess,
     (trade) => trade.asset_type
   );
-  const watchlistItems = filterByAssetAccess(
-    watchlistItemsRaw,
-    homeAccess,
-    (item) => (item as { asset_type?: string | null }).asset_type || "option"
+  // الشركات التي دخلنا فيها تختفي من المراقبة بعد 15 دقيقة من الدخول
+  const watchlistItems = await hideEnteredWatchlist(
+    supabase,
+    filterByAssetAccess(
+      watchlistItemsRaw,
+      homeAccess,
+      (item) => (item as { asset_type?: string | null }).asset_type || "option"
+    )
   );
   const homeAlertAssets = await tradeAssetTypes(
     supabase,
