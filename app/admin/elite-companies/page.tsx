@@ -1803,7 +1803,8 @@ export default async function EliteCompaniesPage() {
                           .getPublicUrl(
                             company.logo_path
                           ).data.publicUrl
-                      : getStaticCompanyLogo(company.symbol)?.src || null;
+                      : getStaticCompanyLogo(company.symbol)?.src ||
+                        `/api/logo/${encodeURIComponent(company.symbol)}?v=3`;
 
                   return (
                     <article

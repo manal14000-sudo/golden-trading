@@ -127,7 +127,9 @@ export default async function TraineeEliteCompaniesPage() {
             .from("elite-company-logos")
             .getPublicUrl(company.logo_path)
             .data.publicUrl
-        : getStaticCompanyLogo(company.symbol)?.src || null,
+        : getStaticCompanyLogo(company.symbol)?.src ||
+          // بدون شعار مرفوع: نجلب الشعار تلقائيًا من مسار الشعارات
+          `/api/logo/${encodeURIComponent(company.symbol)}?v=3`,
     })
   );
 
