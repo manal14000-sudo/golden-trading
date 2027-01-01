@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { playSoundWhenAllowed } from "@/lib/ui/sound";
 
@@ -12,6 +12,17 @@ import { playSoundWhenAllowed } from "@/lib/ui/sound";
 // ويرن «رن رن» عند فتح المنصة وفيه طلب جديد، وعند وصول طلب والمنصة مفتوحة.
 
 let rangOnOpen = false; // رنّة واحدة عند فتح المنصة
+
+// طلبات الاشتراك والسداد: تنبيه صوتي يتكرر لمدة دقيقة حتى تنتبه المدربة
+const ALARM_KINDS = new Set(["membership_request", "membership_paid", "course_request", "course_paid"]);
+const ALARM_MS = 60_000;
+const ALARM_EVERY_MS = 3_000;
+const ALARM_TITLES: Record<string, string> = {
+  membership_request: "طلب اشتراك جديد",
+  membership_paid: "متدرب أبلغ عن السداد",
+  course_request: "طلب تسجيل في دورة",
+  course_paid: "متدرب أبلغ عن سداد رسوم دورة",
+};
 
 function BellIcon() {
   return (
@@ -28,6 +39,32 @@ export function AdminNotificationsBell() {
   const [ring, setRing] = useState(false);
 
   const onInbox = pathname === "/admin/notifications";
+  const [alarm, setAlarm] = useState<string | null>(null);
+  const alarmTimer = useRef<number | null>(null);
+  const alarmStop = useRef<number | null>(null);
+
+  const stopAlarm = () => {
+    if (alarmTimer.current) window.clearInterval(alarmTimer.current);
+    if (alarmStop.current) window.clearTimeout(alarmStop.current);
+    alarmTimer.current = null;
+    alarmStop.current = null;
+    setAlarm(null);
+  };
+
+  const startAlarm = (kind: string) => {
+    stopAlarm();
+    const sound = kind === "membership_paid" || kind === "course_paid" ? "payment" : "bell";
+    setAlarm(ALARM_TITLES[kind] || "طلب جديد");
+    playSoundWhenAllowed(sound);
+    alarmTimer.current = window.setInterval(() => playSoundWhenAllowed(sound), ALARM_EVERY_MS);
+    alarmStop.current = window.setTimeout(stopAlarm, ALARM_MS);
+  };
+
+  // إيقاف التنبيه عند فتح صفحة التنبيهات أو مغادرة المكوّن
+  useEffect(() => {
+    if (onInbox) stopAlarm();
+  }, [onInbox]);
+  useEffect(() => () => stopAlarm(), []);
 
   useEffect(() => {
     const supabase = createClient();
@@ -59,8 +96,13 @@ export function AdminNotificationsBell() {
             setRing(true);
             window.setTimeout(() => setRing(false), 6000);
             const kind = String((payload.new as { kind?: string } | null)?.kind || "");
-            // السداد بصوت «كاشير» مميز، والطلبات بجرس «رن رن»
-            playSoundWhenAllowed(kind === "membership_paid" || kind === "course_paid" ? "payment" : "bell");
+            if (ALARM_KINDS.has(kind) && pathname !== "/admin/notifications") {
+              // طلب اشتراك أو سداد: تنبيه يتكرر لمدة دقيقة
+              startAlarm(kind);
+            } else {
+              // السداد بصوت «كاشير» مميز، والطلبات بجرس «رن رن»
+              playSoundWhenAllowed(kind === "membership_paid" || kind === "course_paid" ? "payment" : "bell");
+            }
           }
           load();
         }
@@ -76,9 +118,22 @@ export function AdminNotificationsBell() {
   const label = count > 0 ? `التنبيهات: ${count} جديد` : "التنبيهات";
 
   return (
+    <>
+    {alarm ? (
+      <div className="gt-bell-alarm" role="alert">
+        <span className="gt-bell-alarm-ico">🔔</span>
+        <strong>{alarm}</strong>
+        <Link href="/admin/notifications" className="gt-bell-alarm-go" onClick={stopAlarm}>
+          فتح التنبيهات
+        </Link>
+        <button type="button" className="gt-bell-alarm-stop" onClick={stopAlarm}>
+          🔕 إيقاف التنبيه
+        </button>
+      </div>
+    ) : null}
     <Link
       href="/admin/notifications"
-      className={`gt-topcal-btn gt-bell${ring ? " ring" : ""}${count > 0 && !onInbox ? " glow" : ""}`}
+      className={`gt-topcal-btn gt-bell${ring || alarm ? " ring" : ""}${count > 0 && !onInbox ? " glow" : ""}`}
       aria-label={label}
       title={label}
     >
@@ -119,7 +174,27 @@ export function AdminNotificationsBell() {
           80% { transform: rotate(-5deg); }
         }
         @media (prefers-reduced-motion: reduce) { .gt-bell.ring svg { animation: none; } }
+        .gt-bell-alarm {
+          position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 10000;
+          display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+          padding: 10px 14px; border-radius: 16px; direction: rtl; max-width: calc(100vw - 24px);
+          background: #1a1306; color: #fff4cf; border: 2px solid #f4d35e;
+          box-shadow: 0 12px 34px rgba(0,0,0,.55); animation: gtAlarmPulse 1.2s ease-in-out infinite;
+        }
+        .gt-bell-alarm strong { font-size: 15px; }
+        .gt-bell-alarm-ico { font-size: 20px; }
+        .gt-bell-alarm-go, .gt-bell-alarm-stop {
+          padding: 7px 12px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer;
+          font-family: inherit; text-decoration: none;
+        }
+        .gt-bell-alarm-go { background: linear-gradient(180deg,#e3b72a,#b8901a); color: #1a1404; border: 0; }
+        .gt-bell-alarm-stop { background: rgba(255,255,255,.08); color: #fff4cf; border: 1px solid rgba(255,255,255,.25); }
+        @keyframes gtAlarmPulse {
+          0%, 100% { box-shadow: 0 12px 34px rgba(0,0,0,.55), 0 0 0 0 rgba(244,211,94,.6); }
+          50% { box-shadow: 0 12px 34px rgba(0,0,0,.55), 0 0 0 8px rgba(244,211,94,0); }
+        }
       `}</style>
     </Link>
+    </>
   );
 }
