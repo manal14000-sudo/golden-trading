@@ -11,6 +11,7 @@ export const ARABIC_COMPANY_NAMES: Record<string, string> = {
   AMD: "إيه إم دي",
   NFLX: "نتفليكس",
   PLTR: "بالانتير",
+  PANW: "بالو ألتو نتوركس",
   MU: "ميكرون تكنولوجي",
   COIN: "كوين بيس",
   MSTR: "ستراتيجي",
