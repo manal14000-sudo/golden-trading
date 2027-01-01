@@ -1051,6 +1051,47 @@ async function saveTradeTelegramMessageId(
   }
 }
 
+// 💯 عقد 100: صورة العقد أولًا مع رسالة قصيرة (الهدف 100$ + الدخول والخروج والوقف + تنبيه المخاطرة)
+async function sendContract100Telegram(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  trade: TelegramTrade,
+  tradeId: string | number | null
+) {
+  const { data, error } = await supabase.storage
+    .from("trade-charts")
+    .createSignedUrl(String(trade.contract_image_path), 60 * 10);
+  if (error || !data?.signedUrl) return false;
+
+  const usd = (v: unknown) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? `$${n.toFixed(2)}` : "—";
+  };
+  const qty = Math.max(1, Math.floor(Number(trade.quantity) || 1));
+  const entry = Number(trade.entry_price);
+  const type = String(trade.option_type || "").toUpperCase();
+  const expiry = String(trade.expiration_date || "").replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3-$2-$1");
+
+  const lines = [
+    `💯 <b>عقد 100 — ${displayValue(trade.symbol)} ${type}</b>`,
+    `📌 السترايك: <b>${displayValue(trade.strike_price)}</b> · الانتهاء: <b>${displayValue(expiry)}</b>`,
+    `💵 الدخول: <b>${usd(entry)}</b> للعقد × ${qty}${Number.isFinite(entry) && entry > 0 ? ` = <b>${usd(entry * qty)}</b>` : ""}`,
+    `🎯 الهدف: <b>ربح 100$</b> — الخروج عند <b>${usd(trade.contract_target_1)}</b> للعقد`,
+    `🛑 وقف الخسارة: <b>${usd(trade.stop_loss)}</b>`,
+    "",
+    "⚠️ <b>تنبيه مخاطرة:</b> عقد قصير الأجل عالي المخاطرة وقد يفقد قيمته بسرعة، فالدخول يكون بمبلغ يمكن تحمّل خسارته.",
+    "لأغراض تعليمية وتدريبية وليست توصية شراء أو بيع.",
+  ];
+
+  const messageId = await telegramSendGetId("sendPhoto", {
+    photo: data.signedUrl,
+    caption: lines.join("\n"),
+    parse_mode: "HTML",
+  });
+  if (messageId === null) return false;
+  await saveTradeTelegramMessageId(supabase, tradeId, messageId);
+  return true;
+}
+
 async function sendNewTradeTelegram(
   supabase: Awaited<
     ReturnType<typeof createClient>
@@ -1329,6 +1370,19 @@ async function sendNewTradeTelegram(
   );
 
   const caption = lines.join("\n");
+
+  // 💯 عقد 100: صورة العقد (بشكل تطبيق الوسيط) أولًا وتحتها رسالة قصيرة،
+  // بدون بطاقة التنبيه الحمراء ولا البطاقة الكبيرة.
+  if (
+    mode === "new" &&
+    trade.asset_type === "option" &&
+    trade.trading_style === "scalp" &&
+    String(trade.notes || "").includes("عقد 100") &&
+    trade.contract_image_path
+  ) {
+    const sent = await sendContract100Telegram(supabase, trade, tradeId);
+    if (sent) return true;
+  }
 
   // مضاربة لحظية على عقد: بطاقة تنبيه حمراء قبل رسالة العقد،
   // حتى لا يُفهم العقد على أنه أسبوعي أو شهري.

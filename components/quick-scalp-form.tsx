@@ -15,7 +15,6 @@ import {
   loadImage,
   riyadhNow,
   text,
-  wrapLines,
 } from "@/lib/ui/card-canvas";
 
 // ⚡ عقد لحظي سريع: نموذج مختصر يولّد بطاقة العقد ويرسلها للمنصة والتليجرام،
@@ -91,11 +90,30 @@ const CONTRACT_BOX_EXTRA = 50;
 // زيادة ارتفاع مربع سعر الدخول لسطر الريال وعدد العقود
 const ENTRY_BOX_EXTRA = 30;
 
+// تقسيم الملاحظة على أسطر بدون حد أقصى صغير (حتى لا تُقص نهاية تنبيه المخاطرة)
+function noteLines(ctx: CanvasRenderingContext2D, value: string) {
+  ctx.font = `31px Tahoma, Arial, sans-serif`;
+  ctx.direction = "rtl";
+  const lines: string[] = [];
+  let line = "";
+  for (const word of value.split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width > 900 && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, 7);
+}
+
 function cardHeight(ctx: CanvasRenderingContext2D, data: CardData) {
   const cols = data.targets.length <= 4 ? Math.max(data.targets.length, 1) : 3;
   const rows = Math.max(1, Math.ceil(data.targets.length / cols));
   let h = 790 + CONTRACT_BOX_EXTRA + ENTRY_BOX_EXTRA + rows * 192 + (rows - 1) * 18 + 24;
-  if (data.note.trim()) h += 80 + wrapLines(ctx, data.note.trim(), 900, 31).length * 50 + 24;
+  if (data.note.trim()) h += 80 + noteLines(ctx, data.note.trim()).length * 50 + 24;
   return h + 60 + 150;
 }
 
@@ -125,7 +143,11 @@ function drawQuickCard(
     isPut ? "#e0464b" : "#3ee08f"
   );
   text(ctx, isPut ? "PUT" : "CALL", 167, 127, 56, isPut ? "#ff8a8e" : "#7ff0b5", "center", "900", "ltr");
-  text(ctx, data.mode === "c100" ? "💯 عقد 100 · الهدف 100$" : "⚡ مضاربة لحظية", 278, 196, 28, "#f4d35e", "right", "900");
+  if (data.mode === "c100") {
+    text(ctx, "💯 عقد 100 · الهدف 100$", 167, 196, 24, "#f4d35e", "center", "900");
+  } else {
+    text(ctx, "⚡ مضاربة لحظية", 278, 196, 28, "#f4d35e", "right", "900");
+  }
 
   // الاسترايك والانتهاء والوقف
   const infoY = 234;
@@ -203,7 +225,7 @@ function drawQuickCard(
   // ملاحظة المدربة
   const note = data.note.trim();
   if (note) {
-    const lines = wrapLines(ctx, note, 900, 31);
+    const lines = noteLines(ctx, note);
     const nh = 80 + lines.length * 50;
     box(ctx, 56, y, 968, nh, 22, "rgba(244,211,94,.04)", "rgba(244,211,94,.25)");
     text(ctx, "📝 ملاحظة المدربة", 994, y + 50, 28, "#d8cfb4");
@@ -433,7 +455,9 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
     form.set("quantity", String(contractsNum));
     if (stopNum > 0) form.set("stop_loss", String(stopNum));
     validTargets.forEach((v, i) => form.set(`contract_target_${i + 1}`, v.toFixed(2)));
-    form.set("notes", note.trim());
+    // «عقد 100» يُعرف من سطر العنوان في الملاحظة، فنضمن وجوده حتى لو عُدّلت الملاحظة
+    const marker = C100_NOTE.split("\n")[0];
+    form.set("notes", mode === "c100" && !note.includes("عقد 100") ? `${marker}\n${note.trim()}`.trim() : note.trim());
     form.set("risk_level", risk);
     form.set("entry_valid_minutes", validMinutes);
     if (toSite) form.set("send_to_site", "on");
