@@ -45,28 +45,15 @@ export function isClosedTrade(trade: Record<string, unknown>) {
   return status === "closed" || status === "stopped";
 }
 
-// نتيجة الصفقة المغلقة: ناجحة / خاسرة / بلا نتيجة (لا هدف ولا ربح أو خسارة مسجّلة)
+// نتيجة الصفقة المغلقة (قاعدة المنصة المعلنة للمتدربين):
+// أي صفقة تحقق فيها هدف (شارت أو عقد) = رابحة، وأي صفقة لم يتحقق فيها أي هدف = خاسرة.
+export const WIN_RULE_NOTE =
+  "للمصداقية: أي صفقة تحقق فيها هدف تُحتسب رابحة، والصفقة التي لا يتحقق فيها أي هدف تُحتسب خاسرة.";
+
 export function closedTradeResult(
   trade: Record<string, unknown>
 ): "won" | "lost" | "neutral" {
-  const pnl = Number(trade.realized_profit_loss);
-  const hasPnl =
-    trade.realized_profit_loss !== null &&
-    trade.realized_profit_loss !== undefined &&
-    trade.realized_profit_loss !== "" &&
-    Number.isFinite(pnl);
-
-  if (tradeHitAnyTarget(trade) || (hasPnl && pnl > 0)) return "won";
-
-  if (
-    String(trade.status ?? "") === "stopped" ||
-    String(trade.close_reason ?? "") === "stop_loss" ||
-    (hasPnl && pnl < 0)
-  ) {
-    return "lost";
-  }
-
-  return "neutral";
+  return tradeHitAnyTarget(trade) ? "won" : "lost";
 }
 
 function countTrades(

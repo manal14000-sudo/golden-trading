@@ -1,3 +1,4 @@
+import { WIN_RULE_NOTE } from "@/lib/trading/home-stats";
 import { hideEnteredWatchlist } from "@/lib/watchlist/entered-filter";
 import { redirect } from "next/navigation";
 import { IncompleteRegistration } from "@/components/incomplete-registration";
@@ -2833,6 +2834,8 @@ export default async function DashboardPage() {
             <small>للصفقات المغلقة</small>
           </div>
         </div>
+
+        <p className="gt-win-rule-note">ℹ️ {WIN_RULE_NOTE}</p>
 
         <div className="dashboard-grid">
           <AgendaCard />

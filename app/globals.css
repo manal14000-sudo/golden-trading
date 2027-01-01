@@ -73,3 +73,7 @@ a.gt-back-pill.gt-back-center {
   border-color: rgba(184,134,11,.6);
   background: rgba(216,170,25,.12);
 }
+
+/* ملاحظة قاعدة احتساب الصفقات الرابحة والخاسرة (تحت الإحصائيات) */
+.gt-win-rule-note{margin:10px 2px 4px;padding:9px 14px;border-radius:12px;border:1px dashed rgba(216,170,25,.45);background:rgba(216,170,25,.07);color:#e9dcae;font-size:13px;line-height:1.8}
+.gt-theme-light .gt-win-rule-note{color:#5b4a12;background:#fff8e1;border-color:#d9bd62}

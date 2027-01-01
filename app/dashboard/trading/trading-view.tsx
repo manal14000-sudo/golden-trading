@@ -1,3 +1,4 @@
+import { WIN_RULE_NOTE } from "@/lib/trading/home-stats";
 import { ContractCodeBadge } from "@/components/contract-code-badge";
 import { US_CLOSED } from "@/lib/market-calendar";
 import {
@@ -6838,12 +6839,11 @@ export async function TraineeTradingView({
             <strong>{closedStats.successRate}%</strong>
             <small className="trade-kpi-note">
               {closedStats.won} ناجحة من {closedStats.closed} مغلقة
-              {closedStats.neutral > 0
-                ? ` · ${closedStats.neutral} بلا نتيجة`
-                : ""}
             </small>
           </div>
         </div>
+
+        <p className="gt-win-rule-note">ℹ️ {WIN_RULE_NOTE}</p>
 
         <nav
           className="trade-filter-bar"
