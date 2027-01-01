@@ -37,6 +37,15 @@ type Target = { percent: string; price: string };
 
 const DEFAULT_PERCENTS = [50, 100, 150, 200];
 const DEFAULT_STOP_LOSS_PERCENT = 65;
+
+// 💯 عقد 100: الهدف ربح 100$ إجمالًا ثم الخروج، ووقف الخسارة عند خسارة 50$ إجمالًا
+const C100_GOAL_USD = 100;
+const C100_STOP_USD = 50;
+const C100_DEFAULT_CONTRACTS = "2";
+const C100_NOTE =
+  "💯 عقد 100: الهدف ربح 100$ فقط ثم الخروج.\n⚠️ تنبيه مخاطرة: عقد قصير الأجل عالي المخاطرة وقد يفقد قيمته بسرعة، فالدخول يكون بمبلغ يمكن تحمّل خسارته. لأغراض تعليمية وتدريبية وليست توصية شراء أو بيع.";
+
+type Mode = "scalp" | "c100";
 const ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
 
 function num(value: string) {
@@ -74,6 +83,7 @@ type CardData = {
   targets: number[];
   note: string;
   contracts: number;
+  mode?: Mode;
 };
 
 // زيادة ارتفاع مربع اسم العقد بعد جعله سطرين
@@ -115,7 +125,7 @@ function drawQuickCard(
     isPut ? "#e0464b" : "#3ee08f"
   );
   text(ctx, isPut ? "PUT" : "CALL", 167, 127, 56, isPut ? "#ff8a8e" : "#7ff0b5", "center", "900", "ltr");
-  text(ctx, "⚡ مضاربة لحظية", 278, 196, 28, "#f4d35e", "right", "900");
+  text(ctx, data.mode === "c100" ? "💯 عقد 100 · الهدف 100$" : "⚡ مضاربة لحظية", 278, 196, 28, "#f4d35e", "right", "900");
 
   // الاسترايك والانتهاء والوقف
   const infoY = 234;
@@ -279,6 +289,7 @@ function todayInNewYork() {
 
 export function QuickScalpForm({ lookupAction, publishAction, supportResistanceAction }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [mode, setMode] = useState<Mode>("scalp");
   const [symbol, setSymbol] = useState("");
   const [company, setCompany] = useState<Company | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
@@ -306,10 +317,13 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
 
   const entryNum = num(entry);
   // وقف الخسارة تلقائياً عند خسارة 65% من سعر الدخول، ما لم تعدّله المدربة
+  const contractsForStop = Math.max(1, Math.min(1000, Math.floor(num(contracts)) || 1));
   const stop = stopTouched
     ? stopInput
     : entryNum > 0
-      ? (Math.round(entryNum * (1 - DEFAULT_STOP_LOSS_PERCENT / 100) * 100) / 100).toFixed(2)
+      ? mode === "c100"
+        ? Math.max(0.01, Math.round((entryNum - C100_STOP_USD / contractsForStop) * 100) / 100).toFixed(2)
+        : (Math.round(entryNum * (1 - DEFAULT_STOP_LOSS_PERCENT / 100) * 100) / 100).toFixed(2)
       : "";
   const stopNum = num(stop);
 
@@ -326,7 +340,15 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
     [targets, entryNum]
   );
 
-  const validTargets = targetPrices.filter((v) => v > 0).sort((a, b) => a - b);
+  const c100Target =
+    entryNum > 0 ? Math.round((entryNum + C100_GOAL_USD / contractsForStop) * 100) / 100 : NaN;
+  // في «عقد 100» هدف واحد فقط: ربح 100$ إجمالًا، وعند تحققه تُغلق الصفقة تلقائيًا
+  const validTargets =
+    mode === "c100"
+      ? c100Target > 0
+        ? [c100Target]
+        : []
+      : targetPrices.filter((v) => v > 0).sort((a, b) => a - b);
 
   // تاريخ انتهاء العقد اللحظي: اليوم تلقائيًا (بتوقيت السوق الأمريكي)، ويمكن تغييره
   useEffect(() => {
@@ -362,6 +384,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
     targets: validTargets,
     note,
     contracts: contractsNum,
+    mode,
   };
 
   useEffect(() => {
@@ -446,12 +469,26 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
     setStrike("");
     setExpiration(todayInNewYork());
     setEntry("");
-    setContracts("1");
+    setContracts(mode === "c100" ? C100_DEFAULT_CONTRACTS : "1");
     setStopInput("");
     setStopTouched(false);
     setTargets(initialTargets());
-    setNote("");
+    setNote(mode === "c100" ? C100_NOTE : "");
     setError("");
+  }
+
+  function switchMode(next: Mode) {
+    if (next === mode) return;
+    setMode(next);
+    setStopInput("");
+    setStopTouched(false);
+    if (next === "c100") {
+      setContracts(C100_DEFAULT_CONTRACTS);
+      setNote((current) => (current.trim() ? current : C100_NOTE));
+    } else {
+      setContracts("1");
+      setNote((current) => (current === C100_NOTE ? "" : current));
+    }
   }
 
   // ───── بعد النشر: رقم الصفقة ورسائل التنبيه ─────
@@ -604,6 +641,39 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
       </summary>
       <p style={{ marginTop: 0, opacity: 0.8 }}>بعد تعبئة البيانات تولّد المنصة البطاقة ورسالة التليجرام تلقائياً.</p>
 
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
+        {([
+          ["scalp", "⚡", "مضاربة لحظية سريعة", "أهداف متعددة بالنسب"],
+          ["c100", "💯", "عقد 100", "هدف واحد: ربح 100$ ثم الخروج"],
+        ] as const).map(([key, icon, title, sub]) => {
+          const active = mode === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => switchMode(key)}
+              aria-pressed={active}
+              style={{
+                display: "grid",
+                gap: 2,
+                justifyItems: "center",
+                padding: "12px 8px",
+                borderRadius: 14,
+                border: `2px solid ${active ? "#f4d35e" : "rgba(255,255,255,.12)"}`,
+                background: active ? "rgba(244,211,94,.14)" : "rgba(0,0,0,.25)",
+                color: active ? "#f4d35e" : "#bbb",
+                cursor: "pointer",
+                fontFamily: "inherit",
+              }}
+            >
+              <span style={{ fontSize: 28, lineHeight: 1 }}>{icon}</span>
+              <span style={{ fontWeight: 900, fontSize: 16 }}>{title}</span>
+              <span style={{ fontSize: 12, opacity: 0.75 }}>{sub}</span>
+            </button>
+          );
+        })}
+      </div>
+
       <div style={{ display: "grid", gap: 14, paddingBottom: 18 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <label style={label}>
@@ -698,7 +768,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
             </span>
           </label>
           <label style={label}>
-            وقف الخسارة (تلقائي: خسارة 65٪)
+            {mode === "c100" ? "وقف الخسارة (تلقائي: خسارة 50$ إجمالًا)" : "وقف الخسارة (تلقائي: خسارة 65٪)"}
             <input
               value={stop}
               onChange={(e) => {
@@ -719,6 +789,35 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
           </label>
         </div>
 
+        {mode === "c100" ? (
+          <div
+            style={{
+              display: "grid",
+              gap: 6,
+              justifyItems: "center",
+              padding: 16,
+              borderRadius: 16,
+              border: "2px solid rgba(62,224,143,.55)",
+              background: "rgba(62,224,143,.08)",
+              textAlign: "center",
+            }}
+          >
+            <div style={{ fontWeight: 800, color: "#a7f3d0" }}>🎯 الهدف</div>
+            <div style={{ fontWeight: 900, fontSize: 38, color: "#7ff0b5", lineHeight: 1.2 }}>100$</div>
+            <div style={{ fontSize: 14, color: "#d1fae5" }}>
+              {c100Target > 0 ? (
+                <>
+                  الخروج عند <bdi dir="ltr">{formatUsd(c100Target)}</bdi> للعقد (
+                  <bdi dir="ltr">+{formatUsd(C100_GOAL_USD / contractsNum)}</bdi> × {contractsNum} عقد)
+                  {" · "}ارتفاع <bdi dir="ltr">{percentLabel(entryNum, c100Target)}</bdi>
+                </>
+              ) : (
+                "اكتبي سعر الدخول ليُحسب سعر الخروج تلقائيًا"
+              )}
+            </div>
+            <div style={{ fontSize: 12.5, opacity: 0.75 }}>عند تحقق الهدف تُغلق الصفقة تلقائيًا في المنصة.</div>
+          </div>
+        ) : (
         <div style={{ display: "grid", gap: 8 }}>
           <div style={{ fontWeight: 900, fontSize: 17 }}>🎯 أهداف العقد</div>
           <div style={{ fontSize: 13, opacity: 0.75 }}>
@@ -767,6 +866,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
             </button>
           ) : null}
         </div>
+        )}
 
         <label style={label}>
           📝 ملاحظة المدربة (اختياري)
@@ -774,7 +874,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={2}
-            maxLength={300}
+            maxLength={400}
             style={{ ...field, height: "auto", padding: 12, direction: "rtl", textAlign: "right", fontWeight: 600 }}
           />
         </label>
@@ -835,7 +935,7 @@ export function QuickScalpForm({ lookupAction, publishAction, supportResistanceA
             opacity: missing.length || pending ? 0.6 : 1,
           }}
         >
-          {pending ? "جاري النشر..." : "⚡ نشر العقد"}
+          {pending ? "جاري النشر..." : mode === "c100" ? "💯 نشر عقد 100" : "⚡ نشر العقد"}
         </button>
       </div>
     </details>
