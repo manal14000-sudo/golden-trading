@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AgendaCard } from "@/components/market-agenda";
 import { UpcomingCourseBanner } from "@/components/upcoming-course-banner";
 import { StatSplit } from "@/components/stat-split";
-import { loadHomeTradeStats } from "@/lib/trading/home-stats";
+import { loadHomeTradeStats, WIN_RULE_NOTE } from "@/lib/trading/home-stats";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -2473,13 +2473,13 @@ export default async function AdminPage() {
           <div className="admin-stat green">
             <span>صفقات رابحة</span>
             <StatSplit stock={homeStats.stock.winning} option={homeStats.option.winning} color="#69e58c" />
-            <small>حققت هدفًا أو أُغلقت بربح</small>
+            <small>تحقق فيها هدف</small>
           </div>
 
           <div className="admin-stat red">
             <span>صفقات خاسرة</span>
             <StatSplit stock={homeStats.stock.losing} option={homeStats.option.losing} color="#ff6f7b" />
-            <small>أُغلقت بخسارة بلا هدف</small>
+            <small>لم يتحقق فيها أي هدف</small>
           </div>
 
           <div className="admin-stat">
@@ -2500,6 +2500,8 @@ export default async function AdminPage() {
             <small>للصفقات المغلقة</small>
           </div>
         </div>
+
+        <p className="gt-win-rule-note">ℹ️ {WIN_RULE_NOTE}</p>
 
         <div className="admin-quick-actions">
           <Link
