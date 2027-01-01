@@ -40,6 +40,8 @@ export function AdminNotificationsBell() {
 
   const onInbox = pathname === "/admin/notifications";
   const [alarm, setAlarm] = useState<string | null>(null);
+  // فيه طلب اشتراك أو سداد لم يُقرأ؟ الجرس يومض بالأحمر
+  const [urgent, setUrgent] = useState(false);
   const alarmTimer = useRef<number | null>(null);
   const alarmStop = useRef<number | null>(null);
 
@@ -78,6 +80,12 @@ export function AdminNotificationsBell() {
       if (!active || error) return;
       const total = unread || 0;
       setCount(total);
+      const { count: urgentCount } = await supabase
+        .from("admin_notifications")
+        .select("id", { count: "exact", head: true })
+        .is("read_at", null)
+        .in("kind", [...ALARM_KINDS]);
+      if (active) setUrgent((urgentCount || 0) > 0);
       if (ringIfNew && total > 0 && !rangOnOpen && pathname !== "/admin/notifications") {
         rangOnOpen = true;
         playSoundWhenAllowed("bell");
@@ -133,7 +141,7 @@ export function AdminNotificationsBell() {
     ) : null}
     <Link
       href="/admin/notifications"
-      className={`gt-topcal-btn gt-bell${ring || alarm ? " ring" : ""}${count > 0 && !onInbox ? " glow" : ""}`}
+      className={`gt-topcal-btn gt-bell${ring || alarm ? " ring" : ""}${count > 0 && !onInbox ? " glow" : ""}${(urgent || alarm) && !onInbox ? " urgent" : ""}`}
       aria-label={label}
       title={label}
     >
@@ -174,11 +182,21 @@ export function AdminNotificationsBell() {
           80% { transform: rotate(-5deg); }
         }
         @media (prefers-reduced-motion: reduce) { .gt-bell.ring svg { animation: none; } }
+        /* طلب اشتراك أو سداد: وميض أحمر واضح */
+        .gt-bell.urgent { color: #ff4d5e; border-color: #ff4d5e !important; animation: gtBellRed 1s ease-in-out infinite !important; }
+        .gt-bell.urgent::after { background: linear-gradient(110deg, transparent 30%, rgba(255,120,130,.75) 50%, transparent 70%) no-repeat !important; background-size: 250% 100% !important; }
+        .gt-bell.urgent .gt-bell-count { background: #ff1f3d; animation: gtBellRedCount 1s ease-in-out infinite; }
+        @keyframes gtBellRed {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(255,31,61,0); background-color: transparent; }
+          50% { box-shadow: 0 0 0 3px rgba(255,31,61,.25), 0 0 20px rgba(255,31,61,.85); background-color: rgba(255,31,61,.14); }
+        }
+        @keyframes gtBellRedCount { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+        @media (prefers-reduced-motion: reduce) { .gt-bell.urgent, .gt-bell.urgent .gt-bell-count { animation: none !important; box-shadow: 0 0 14px rgba(255,31,61,.8); } }
         .gt-bell-alarm {
           position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 10000;
           display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
           padding: 10px 14px; border-radius: 16px; direction: rtl; max-width: calc(100vw - 24px);
-          background: #1a1306; color: #fff4cf; border: 2px solid #f4d35e;
+          background: #2a0a0f; color: #fff1f2; border: 2px solid #ff4d5e;
           box-shadow: 0 12px 34px rgba(0,0,0,.55); animation: gtAlarmPulse 1.2s ease-in-out infinite;
         }
         .gt-bell-alarm strong { font-size: 15px; }
@@ -190,8 +208,8 @@ export function AdminNotificationsBell() {
         .gt-bell-alarm-go { background: linear-gradient(180deg,#e3b72a,#b8901a); color: #1a1404; border: 0; }
         .gt-bell-alarm-stop { background: rgba(255,255,255,.08); color: #fff4cf; border: 1px solid rgba(255,255,255,.25); }
         @keyframes gtAlarmPulse {
-          0%, 100% { box-shadow: 0 12px 34px rgba(0,0,0,.55), 0 0 0 0 rgba(244,211,94,.6); }
-          50% { box-shadow: 0 12px 34px rgba(0,0,0,.55), 0 0 0 8px rgba(244,211,94,0); }
+          0%, 100% { box-shadow: 0 12px 34px rgba(0,0,0,.55), 0 0 0 0 rgba(255,77,94,.7); }
+          50% { box-shadow: 0 12px 34px rgba(0,0,0,.55), 0 0 0 9px rgba(255,77,94,0); }
         }
       `}</style>
     </Link>

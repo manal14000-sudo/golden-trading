@@ -308,3 +308,11 @@ body:has(.gt-theme-light) .gt-fx-ring-2 {
   0%, 100% { box-shadow: 0 0 0 0 rgba(184,134,11,0); }
   50% { box-shadow: 0 0 0 3px rgba(184,134,11,.22), 0 0 18px rgba(184,134,11,.65); }
 }
+
+/* جرس الإدارة: طلب اشتراك أو سداد يومض بالأحمر في الوضع النهاري أيضًا */
+.gt-shell.gt-theme-light .gt-bell.urgent,
+.gt-shell.gt-theme-light .gt-bell.glow.urgent {
+  animation-name: gtBellRed !important;
+  border-color: #d1102b !important;
+  color: #d1102b !important;
+}
